@@ -181,6 +181,7 @@
   # bridge that died with "Unknown user 1000" on every tick — a failed
   # transient unit surfaced as its own episode — and left this user manager's
   # unit failures unwatched. Name the real uid.
+  users.users.tom.uid = 1001;
   myFailureSurfacing.userManagerUids = [ 1001 ];
   # The same uid for the keyring unlock's user manager.
   myKeyringAutounlock.uid = 1001;

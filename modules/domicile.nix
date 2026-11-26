@@ -30,6 +30,22 @@ let
       }
     )
   );
+  # Only the consuming host names its recognizer and tool paths. The shared
+  # Imagine shell remains backend configurable and contains no fleet identity.
+  dictation = pkgs.writeText "imagine-dictation.json" (builtins.toJSON {
+    runtimeDirectory = "/run/user/${toString config.users.users.tom.uid}/voxtype";
+    # SDK leases clean up on shell disconnect. The kernel parent-death
+    # signal also cuts capture if the compositor dies before cleanup runs.
+    command = [ "${pkgs.util-linux}/bin/setpriv" "--pdeathsig" "KILL" "--" "${home.programs.voxtype.package}/bin/voxtype" ];
+    audioBridge = "${home.programs.voxtype.package}/bin/voxtype-audio-bridge";
+    configFile = toString home.xdg.configFile."voxtype/config.toml".source;
+    chord = "Meta+Alt+space";
+    kittyApps = [ "kitty" "domicile-terminal" ];
+    allowNativePasteApps = [ "google-chrome" "chromium" ];
+    kittenCommand = [ "${pkgs.kitty}/bin/kitten" ];
+    domicileCommand = [ "${domicile}/bin/domicile" ];
+    clipboardCommand = [ "${pkgs.wl-clipboard}/bin/wl-copy" ];
+  });
   # Keep the maintained package's relative imports together. Its reference
   # baseline, tests and proof fixtures are never part of the production source.
   imagineRoot = toString (builtins.toPath (toString inputs.imagine));
@@ -72,6 +88,7 @@ let
     printf '%s\n' '// Imagine bundle: ${imagineSource}' > config/domicile.tsx
     cat ${keyTable} >> config/domicile.tsx
     cp ${windowBorders} config/window-borders.json
+    cp ${dictation} config/dictation.json
     cp -R ${imagineSource} config/imagine
     chmod -R u+w config
     # Runs the builder and prints `field` of its `step` line.
@@ -86,6 +103,7 @@ let
     mkdir -p "$out"
     cp config/domicile.tsx "$out/domicile.tsx"
     cp config/window-borders.json "$out/window-borders.json"
+    cp config/dictation.json "$out/dictation.json"
     cp -R config/imagine "$out/imagine"
   '';
   # Nix keeps these schemas outside the profile's share.
@@ -354,6 +372,8 @@ in
     home-manager.users.tom.xdg.configFile."domicile/domicile.tsx".source = checkedKeyTable;
     home-manager.users.tom.xdg.configFile."domicile/window-borders.json".source =
       "${checkedKeyTableDirectory}/window-borders.json";
+    home-manager.users.tom.xdg.configFile."domicile/dictation.json".source =
+      "${checkedKeyTableDirectory}/dictation.json";
     # The stock import graph resolves beside the user link, while Vite resolves
     # beside its real target. Both locations need the same bundled dependencies;
     # the entry stamp above prevents stale-cache reuse during link replacement.

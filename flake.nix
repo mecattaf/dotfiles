@@ -180,6 +180,12 @@
       url = "github:agency-agency/imagine/2127b80b75f91974af5512685e457ceb1710b322";
       flake = false;
     };
+    # Client capture/controller only. Recognition uses the existing Gufo route.
+    voxtype = {
+      url = "github:peteonrails/voxtype/601091db2e4ac08cf28a32ab9d44ceb940be8a63";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
     dsh-domicile = {
       url = "path:./pkgs/client-desktop/dsh-domicile";
       flake = false;
@@ -1528,13 +1534,16 @@
               builtins.attrValues clientHome.home.activation
             ));
           assert !(clientHome.services ? tally);
-          # No transcription model, wake listener or Voxtype on the client
-          # (speech-wake and Parakeet removed 2026-09-30).
-          assert
-            !(builtins.any (
-              p: nixpkgs.lib.hasPrefix "voxtype" (nixpkgs.lib.getName p)
-            ) clientHome.home.packages);
-          assert !(clientHome.xdg.configFile ? "voxtype/config.toml");
+          # Capture/controller live on the client; Gufo recognition stays on
+          # compute. Imagine replaces the optional Voxtype GUI frontends.
+          assert clientHome.programs.voxtype.enable;
+          assert clientHome.programs.voxtype.settings.whisper.mode == "remote";
+          assert clientHome.programs.voxtype.settings.whisper.remote_model == "qwen3-asr-1.7b";
+          assert !clientHome.programs.voxtype.settings.hotkey.enabled;
+          assert !clientHome.programs.voxtype.settings.osd.enabled;
+          assert clientHome.programs.voxtype.model.name == null;
+          assert clientHome.programs.voxtype.model.path == null;
+          assert clientHome.xdg.configFile ? "voxtype/config.toml";
           assert !(clientHome.systemd.user.services ? voxtype);
           assert !(clientHome.systemd.user.services ? parakeet-service);
           assert !(clientHome.systemd.user.services ? speech-wake);

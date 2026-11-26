@@ -4,6 +4,7 @@ import type { ThemeConfig } from "@domicile-desktop/sdk/config";
 import { KeyAction } from "@domicile-desktop/sdk/key-action";
 import { runImagine } from "./imagine/src/index";
 import windowBorders from "./window-borders.json";
+import dictation from "./dictation.json";
 import {
   DEFAULT_KEYBINDINGS,
   clearNotifications,
@@ -103,6 +104,7 @@ const imagineShell = runImagine({
   tiling: { gap: 10 },
   windowBorders,
   audioControls: true,
+  dictation,
   webBrowser: { command: ["domicile-apps", "chrome"] },
   policy: {
     upperDisplay: upperPanel,

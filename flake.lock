@@ -1224,7 +1224,8 @@
         "nixpkgs": "nixpkgs_10",
         "nixpkgs-fresh": "nixpkgs-fresh",
         "nixpkgs-stable": "nixpkgs-stable",
-        "project-cli": "project-cli"
+        "project-cli": "project-cli",
+        "voxtype": "voxtype"
       }
     },
     "rust-overlay": {
@@ -2094,6 +2095,30 @@
         "owner": "vllm-project",
         "ref": "v0.25.1",
         "repo": "vllm",
+        "type": "github"
+      }
+    },
+    "voxtype": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795307680,
+        "narHash": "sha256-VY6evn+fMTKKUYbaxaE+7uNgbvEXIjeUtWh58/8NNKU=",
+        "owner": "peteonrails",
+        "repo": "voxtype",
+        "rev": "601091db2e4ac08cf28a32ab9d44ceb940be8a63",
+        "type": "github"
+      },
+      "original": {
+        "owner": "peteonrails",
+        "repo": "voxtype",
+        "rev": "601091db2e4ac08cf28a32ab9d44ceb940be8a63",
         "type": "github"
       }
     },

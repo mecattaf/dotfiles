@@ -109,6 +109,7 @@ in
   ]
   ++ lib.optionals isSeat [
     ./client-apps.nix
+    ./client-dictation.nix
     ./theme.nix
   ];
 
