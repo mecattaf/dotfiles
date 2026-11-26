@@ -1542,6 +1542,8 @@
           assert !clientHome.programs.voxtype.settings.hotkey.enabled;
           assert !clientHome.programs.voxtype.settings.osd.enabled;
           assert !clientHome.programs.voxtype.settings.tray.enabled;
+          # Native None disables this optional timeout; 0 stops immediately.
+          assert !(clientHome.programs.voxtype.settings.audio ? external_trigger_silence_timeout_secs);
           assert clientHome.programs.voxtype.model.name == null;
           assert clientHome.programs.voxtype.model.path == null;
           assert clientHome.xdg.configFile ? "voxtype/config.toml";

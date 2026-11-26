@@ -27,7 +27,6 @@
         device = "default";
         sample_rate = 16000;
         max_duration_secs = 120;
-        external_trigger_silence_timeout_secs = 0;
         keep_failed_recordings = true;
         feedback.enabled = false;
       };
