@@ -13,6 +13,7 @@
       state_file = "auto";
       hotkey.enabled = false;
       osd.enabled = false;
+      tray.enabled = false;
       whisper = {
         mode = "remote";
         remote_endpoint = "http://strix-coordinator:8731";

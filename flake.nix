@@ -1541,6 +1541,7 @@
           assert clientHome.programs.voxtype.settings.whisper.remote_model == "qwen3-asr-1.7b";
           assert !clientHome.programs.voxtype.settings.hotkey.enabled;
           assert !clientHome.programs.voxtype.settings.osd.enabled;
+          assert !clientHome.programs.voxtype.settings.tray.enabled;
           assert clientHome.programs.voxtype.model.name == null;
           assert clientHome.programs.voxtype.model.path == null;
           assert clientHome.xdg.configFile ? "voxtype/config.toml";
