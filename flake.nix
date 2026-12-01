@@ -61,6 +61,12 @@
       inputs.home-manager.follows = "home-manager";
     };
 
+    # agency: the core, its `agency` command and its plugin manager
+    # (home/agency.nix). Pinned by rev like communications, and for the same
+    # reason no nixpkgs.follows: its pnpm-deps hash is fixed against its own
+    # nixpkgs (Node 24.22.3, pnpm 11.27.0). It has no other input.
+    agency.url = "git+https://github.com/agency-agency/agency?rev=f885b3b416d134195bb3b01f306db921a2d092f6";
+
     # Per-device hardware quirks. No nixpkgs.follows — it's just module files.
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
