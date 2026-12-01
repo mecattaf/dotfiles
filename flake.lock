@@ -5,16 +5,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796119066,
-        "narHash": "sha256-vnfZystubVd6X+IhpHMnbLDo3hBMUBMqe9ZZ6qINb/Y=",
+        "lastModified": 1796149727,
+        "narHash": "sha256-SvLrzaF3Q8RvhshLEueNMxQkv21JmSsf9ozKczIhISo=",
         "ref": "refs/heads/main",
-        "rev": "97461f0a1b036e021d7308bc8ec3858d1df2511d",
-        "revCount": 110,
+        "rev": "fa31582edc68c2d6668c4020b3574f891f9aba7d",
+        "revCount": 192,
         "type": "git",
         "url": "https://github.com/agency-agency/agency"
       },
       "original": {
-        "rev": "97461f0a1b036e021d7308bc8ec3858d1df2511d",
+        "rev": "fa31582edc68c2d6668c4020b3574f891f9aba7d",
         "type": "git",
         "url": "https://github.com/agency-agency/agency"
       }
