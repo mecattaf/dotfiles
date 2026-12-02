@@ -1279,14 +1279,12 @@
           # fleet-wide: no package, no generated kitty alias file.
           assert !(builtins.any (p: nixpkgs.lib.getName p == "herdr-kitten") strixHome.home.packages);
           assert !(strixHome.xdg.configFile ? "kitty-herdr-nix.conf");
-          # The client shell owns the primary terminal and output chords.
-          assert builtins.all
-            (line: nixpkgs.lib.hasInfix line (builtins.readFile ./home/dot_config/domicile/domicile.tsx))
-            [
-              ''"Meta+Return": exec("domicile-apps", "terminal")''
-              ''"Meta+j": agency("output", "down")''
-              ''"Meta+k": agency("output", "up")''
-            ];
+          # Manganese keeps new primary terminals on the NAS. Its import graph
+          # no longer deploys the outgoing custom Imagine shell.
+          assert nixpkgs.lib.hasInfix ''"Meta+Return": exec("domicile-apps", "terminal")'' (
+            builtins.readFile ./home/dot_config/domicile/domicile.tsx
+          );
+          assert !(clientHome.xdg.configFile ? "domicile/imagine");
           # kitty.conf may not map anything to the removed `hk` action: kitty
           # turns an unknown action into a bad-config overlay on every start,
           # and a `map ctrl+b …` would eat the single Ctrl+B nvim's file tree
@@ -1414,7 +1412,6 @@
               ];
           assert (cfgOf "client").services.getty.autologinUser == "tom";
           assert clientHome.xdg.configFile ? "domicile/domicile.tsx";
-          assert clientHome.xdg.configFile ? "domicile/imagine";
           # MacTahoe on every session (non-negotiable): Home Manager's gtk
           # block keeps MacTahoe for GTK3 and its icons, and GTK4's gtk.css,
           # gtk-dark.css and assets point through ~/.config/theme at the
