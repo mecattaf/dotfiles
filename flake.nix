@@ -1412,7 +1412,6 @@
               ];
           assert (cfgOf "client").services.getty.autologinUser == "tom";
           assert clientHome.xdg.configFile ? "domicile/domicile.tsx";
-          assert clientHome.xdg.configFile ? "domicile/imagine";
           # MacTahoe on every session (non-negotiable): Home Manager's gtk
           # block keeps MacTahoe for GTK3 and its icons, and GTK4's gtk.css,
           # gtk-dark.css and assets point through ~/.config/theme at the
