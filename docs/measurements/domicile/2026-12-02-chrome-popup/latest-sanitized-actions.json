@@ -1,0 +1,222 @@
+{
+  "clock": "milliseconds relative to first test action; software command timing, not physical input latency",
+  "actions": [
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,650",
+      "label": "outside-before-first-query",
+      "start_ms": 0.0,
+      "end_ms": 9.08
+    },
+    {
+      "chord": "ctrl+l",
+      "focus_once": true,
+      "success": true,
+      "start_ms": 9.543,
+      "end_ms": 18.578
+    },
+    {
+      "chord": "BackSpace",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 950.928,
+      "end_ms": 960.33
+    },
+    {
+      "chord": "ctrl+a",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 1764.332,
+      "end_ms": 1772.579
+    },
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,210",
+      "label": "move-over-no-click",
+      "start_ms": 2343.823,
+      "end_ms": 2352.277
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 2815.199,
+      "end_ms": 2823.848
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 3104.599,
+      "end_ms": 3112.584
+    },
+    {
+      "chord": "Up",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 3263.801,
+      "end_ms": 3270.813
+    },
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,650",
+      "label": "move-outside-no-click",
+      "start_ms": 3424.619,
+      "end_ms": 3431.532
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 3660.541,
+      "end_ms": 3667.726
+    },
+    {
+      "chord": "Up",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 3833.708,
+      "end_ms": 3840.806
+    },
+    {
+      "chord": "Escape",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 3994.771,
+      "end_ms": 4001.801
+    },
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,210",
+      "label": "reverse-over-before-query",
+      "start_ms": 4002.091,
+      "end_ms": 4009.094
+    },
+    {
+      "chord": "ctrl+l",
+      "focus_once": true,
+      "success": true,
+      "start_ms": 4009.495,
+      "end_ms": 4018.182
+    },
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,650",
+      "label": "reverse-move-outside",
+      "start_ms": 4919.252,
+      "end_ms": 4926.015
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 5076.58,
+      "end_ms": 5084.629
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 5266.116,
+      "end_ms": 5272.475
+    },
+    {
+      "chord": "Up",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 5441.896,
+      "end_ms": 5450.576
+    },
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,210",
+      "label": "reverse-move-over",
+      "start_ms": 5630.24,
+      "end_ms": 5637.757
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 5807.029,
+      "end_ms": 5815.906
+    },
+    {
+      "chord": "Up",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 5991.213,
+      "end_ms": 5998.302
+    },
+    {
+      "chord": "Escape",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 6177.62,
+      "end_ms": 6185.775
+    },
+    {
+      "kind": "pointer-move-no-buttons",
+      "xy": "300,650",
+      "label": "escape-reopen-outside",
+      "start_ms": 6186.106,
+      "end_ms": 6193.681
+    },
+    {
+      "chord": "ctrl+l",
+      "focus_once": true,
+      "success": true,
+      "start_ms": 6194.005,
+      "end_ms": 6200.894
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 7131.024,
+      "end_ms": 7138.182
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 7138.478,
+      "end_ms": 7144.271
+    },
+    {
+      "chord": "Return",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 7468.628,
+      "end_ms": 7476.292
+    },
+    {
+      "chord": "ctrl+l",
+      "focus_once": true,
+      "success": true,
+      "start_ms": 8178.895,
+      "end_ms": 8187.507
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 9135.267,
+      "end_ms": 9143.497
+    },
+    {
+      "chord": "Down",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 9306.598,
+      "end_ms": 9314.374
+    },
+    {
+      "chord": "Up",
+      "focus_once": false,
+      "success": true,
+      "start_ms": 9481.902,
+      "end_ms": 9489.233
+    }
+  ]
+}

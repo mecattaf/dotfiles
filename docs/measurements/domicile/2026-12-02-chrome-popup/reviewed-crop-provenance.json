@@ -1,0 +1,53 @@
+{
+  "images": [
+    {
+      "file": "latest-before-edit.png",
+      "description": "initial four-row generated suggestion list",
+      "crop_xywh": [
+        128,
+        110,
+        1216,
+        226
+      ],
+      "output_size": [
+        1216,
+        226
+      ],
+      "source_sha256": "2954caadf5ccce606dfd700e705fc687305e476a6922c2951cff5e066f677dfb",
+      "sha256": "dd30d15c6d698269b4e4c6594102e35a3b5766457c43b7d071cc1692e44fc51e"
+    },
+    {
+      "file": "latest-after-backspace-edit.png",
+      "description": "after Backspace and replacement text: stretched and clipped",
+      "crop_xywh": [
+        128,
+        110,
+        1216,
+        226
+      ],
+      "output_size": [
+        1216,
+        226
+      ],
+      "source_sha256": "dd37c3a492582cd8d60d80bee2d0f24d99f7bc62119d91597cbb282a97388a51",
+      "sha256": "2875e6db8cc859f18c84d141baf1695f8cb1aa9c3899c49fcee39e08ac08ccea"
+    },
+    {
+      "file": "latest-after-full-replacement.png",
+      "description": "after full query replacement: compressed",
+      "crop_xywh": [
+        128,
+        110,
+        1216,
+        226
+      ],
+      "output_size": [
+        1216,
+        226
+      ],
+      "source_sha256": "dbcc22decb00fa74556922b46000893429acc7136ec8dae63e06c0f8191937b7",
+      "sha256": "7b1acc3d57b14d8c01d2d3398c19a6bda64e2be2d61690eec4f4e58b390e287b"
+    }
+  ],
+  "note": "All input pixels are from a newly created synthetic profile with generated bookmark options. No actual user profile/history/account or live desktop capture is included. Crops use original pixels without resampling."
+}

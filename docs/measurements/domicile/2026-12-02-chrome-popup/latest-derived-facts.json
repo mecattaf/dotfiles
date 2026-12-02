@@ -1,0 +1,508 @@
+{
+  "scope": "Latest upstream a7bd6e / selected checked engine1ceb647, Chrome157; generated-only profile, no physical desktop interaction",
+  "original_evidence_files_hash_verified": 104,
+  "dom_state_after_screenshots": [
+    {
+      "image": "00-baseline.png",
+      "visibility": "hidden",
+      "viewport": [
+        1204,
+        1
+      ],
+      "dpr": 1,
+      "match_count": 0,
+      "selected_match_index": -1,
+      "screenshot_sha256": "0f554f1ca31b794b817334fb39760cc550607d9ae7d3dc6b582ddf87eac3a54b"
+    },
+    {
+      "image": "01-outside-query.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "2954caadf5ccce606dfd700e705fc687305e476a6922c2951cff5e066f677dfb"
+    },
+    {
+      "image": "01a-after-backspace.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "081088b98cac90a906995b3ea29e366f17bbc392db0a8fd9bf5a3a82b6737d15"
+    },
+    {
+      "image": "01b-after-write-else-immediate.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        90
+      ],
+      "dpr": 1,
+      "match_count": 2,
+      "selected_match_index": 0,
+      "screenshot_sha256": "dd37c3a492582cd8d60d80bee2d0f24d99f7bc62119d91597cbb282a97388a51"
+    },
+    {
+      "image": "01c-after-write-else-settled.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        90
+      ],
+      "dpr": 1,
+      "match_count": 2,
+      "selected_match_index": 0,
+      "screenshot_sha256": "dd37c3a492582cd8d60d80bee2d0f24d99f7bc62119d91597cbb282a97388a51"
+    },
+    {
+      "image": "01d-full-replacement-immediate.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "dbcc22decb00fa74556922b46000893429acc7136ec8dae63e06c0f8191937b7"
+    },
+    {
+      "image": "01e-full-replacement-settled.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "dbcc22decb00fa74556922b46000893429acc7136ec8dae63e06c0f8191937b7"
+    },
+    {
+      "image": "02-over-before-arrows.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "3fa546ab0d067f6e2d3c4c6c723951cc373c31fb9414bda93408ced6e1bb7819"
+    },
+    {
+      "image": "03-over-settled.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "3fa546ab0d067f6e2d3c4c6c723951cc373c31fb9414bda93408ced6e1bb7819"
+    },
+    {
+      "image": "04-over-arrow-0-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "a055dfc70a9654023c8323f95f104c546f986be07d65e5b42c00dad853d29ec1"
+    },
+    {
+      "image": "04-over-arrow-1-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 2,
+      "screenshot_sha256": "82163750196850879fd783da5d2645d628896858954c1831e96c998dab861e55"
+    },
+    {
+      "image": "04-over-arrow-2-up.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "a055dfc70a9654023c8323f95f104c546f986be07d65e5b42c00dad853d29ec1"
+    },
+    {
+      "image": "05-outside-returned.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "a055dfc70a9654023c8323f95f104c546f986be07d65e5b42c00dad853d29ec1"
+    },
+    {
+      "image": "06-outside-arrow-0-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 2,
+      "screenshot_sha256": "82163750196850879fd783da5d2645d628896858954c1831e96c998dab861e55"
+    },
+    {
+      "image": "06-outside-arrow-1-up.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "b25d7c12f176000597099fda5e224edbd85a0e8cfd47a8f287221e1c921f790f"
+    },
+    {
+      "image": "07-reverse-over-query.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "952de6bb9e1c5673e86594f12d0e1b1091f3c541d139c20079367d6fcf868b50"
+    },
+    {
+      "image": "08-reverse-outside.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "66dd2e7d0183ee5e92a89f811595cdd2f6c1ddf6bf93b5b43c9f90d2710153d7"
+    },
+    {
+      "image": "09-reverse-outside-arrow-0-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "0e0d6256a2bc47b9d51cba88be85cb4c753e1523c71a06b484a6173f3a0e2b2f"
+    },
+    {
+      "image": "09-reverse-outside-arrow-1-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 2,
+      "screenshot_sha256": "0160889d5b528ae90d37321e97c909e49e48247c822b71879d5cb31046e3c64c"
+    },
+    {
+      "image": "09-reverse-outside-arrow-2-up.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "0e0d6256a2bc47b9d51cba88be85cb4c753e1523c71a06b484a6173f3a0e2b2f"
+    },
+    {
+      "image": "10-reverse-over.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "0e0d6256a2bc47b9d51cba88be85cb4c753e1523c71a06b484a6173f3a0e2b2f"
+    },
+    {
+      "image": "11-reverse-over-arrow-0-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 2,
+      "screenshot_sha256": "9a7e09cc7eca82d726fa293516f2ec8e37faf907991fba46aec429ca54486d10"
+    },
+    {
+      "image": "11-reverse-over-arrow-1-up.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "6dd64253a2437aa01cb1409a942fce95df9cbb32e2af20690538ae7029dc598a"
+    },
+    {
+      "image": "12-escape-reopen-no-navigation.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "3040af2f5c64ae8eae4b5ba183aa37505bb27cb735ed00e8e1bac8f24ada4d5f"
+    },
+    {
+      "image": "13-before-only-enter.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 2,
+      "screenshot_sha256": "08812e14b0ee3ce1b870cba73791a32e6c44fc27323d9e3d44c67874cb9a756b"
+    },
+    {
+      "image": "14-after-enter-reopen-outside.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 0,
+      "screenshot_sha256": "22287a4f41d15e800955cb7576dce6a7d39ff8ceb5d935c35df8357d7ff30d9f"
+    },
+    {
+      "image": "15-after-enter-arrow-0-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "53dfebcf89ff5be3d3910c54f5c759fa442c980d3f7472503fe62237fcb8d3cd"
+    },
+    {
+      "image": "15-after-enter-arrow-1-down.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 2,
+      "screenshot_sha256": "19ce54ad479c45f6240c80fee01199141285ff61306d38e2c3fa6cb4efdc0221"
+    },
+    {
+      "image": "15-after-enter-arrow-2-up.png",
+      "visibility": "visible",
+      "viewport": [
+        1204,
+        170
+      ],
+      "dpr": 1,
+      "match_count": 4,
+      "selected_match_index": 1,
+      "screenshot_sha256": "53dfebcf89ff5be3d3910c54f5c759fa442c980d3f7472503fe62237fcb8d3cd"
+    }
+  ],
+  "protocol": {
+    "roles": {
+      "parent": "native-window",
+      "child": "autocomplete-child"
+    },
+    "xdg_popup_create_count": 0,
+    "source_only_viewport": true,
+    "timestamp_origin": "autocomplete child role creation; relative seconds only",
+    "size_change_timeline": [
+      {
+        "relative_seconds": 0.049673,
+        "surface": "autocomplete-child",
+        "buffer_pixels": [
+          1236,
+          89
+        ],
+        "viewport_source": null,
+        "logical_size": [
+          1236,
+          89
+        ]
+      },
+      {
+        "relative_seconds": 0.228116,
+        "surface": "autocomplete-child",
+        "buffer_pixels": [
+          1236,
+          768
+        ],
+        "viewport_source": [
+          0.0,
+          0.0,
+          1236.0,
+          258.0
+        ],
+        "logical_size": [
+          1236,
+          258
+        ]
+      },
+      {
+        "relative_seconds": 1.150468,
+        "surface": "autocomplete-child",
+        "buffer_pixels": [
+          1236,
+          258
+        ],
+        "viewport_source": null,
+        "logical_size": [
+          1236,
+          258
+        ]
+      },
+      {
+        "relative_seconds": 1.200874,
+        "surface": "autocomplete-child",
+        "buffer_pixels": [
+          1236,
+          258
+        ],
+        "viewport_source": [
+          0.0,
+          0.0,
+          1236.0,
+          178.0
+        ],
+        "logical_size": [
+          1236,
+          178
+        ]
+      },
+      {
+        "relative_seconds": 1.81744,
+        "surface": "autocomplete-child",
+        "buffer_pixels": [
+          1236,
+          258
+        ],
+        "viewport_source": null,
+        "logical_size": [
+          1236,
+          258
+        ]
+      },
+      {
+        "relative_seconds": 8.202799,
+        "surface": "autocomplete-child",
+        "buffer_pixels": [
+          1236,
+          258
+        ],
+        "viewport_source": [
+          0.0,
+          0.0,
+          1236.0,
+          89.0
+        ],
+        "logical_size": [
+          1236,
+          89
+        ]
+      }
+    ],
+    "lifecycle": [
+      {
+        "relative_seconds": 3.9e-05,
+        "event": "autocomplete-child is desynchronized"
+      },
+      {
+        "relative_seconds": 7.44194,
+        "event": "autocomplete-child attaches no buffer"
+      },
+      {
+        "relative_seconds": 7.442,
+        "event": "autocomplete subsurface role destroyed"
+      }
+    ],
+    "note": "No native object IDs, input values, protocol serials, process IDs, URLs, text or original timestamps are exported."
+  },
+  "ratios": {
+    "shrunk_height": 178,
+    "large_height": 258,
+    "shrunk_over_large": 0.689922480620155,
+    "large_over_shrunk": 1.449438202247191
+  },
+  "limits": [
+    "DOM evaluated after each screenshot, not atomically with pixel capture.",
+    "Viewport dimensions are protocol facts; actual engine destination box/crop at each image was not instrumented.",
+    "Ratio correspondence is an investigation lead, not a proven causal fix.",
+    "Autocomplete is a wl_subsurface here; the earlier xdg_popup pending/current patch does not target this proven path."
+  ],
+  "provenance": {
+    "domicile_source": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
+    "selected_checked_engine_commit": "1ceb647b0beda0ed2c956786c12e3b8772438b99",
+    "selected_engine_series": "d9eba9eb0cf3a2f32f5f936fe8eccea079a9e488cc221cf1243c78d2ed3391b0",
+    "source_series_guard": "passed",
+    "source_sha256": {
+      "platform/core/compositor/src/surface_commit.rs": "fe17d9dd14a4d0678e95e0c07966b24c5245c651e119485570763d2de0f83a93",
+      "platform/core/compositor/src/viewport.rs": "39a38ba5f505051c9b9041c49d75de846e476b939db084e361c29f86973b3854",
+      "platform/core/compositor/src/subsurfaces.rs": "1affea5500065e8854e7e8e646f52ccbdb898223ea15986af0918840b7f65e2e",
+      "platform/core/compositor/src/engine_session.rs": "d0d33cdabb8bbfbca9befb0846046010243ad110a71943d6ea614b2a1535719d",
+      "platform/core/compositor/src/engine_pump.rs": "78ac0d19458ecde4c4ff4c305b2ba98b4c51c52de37d379d5e4f28710e3c6323",
+      "platform/core/engine/src/components/domicile/engine/domicile_engine.cc": "6e6053e5007e32bc0d6acbfa8a5a3d71cf15f132861199f7db798164401cbc4a"
+    },
+    "reviewed_harness_sha256": "77c59b77d1fb4cf155d166a280b59f0b16a4b25dbdb81e9e976666d084320951",
+    "harness_hash_scope": "Current reviewed source copy; original104-file run manifest verifies screenshots, semantic snapshots and protocol evidence, not the separately retained harness source."
+  },
+  "fontconfig_probe": {
+    "probe_exit": 0,
+    "stderr_empty": true,
+    "uses_system_fonts": true
+  },
+  "retained_chrome_fontconfig_lookup_warnings": 2,
+  "fontconfig_limit": "The successful probe is separate from two retained Chrome fontconfig lookup warnings; full physical-desktop font parity is not established."
+}

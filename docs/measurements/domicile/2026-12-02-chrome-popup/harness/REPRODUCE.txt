@@ -1,0 +1,40 @@
+Owned synthetic Chrome query-edit reproduction. No personal browser profile or history.
+
+Qualified setup: Domicile upstream a7bd6e7092fd1a7ad32a59d31f80a4881042e234,
+upstream-selected checked engine1ceb647b0beda0ed2c956786c12e3b8772438b99,
+Chrome157.0.8103.78, Weston16 headless GL, Intel Arc MTL/Mesa26.1.5.
+The script contains the exact immutable Nix package paths used. Those closures
+must exist locally. It requires the render-only runtime-test wrapper from the
+installed dotfiles configuration, plus Python3, fc-match and the standard
+NixOS /etc/fonts/fonts.conf. It creates private HOME/XDG/DBus roots; it does
+not connect to the physical desktop or an existing Chrome profile.
+
+Copy this directory to /tmp/domicile-chrome-omnibox-isolated-20261202.
+The executed stock profile also references these identical flat assets:
+  mkdir -p /tmp/domicile-matched-gpu-20261202/assets
+  cp assets/icon.png assets/wallpaper.png /tmp/domicile-matched-gpu-20261202/assets/
+Then run from the copied directory:
+  timeout --signal=TERM --kill-after=5s 120s ~/.local/bin/runtime-test --allow-render-node /dev/dri/renderD128 -- python3 /tmp/domicile-chrome-omnibox-isolated-20261202/omnibox-causal.py
+
+The first sequence is Ctrl+L, type reddit, Backspace, type 't option1',
+then Ctrl+A and type reddit, without Escape/Enter between query edits.
+Screenshots are captured before popup DOM sampling. Additional bounded
+pointer crossovers, Escape/reopen and Enter/reopen controls follow.
+The helper enables WAYLAND_DEBUG only for this owned Chrome child and captures
+its stderr privately. All input is synthetic. DNS is blocked except localhost.
+The sandbox and every child are terminated after the run.
+
+Coverage is nested scale1, not physical scanout or HiDPI2. The normal-font fresh
+run captures stretched/clipped suggestion content after query shrink and
+compressed content after expansion. Pointer causality and root cause remain
+unproven. BrowserUI DOM sampling and screenshots can affect scheduling.
+Raw host/proc/window/Wayland/DOM outputs remain PRIVATE; publish only reviewed
+synthetic image crops and allowlisted aggregate facts. Earlier raw user
+recordings or profile-recovery copies are not part of this source bundle.
+
+Retained setup warning: fc-match succeeds with the standard font configuration,
+but the owned Chrome stderr still reports two fontconfig-file lookup warnings
+for /etc/fonts/fonts.conf. The file exists and the UI is visibly sans-serif;
+sandbox font-service access is a hypothesis, not a proven cause. This is not a
+warning-free or full physical-desktop parity qualification. Raw warnings remain
+private with the complete run evidence. No additional workaround was applied.
