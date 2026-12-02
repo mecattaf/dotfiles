@@ -25,7 +25,9 @@ file is formatted. Full workspace Clippy and tests were not run.
 changes and releases them when casting starts. The original module passes
 19 existing cases and fails the five added cases; the suggested fix passes
 all 24 with warnings denied. Rustfmt and whitespace checks pass. A separate
-reference-queue check also passes 20,000 deterministic transitions. Full
+reference-queue check in `2890-transition-model.rs` also passes 20,000
+deterministic transitions. Append that test module to the patched
+`held_frames.rs` before compiling with `rustc --edition 2021 --test` to run it. Full
 workspace, Smithay integration and Clippy checks were not run.
 
 The failures are bounded transition defects: a cast can wait for the next
