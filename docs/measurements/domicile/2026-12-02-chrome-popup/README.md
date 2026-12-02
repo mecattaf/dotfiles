@@ -12,13 +12,13 @@ Only fresh, fully synthetic-profile screenshots are published. All options were 
 | Latest clean upstream main `a7bd6e7092fd1a7ad32a59d31f80a4881042e234` + selected checked engine `1ceb647b0beda0ed2c956786c12e3b8772438b99` | Actual current client deployment, independently verified after refresh. The user reports improvement overall, but a query edit can leave the address/first result updating while the suggestion list is missing. This report is not a measured new regression. |
 | Same latest pair, fresh owned synthetic test | Ctrl+L → query → Backspace → replacement text produces vertically stretched content in a shorter box, with lower content clipped. Replacing the whole query then produces compressed content. Three reviewed crops below show the actual result. |
 
-Native Google Chrome is `157.0.8103.78`. The latest pair's engine-series guard passes with series `d9eba9eb0cf3a2f32f5f936fe8eccea079a9e488cc221cf1243c78d2ed3391b0`. No local Domicile performance patch was applied. This is separate from the still-open consolidated PR #2920 and establishes no new-engine hardware/power gain.
+Native Google Chrome is `157.0.8103.78`; Domicile's embedded Chromium is `160.0.8179.0`. The latest pair's engine-series guard passes with series `d9eba9eb0cf3a2f32f5f936fe8eccea079a9e488cc221cf1243c78d2ed3391b0`. No local Domicile performance patch was applied. This is separate from the still-open consolidated PR #2920 and establishes no new-engine hardware/power gain.
 
 The owned test uses Intel Arc MTL/Mesa 26.1.5 hardware rendering, Weston 16 headless GL, a 1440×900 scale 1 nested viewport, stock Manganese with controlled assets, `theme.reduced_motion=true` and `shell_options.effects.windows=false`. It does not connect to the physical desktop or an existing browser profile.
 
 ## Reproduction and screenshots
 
-The harness creates a new bookmark-only profile containing three generated `example.test` options. External DNS is blocked. Before any navigation or pointer crossover, with the pointer parked outside the popup:
+The harness creates a new bookmark-only profile containing four generated `example.test` bookmarks; the initial capture shows the search row plus three bookmarked options. External DNS is blocked. Before any navigation or pointer crossover, with the pointer parked outside the popup:
 
 1. Focus the owned omnibox once with Ctrl+L and type `reddit`: the search row and three generated options are visible.
 2. Press Backspace, then type `t option1`, producing `reddit option1`: the popup becomes shorter, but its content stretches vertically and clips below.
