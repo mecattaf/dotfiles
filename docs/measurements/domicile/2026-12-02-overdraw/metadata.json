@@ -1,0 +1,48 @@
+{
+  "source": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+  "engine": "3838b3952586c35f45dcd042f90bbca7ae873fc9",
+  "engine_series": "sd45f23979f04",
+  "chromium": "160.0.8179.0",
+  "shell": "stock Manganese with personal shortcuts",
+  "gpu": "Intel 8086:7d55 / i915, Meteor Lake",
+  "flag": "--show-overdraw-feedback",
+  "terminal": "Kitty 0.50.0; background_opacity=1; cursor_blink_interval=0",
+  "fixture_viewport_logical": [
+    1398,
+    808
+  ],
+  "crop_logical": {
+    "x": 29,
+    "y": 79,
+    "width": 1382,
+    "height": 792
+  },
+  "display_mode": [
+    2880,
+    1800,
+    120
+  ],
+  "display_scale": 2,
+  "capture": "display root, crop before fit/write, fit=1600",
+  "workloads": [
+    "static",
+    "single character changing at 10 Hz"
+  ],
+  "normal_rendering_restored": true,
+  "images": {
+    "overdraw-owned-internal-static.png": {
+      "sha256": "91cd3331cbf5c78831b13c68256a3583067e04bb5e17a3c12141f6a60cb15ede",
+      "pixels": [
+        1600,
+        916
+      ]
+    },
+    "overdraw-owned-internal-animate.png": {
+      "sha256": "16e00c45adf5f70a740aee43d5735a9fc58657d1bf1d9897479d4af64c649147",
+      "pixels": [
+        1600,
+        916
+      ]
+    }
+  }
+}
