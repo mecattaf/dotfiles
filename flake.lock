@@ -310,17 +310,17 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1796205705,
-        "narHash": "sha256-bH9yyVA/9L+Wdd5QFQ/qVEN+qD4Z2HTBXgmOwCX2yfU=",
+        "lastModified": 1796229190,
+        "narHash": "sha256-juKJJUFyh9MOYu1e9ApFRz8uKZKvMV1r7IDay4q3YJk=",
         "owner": "cprussin",
         "repo": "domicile",
-        "rev": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+        "rev": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
         "type": "github"
       },
       "original": {
         "owner": "cprussin",
         "repo": "domicile",
-        "rev": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+        "rev": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
         "type": "github"
       }
     },
