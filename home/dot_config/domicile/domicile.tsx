@@ -87,12 +87,18 @@ export const terminal = ["domicile-apps", "terminal"];
 export const shell_options = {
   brightness: { automatic: false },
   effects: { windows: false },
+  font: "Anthropic Sans",
+  wallpaper: { rotate: false },
 };
 
-// Keep the seat's legible cursor; Manganese supplies its own visual defaults.
+// Restore the seat's Noir accent and installed fonts through upstream options.
+// Manganese still owns the bar, window decorations and all shell behavior.
 export const theme: ThemeConfig = {
   mode: "dark",
   reduced_motion: true,
+  accent_color: "#555451",
+  font_name: "Anthropic Sans 11",
+  monospace_font_name: "AnthropicMono Nerd Font 11",
   cursor_theme: "Bibata-Modern-Classic",
   cursor_size: 48,
 };
