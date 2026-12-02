@@ -177,13 +177,13 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Latest Domicile (upstream stable == main on 2026-11-19, 1.3.0 line).
+    # Upstream stable with its matching optimized official engine (2026-12-02).
     # The upstream flake selects the matching SDK and official prebuilt engine
     # together. Moving this pin changes the engine: it takes effect only in a
     # fresh physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/6f4cabdcd3bb3b8992518a702e623972e1f07706";
+    domicile.url = "github:cprussin/domicile/69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d";
     imagine = {
-      url = "github:agency-agency/imagine/2127b80b75f91974af5512685e457ceb1710b322";
+      url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
     };
     dsh-domicile = {
