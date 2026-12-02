@@ -3,16 +3,19 @@
 # a filesystem sandbox: the checkout, home, /tmp and network remain available.
 #
 # --allow-kvm adds only /dev/kvm for KVM guests. --allow-gpu adds only /dev/kfd
-# and one explicitly selected /dev/dri/renderD<number> character device. Both
-# require read-write access and leave the rest of /dev private. /run/user,
+# and one explicitly selected /dev/dri/renderD<number> character device.
+# --allow-render-node adds only that render node, for GPUs without /dev/kfd.
+# The GPU flags are mutually exclusive. All devices require read-write access
+# and leave the rest of /dev private. /run/user,
 # PID/IPC namespaces and every --unsetenv below stay unchanged. There is no
 # general device passthrough.
 set -euo pipefail
 usage() {
-  echo 'usage: runtime-test [--allow-kvm] [--allow-gpu /dev/dri/renderD<number>] [--] command [args...]'
+  echo 'usage: runtime-test [--allow-kvm] [--allow-gpu /dev/dri/renderD<number> | --allow-render-node /dev/dri/renderD<number>] [--] command [args...]'
   echo 'Private /run/user and PID/IPC namespaces; source files remain writable.'
   echo '--allow-kvm binds only /dev/kvm for KVM guests.'
   echo '--allow-gpu binds only /dev/kfd and the selected render node for GPU tests.'
+  echo '--allow-render-node binds only the selected render node, without /dev/kfd.'
 }
 if [ "$#" -eq 0 ]; then
   usage
@@ -20,6 +23,7 @@ if [ "$#" -eq 0 ]; then
 fi
 allow_kvm=0
 gpu_node=""
+render_node=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --help) usage; exit 0 ;;
@@ -33,7 +37,27 @@ while [ "$#" -gt 0 ]; do
         echo 'runtime-test: --allow-gpu may select only one render node' >&2
         exit 2
       fi
+      if [ -n "$render_node" ]; then
+        echo 'runtime-test: --allow-gpu and --allow-render-node are mutually exclusive' >&2
+        exit 2
+      fi
       gpu_node="$2"
+      shift 2
+      ;;
+    --allow-render-node)
+      if [ "$#" -lt 2 ] || [[ ! "$2" =~ ^/dev/dri/renderD[0-9]+$ ]]; then
+        echo 'runtime-test: --allow-render-node requires /dev/dri/renderD<number>' >&2
+        exit 2
+      fi
+      if [ -n "$render_node" ]; then
+        echo 'runtime-test: --allow-render-node may select only one render node' >&2
+        exit 2
+      fi
+      if [ -n "$gpu_node" ]; then
+        echo 'runtime-test: --allow-gpu and --allow-render-node are mutually exclusive' >&2
+        exit 2
+      fi
+      render_node="$2"
       shift 2
       ;;
     --) shift; break ;;
@@ -59,6 +83,14 @@ if [ -n "$gpu_node" ]; then
     fi
   done
   devices+=(--dev-bind /dev/kfd /dev/kfd --dir /dev/dri --dev-bind "$gpu_node" "$gpu_node")
+fi
+if [ -n "$render_node" ]; then
+  if [ ! -c "$render_node" ] || [ ! -r "$render_node" ] || [ ! -w "$render_node" ] \
+    || [ "$(readlink -f -- "$render_node")" != "$render_node" ]; then
+    echo "runtime-test: --allow-render-node requires a read-write character device at $render_node (no symlinks)" >&2
+    exit 1
+  fi
+  devices+=(--dir /dev/dri --dev-bind "$render_node" "$render_node")
 fi
 command -v bwrap >/dev/null || { echo 'runtime-test: bubblewrap is required' >&2; exit 1; }
 

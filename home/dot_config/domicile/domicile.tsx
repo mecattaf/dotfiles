@@ -86,11 +86,13 @@ export const Shell = runManganese({ keybindings: { keybindings } });
 export const terminal = ["domicile-apps", "terminal"];
 export const shell_options = {
   brightness: { automatic: false },
+  effects: { windows: false },
 };
 
 // Keep the seat's legible cursor; Manganese supplies its own visual defaults.
 export const theme: ThemeConfig = {
   mode: "dark",
+  reduced_motion: true,
   cursor_theme: "Bibata-Modern-Classic",
   cursor_size: 48,
 };
