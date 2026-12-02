@@ -13,9 +13,8 @@
 #     raises a real hotplug uevent either way, so this is compositor-agnostic —
 #     Domicile detects the output and reapplies its display profile.
 #   * copies intel_backlight (eDP-1) → card1-eDP-2-backlight every 500 ms, so
-#     brightness keys on eDP-1 carry to eDP-2 and a brightness of 0 darkens both panels
-#     (that is what the F10 backlight toggle in the Domicile client config
-#     branch relies on). It copies without comparing: per-panel adjustment of
+#     brightness keys on eDP-1 carry to eDP-2 and a brightness of 0 darkens both panels.
+#     It copies without comparing: per-panel adjustment of
 #     eDP-2 alone is therefore ineffective while this runs — accepted.
 #   * re-emits the keyboard's vendor Fn keys through uinput (brightness,
 #     mic-mute, Ctrl+. for emoji) under fn_lock.

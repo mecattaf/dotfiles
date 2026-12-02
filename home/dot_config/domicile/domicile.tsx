@@ -75,9 +75,9 @@ const keybindings = {
   F1: agency("brightness", "down"),
   F2: agency("brightness", "up"),
   "Shift+F2": agency("brightness", "max"),
-  // Native display power: keep window/workspace placement and brightness.
-  F10: agency("displays", "sleep"),
-  "Shift+F10": agency("displays", "wake"),
+  // Require Shift to sleep displays; keep native placement and brightness.
+  F10: agency("displays", "wake"),
+  "Shift+F10": agency("displays", "sleep"),
   XF86MonBrightnessDown: agency("brightness", "down"),
   XF86MonBrightnessUp: agency("brightness", "up"),
   "Shift+XF86MonBrightnessDown": agency("brightness", "down", "fine"),
