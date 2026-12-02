@@ -65,7 +65,7 @@
     # (home/agency.nix). Pinned by rev like communications, and for the same
     # reason no nixpkgs.follows: its pnpm-deps hash is fixed against its own
     # nixpkgs (Node 24.22.3, pnpm 11.27.0). It has no other input.
-    agency.url = "git+https://github.com/agency-agency/agency?rev=20a7c499eeb9c906fd379cd4de44f5a4c254e45c";
+    agency.url = "git+https://github.com/agency-agency/agency?rev=010ac69a5e983346f4030fa21c99c44e3cf23f0d";
 
     # Per-device hardware quirks. No nixpkgs.follows — it's just module files.
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
