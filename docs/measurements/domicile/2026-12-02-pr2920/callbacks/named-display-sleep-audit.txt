@@ -1,0 +1,23 @@
+Source-only follow-up on PR #2920, exact head 1eb16ae432d137d30be50f35a68f852c6bde7097.
+
+Existing actual compositor crate test, run inside runtime-test on compute:
+  display_sleep::tests::a_display_slept_by_name_sleeps_through_input
+  PASS: 1 passed, 0 failed, 0 ignored, 1101 filtered out.
+The test at display_sleep.rs:178-186 sleeps a named output and explicitly
+asserts that the global asleep() predicate remains false. No source was changed.
+
+Bounded source audit:
+- platform/core/compositor/src/blanking.rs:277-283 passes every_screen_is_dark()
+  into held_frames.set_dark(), sends released callbacks, and starts trickling.
+- blanking.rs:292-294 derives darkness from idle darkness OR global
+  display_sleep.asleep().
+- platform/core/compositor/src/display_sleep.rs:29-31 checks only since.is_some().
+- display_sleep.rs:53-59 sleep_one() updates the named-output vector only.
+
+Inference: if every connected output is put to sleep individually by name,
+while global sleep and idle darkness remain unset, this predicate does not
+activate global-dark callback throttling. This is the previously noted
+source-level optimization opportunity, not a newly reproduced hardware regression.
+The existing unit validates named-state semantics only. We did not reproduce
+all-connected-outputs sleep on physical hardware, measure power in that state,
+or test new matching Chromium/engine presentation behavior.

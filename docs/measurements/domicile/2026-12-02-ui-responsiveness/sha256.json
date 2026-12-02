@@ -1,102 +1,27 @@
 {
-  "README.md": {
-    "bytes": 2766,
-    "sha256": "730c7c8e10878592468d543d98546270f4887c27c67c06bf3d24abc8cad441a1"
-  },
-  "analytics/interaction-comparison.json": {
-    "bytes": 8595,
-    "sha256": "f85059e2f30eddafbbf2d0ec3971ad84795e2e3712b058d54c5842fd3f1dd8ca"
-  },
-  "analytics/motionoff2/aggregate-results.json": {
-    "bytes": 11469,
-    "sha256": "1500181d26f603099a094693aa2a312888702eb10bc2fa7396595d4b9c04f6dc"
-  },
-  "analytics/motionoff2/phase-queries.sql": {
-    "bytes": 2196,
-    "sha256": "21efacbd6a6ed87458ad1fad2feb5c461895908808e654084cee81c4937d201a"
-  },
-  "analytics/motionoff2/phase-results.json": {
-    "bytes": 30480,
-    "sha256": "f04a580ba0facc45abac70b37adfce2f1f1b890a78918b3c982127ff11ea1ff2"
-  },
-  "analytics/motionoff2/queries.sql": {
-    "bytes": 3590,
-    "sha256": "4ad9ff65b8c2afdb8ffab3a5c17e4b2660a97589d0409f9804db09a7e76183f2"
-  },
-  "analytics/normal2/aggregate-results.json": {
-    "bytes": 10414,
-    "sha256": "e4d980e30279ed8c1060c2c2bf9bd01b0101e2528d79c9dbe09b67fbf5dae4cc"
-  },
-  "analytics/normal2/phase-queries.sql": {
-    "bytes": 2196,
-    "sha256": "821d903797da52772252b4dbda5708898f2df68b32d99826bb0e1102c2e81f8b"
-  },
-  "analytics/normal2/phase-results.json": {
-    "bytes": 29935,
-    "sha256": "21633a060d303e24170273531507945bd5ea0c81a4173f8fe1b6df9cfaccb886"
-  },
-  "analytics/normal2/queries.sql": {
-    "bytes": 3590,
-    "sha256": "4ad9ff65b8c2afdb8ffab3a5c17e4b2660a97589d0409f9804db09a7e76183f2"
-  },
-  "analytics/normal3/aggregate-results.json": {
-    "bytes": 10654,
-    "sha256": "e8a4e4320cc530fe998329050c375afa4ff19f8235f43ef8e2cbbf9e932c8fcc"
-  },
-  "analytics/normal3/phase-queries.sql": {
-    "bytes": 2196,
-    "sha256": "4670c234783e5d069d40f8462349ed56b32f85877ca76966717b635c265430fb"
-  },
-  "analytics/normal3/phase-results.json": {
-    "bytes": 29932,
-    "sha256": "17b36091830df0e7346f726f250a38ef514d3a5bb52b7896f4a86b1d1ec036b5"
-  },
-  "analytics/normal3/queries.sql": {
-    "bytes": 3590,
-    "sha256": "4ad9ff65b8c2afdb8ffab3a5c17e4b2660a97589d0409f9804db09a7e76183f2"
-  },
-  "domicile-upper-fullmotion-fixed.mp4": {
-    "bytes": 1976181,
-    "sha256": "6d878bbed2b69e73c581e168aa812a543b0ea6e3f518524edf4a0dc78ec1fad6"
-  },
-  "domicile-upper-reducedmotion-fixed.mp4": {
-    "bytes": 1223587,
-    "sha256": "46544ead2743d5808136a6de0218ba1ddc73a795d68485d5c660b27f6803f04f"
-  },
-  "filtered-traces/README.md": {
-    "bytes": 1376,
-    "sha256": "807c4689c541effd4070905764f6ccc58a6a97f246421f02a985ead893a20836"
-  },
-  "filtered-traces/motionoff2-DERIVED-FILTERED.chrome.json.gz": {
-    "bytes": 404235,
-    "sha256": "3ea45d1076be5decfded8aca60ce5fed1e149480d9b242332a498ee96083dba4"
-  },
-  "filtered-traces/normal3-DERIVED-FILTERED.chrome.json.gz": {
-    "bytes": 601159,
-    "sha256": "d41aca8249609a004205a19a2f9b9276a0c019f7bb7163a5ee5e01368e483474"
-  },
-  "filtered-traces/sha256.json": {
-    "bytes": 436,
-    "sha256": "94850a08929de0a15c7b9ba092d34ebb90dbccca247781404a374e9e9e6b54de"
-  },
-  "fullmotion-overview.png": {
-    "bytes": 94468,
-    "sha256": "fb1370dd2f89e26513bc23a7e77c474b61fdcf4021df58ae27fdc1cfc56f8d14"
-  },
-  "recorder-workaround/default.nix": {
-    "bytes": 278,
-    "sha256": "15215a6143c417649fb812e4e054f6a2546c43393c5a53cce7a7d3bdf14a17ff"
-  },
-  "recorder-workaround/recorder-only.patch": {
-    "bytes": 1032,
-    "sha256": "64a837dafece34f560f32984b0ac8ff054fe7f8d678f82d9c28a1772d649ada7"
-  },
-  "reducedmotion-overview.png": {
-    "bytes": 148751,
-    "sha256": "c4eea8a7a9bb813dc344071fd2c7f0bf77c9d797de3f2500b1f76d266a18f5f7"
-  },
-  "video-summary.json": {
-    "bytes": 3623,
-    "sha256": "9d5dfb8e1ab9f98ef208b22716322603f51b69cb7f38eb2f078229eb198e6b10"
-  }
+  "README.md": "35168006200c4e45f07e0efec256279b28bf4fd4d013c6f860d42936b185e462",
+  "analytics/interaction-comparison.json": "f85059e2f30eddafbbf2d0ec3971ad84795e2e3712b058d54c5842fd3f1dd8ca",
+  "analytics/motionoff2/aggregate-results.json": "1500181d26f603099a094693aa2a312888702eb10bc2fa7396595d4b9c04f6dc",
+  "analytics/motionoff2/phase-queries.sql": "21efacbd6a6ed87458ad1fad2feb5c461895908808e654084cee81c4937d201a",
+  "analytics/motionoff2/phase-results.json": "f04a580ba0facc45abac70b37adfce2f1f1b890a78918b3c982127ff11ea1ff2",
+  "analytics/motionoff2/queries.sql": "4ad9ff65b8c2afdb8ffab3a5c17e4b2660a97589d0409f9804db09a7e76183f2",
+  "analytics/normal2/aggregate-results.json": "e4d980e30279ed8c1060c2c2bf9bd01b0101e2528d79c9dbe09b67fbf5dae4cc",
+  "analytics/normal2/phase-queries.sql": "821d903797da52772252b4dbda5708898f2df68b32d99826bb0e1102c2e81f8b",
+  "analytics/normal2/phase-results.json": "21633a060d303e24170273531507945bd5ea0c81a4173f8fe1b6df9cfaccb886",
+  "analytics/normal2/queries.sql": "4ad9ff65b8c2afdb8ffab3a5c17e4b2660a97589d0409f9804db09a7e76183f2",
+  "analytics/normal3/aggregate-results.json": "e8a4e4320cc530fe998329050c375afa4ff19f8235f43ef8e2cbbf9e932c8fcc",
+  "analytics/normal3/phase-queries.sql": "4670c234783e5d069d40f8462349ed56b32f85877ca76966717b635c265430fb",
+  "analytics/normal3/phase-results.json": "17b36091830df0e7346f726f250a38ef514d3a5bb52b7896f4a86b1d1ec036b5",
+  "analytics/normal3/queries.sql": "4ad9ff65b8c2afdb8ffab3a5c17e4b2660a97589d0409f9804db09a7e76183f2",
+  "domicile-upper-fullmotion-fixed.mp4": "6d878bbed2b69e73c581e168aa812a543b0ea6e3f518524edf4a0dc78ec1fad6",
+  "domicile-upper-reducedmotion-fixed.mp4": "46544ead2743d5808136a6de0218ba1ddc73a795d68485d5c660b27f6803f04f",
+  "filtered-traces/README.md": "807c4689c541effd4070905764f6ccc58a6a97f246421f02a985ead893a20836",
+  "filtered-traces/motionoff2-DERIVED-FILTERED.chrome.json.gz": "3ea45d1076be5decfded8aca60ce5fed1e149480d9b242332a498ee96083dba4",
+  "filtered-traces/normal3-DERIVED-FILTERED.chrome.json.gz": "d41aca8249609a004205a19a2f9b9276a0c019f7bb7163a5ee5e01368e483474",
+  "filtered-traces/sha256.json": "94850a08929de0a15c7b9ba092d34ebb90dbccca247781404a374e9e9e6b54de",
+  "fullmotion-overview.png": "fb1370dd2f89e26513bc23a7e77c474b61fdcf4021df58ae27fdc1cfc56f8d14",
+  "recorder-workaround/default.nix": "15215a6143c417649fb812e4e054f6a2546c43393c5a53cce7a7d3bdf14a17ff",
+  "recorder-workaround/recorder-only.patch": "64a837dafece34f560f32984b0ac8ff054fe7f8d678f82d9c28a1772d649ada7",
+  "reducedmotion-overview.png": "c4eea8a7a9bb813dc344071fd2c7f0bf77c9d797de3f2500b1f76d266a18f5f7",
+  "video-summary.json": "9d5dfb8e1ab9f98ef208b22716322603f51b69cb7f38eb2f078229eb198e6b10"
 }

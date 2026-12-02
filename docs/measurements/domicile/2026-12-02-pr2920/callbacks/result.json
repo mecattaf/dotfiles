@@ -25,5 +25,11 @@
     "method": "Existing compositor unit binary built from the same clean PR head,run under runtime-test;these overlap upstream cases in standalone28."
   },
   "wiring_audit": "follow_the_casts sends Recast.drawn immediately;released hidden windows clear suspension before callback delivery.",
-  "source_only_remaining_note": "every_screen_is_dark uses global DisplaySleep.asleep;alloutputs sleptbyname do not set that global flag.This is the earlier source-only optimization gap,not a newly reproduced hardware regression."
+  "source_only_remaining_note": "every_screen_is_dark uses global DisplaySleep.asleep;alloutputs sleptbyname do not set that global flag.This is the earlier source-only optimization gap,not a newly reproduced hardware regression.",
+  "named_display_sleep_unit": {
+    "passed": 1,
+    "failed": 0,
+    "name": "display_sleep::tests::a_display_slept_by_name_sleeps_through_input",
+    "scope": "Named-state semantics only; no physical all-connectors/power proof."
+  }
 }
