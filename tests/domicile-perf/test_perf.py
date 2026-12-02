@@ -17,6 +17,84 @@ spec.loader.exec_module(perf)
 
 
 class PerformanceMeasurement(unittest.TestCase):
+    def test_scanout_reads_only_active_planes_and_omits_changing_framebuffer_ids(self):
+        text = """plane[35]: plane 1A
+	crtc=pipe A
+	fb=605
+		allocated by = DrmThread
+		format=XR24 little-endian (0x34325258)
+		modifier=0x0
+		size=2880x1800
+		layers:
+			pitch[0]=11520
+			obj[0]:
+				size=20971520
+plane[65]: plane 2A
+	crtc=(null)
+	fb=0
+crtc[152]: pipe A
+	mode: 2880x1800
+connector[512]: eDP-1
+	crtc=pipe A
+"""
+        expected = [{'plane_id': 35, 'plane': 'plane 1A', 'crtc': 'pipe A',
+                     'format': 'XR24 little-endian (0x34325258)', 'modifier': '0x0',
+                     'size': [2880, 1800], 'pitch_bytes': 11520}]
+        self.assertEqual(perf.scanout_planes(text), expected)
+        self.assertEqual(perf.scanout_planes(text.replace('fb=605', 'fb=701')), expected)
+
+    def test_scanout_deduplicates_render_node_debugfs_aliases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '1').mkdir()
+            (root / '1/state').write_text('plane[35]: primary\n\tcrtc=pipe A\n\tfb=605\n'
+                '\t\tmodifier=0x0\n\t\tformat=XR24\n\t\tsize=100x100\n'
+                '\t\t\tpitch[0]=400\n')
+            (root / '128').symlink_to('1', target_is_directory=True)
+            observed = perf.scanout(root)
+            self.assertEqual(len(observed['cards']), 1)
+            self.assertEqual(observed['cards'][0]['card'], '1')
+            self.assertEqual(observed['warnings'], [])
+
+    def test_scanout_rejects_truncated_or_unrecognized_atomic_state(self):
+        for text in ['plane[35]: primary\n\tcrtc=pipe A\n',
+                     'unknown future atomic state format\n']:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                perf.scanout_planes(text)
+        self.assertEqual(perf.scanout_planes('plane[35]: primary\n\tfb=0\n'), [])
+
+    def test_scanout_never_invents_a_linear_modifier(self):
+        with self.assertRaisesRegex(ValueError, 'modifier'):
+            perf.scanout_planes('plane[35]: primary\n\tcrtc=pipe A\n\tfb=605\n')
+
+    def test_scanout_reports_missing_and_malformed_debugfs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            unavailable = perf.scanout(root)
+            self.assertEqual(unavailable['cards'], [])
+            self.assertTrue(unavailable['warnings'])
+            card = root / '1'
+            card.mkdir()
+            (card / 'state').write_text('plane[35]: primary\n\tcrtc=pipe A\n\tfb=605\n')
+            unavailable = perf.scanout(root)
+            self.assertEqual(unavailable['cards'], [])
+            self.assertIn('modifier', unavailable['warnings'][0])
+
+    def test_comparison_flags_scanout_modifier_changes(self):
+        report = {'metadata': {'product': 'fixture', 'profile': 'quiet', 'epp': 'power'},
+                  'context_start': {'displays': [], 'shell': 'fixture', 'windows': [],
+                                    'scanout': {'cards': [{'modifier': '0x0'}], 'warnings': []}},
+                  'summary': {}, 'warnings': [], 'label': 'same-label'}
+        with tempfile.TemporaryDirectory() as directory:
+            before, after = Path(directory) / 'before.json', Path(directory) / 'after.json'
+            before.write_text(json.dumps(report))
+            report['context_start']['scanout']['cards'][0]['modifier'] = '0x100000000000009'
+            after.write_text(json.dumps(report))
+            with patch.object(sys, 'argv', ['domicile-perf', 'compare', str(before), str(after)]), \
+                    patch('sys.stdout', new_callable=io.StringIO) as output:
+                perf.main()
+            self.assertIn('NOTE: changed scanout', output.getvalue())
+
     def test_duplicate_fds_are_one_client_and_distinct_devices_stay_distinct(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

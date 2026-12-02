@@ -1,0 +1,57 @@
+diff --git a/platform/core/compositor/src/shm_upload.rs b/platform/core/compositor/src/shm_upload.rs
+index 9e05c80..0999375 100644
+--- a/platform/core/compositor/src/shm_upload.rs
++++ b/platform/core/compositor/src/shm_upload.rs
+@@ -313,6 +313,52 @@ mod tests {
+         assert_eq!(pixels, CORNERS);
+     }
+ 
++    #[test]
++    fn a_partial_copy_preserves_other_pixels_and_replaces_transparent_pixels() {
++        let (mut renderer, _) = headless_renderer().expect("EGL: llvmpipe will do");
++        let size = Size::from((2, 2));
++        let previous = renderer
++            .import_memory(&CORNERS, Fourcc::Argb8888, size, false)
++            .expect("the previous pixels import");
++        let mut target: GlesRenderbuffer = renderer
++            .create_buffer(Fourcc::Argb8888, size)
++            .expect("a renderbuffer");
++        copy(
++            &mut renderer,
++            &previous,
++            &mut target,
++            Size::from((2, 2)),
++            None,
++            false,
++        )
++        .expect("the previous frame draws");
++
++        // Only the top right changes, to transparent. The other source pixels
++        // differ from the target, so copying or clearing them is observable.
++        let next = renderer
++            .import_memory(&[0; 16], Fourcc::Argb8888, size, false)
++            .expect("the next pixels import");
++        copy(
++            &mut renderer,
++            &next,
++            &mut target,
++            Size::from((2, 2)),
++            Some(Rectangle::new((1, 0).into(), (1, 1).into())),
++            false,
++        )
++        .expect("the changed pixel draws");
++
++        let framebuffer = renderer.bind(&mut target).expect("binds");
++        let mapping = renderer
++            .copy_framebuffer(&framebuffer, Rectangle::from_size(size), Fourcc::Argb8888)
++            .expect("reads back");
++        drop(framebuffer);
++        let pixels = renderer.map_texture(&mapping).expect("maps");
++        let mut expected = CORNERS;
++        expected[4..8].fill(0);
++        assert_eq!(pixels, expected);
++    }
++
+     /// Four `Abgr2101010` pixels whose channels an 8-bit copy would round:
+     /// 1, 2 and 3 tenth-bit steps, and opaque.
+     const TEN_BIT: [u32; 4] = [

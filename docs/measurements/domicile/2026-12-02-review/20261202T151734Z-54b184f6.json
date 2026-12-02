@@ -1,0 +1,365 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-02T15:17:01.921508+00:00",
+  "metadata": {
+    "kernel": "7.3.4",
+    "product": "ASUS Zenbook Duo UX8406MA_UX8406MA",
+    "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+    "running_version": "domicile 1.2.0\ncommit   6f4cabdcd3bb3b8992518a702e623972e1f07706\nengine   s4f0e5cae80d7, official build of Chromium 77036342787cb7cf0928d759097c0918bd4dc0c8 at e7fa166f70ee, built 2026-11-19T10:08:27Z",
+    "gpu_pid": 2592,
+    "gpu_exe": "/nix/store/gsq9cba2rqyadgf7y7m1ii67ixcflvjf-domicile-engine-e7fa166/.chrome-unwrapped",
+    "supervisor_exe": "/nix/store/c9y1p1icyxhv48yccrax14ii2r5b0sax-domicile-external-open/bin/domicile-real",
+    "system": "/nix/store/6zbk65z70xax0glcm3a075gmanj4750f-nixos-system-client-26.11.20260723.e2587ca",
+    "profile": "quiet",
+    "epp": "power",
+    "battery": {
+      "BAT0": {
+        "status": "Not charging",
+        "capacity": "60",
+        "power_now": "0"
+      }
+    },
+    "session_age_seconds": 619868.85
+  },
+  "context_start": {
+    "displays": [
+      {
+        "name": "drm-21536134253248512",
+        "mode": [
+          2880,
+          1800
+        ],
+        "scale": 2,
+        "position": [
+          0,
+          0
+        ],
+        "size": [
+          1440,
+          900
+        ],
+        "refresh_mhz": 120000,
+        "lit": true
+      },
+      {
+        "name": "drm-21536134253248513",
+        "mode": [
+          2880,
+          1800
+        ],
+        "scale": 2,
+        "position": [
+          0,
+          900
+        ],
+        "size": [
+          1440,
+          900
+        ],
+        "refresh_mhz": 120000,
+        "lit": true
+      },
+      {
+        "name": "drm-1886053529622275",
+        "mode": [
+          5120,
+          2880
+        ],
+        "scale": 2,
+        "position": [
+          1440,
+          0
+        ],
+        "size": [
+          2560,
+          1440
+        ],
+        "refresh_mhz": 60000,
+        "lit": true
+      }
+    ],
+    "windows": [
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          845.0,
+          1438.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "google-chrome",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          845.0,
+          1438.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          844.0,
+          1438.0
+        ],
+        "focused": true
+      }
+    ],
+    "idle_seconds": 0,
+    "shell": "/home/tom/.cache/domicile/shells/ad2e4c5b1b83e2e1b0f0d6cd9330a1b2c0062a37637f05bf6aede9308a424014/shell.js"
+  },
+  "context_end": {
+    "displays": [
+      {
+        "name": "drm-21536134253248512",
+        "mode": [
+          2880,
+          1800
+        ],
+        "scale": 2,
+        "position": [
+          0,
+          0
+        ],
+        "size": [
+          1440,
+          900
+        ],
+        "refresh_mhz": 120000,
+        "lit": true
+      },
+      {
+        "name": "drm-21536134253248513",
+        "mode": [
+          2880,
+          1800
+        ],
+        "scale": 2,
+        "position": [
+          0,
+          900
+        ],
+        "size": [
+          1440,
+          900
+        ],
+        "refresh_mhz": 120000,
+        "lit": true
+      },
+      {
+        "name": "drm-1886053529622275",
+        "mode": [
+          5120,
+          2880
+        ],
+        "scale": 2,
+        "position": [
+          1440,
+          0
+        ],
+        "size": [
+          2560,
+          1440
+        ],
+        "refresh_mhz": 60000,
+        "lit": true
+      }
+    ],
+    "windows": [
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          845.0,
+          1438.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "google-chrome",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          845.0,
+          1438.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          713.0,
+          898.0
+        ],
+        "focused": false
+      },
+      {
+        "kind": "native",
+        "app": "domicile-terminal",
+        "size": [
+          844.0,
+          1438.0
+        ],
+        "focused": true
+      }
+    ],
+    "idle_seconds": 0,
+    "shell": "/home/tom/.cache/domicile/shells/ad2e4c5b1b83e2e1b0f0d6cd9330a1b2c0062a37637f05bf6aede9308a424014/shell.js"
+  },
+  "samples": [
+    {
+      "seconds": 5.003672819933854,
+      "cpu_total_pct": 1.0128413818050281,
+      "gpu_render_pct": 11.700491720154863,
+      "package_watts": 6.762764117028605,
+      "temperature_c": 57.0,
+      "fan_rpm": 0
+    },
+    {
+      "seconds": 5.002925556036644,
+      "cpu_total_pct": 1.2580324011222734,
+      "gpu_render_pct": 12.902372117472941,
+      "package_watts": 6.780121874704055,
+      "temperature_c": 57.0,
+      "fan_rpm": 0
+    },
+    {
+      "seconds": 5.001886195037514,
+      "cpu_total_pct": 1.2842543185312472,
+      "gpu_render_pct": 16.156605418207423,
+      "package_watts": 7.225527249271801,
+      "temperature_c": 58.0,
+      "fan_rpm": 0
+    },
+    {
+      "seconds": 5.001958890003152,
+      "cpu_total_pct": 1.076825626640123,
+      "gpu_render_pct": 16.085177221428403,
+      "package_watts": 6.850496926011003,
+      "temperature_c": 58.0,
+      "fan_rpm": 0
+    },
+    {
+      "seconds": 5.001934473984875,
+      "cpu_total_pct": 0.8141112618724559,
+      "gpu_render_pct": 11.780811505324447,
+      "package_watts": 6.571744626197076,
+      "temperature_c": 58.0,
+      "fan_rpm": 0
+    },
+    {
+      "seconds": 4.988341351039708,
+      "cpu_total_pct": 0.7175295186194369,
+      "gpu_render_pct": 10.482460746015567,
+      "package_watts": 6.3367321471317615,
+      "temperature_c": 58.0,
+      "fan_rpm": 0
+    }
+  ],
+  "summary": {
+    "gpu_render_pct": {
+      "mean": 13.185779721759191,
+      "median": 12.341591811398693,
+      "min": 10.482460746015567,
+      "max": 16.156605418207423
+    },
+    "package_watts": {
+      "mean": 6.754754446648388,
+      "median": 6.77144299586633,
+      "min": 6.3367321471317615,
+      "max": 7.225527249271801
+    },
+    "cpu_total_pct": {
+      "mean": 1.0274125052381837,
+      "median": 1.0448335042225756,
+      "min": 0.7175295186194369,
+      "max": 1.2842543185312472
+    },
+    "temperature_c": {
+      "mean": 57.66645471794977,
+      "median": 58.0,
+      "min": 57.0,
+      "max": 58.0
+    },
+    "fan_rpm": {
+      "mean": 0.0,
+      "median": 0.0,
+      "min": 0,
+      "max": 0
+    }
+  },
+  "warnings": [],
+  "method": {
+    "gpu": "sum of unique DRM client render-engine counter deltas",
+    "power": "RAPL processor package, not whole-laptop watts",
+    "sampling_read_ms_max": 3.4604730317369103,
+    "sampler_cpu_ms": 16.05100000000003
+  },
+  "label": "existing-session-uncontrolled-2026-12-02",
+  "collector_sha256": "6465ecf29698158bd03a20dd43eb7e8deaa821f1cb0b9b0087be82d2336ba877"
+}

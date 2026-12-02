@@ -1,0 +1,53 @@
+diff --git a/platform/core/compositor/src/surface_commit.rs b/platform/core/compositor/src/surface_commit.rs
+index 527f92ba2..0aa140e53 100644
+--- a/platform/core/compositor/src/surface_commit.rs
++++ b/platform/core/compositor/src/surface_commit.rs
+@@ -405,6 +405,26 @@ impl DomicileCompositor {
+             }
+         }
+ 
++        // A commit can change its opaque region or crop without a buffer.
++        // Tell the engine before a remap submits the retained pixels too.
++        if let Committer::App(app_id) = &committer {
++            let size = buffer_size.or_else(|| self.last_buffers.get(app_id).map(|last| last.size));
++            let opaque = size.is_some_and(|size| {
++                declared_opaque(
++                    surface,
++                    geometry,
++                    surface_size(
++                        upright_size(size, buffer_transform),
++                        buffer_scale,
++                        viewport.size,
++                    ),
++                )
++            });
++            if let Some(session) = self.engine.as_mut() {
++                session.set_opaque(app_id, opaque);
++            }
++        }
++
+         let remapped = match (remaps, &committer) {
+             (Some(size), Committer::App(app_id)) => {
+                 let Answered {
+@@ -458,21 +478,6 @@ impl DomicileCompositor {
+                         box_size,
+                         damage: exact_damage(damage, buffer_transform),
+                     };
+-                    // Before the submit, which draws by it.
+-                    let opaque = buffer_size.is_some_and(|size| {
+-                        declared_opaque(
+-                            surface,
+-                            geometry,
+-                            surface_size(
+-                                upright_size(size, buffer_transform),
+-                                buffer_scale,
+-                                viewport.size,
+-                            ),
+-                        )
+-                    });
+-                    if let Some(session) = self.engine.as_mut() {
+-                        session.set_opaque(app_id, opaque);
+-                    }
+                     // Before the submit, which numbers this commit's frame.
+                     let last = self
+                         .engine

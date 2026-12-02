@@ -124,7 +124,12 @@ run. A failed SSH connection, GPU restart or counter reset leaves it intact.
 is installed. The exact sampler source is retained by its SHA256 beside each run.
 The JSON includes interval samples, means/ranges, actual running Domicile/engine
 provenance, session age, display modes/scales, shell path, window sizes, power
-profile, battery state and measurement CPU/read overhead. Window text, titles,
+profile, battery state and measurement CPU/read overhead. Endpoint snapshots also
+record active DRM plane formats, scanout modifiers, sizes and pitches from debugfs
+atomic state. Framebuffer IDs are omitted because ordinary page flips change them.
+A changed modifier is reported separately from workload or display changes.
+Missing or unreadable atomic state produces an explicit warning. This reads each
+card twice per observation, outside the counter-sampling interval. Window text, titles,
 URLs and process arguments are omitted. The source SHA256 identifies the sampler.
 The label describes what the caller observed; it does not certify a static screen.
 

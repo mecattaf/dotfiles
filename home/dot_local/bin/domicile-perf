@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import resource
 import shlex
 import statistics
@@ -112,6 +113,63 @@ def summarize(samples):
     return result
 
 
+def scanout_planes(text):
+    """Active DRM plane formats, excluding framebuffer IDs that change on flips."""
+    planes = []
+    blocks = list(re.finditer(r'^plane\[(\d+)\]: ([^\n]*)\n(.*?)(?=^\S|\Z)',
+                              text, re.MULTILINE | re.DOTALL))
+    if text.strip() and not blocks:
+        raise ValueError('DRM atomic state contains no recognized plane records')
+    for block in blocks:
+        body = block.group(3)
+        fb = re.search(r'^\tfb=(\d+)$', body, re.MULTILINE)
+        if fb is None:
+            raise ValueError(f'DRM plane {block.group(1)} lacks framebuffer state')
+        if fb.group(1) == '0':
+            continue
+        values = {}
+        for name, indent in [('modifier', 2), ('format', 2), ('size', 2),
+                             ('pitch[0]', 3), ('crtc', 1)]:
+            match = re.search(r'^\t{' + str(indent) + '}' + re.escape(name)
+                              + r'=(.*)$', body, re.MULTILINE)
+            if match is None:
+                raise ValueError(f'active DRM plane {block.group(1)} lacks {name}')
+            values[name] = match.group(1)
+        if values['crtc'] == '(null)':
+            continue
+        if re.fullmatch(r'0x[0-9a-fA-F]+', values['modifier']) is None:
+            raise ValueError('active DRM plane has an invalid modifier')
+        size = re.fullmatch(r'(\d+)x(\d+)', values['size'])
+        if size is None:
+            raise ValueError('active DRM plane has an invalid size')
+        planes.append({'plane_id': int(block.group(1)), 'plane': block.group(2),
+                       'crtc': values['crtc'], 'format': values['format'],
+                       'modifier': values['modifier'],
+                       'size': [int(size.group(1)), int(size.group(2))],
+                       'pitch_bytes': int(values['pitch[0]'])})
+    return planes
+
+
+def scanout(root=Path('/sys/kernel/debug/dri')):
+    """Read atomic state once per endpoint; missing debugfs is an explicit gap."""
+    states = sorted((p for p in root.glob('[0-9]*/state') if p.parent.name.isdigit()),
+                    key=lambda p: int(p.parent.name))
+    cards, warnings = [], []
+    if not states:
+        warnings.append('DRM atomic state unavailable: debugfs state files absent')
+    seen = set()
+    for path in states:
+        try:
+            identity = path.resolve()
+            if identity in seen:
+                continue
+            seen.add(identity)
+            cards.append({'card': path.parent.name, 'planes': scanout_planes(read(path))})
+        except (OSError, ValueError) as error:
+            warnings.append(f'DRM card {path.parent.name} atomic state unavailable: {error}')
+    return {'cards': cards, 'warnings': warnings}
+
+
 def collect(args):
     if os.geteuid() != 0:
         raise RuntimeError('Collector needs root for RAPL and process counters; use record')
@@ -167,7 +225,7 @@ def collect(args):
             'windows': [{k: w.get(k) for k in ['kind', 'app', 'pid', 'size', 'focused']}
                         for w in windows],
             'idle_seconds': json.loads(query('idle-time', '--json'))['seconds'],
-            'shell': query('which-shell'),
+            'shell': query('which-shell'), 'scanout': scanout(),
         }
 
     hwmon = {read(p / 'name'): p for p in Path('/sys/class/hwmon').glob('hwmon*')}
@@ -223,9 +281,11 @@ def collect(args):
         raise RuntimeError('DRM client set changed during measurement; rerun')
     warnings = []
     if start_context != end_context:
-        for key in ['displays', 'windows', 'shell']:
+        for key in ['displays', 'windows', 'shell', 'scanout']:
             if start_context[key] != end_context[key]:
                 warnings.append(key + ' changed during observation')
+    for endpoint in [start_context, end_context]:
+        warnings.extend(w for w in endpoint['scanout']['warnings'] if w not in warnings)
     for key in ['package_watts', 'temperature_c', 'fan_rpm']:
         if any(s[key] is None for s in samples):
             warnings.append(key + ' unavailable in one or more samples')
@@ -346,8 +406,8 @@ def main():
         for key in ['product', 'profile', 'epp']:
             if before['metadata'][key] != after['metadata'][key]:
                 print('NOTE: changed ' + key)
-        for key in ['displays', 'shell', 'windows']:
-            if before['context_start'][key] != after['context_start'][key]:
+        for key in ['displays', 'shell', 'windows', 'scanout']:
+            if before['context_start'].get(key) != after['context_start'].get(key):
                 print('NOTE: changed ' + key)
         for label, report in [('before', before), ('after', after)]:
             for warning in report['warnings']:
