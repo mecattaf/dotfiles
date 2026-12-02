@@ -1,0 +1,33 @@
+
+running 28 tests
+test performance_review_regressions::a_window_hidden_during_dark_stays_held_on_wake ... ok
+test performance_review_regressions::starting_a_cast_in_the_dark_releases_its_pending_callbacks ... ok
+test tests::a_cast_started_in_the_dark_sends_what_a_shown_window_held ... ok
+test tests::a_cast_window_hidden_and_shown_holds_nothing ... ok
+test tests::a_closed_window_is_no_longer_hidden ... ok
+test tests::a_dark_desk_trickles_and_keeps_trickling ... ok
+test tests::a_cast_window_draws_through_the_dark ... ok
+test tests::a_dark_desk_holds_every_windows_callbacks ... ok
+test tests::a_hidden_window_draws_while_a_cast_shows_it ... ok
+test tests::a_hidden_window_has_no_box_on_screen ... ok
+test tests::a_hidden_window_keeps_only_the_newest_callbacks ... ok
+test tests::a_hidden_window_holds_its_callbacks_until_it_is_shown ... ok
+test tests::a_window_about_to_close_gets_its_callbacks_and_stays_hidden ... ok
+test tests::a_trickle_sends_what_hidden_windows_hold_and_keeps_them_hidden ... ok
+test tests::a_window_closed_in_the_dark_hands_back_what_it_held ... ok
+test tests::a_window_hidden_before_the_dark_stays_hidden_after_it ... ok
+test tests::a_window_hidden_in_the_dark_keeps_what_it_held_until_shown ... ok
+test tests::a_window_shown_all_along_sends_its_callbacks_at_once ... ok
+test tests::showing_a_window_that_was_not_hidden_releases_nothing ... ok
+test tests::a_window_shown_in_the_dark_waits_for_a_screen_to_light ... ok
+test tests::hiding_a_hidden_window_again_keeps_what_it_held ... ok
+test tests::showing_everything_names_each_hidden_window_once ... ok
+test tests::the_trickle_starts_when_a_window_is_first_hidden ... ok
+test tests::the_trickle_stops_once_no_window_is_hidden_and_starts_again ... ok
+test visibility_in_the_dark_regressions::a_cast_started_after_a_window_hides_in_the_dark_drains_both_commits ... ok
+test visibility_in_the_dark_regressions::showing_a_hidden_window_in_the_dark_keeps_its_callbacks_held ... ok
+test visibility_in_the_dark_regressions::showing_all_windows_in_the_dark_keeps_their_callbacks_held ... ok
+test transition_model_review::callbacks_follow_visibility_darkness_and_casts_across_transitions ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

@@ -1,0 +1,30 @@
+{
+  "source_base_commit": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+  "candidate_change": "one-description-per-type.patch; compositor-only release build; engine unchanged",
+  "test_environment": "same isolated software-headless setup as stock red",
+  "probe": {
+    "advertised_manager_version": 3,
+    "bound_version": 3,
+    "output_count": 1,
+    "shm_buffer_events": 1,
+    "dmabuf_events": 0,
+    "buffer_done": true,
+    "failed": false,
+    "copy_requests": 0,
+    "pixels_requested": false,
+    "offers": [
+      {
+        "format": 1,
+        "width": 640,
+        "height": 480,
+        "stride": 2560
+      }
+    ],
+    "assert_exactly_one_shm_offer": true
+  },
+  "expected_shm_buffer_events": 1,
+  "observed_probe_exit": 0,
+  "harness_error": null,
+  "measurement": "protocol descriptions only, no copy requests or pixel buffers",
+  "green_scope": "SHM offer-count blackbox; DMABUF description change reviewed against spec but not exercised in this software run"
+}

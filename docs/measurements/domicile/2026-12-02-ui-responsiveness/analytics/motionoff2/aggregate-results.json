@@ -1,0 +1,498 @@
+{
+  "trace_bounds": [
+    {
+      "seconds": "20.995760"
+    }
+  ],
+  "event_types": [],
+  "input_stage_spans": [],
+  "thread_tasks": [
+    {
+      "thread": "CrBrowserMain",
+      "n": "1189",
+      "p50_ms": "0.043000",
+      "p95_ms": "0.119000",
+      "max_ms": "2.064000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    },
+    {
+      "thread": "CrGpuMain",
+      "n": "4674",
+      "p50_ms": "0.033000",
+      "p95_ms": "1.432000",
+      "max_ms": "99.870000",
+      "over_8_33ms": "34",
+      "over_16_67ms": "17",
+      "over_50ms": "2"
+    },
+    {
+      "thread": "CrRendererMain",
+      "n": "2950",
+      "p50_ms": "0.042000",
+      "p95_ms": "1.944000",
+      "max_ms": "137.229000",
+      "over_8_33ms": "45",
+      "over_16_67ms": "14",
+      "over_50ms": "5"
+    },
+    {
+      "thread": "DrmThread",
+      "n": "2131",
+      "p50_ms": "0.012000",
+      "p95_ms": "0.230000",
+      "max_ms": "0.490000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    },
+    {
+      "thread": "VizCompositorThread",
+      "n": "10136",
+      "p50_ms": "0.016000",
+      "p95_ms": "0.224000",
+      "max_ms": "2.166000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    }
+  ],
+  "frame_stage_spans": [
+    {
+      "name": "AnimationFrame",
+      "n": "210",
+      "p50_ms": "6.420000",
+      "p95_ms": "46.043000",
+      "max_ms": "141.935000",
+      "over_8_33ms": "69",
+      "over_16_67ms": "36",
+      "over_50ms": "10"
+    },
+    {
+      "name": "AnimationFrame::Render",
+      "n": "210",
+      "p50_ms": "0.537000",
+      "p95_ms": "5.555000",
+      "max_ms": "16.670000",
+      "over_8_33ms": "8",
+      "over_16_67ms": "1",
+      "over_50ms": "0"
+    },
+    {
+      "name": "Display::DrawAndSwap",
+      "n": "1564",
+      "p50_ms": "0.133000",
+      "p95_ms": "0.533000",
+      "max_ms": "2.155000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    },
+    {
+      "name": "EventDispatch",
+      "n": "862",
+      "p50_ms": "0.038000",
+      "p95_ms": "0.150000",
+      "max_ms": "0.752000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    },
+    {
+      "name": "FunctionCall",
+      "n": "3831",
+      "p50_ms": "0.008000",
+      "p95_ms": "0.223000",
+      "max_ms": "114.896000",
+      "over_8_33ms": "25",
+      "over_16_67ms": "12",
+      "over_50ms": "3"
+    },
+    {
+      "name": "GPUTask",
+      "n": "889",
+      "p50_ms": "0.097000",
+      "p95_ms": "2.678000",
+      "max_ms": "52.220000",
+      "over_8_33ms": "11",
+      "over_16_67ms": "5",
+      "over_50ms": "1"
+    },
+    {
+      "name": "Graphics.Pipeline.DrawAndSwap",
+      "n": "1563",
+      "p50_ms": "0.030000",
+      "p95_ms": "49.890000",
+      "max_ms": "233.164000",
+      "over_8_33ms": "706",
+      "over_16_67ms": "625",
+      "over_50ms": "72"
+    },
+    {
+      "name": "Layout",
+      "n": "132",
+      "p50_ms": "0.293000",
+      "p95_ms": "9.422000",
+      "max_ms": "84.307000",
+      "over_8_33ms": "9",
+      "over_16_67ms": "3",
+      "over_50ms": "1"
+    },
+    {
+      "name": "Paint",
+      "n": "397",
+      "p50_ms": "0.143000",
+      "p95_ms": "1.230000",
+      "max_ms": "3.722000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    },
+    {
+      "name": "ProxyMain::BeginMainFrame",
+      "n": "210",
+      "p50_ms": "1.581000",
+      "p95_ms": "13.612000",
+      "max_ms": "33.583000",
+      "over_8_33ms": "21",
+      "over_16_67ms": "4",
+      "over_50ms": "0"
+    },
+    {
+      "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+      "n": "285",
+      "p50_ms": "35.683000",
+      "p95_ms": "158.020000",
+      "max_ms": "234.855000",
+      "over_8_33ms": "282",
+      "over_16_67ms": "240",
+      "over_50ms": "81"
+    },
+    {
+      "name": "UpdateLayoutTree",
+      "n": "208",
+      "p50_ms": "0.276000",
+      "p95_ms": "3.790000",
+      "max_ms": "58.816000",
+      "over_8_33ms": "4",
+      "over_16_67ms": "2",
+      "over_50ms": "2"
+    },
+    {
+      "name": "V8.GC_SCAVENGER",
+      "n": "12",
+      "p50_ms": "1.527000",
+      "p95_ms": "2.469000",
+      "max_ms": "2.838000",
+      "over_8_33ms": "0",
+      "over_16_67ms": "0",
+      "over_50ms": "0"
+    }
+  ],
+  "long_task_timestamps": [
+    {
+      "thread": "CrRendererMain",
+      "second": "1.564349",
+      "duration_ms": "17.084000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "1.665624",
+      "duration_ms": "18.742000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "1.684857",
+      "duration_ms": "18.898000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "1.720043",
+      "duration_ms": "17.103000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "1.765761",
+      "duration_ms": "16.779000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "1.858789",
+      "duration_ms": "17.498000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "3.631563",
+      "duration_ms": "137.229000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "3.769010",
+      "duration_ms": "33.679000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "3.826988",
+      "duration_ms": "66.580000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "3.835630",
+      "duration_ms": "44.964000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "3.897552",
+      "duration_ms": "99.870000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "4.048524",
+      "duration_ms": "28.378000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "4.638278",
+      "duration_ms": "79.577000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "5.663705",
+      "duration_ms": "22.322000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "6.691933",
+      "duration_ms": "17.889000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "7.668198",
+      "duration_ms": "17.695000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "7.751251",
+      "duration_ms": "17.409000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "7.799992",
+      "duration_ms": "17.941000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "7.818015",
+      "duration_ms": "17.934000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "8.069335",
+      "duration_ms": "52.260000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "8.132006",
+      "duration_ms": "49.991000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "8.229586",
+      "duration_ms": "17.025000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "9.345686",
+      "duration_ms": "19.225000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "9.682591",
+      "duration_ms": "24.529000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "9.713613",
+      "duration_ms": "20.535000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "9.738545",
+      "duration_ms": "62.180000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "9.747669",
+      "duration_ms": "29.511000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "10.690467",
+      "duration_ms": "78.564000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "11.710612",
+      "duration_ms": "19.432000"
+    },
+    {
+      "thread": "CrGpuMain",
+      "second": "13.799832",
+      "duration_ms": "17.957000"
+    },
+    {
+      "thread": "CrRendererMain",
+      "second": "16.872608",
+      "duration_ms": "25.674000"
+    }
+  ],
+  "raw_frame_reports": [
+    {
+      "state": "STATE_DROPPED",
+      "affects_smoothness": "0",
+      "high_latency": "0",
+      "report_count": "112"
+    },
+    {
+      "state": "STATE_DROPPED",
+      "affects_smoothness": "1",
+      "high_latency": "0",
+      "report_count": "107"
+    },
+    {
+      "state": "STATE_DROPPED",
+      "affects_smoothness": "1",
+      "high_latency": "1",
+      "report_count": "5"
+    },
+    {
+      "state": "STATE_NO_UPDATE_DESIRED",
+      "affects_smoothness": "0",
+      "high_latency": "0",
+      "report_count": "103"
+    },
+    {
+      "state": "STATE_NO_UPDATE_DESIRED",
+      "affects_smoothness": "0",
+      "high_latency": "1",
+      "report_count": "1"
+    },
+    {
+      "state": "STATE_PRESENTED_ALL",
+      "affects_smoothness": "0",
+      "high_latency": "0",
+      "report_count": "135"
+    },
+    {
+      "state": "STATE_PRESENTED_ALL",
+      "affects_smoothness": "0",
+      "high_latency": "1",
+      "report_count": "38"
+    },
+    {
+      "state": "STATE_PRESENTED_PARTIAL",
+      "affects_smoothness": "0",
+      "high_latency": "0",
+      "report_count": "42"
+    },
+    {
+      "state": "STATE_PRESENTED_PARTIAL",
+      "affects_smoothness": "0",
+      "high_latency": "1",
+      "report_count": "15"
+    },
+    {
+      "state": "STATE_PRESENTED_PARTIAL",
+      "affects_smoothness": "1",
+      "high_latency": "0",
+      "report_count": "5"
+    },
+    {
+      "state": "STATE_PRESENTED_PARTIAL",
+      "affects_smoothness": "1",
+      "high_latency": "1",
+      "report_count": "1"
+    }
+  ],
+  "gpu_display_steps": [
+    {
+      "step": "STEP_BUFFER_SWAP_POST_SUBMIT",
+      "n": "710",
+      "p50_ms": "0.020000",
+      "p95_ms": "0.051000",
+      "max_ms": "0.172000"
+    },
+    {
+      "step": "STEP_DRAW_AND_SWAP",
+      "n": "1564",
+      "p50_ms": "0.131000",
+      "p95_ms": "0.531000",
+      "max_ms": "2.152000"
+    },
+    {
+      "step": "STEP_FINISH_BUFFER_SWAP",
+      "n": "711",
+      "p50_ms": "0.007000",
+      "p95_ms": "0.013000",
+      "max_ms": "0.050000"
+    },
+    {
+      "step": "STEP_SEND_BUFFER_SWAP",
+      "n": "710",
+      "p50_ms": "0.017000",
+      "p95_ms": "0.040000",
+      "max_ms": "0.076000"
+    },
+    {
+      "step": "STEP_SURFACE_AGGREGATION",
+      "n": "1564",
+      "p50_ms": "0.032000",
+      "p95_ms": "0.096000",
+      "max_ms": "0.373000"
+    },
+    {
+      "step": "STEP_SWAP_BUFFERS_ACK",
+      "n": "710",
+      "p50_ms": "0.018000",
+      "p95_ms": "0.067000",
+      "max_ms": "0.303000"
+    }
+  ],
+  "event_seconds": [],
+  "low_level_event_counts": [
+    {
+      "name": "AnimationFrame",
+      "n": "210",
+      "first_second": "0.994000",
+      "last_second": "20.228000"
+    },
+    {
+      "name": "DrmEventFlipComplete",
+      "n": "711",
+      "first_second": "0.962000",
+      "last_second": "20.995000"
+    },
+    {
+      "name": "EventDispatch",
+      "n": "862",
+      "first_second": "1.590000",
+      "last_second": "20.226000"
+    }
+  ],
+  "import_quality": [],
+  "provenance": {
+    "trace_bytes": 27991560,
+    "trace_sha256": "eaf111e6b25dc4c989818408e90694d0481c6a88431851fbc8ff1c60abbebdb8",
+    "processor_version": "official Perfetto v59.1",
+    "processor_sha256": "2434129a3af4dc9e2034a476f7b76447b490975213e301769310d3bd0d5d6458"
+  },
+  "limits": [
+    "No typed text, key values, URLs or document content selected.",
+    "AnimationFrame and presentation spans include waits and are not GPU execution time.",
+    "PipelineReporter rows may fork/backfill; raw state counts are not a physical frame-drop rate.",
+    "Configured internal panels are120Hz(8.33ms),external5K60Hz(16.67ms);these are reference budgets,not measured presentation cadence.",
+    "Input event latency to a presented update is not a hardware input-to-photon measurement.",
+    "Single-run observations without matched pre-update trace cannot establish a regression."
+  ]
+}

@@ -1,0 +1,51 @@
+--- a/platform/core/compositor/src/screencopy/wlr.rs
++++ b/platform/core/compositor/src/screencopy/wlr.rs
+@@ -74,16 +74,14 @@
+         let frame = &self.0;
+         let (width, height) = constraints.size;
+         let stride = buffer::stride(width);
++        // Each buffer type has one description, including at version 3.
++        if let Some(&pixel) = constraints.shm.first() {
++            frame.buffer(buffer::shm_format(pixel), width, height, stride);
++        }
+         if frame.version() < 3 {
+-            if let Some(&pixel) = constraints.shm.first() {
+-                frame.buffer(buffer::shm_format(pixel), width, height, stride);
+-            }
+-            return;
+-        }
+-        for &pixel in &constraints.shm {
+-            frame.buffer(buffer::shm_format(pixel), width, height, stride);
+-        }
+-        for (pixel, _) in &constraints.dmabufs {
++            return;
++        }
++        if let Some((pixel, _)) = constraints.dmabufs.first() {
+             frame.linux_dmabuf(fourcc(*pixel), width, height);
+         }
+         frame.buffer_done();
+--- a/platform/core/compositor/tests/screencopy.rs
++++ b/platform/core/compositor/tests/screencopy.rs
+@@ -165,6 +165,22 @@
+         assert_eq!(center(&memory, (640, 480)), PATTERN);
+         assert_eq!(copier.flagged, version >= 2, "version {version}'s flags");
+     }
++}
++
++/// Version 3 still describes each supported buffer type once; buffer_done
++/// separates the descriptions from the client's one copy request.
++#[test]
++fn a_wlr_screencopy_client_at_version_3_is_offered_one_shm_buffer() {
++    let compositor = started();
++    let (mut queue, mut copier) = connected(&compositor, 3);
++    let handle = queue.handle();
++    let manager = copier.wlr.clone().expect("zwlr_screencopy_manager_v1");
++    manager.capture_output(0, copier.output(), &handle, ());
++    while !copier.described {
++        queue.blocking_dispatch(&mut copier).expect("the frame described");
++    }
++    queue.roundtrip(&mut copier).expect("nothing more");
++    assert_eq!(copier.offers, [(640, 480, 640 * 4)], "one SHM description before buffer_done");
+ }
+ 
+ /// An ext capture copies into a buffer the session offered, and fails into

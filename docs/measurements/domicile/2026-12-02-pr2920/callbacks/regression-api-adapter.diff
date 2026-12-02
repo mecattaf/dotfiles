@@ -1,0 +1,12 @@
+--- original-regressions
++++ current-Recast-API-regressions
+@@ -9,7 +9,8 @@
+         held.set_dark(true);
+         assert!(held.pass("term", vec![1u32]).is_empty());
+         let recast = held.cast(HashSet::from(["term".to_string()]));
+-        assert_eq!(recast.released, vec![("term".to_string(), vec![1])]);
++        assert_eq!(recast.drawn, vec![1]);
++        assert!(recast.released.is_empty());
+         assert!(held.trickle().unwrap().is_empty(), "released once");
+     }
+ 

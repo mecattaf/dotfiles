@@ -1,0 +1,44 @@
+[7:24:1202/185919.769390:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:24:1202/185919.770936:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:24:1202/185919.770954:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:24:1202/185919.770964:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+libEGL warning: Not allowed to force software rendering when API explicitly selects a hardware device.
+2026-12-02T17:59:19.880619Z ERROR domicile_compositor: EGL renders on no DRM node — a software rasterizer — so there is no GPU to copy shared-memory clients' frames onto; their windows will be blank
+2026-12-02T17:59:19.883483Z ERROR domicile_compositor::pam: this desktop does not lock until the file is added why=there is no /etc/pam.d/domicile for PAM to read the service "domicile" from, so this desktop does not lock: nothing could unlock it. Declare the service: on NixOS, `security.pam.services.domicile = {};` in the system configuration; elsewhere, install Domicile's package or add that file (see docs/LOCK.md)
+2026-12-02T17:59:19.883945Z ERROR domicile_compositor::logind: this desktop does not hear logind, so it does not lock before the machine sleeps why=failed to connect to `unix:path=<isolated-bus> No such file or directory (os error 2)
+domicile is up. domicile stable 69f8aa8c7636 · shell <nix-store-path> · config <isolated-test-path> because --config names it · profile <isolated-test-path> · platform headless · the engine composites on the CPU · DOMICILE_SOCK=<isolated-runtime-socket>
+[7:221:1202/185921.869094:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.869142:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.869159:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.869173:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:24:1202/185921.908427:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:24:1202/185921.908443:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:7:1202/185921.908793:ERROR:chrome/browser/component_updater/soda_component_installer.cc:101] On demand update of the SODA component failed with error: 7
+[7:7:1202/185921.908798:ERROR:chrome/browser/component_updater/soda_language_pack_component_installer.cc:87] On demand update of the SODA language component failed with error: 7
+[7:7:1202/185921.909921:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[7:221:1202/185921.910339:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.910361:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.910381:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.910393:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.910405:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.910998:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.911017:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.911208:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.911225:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913290:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913310:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913322:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913334:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913346:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913719:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913740:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913757:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913776:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.913788:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.926585:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.926608:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.926621:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.926635:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+[7:221:1202/185921.926648:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket <isolated-test-path> No such file or directory
+2026-12-02T17:59:22.003280Z ERROR domicile_compositor::engine_pump: the engine this desktop was drawing through went away
+domicile: the desktop exited (interrupted)

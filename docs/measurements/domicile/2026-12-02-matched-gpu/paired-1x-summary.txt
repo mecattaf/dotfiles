@@ -1,0 +1,26 @@
+Matched GPU-backed nested 1x comparison — 2026-12-02
+
+Same script/assets/build/backend: verified. Both12scheduled actions are inside their20-second native traces. Native ownedfixture pixels and real hardware renderer/renderFD/execution were verified on both machines.
+
+Metric                                     AMD            Intel
+Renderer task p95                            1.577          2.075 ms
+Renderer task maximum                       10.403         23.520 ms
+GPU-process task p95                         0.900          1.417 ms
+GPU-process task maximum                     9.447         31.640 ms
+AnimationFrame span p95                     17.373         19.366 ms
+Begin-main-frame p95                         2.318          3.878 ms
+Display draw/swap p95                        0.830          1.103 ms
+Submit-to-presentation span p95             49.161         32.977 ms
+
+Both have zero tasks above50ms. Renderer tasks above16.67ms:AMD0,Intel5. These thresholds do not equal dropped frames.
+
+This is mixed:AMD has lower renderer/GPU-process task p95,whileIntel has lower submit-to-presentation p95. There is no blanketwinner and no isolated GPU-causality claim.
+
+Method:officialstable69f,optimized3838,Weston16GLheadless1440x900@configured60Hzscale1;twoownedKitty fixtures on workspaces1/2;30controlled desktop entries/localPNGicons;flatlocalPNGwallpaper;fixedfontconfiguration;freshprivatecache;identical6-actionwarmup;2cycles of Overview show/hide,launcher open/close,workspace2→1;fullmotion/effects verified;privateDBus/HOME/XDG and exact8bf6render-onlywrapper. No realuserinput/session is used.
+
+Limits:
+- One run per machine;not randomized or a confidence interval.
+- EPPbalance_performanceAMD versus powerIntel;bothgovernorpowersave,mains online;CPU/RAM/platform differ.
+- Intel sharesGPUwithlivephysicaldesktop;AMD GPUbusy pre-samples0%;ambientwork notmatched.
+- AsyncAnimationFrame/presentation spans include waits and are not GPUexecution or physicalinput-to-photon.
+- NoPower,physicalscanout,old/newregression,orconsolidatedPR2920performance claim.

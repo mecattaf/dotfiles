@@ -1,0 +1,41 @@
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -264,6 +264,8 @@
+ }
+ 
+ static bool use_damage = true;
++// Domicile currently offers multiple SHM descriptions for one frame.
++static bool shm_copy_requested = false;
+ static bool use_dmabuf = false;
+ static bool use_hwupload = false;
+ 
+@@ -284,6 +286,10 @@
+     if (use_dmabuf) {
+         return;
+     }
++    if (shm_copy_requested) {
++        return;
++    }
++    shm_copy_requested = true;
+ 
+     auto& buffer = buffers.capture();
+     auto old_format = buffer.format;
+@@ -1022,6 +1028,7 @@
+ 
+ void request_next_frame()
+ {
++    shm_copy_requested = false;
+     if (frame != NULL)
+     {
+         zwlr_screencopy_frame_v1_destroy(frame);
+--- a/src/frame-writer.cpp
++++ b/src/frame-writer.cpp
+@@ -837,6 +837,8 @@
+         return false;
+     }
+ 
++    // Match the RGB buffer source colorspace with FFmpeg 8+ metadata checks.
++    frame->colorspace = AVCOL_SPC_RGB;
+     frame->data[0] = (uint8_t*)formatted_pixels;
+     frame->linesize[0] = stride[0];
+     frame->format = get_input_format();

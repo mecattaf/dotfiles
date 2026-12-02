@@ -1,0 +1,345 @@
+warning: ignoring untrusted flake configuration setting 'extra-substituters'.
+Pass '--accept-flake-config' to trust it
+warning: ignoring untrusted flake configuration setting 'extra-trusted-public-keys'.
+Pass '--accept-flake-config' to trust it
+domicile dev shell (full: +wayland +drm +gl)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling syn v2.0.119
+   Compiling bitflags v2.13.2
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling winnow v1.0.5
+   Compiling linux-raw-sys v0.12.1
+   Compiling zmij v1.0.23
+   Compiling log v0.4.35
+   Compiling shlex v2.0.1
+   Compiling pin-project-lite v0.2.18
+   Compiling thiserror v2.0.21
+   Compiling find-msvc-tools v0.1.15
+   Compiling cc v1.11.3
+   Compiling aho-corasick v1.1.5
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_json v1.0.154
+   Compiling regex-syntax v0.8.12
+   Compiling getrandom v0.4.3
+   Compiling regex-automata v0.4.19
+   Compiling once_cell v1.21.4
+   Compiling ref-cast v1.0.27
+   Compiling inotify-sys v0.1.8
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive_internals v0.30.0
+   Compiling bstr v1.14.0
+   Compiling futures-core v0.3.34
+   Compiling schemars_derive v1.2.3
+   Compiling socket2 v0.6.5
+   Compiling globset v0.4.22
+   Compiling zbus_utils v6.1.0
+   Compiling futures-io v0.3.34
+   Compiling same-file v1.0.6
+   Compiling notify v9.0.0
+   Compiling dyn-clone v1.0.20
+   Compiling percent-encoding v2.3.2
+   Compiling schemars v1.2.3
+   Compiling zbus_macros v6.5.0
+   Compiling walkdir v2.5.1
+   Compiling zruntime v0.2.4
+   Compiling inotify v0.11.5
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.3
+   Compiling zcheapstr v1.4.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling mio v1.2.5
+   Compiling notify-types v2.3.1
+   Compiling hex v0.4.3
+   Compiling simd-adler32 v0.3.10
+   Compiling endi v1.1.1
+   Compiling rustc-hash v2.1.3
+   Compiling xxhash-rust v0.8.21
+   Compiling domicile-protocol v0.0.0 (<isolated-source-or-target-path>)
+   Compiling adler2 v2.0.1
+   Compiling zbus v6.5.0
+   Compiling pkg-config v0.3.34
+   Compiling base64 v0.23.1
+   Compiling crc32fast v1.5.6
+   Compiling tracing-core v0.1.36
+   Compiling unicode-width v0.2.3
+   Compiling miniz_oxide v0.9.1
+   Compiling tracing-attributes v0.1.31
+   Compiling synstructure v0.14.0
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling tracing v0.1.44
+   Compiling fdeflate v0.3.7
+   Compiling domicile-xdg v0.0.0 (<isolated-source-or-target-path>)
+   Compiling png v0.18.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling smallvec v1.16.6
+   Compiling domicile-scene v0.0.0 (<isolated-source-or-target-path>)
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling glob v0.3.4
+   Compiling clang-sys v1.9.1
+   Compiling typenum v1.20.1
+   Compiling yoke v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling libloading v0.8.9
+   Compiling siphasher v1.0.4
+   Compiling minimal-lexical v0.2.1
+   Compiling nom v7.1.3
+   Compiling domicile-host v0.0.0 (<isolated-source-or-target-path>)
+   Compiling phf_shared v0.14.0
+   Compiling zerovec v0.11.9
+   Compiling displaydoc v0.2.7
+   Compiling bindgen v0.72.1
+   Compiling anstyle v1.0.14
+   Compiling either v1.19.0
+   Compiling target-lexicon v0.13.5
+   Compiling itertools v0.13.0
+   Compiling annotate-snippets v0.11.5
+   Compiling regex v1.13.2
+   Compiling cexpr v0.6.0
+   Compiling shlex v1.3.0
+   Compiling allocator-api2 v0.2.21
+   Compiling writeable v0.6.4
+   Compiling hashbrown v0.17.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling cfg-expr v0.20.11
+   Compiling tinystr v0.8.5
+   Compiling heck v0.5.0
+   Compiling litemap v0.8.3
+   Compiling version-compare v0.2.1
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling autocfg v1.5.1
+   Compiling rustversion v1.0.23
+   Compiling num-traits v0.2.19
+   Compiling system-deps v7.0.8
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling domicile-portal v0.0.0 (<isolated-source-or-target-path>)
+   Compiling phf v0.14.0
+   Compiling wayland-sys v0.31.11
+   Compiling icu_segmenter_data v2.4.0
+   Compiling oxc_data_structures v0.160.0
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling oxc_allocator v0.160.0
+   Compiling oxc_ast_macros v0.160.0
+   Compiling icu_provider v2.4.0
+   Compiling hybrid-array v0.4.15
+   Compiling wayland-backend v0.3.17
+   Compiling ring v0.17.14
+   Compiling fastrand v2.5.0
+   Compiling oxc_estree v0.160.0
+   Compiling oxc_span v0.160.0
+   Compiling phf_generator v0.14.0
+   Compiling castaway v0.2.4
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling quick-xml v0.41.0
+   Compiling static_assertions v1.1.0
+   Compiling semver v1.0.28
+   Compiling downcast-rs v1.2.1
+   Compiling version_check v0.9.5
+   Compiling zeroize v1.9.2
+   Compiling generic-array v0.14.7
+   Compiling rustls-pki-types v1.16.0
+   Compiling rustc_version v0.4.1
+   Compiling wayland-scanner v0.31.11
+   Compiling compact_str v0.10.0
+   Compiling icu_segmenter v2.4.0
+   Compiling phf_macros v0.14.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling libspa-sys v0.10.1
+   Compiling getrandom v0.2.17
+   Compiling cow-utils v0.1.3
+   Compiling wayland-client v0.31.15
+   Compiling smawk v0.3.3
+   Compiling const-oid v0.10.3
+   Compiling untrusted v0.9.0
+   Compiling subtle v2.6.1
+   Compiling zmij_ecma v1.0.23
+   Compiling digest v0.11.3
+   Compiling textwrap v0.16.4
+   Compiling oxc_str v0.160.0
+   Compiling curve25519-dalek v5.0.0
+   Compiling khronos_api v3.1.0
+   Compiling zerocopy v0.8.66
+   Compiling httparse v1.10.1
+   Compiling unicode-id-start v1.5.0
+   Compiling nonmax v0.5.5
+   Compiling cpufeatures v0.3.1
+   Compiling bytecount v0.6.9
+   Compiling getrandom v0.3.4
+   Compiling unicode-segmentation v1.13.3
+   Compiling oxc_index v5.0.1
+   Compiling oxc_diagnostics v0.160.0
+   Compiling wayland-server v0.31.14
+   Compiling domicile-config v0.0.0 (<isolated-source-or-target-path>)
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling bytes v1.12.2
+   Compiling time-core v0.1.9
+   Compiling num-conv v0.2.2
+   Compiling rustls v0.23.46
+   Compiling deranged v0.5.9
+   Compiling signature v3.0.0
+   Compiling powerfmt v0.2.1
+   Compiling http v1.5.0
+   Compiling ed25519 v3.0.0
+   Compiling time v0.3.55
+   Compiling wayland-protocols v0.32.13
+   Compiling oxc_syntax v0.160.0
+   Compiling oxc_regular_expression v0.160.0
+   Compiling rustls-webpki v0.103.17
+   Compiling sha2 v0.11.2
+   Compiling num-integer v0.1.47
+   Compiling xml-rs v0.8.29
+   Compiling tempfile v3.27.0
+   Compiling gl_generator v0.14.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling num-bigint v0.5.1
+   Compiling ed25519-dalek v3.0.0
+   Compiling rand_core v0.9.5
+   Compiling ureq-proto v0.7.1
+   Compiling oxc_ast v0.160.0
+   Compiling yasna v0.6.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling webpki-roots v1.0.12
+   Compiling pipewire-sys v0.10.1
+   Compiling libspa v0.10.1
+   Compiling pem v4.0.0
+   Compiling polling v3.11.0
+   Compiling httpdate v1.0.3
+   Compiling ascii v1.1.0
+   Compiling cgmath v0.18.0
+   Compiling utf8-zero v0.8.1
+   Compiling lazy_static v1.5.1
+   Compiling drm-fourcc v2.2.0
+   Compiling chunked_transfer v1.5.0
+   Compiling tiny_http v0.12.0
+   Compiling oxc_ecmascript v0.160.0
+   Compiling sharded-slab v0.1.7
+   Compiling ureq v3.5.2
+   Compiling wayland-protocols-misc v0.3.12
+   Compiling calloop v0.14.5
+   Compiling rcgen v0.14.10
+   Compiling digest v0.10.7
+   Compiling rand_chacha v0.9.0
+   Compiling domicile-relay v0.0.0 (<isolated-source-or-target-path>)
+   Compiling smithay v0.7.0 (https://github.com/cprussin/smithay?rev=c64bd8447c1b6be05c1b9e0f536e9cfaaaae4638#c64bd844)
+   Compiling domicile-control v0.0.0 (<isolated-source-or-target-path>)
+   Compiling approx v0.4.0
+   Compiling domicile-engine-abi v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-atspi v0.0.0 (<isolated-source-or-target-path>)
+   Compiling tracing-log v0.2.0
+   Compiling matchers v0.2.0
+   Compiling enumflags2_derive v0.7.12
+   Compiling profiling-procmacros v1.0.18
+   Compiling memmap2 v0.9.12
+   Compiling nom v8.0.0
+   Compiling thread_local v1.1.10
+   Compiling xkeysym v0.2.1
+   Compiling seq-macro v0.3.6
+   Compiling nu-ansi-term v0.50.3
+   Compiling equivalent v1.0.3
+   Compiling cpufeatures v0.2.17
+   Compiling cookie-factory v0.3.3
+   Compiling sha2 v0.10.9
+   Compiling indexmap v2.14.2
+   Compiling tracing-subscriber v0.3.23
+   Compiling oxc_parser v0.160.0
+   Compiling domicile-log v0.0.0 (<isolated-source-or-target-path>)
+   Compiling xkbcommon v0.8.0
+   Compiling profiling v1.0.18
+   Compiling enumflags2 v0.7.12
+   Compiling domicile-mcp v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-compositor v0.0.0 (<isolated-source-or-target-path>)
+   Compiling rand v0.9.5
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling errno v0.3.15
+   Compiling atomic_float v1.1.0
+   Compiling cursor-icon v1.2.0
+   Compiling appendlist v1.4.0
+   Compiling domicile-launch v0.0.0 (<isolated-source-or-target-path>)
+   Compiling pipewire v0.10.1
+   Compiling reis v0.7.1
+   Compiling tracing-journald v0.3.2
+   Compiling test-client v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-lockdown v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-settings v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-print v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-usb v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-file-chooser v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-agents v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-access v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-inhibit v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-dynamic-launcher v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-account v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-wallpaper v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-app-chooser v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-notification v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-email v0.0.0 (<isolated-source-or-target-path>)
+   Compiling test-chrome v0.0.0 (<isolated-source-or-target-path>)
+   Compiling domicile-portal-background v0.0.0 (<isolated-source-or-target-path>)
+   Compiling libloading v0.9.1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 37s
+     Running unittests src/main.rs (<isolated-source-or-target-path>)
+
+running 37 tests
+test engine_session::deadline_tests::an_upload_is_not_taken_back_at_the_deadline ... ok
+test shm_upload::tests::drawn_as::a_deep_format_without_alpha_is_drawn_as_its_alpha_twin_even_where_the_gpu_draws_it ... ok
+test shm_upload::tests::drawn_as::a_format_the_engine_imports_and_the_gpu_draws_into_is_drawn_as_itself ... ok
+libEGL warning: Not allowed to force software rendering when API explicitly selects a hardware device.
+test shm_upload::tests::landed::an_engine_that_takes_no_fence_waits_for_the_draw ... ok
+test shm_upload::tests::landed::a_draw_whose_fence_cannot_be_exported_is_waited_for ... ok
+test shm_upload::tests::through_the_cache::a_new_size_makes_a_texture_in_the_new_format ... ok
+test shm_upload::tests::through_the_cache::a_new_format_at_the_same_size_skips_the_cache ... ok
+test shm_upload::tests::offered::a_format_the_engine_does_not_import_is_not_offered ... ok
+test shm_upload::tests::offered::a_format_the_gpu_cannot_draw_into_is_not_offered ... ok
+test shm_upload::tests::through_the_cache::a_failed_import_leaves_the_cache_as_it_was ... ok
+test shm_upload::tests::uploaded::a_current_texture_takes_only_the_damage ... ok
+test shm_upload::tests::through_the_cache::a_new_texture_takes_the_commits_format ... ok
+test shm_upload::tests::drawn_as::a_format_with_no_drawable_twin_is_not_drawn ... ok
+test shm_upload::tests::offered::a_10_bit_format_the_gpu_draws_is_offered ... ok
+test shm_upload::tests::drawn_as::a_format_without_alpha_the_gpu_cannot_draw_is_drawn_as_its_alpha_twin ... ok
+test shm_upload::tests::offered::a_format_whose_alpha_twin_the_gpu_draws_is_offered ... ok
+test shm_upload::tests::uploaded::a_stale_texture_or_unknown_damage_takes_the_whole_buffer ... ok
+test shm_upload::tests::landed::an_engine_that_takes_fences_gets_the_draws_fence_and_nothing_waits ... ok
+test shm_upload::tests::uploaded::damage_past_the_buffer_is_cut_to_it ... ok
+test uploads::tests::a_buffer_behind_takes_what_it_missed_too ... ok
+test uploads::tests::a_resize_drops_the_free_buffers_of_the_old_shape ... ok
+test uploads::tests::a_buffer_given_back_is_the_next_one_taken ... ok
+test uploads::tests::a_failed_allocation_leaves_nothing_out ... ok
+test uploads::tests::a_buffer_viz_has_is_never_handed_out_again ... ok
+test uploads::tests::a_buffer_drawn_last_takes_only_the_new_damage ... ok
+test uploads::tests::a_resize_keeps_the_old_buffer_viz_is_reading_until_it_comes_back ... ok
+test uploads::tests::a_new_buffer_is_drawn_whole ... ok
+test uploads::tests::giving_back_a_dropped_buffer_is_nothing ... ok
+test uploads::tests::a_free_buffer_of_another_kind_is_dropped_not_handed_out ... ok
+test uploads::tests::a_window_that_goes_takes_every_buffer_with_it ... ok
+test uploads::tests::one_windows_free_buffer_is_not_anothers ... ok
+test uploads::tests::unknown_damage_leaves_the_other_buffers_whole ... ok
+test uploads::tests::one_windows_damage_leaves_anothers_buffers_alone ... ok
+test shm_upload::tests::a_frame_without_alpha_copied_into_its_alpha_twin_is_opaque ... ok
+test shm_upload::tests::the_buffer_holds_the_clients_pixels_the_right_way_up ... ok
+test shm_upload::tests::a_10_bit_frame_keeps_its_10_bits ... ok
+test shm_upload::tests::a_partial_copy_draws_its_area_and_keeps_the_rest ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 1065 filtered out; finished in 0.06s
+

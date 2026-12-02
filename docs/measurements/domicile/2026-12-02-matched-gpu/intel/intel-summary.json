@@ -1,0 +1,246 @@
+{
+  "schema": "domicile-matched-intel-public-v1",
+  "source": {
+    "domicile": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+    "engine": "3838b3952586c35f45dcd042f90bbca7ae873fc9",
+    "chromium": "160.0.8179.0",
+    "benchmark_sha256": "93fd05563c183065140b57c575ade1e787122101cccba207cbf9909ab2c8962e"
+  },
+  "workload": {
+    "backend": "Weston16 headless GL nested Wayland",
+    "logical_size": [
+      1440,
+      900
+    ],
+    "scale": 1,
+    "refresh_hz": 60,
+    "owned_native_kitty_windows": 2,
+    "synthetic_desktop_entries": 30,
+    "warmup_actions": 6,
+    "measured_actions": 12,
+    "cycles": 2,
+    "full_motion": true,
+    "window_shader_effects": true,
+    "local_fixed_wallpaper": true,
+    "wallpaper_rotation": false
+  },
+  "hardware": {
+    "driver": "i915",
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Arc(tm) Graphics (MTL), OpenGL ES 3.2 Mesa 26.1.5)",
+    "gpu_compositing": "enabled",
+    "selected_render_node": "/dev/dri/renderD128",
+    "gpu_render_work_delta_ns": 861945760,
+    "hardware_render_fd_verified": true,
+    "software_fallback": false,
+    "native_fixture_pixels_visually_verified": true
+  },
+  "host_context": {
+    "cpu_epp": [
+      "power"
+    ],
+    "cpu_governors": [
+      "powersave"
+    ],
+    "mains_online": true,
+    "memory_kib": {
+      "MemAvailable": 28166936,
+      "SwapTotal": 8388604,
+      "SwapFree": 8388604
+    },
+    "live_desktop_shares_gpu": true,
+    "gpu_busy_percent_pre_run_available": false
+  },
+  "trace": {
+    "duration_seconds": 20.883841,
+    "all_actions_in_trace": true,
+    "thread_tasks": [
+      {
+        "thread": "CrBrowserMain",
+        "n": 3543,
+        "p50_ms": 0.02,
+        "p95_ms": 0.1,
+        "max_ms": 10.265,
+        "over_8_33ms": 1,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "thread": "CrGpuMain",
+        "n": 2629,
+        "p50_ms": 0.095,
+        "p95_ms": 1.417,
+        "max_ms": 31.64,
+        "over_8_33ms": 2,
+        "over_16_67ms": 2,
+        "over_50ms": 0
+      },
+      {
+        "thread": "CrRendererMain",
+        "n": 2444,
+        "p50_ms": 0.035,
+        "p95_ms": 2.075,
+        "max_ms": 23.52,
+        "over_8_33ms": 18,
+        "over_16_67ms": 5,
+        "over_50ms": 0
+      },
+      {
+        "thread": "VizCompositorThread",
+        "n": 2653,
+        "p50_ms": 0.063,
+        "p95_ms": 0.6,
+        "max_ms": 1.788,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      }
+    ],
+    "frame_stage_spans": [
+      {
+        "name": "AnimationFrame",
+        "n": 273,
+        "p50_ms": 15.368,
+        "p95_ms": 19.366,
+        "max_ms": 26.245,
+        "over_8_33ms": 213,
+        "over_16_67ms": 52,
+        "over_50ms": 0
+      },
+      {
+        "name": "AnimationFrame::Render",
+        "n": 273,
+        "p50_ms": 0.317,
+        "p95_ms": 1.492,
+        "max_ms": 6.457,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "Display::DrawAndSwap",
+        "n": 458,
+        "p50_ms": 0.457,
+        "p95_ms": 1.103,
+        "max_ms": 1.738,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "EventDispatch",
+        "n": 454,
+        "p50_ms": 0.042,
+        "p95_ms": 0.208,
+        "max_ms": 0.582,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "FunctionCall",
+        "n": 2409,
+        "p50_ms": 0.008,
+        "p95_ms": 0.196,
+        "max_ms": 23.312,
+        "over_8_33ms": 10,
+        "over_16_67ms": 3,
+        "over_50ms": 0
+      },
+      {
+        "name": "GPUTask",
+        "n": 657,
+        "p50_ms": 0.205,
+        "p95_ms": 2.298,
+        "max_ms": 8.167,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "Graphics.Pipeline.DrawAndSwap",
+        "n": 458,
+        "p50_ms": 30.513,
+        "p95_ms": 32.608,
+        "max_ms": 49.569,
+        "over_8_33ms": 458,
+        "over_16_67ms": 343,
+        "over_50ms": 0
+      },
+      {
+        "name": "Layout",
+        "n": 55,
+        "p50_ms": 0.271,
+        "p95_ms": 3.293,
+        "max_ms": 5.302,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "Paint",
+        "n": 344,
+        "p50_ms": 0.151,
+        "p95_ms": 0.738,
+        "max_ms": 1.61,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "ProxyMain::BeginMainFrame",
+        "n": 273,
+        "p50_ms": 1.499,
+        "p95_ms": 3.878,
+        "max_ms": 18.18,
+        "over_8_33ms": 5,
+        "over_16_67ms": 1,
+        "over_50ms": 0
+      },
+      {
+        "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+        "n": 548,
+        "p50_ms": 31.117,
+        "p95_ms": 32.977,
+        "max_ms": 50.62,
+        "over_8_33ms": 548,
+        "over_16_67ms": 404,
+        "over_50ms": 1
+      },
+      {
+        "name": "UpdateLayoutTree",
+        "n": 341,
+        "p50_ms": 0.255,
+        "p95_ms": 1.423,
+        "max_ms": 11.59,
+        "over_8_33ms": 2,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      },
+      {
+        "name": "V8.GC_SCAVENGER",
+        "n": 8,
+        "p50_ms": 1.362,
+        "p95_ms": 1.587,
+        "max_ms": 1.627,
+        "over_8_33ms": 0,
+        "over_16_67ms": 0,
+        "over_50ms": 0
+      }
+    ],
+    "provenance": {
+      "trace_bytes": 23982072,
+      "trace_sha256": "4445e26b79139ad90713adddfe14d27df793bb5562d5bf00dd8b02a0d5d5cfa3",
+      "processor_version": "official Perfetto v59.1",
+      "processor_sha256": "2434129a3af4dc9e2034a476f7b76447b490975213e301769310d3bd0d5d6458"
+    }
+  },
+  "limits": [
+    "Nested renderer comparison only; no physical input or DRM display scanout.",
+    "Single run with2cycles; no pre-update or consolidated2920 comparison.",
+    "CPU power policy, CPU/RAM capacity, thermal state and shared liveGPU load differ fromAMD; no blanket GPU/platform winner.",
+    "AnimationFrame and presentation spans include waits and are not GPU execution time or physical frame-drop/input-to-photon measurements.",
+    "No renderer/GPU thread task exceeded50ms in this trace; one submit-to-presentation span exceeded50ms.",
+    "No power/watt measurements.",
+    "Raw traces/logs/hostmetadata stayprivate; Bluetooth/HID supply identifiers, PIDs, filedescriptors, paths, URLs and pagecontents omitted."
+  ]
+}

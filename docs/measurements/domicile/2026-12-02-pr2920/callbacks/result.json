@@ -1,0 +1,29 @@
+{
+  "head": "1eb16ae432d137d30be50f35a68f852c6bde7097",
+  "source_sha256": "a74edf232da922b1bc4da0753f1502f1e411b9a0a7d8a9967b5b3d38400bcb80",
+  "source_unmodified": true,
+  "compile_warnings_denied": true,
+  "test_exit": 0,
+  "reference_model_transitions": 20000,
+  "review_regressions": 5,
+  "test_adapter": "Only recognize upstream Recast.drawn separately from Recast.released; callback-union oracle unchanged.",
+  "limits": [
+    "Standalone actual module plus review/model tests; no production patch applied.",
+    "Full workspace/Smithay/compositor integration and matched new engine/hardware tests remain pending."
+  ],
+  "actual_crate_units": {
+    "held_frames": {
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    "frame_callbacks": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    "method": "Existing compositor unit binary built from the same clean PR head,run under runtime-test;these overlap upstream cases in standalone28."
+  },
+  "wiring_audit": "follow_the_casts sends Recast.drawn immediately;released hidden windows clear suspension before callback delivery.",
+  "source_only_remaining_note": "every_screen_is_dark uses global DisplaySleep.asleep;alloutputs sleptbyname do not set that global flag.This is the earlier source-only optimization gap,not a newly reproduced hardware regression."
+}

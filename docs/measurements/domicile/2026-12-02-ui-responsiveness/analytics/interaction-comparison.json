@@ -1,0 +1,312 @@
+{
+  "same_browser_renderer_gpu_processes_motionoff2_normal3": true,
+  "same_browser_renderer_gpu_processes_normal2_motionoff2": false,
+  "runs": {
+    "normal2": {
+      "seconds": "20.151300",
+      "actor_seconds": 12.262444935,
+      "all_actions_in_trace": true,
+      "exact_attachment_restored": true,
+      "thread_tasks": [
+        {
+          "thread": "CrBrowserMain",
+          "n": "1812",
+          "p50_ms": "0.039000",
+          "p95_ms": "0.101000",
+          "max_ms": "0.994000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrGpuMain",
+          "n": "8098",
+          "p50_ms": "0.043000",
+          "p95_ms": "1.422000",
+          "max_ms": "69.438000",
+          "over_8_33ms": "87",
+          "over_16_67ms": "8",
+          "over_50ms": "1"
+        },
+        {
+          "thread": "CrRendererMain",
+          "n": "3935",
+          "p50_ms": "0.032000",
+          "p95_ms": "2.305000",
+          "max_ms": "47.582000",
+          "over_8_33ms": "36",
+          "over_16_67ms": "14",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "DrmThread",
+          "n": "3866",
+          "p50_ms": "0.008000",
+          "p95_ms": "0.157000",
+          "max_ms": "1.045000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "VizCompositorThread",
+          "n": "13789",
+          "p50_ms": "0.018000",
+          "p95_ms": "0.287000",
+          "max_ms": "14.184000",
+          "over_8_33ms": "7",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      ],
+      "frames": [
+        {
+          "name": "AnimationFrame",
+          "n": "370",
+          "p50_ms": "7.851000",
+          "p95_ms": "48.699000",
+          "max_ms": "123.205000",
+          "over_8_33ms": "139",
+          "over_16_67ms": "82",
+          "over_50ms": "14"
+        },
+        {
+          "name": "Display::DrawAndSwap",
+          "n": "2377",
+          "p50_ms": "0.172000",
+          "p95_ms": "0.721000",
+          "max_ms": "14.163000",
+          "over_8_33ms": "7",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "name": "ProxyMain::BeginMainFrame",
+          "n": "370",
+          "p50_ms": "1.747000",
+          "p95_ms": "7.447000",
+          "max_ms": "20.719000",
+          "over_8_33ms": "17",
+          "over_16_67ms": "5",
+          "over_50ms": "0"
+        },
+        {
+          "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+          "n": "1039",
+          "p50_ms": "46.662000",
+          "p95_ms": "111.747000",
+          "max_ms": "250.550000",
+          "over_8_33ms": "1000",
+          "over_16_67ms": "781",
+          "over_50ms": "480"
+        }
+      ]
+    },
+    "motionoff2": {
+      "seconds": "20.995760",
+      "actor_seconds": 12.236122553,
+      "all_actions_in_trace": true,
+      "exact_attachment_restored": true,
+      "thread_tasks": [
+        {
+          "thread": "CrBrowserMain",
+          "n": "1189",
+          "p50_ms": "0.043000",
+          "p95_ms": "0.119000",
+          "max_ms": "2.064000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrGpuMain",
+          "n": "4674",
+          "p50_ms": "0.033000",
+          "p95_ms": "1.432000",
+          "max_ms": "99.870000",
+          "over_8_33ms": "34",
+          "over_16_67ms": "17",
+          "over_50ms": "2"
+        },
+        {
+          "thread": "CrRendererMain",
+          "n": "2950",
+          "p50_ms": "0.042000",
+          "p95_ms": "1.944000",
+          "max_ms": "137.229000",
+          "over_8_33ms": "45",
+          "over_16_67ms": "14",
+          "over_50ms": "5"
+        },
+        {
+          "thread": "DrmThread",
+          "n": "2131",
+          "p50_ms": "0.012000",
+          "p95_ms": "0.230000",
+          "max_ms": "0.490000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "VizCompositorThread",
+          "n": "10136",
+          "p50_ms": "0.016000",
+          "p95_ms": "0.224000",
+          "max_ms": "2.166000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      ],
+      "frames": [
+        {
+          "name": "AnimationFrame",
+          "n": "210",
+          "p50_ms": "6.420000",
+          "p95_ms": "46.043000",
+          "max_ms": "141.935000",
+          "over_8_33ms": "69",
+          "over_16_67ms": "36",
+          "over_50ms": "10"
+        },
+        {
+          "name": "Display::DrawAndSwap",
+          "n": "1564",
+          "p50_ms": "0.133000",
+          "p95_ms": "0.533000",
+          "max_ms": "2.155000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "name": "ProxyMain::BeginMainFrame",
+          "n": "210",
+          "p50_ms": "1.581000",
+          "p95_ms": "13.612000",
+          "max_ms": "33.583000",
+          "over_8_33ms": "21",
+          "over_16_67ms": "4",
+          "over_50ms": "0"
+        },
+        {
+          "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+          "n": "285",
+          "p50_ms": "35.683000",
+          "p95_ms": "158.020000",
+          "max_ms": "234.855000",
+          "over_8_33ms": "282",
+          "over_16_67ms": "240",
+          "over_50ms": "81"
+        }
+      ]
+    },
+    "normal3": {
+      "seconds": "20.315287",
+      "actor_seconds": 12.216285998,
+      "all_actions_in_trace": true,
+      "exact_attachment_restored": true,
+      "thread_tasks": [
+        {
+          "thread": "CrBrowserMain",
+          "n": "1657",
+          "p50_ms": "0.040000",
+          "p95_ms": "0.103000",
+          "max_ms": "1.294000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrGpuMain",
+          "n": "6871",
+          "p50_ms": "0.039000",
+          "p95_ms": "1.330000",
+          "max_ms": "56.675000",
+          "over_8_33ms": "62",
+          "over_16_67ms": "18",
+          "over_50ms": "2"
+        },
+        {
+          "thread": "CrRendererMain",
+          "n": "3708",
+          "p50_ms": "0.039000",
+          "p95_ms": "2.041000",
+          "max_ms": "55.278000",
+          "over_8_33ms": "31",
+          "over_16_67ms": "8",
+          "over_50ms": "3"
+        },
+        {
+          "thread": "DrmThread",
+          "n": "3118",
+          "p50_ms": "0.007000",
+          "p95_ms": "0.180000",
+          "max_ms": "0.385000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "VizCompositorThread",
+          "n": "13310",
+          "p50_ms": "0.020000",
+          "p95_ms": "0.263000",
+          "max_ms": "11.295000",
+          "over_8_33ms": "2",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      ],
+      "frames": [
+        {
+          "name": "AnimationFrame",
+          "n": "404",
+          "p50_ms": "7.916000",
+          "p95_ms": "40.456000",
+          "max_ms": "182.411000",
+          "over_8_33ms": "134",
+          "over_16_67ms": "57",
+          "over_50ms": "15"
+        },
+        {
+          "name": "Display::DrawAndSwap",
+          "n": "2613",
+          "p50_ms": "0.103000",
+          "p95_ms": "0.579000",
+          "max_ms": "11.284000",
+          "over_8_33ms": "2",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "name": "ProxyMain::BeginMainFrame",
+          "n": "404",
+          "p50_ms": "1.353000",
+          "p95_ms": "5.618000",
+          "max_ms": "15.443000",
+          "over_8_33ms": "11",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+          "n": "953",
+          "p50_ms": "38.353000",
+          "p95_ms": "113.801000",
+          "max_ms": "295.351000",
+          "over_8_33ms": "902",
+          "over_16_67ms": "604",
+          "over_50ms": "245"
+        }
+      ]
+    }
+  },
+  "limits": [
+    "One fixed-order A/B/A sequence;restarts betweenA1/B and warm-cache/font effects prevent causal latency claims.",
+    "B cuts animation/draw counts,but high-percentile latency does not consistently improve.",
+    "Native command actors bypass physical keyboard delivery;no input-to-photon claim.",
+    "No aggregate includes key values,text,URLs or nativewindowIDs."
+  ]
+}

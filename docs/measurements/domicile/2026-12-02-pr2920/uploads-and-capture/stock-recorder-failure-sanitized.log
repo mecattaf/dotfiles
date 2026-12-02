@@ -1,0 +1,18 @@
+selected region 0,0 1440x900
+zwlr_screencopy_frame_v1#6: error 0: the frame was already copied
+Setting codec option: crf=18
+Setting codec option: preset=ultrafast
+Setting codec option: tune=zerolatency
+Framerate: 60
+Using video filter: scale=1440:900:flags=fast_bilinear,fps=60
+[libx264 @ 0x70a0fc001fc0] using SAR=1/1
+[libx264 @ 0x70a0fc001fc0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+[libx264 @ 0x70a0fc001fc0] profile Constrained Baseline, level 4.2, 4:2:0, 8-bit
+[libx264 @ 0x70a0fc001fc0] 264 - core 165 - H.264/MPEG-4 AVC codec - Copyleft 2003-2025 - http://www.videolan.org/x264.html - options: cabac=0 ref=1 deblock=0:0:0 analyse=0:0 me=dia subme=0 psy=1 psy_rd=1.00:0.00 mixed_ref=0 me_range=16 chroma_me=1 trellis=0 8x8dct=0 cqm=0 deadzone=21,11 fast_pskip=1 chroma_qp_offset=0 threads=14 lookahead_threads=14 sliced_threads=1 slices=14 nr=0 decimate=1 interlaced=0 bluray_compat=0 constrained_intra=0 bframes=0 weightp=0 keyint=250 keyint_min=25 scenecut=0 intra_refresh=0 rc=crf mbtree=0 crf=18.0 qcomp=0.60 qpmin=0 qpmax=69 qpstep=4 ip_ratio=1.40 aq=0
+Output #0, mp4, to '<isolated-test-path>
+  Stream #0:0: Video: h264, yuv420p(pc), 1440x900 [SAR 1:1 DAR 8:5], q=2-31
+    Side data:
+      CPB properties: bitrate max/min/avg: 0/0/0 buffer size: 0 vbv_delay: N/A
+[Source @ 0x70a0fc005a00] Changing video frame properties on the fly is not supported by all filters.
+[Source @ 0x70a0fc005a00] filter context - w: 2880 h: 1800 fmt: 121 csp: gbr range: unknown alpha: unspecified, incoming frame - w: 2880 h: 1800 fmt: 121 csp: unknown range: unknown alpha: unspecified pts_time: 0
+Error while feeding the filtergraph!
