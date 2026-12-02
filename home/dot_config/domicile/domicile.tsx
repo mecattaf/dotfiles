@@ -81,7 +81,12 @@ const keybindings = {
 };
 ownedChords({ keybindings });
 
-export const Shell = runManganese({ keybindings: { keybindings } });
+// Donor behavior for the future Imagine shell: keep the desktop unobstructed.
+// An empty bar also lets Manganese expose its sharing indicator elsewhere.
+export const Shell = runManganese({
+  bar: { left: [], center: [], right: [] },
+  keybindings: { keybindings },
+});
 // Also used when Manganese or an application asks for the configured terminal.
 export const terminal = ["domicile-apps", "terminal"];
 export const shell_options = {

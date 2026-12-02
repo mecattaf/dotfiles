@@ -1,0 +1,105 @@
+--- a/shells/manganese/shell/src/Desktop.tsx
++++ b/shells/manganese/shell/src/Desktop.tsx
+@@ -456,8 +456,23 @@
+       ),
+     [screens],
+   );
++  // Follow the workspace the standard commands actually selected, including
++  // back-and-forth and workspaces already shown on another monitor.
++  const pointerWorkspace = useMemo(() => {
++    const screen = screens.find(
++      ({ geometry }) => geometry.name === windows.focused,
++    );
++    return {
++      id:
++        screen === undefined
++          ? undefined
++          : JSON.stringify([screen.geometry.name, screen.current]),
++      origins: screens.map(({ geometry }) => geometry.screen),
++    };
++  }, [screens, windows.focused]);
+   const { pointing } = usePointerWarp({
+     domicile,
++    workspace: pointerWorkspace,
+     focus,
+     pressed: windows.pressed,
+     shown,
+--- a/shells/manganese/window-management/src/usePointerWarp.ts
++++ b/shells/manganese/window-management/src/usePointerWarp.ts
+@@ -41,6 +41,15 @@
+   shown: readonly Shown[];
+   /** Every window id, used to detect newly opened windows. */
+   windows: readonly string[];
++  /**
++   * The committed focused workspace and every connected screen. A command
++   * crossing workspaces follows focus even from an empty screen or top bar.
++   * Optional so other users of this hook keep its upstream pointer policy.
++   */
++  workspace?: {
++    id: string | undefined;
++    origins: readonly Rect[];
++  };
+ };
+ 
+ /** What the desktop asks about the pointer. */
+@@ -87,6 +96,7 @@
+   pressed,
+   shown,
+   windows,
++  workspace,
+ }: Options): Pointer => {
+   // Refs, not state: none of this is drawn, and pointer moves must not
+   // re-render the desktop.
+@@ -99,6 +109,7 @@
+   // Start from the current count: a desk drawn mid-session has no press to
+   // answer.
+   const answered = useRef(pressed);
++  const answeredWorkspace = useRef(workspace?.id);
+ 
+   // Records an arrival at `to` and returns whether the user moved the pointer
+   // there. See {@link Pointer.pointing}.
+@@ -153,10 +164,32 @@
+       !sameBox(was.box, focus?.box);
+     const keyed = pressed !== answered.current;
+     answered.current = pressed;
++    const crossedWorkspace =
++      keyed &&
++      answeredWorkspace.current !== undefined &&
++      workspace?.id !== undefined &&
++      answeredWorkspace.current !== workspace.id;
++    answeredWorkspace.current = workspace?.id;
+     const warp =
+-      keyed || gone || opened
+-        ? warpTo({ from: was, shown, to: focus })
+-        : undefined;
++      crossedWorkspace &&
++      focus !== undefined &&
++      // A client opening or closing keeps the upstream window policy, even
++      // when it also changes the focused workspace in the same render.
++      (focus.id === undefined || open.current.includes(focus.id)) &&
++      (was?.id === undefined || windows.includes(was.id)) &&
++      workspace !== undefined &&
++      workspace.origins.length !== 0
++        ? {
++            onlyOver: workspace.origins,
++            to: [
++              Math.round(focus.box.x + focus.box.width / 2),
++              Math.round(focus.box.y + focus.box.height / 2),
++            ] as Spot,
++            unlessOver: focus.frame,
++          }
++        : keyed || gone || opened
++          ? warpTo({ from: was, shown, to: focus })
++          : undefined;
+     held.current = focus;
+     open.current = windows;
+     if (warp !== undefined) {
+@@ -172,7 +205,7 @@
+         warp.unlessOver,
+       );
+     }
+-  }, [domicile, focus, pressed, shown, windows]);
++  }, [domicile, focus, pressed, shown, windows, workspace]);
+ 
+   return useMemo(() => ({ pointing: arrivedAt }), [arrivedAt]);
+ };

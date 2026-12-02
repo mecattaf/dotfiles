@@ -16,7 +16,11 @@
 # is enabled, and a second config beside domicile.tsx is a hard stop at start.
 let
   home = config.home-manager.users.tom;
-  domicile = config.programs.domicile.package;
+  # Manganese remains the desktop; restore the seat's spacing/decorations and
+  # workspace pointer policy without changing the paired native engine.
+  domicile = pkgs.callPackage ../pkgs/domicile-seat-shell.nix {
+    domicile = config.programs.domicile.package;
+  };
   keyTable = config.programs.domicilePhysical.configSource;
   # Keep the maintained package's relative imports together. Its reference
   # baseline, tests and proof fixtures are never part of the production source.

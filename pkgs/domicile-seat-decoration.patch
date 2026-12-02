@@ -1,0 +1,244 @@
+--- a/shells/manganese/bar/src/TopBar.tsx
++++ b/shells/manganese/bar/src/TopBar.tsx
+@@ -17,7 +17,8 @@
+  * windows, so no window sits behind the bar. A plain number, in the layout's
+  * units, for that reason.
+  */
+-export const TOP_BAR = 32;
++// This seat gives tiled windows the full screen, without a top bar.
++export const TOP_BAR = 0;
+ 
+ /**
+  * The bar across the top of a screen: three columns of items. Items read what
+@@ -41,7 +42,7 @@
+  * Memoized, so an item redraws only when the context it reads changes.
+  */
+ export const TopBar = memo(({ layout }: { layout: BarLayout }) => (
+-  <header className={barStyles} style={{ blockSize: `${TOP_BAR}px` }}>
++  TOP_BAR === 0 ? null : <header className={barStyles} style={{ blockSize: `${TOP_BAR}px` }}>
+     <div className={startStyles}>
+       {fluid(layout.left, "wide", "start", layout.left.length - 1)}
+     </div>
+--- a/shells/manganese/window-management/src/gaps.ts
++++ b/shells/manganese/window-management/src/gaps.ts
+@@ -5,33 +5,20 @@
+ import type { Tiling } from "./tree/tiling";
+ import { windowsOf } from "./tree/tiling";
+ 
+-/** `gaps.inner` from the config, around tiled windows and between them. */
+-export const INNER_GAP = 20;
+-
+-/** The gap between the top bar and the tiled windows under it. */
+-const TOP_GAP = INNER_GAP / 2;
++/** Logical pixels between tiled splits; no outer margin. */
++export const INNER_GAP = 10;
+ 
+ /**
+  * The margin around a group shown in a tab, between its windows and the edges
+  * of the well it sits in. See `GroupWell`.
+  */
+-export const WELL_MARGIN = 10;
++export const WELL_MARGIN = 0;
+ 
+ /** The gap inside a floating group, narrower since the group shares one box. */
+ const FLOATING_GAP = 10;
+ 
+-/**
+- * The part of the workspace `area` that tiled windows are laid out in: inset by
+- * {@link INNER_GAP}, even for a lone window, so the focused window's glow has
+- * room at the screen's edges. The top edge is inset by {@link TOP_GAP}, since
+- * the top bar above it already separates the windows from the screen's edge.
+- */
+-export const tiledAreaOf = (area: Rect): Rect => ({
+-  height: area.height - INNER_GAP - TOP_GAP,
+-  width: area.width - 2 * INNER_GAP,
+-  x: area.x + INNER_GAP,
+-  y: area.y + TOP_GAP,
+-});
++/** Tiling uses the whole workspace, including a lone window. */
++export const tiledAreaOf = (area: Rect): Rect => area;
+ 
+ /** The gap between the windows of a floating group: 0 for a lone window. */
+ export const floatingGapOf = (tiling: Tiling): number =>
+--- a/shells/manganese/window-management/src/placement.ts
++++ b/shells/manganese/window-management/src/placement.ts
+@@ -23,6 +23,7 @@
+ import type { WindowMotion } from "./window-motion";
+ import type { Workspace } from "./workspace";
+ import { fullscreenOn } from "./workspace";
++import { soloWindowsOf } from "./seat-decoration";
+ 
+ /** Where one window is drawn, and how it stacks against the others. */
+ export type Placement = {
+@@ -34,6 +35,8 @@
+    * client is fullscreen (see `pageFullscreened`).
+    */
+   bare: boolean;
++  /** Paint no outline when this workspace has one visible window group. */
++  borderless?: boolean;
+   /**
+    * For a hidden tab, where a tab switch draws it under the shown one, at
+    * {@link COVERED}. `undefined` when `surface` is set. See `Frame.behind`.
+@@ -204,8 +207,24 @@
+       float,
+       ...framesOf(float, rectOf(float), floatingGapOf(float)),
+     }));
++  const solo = new Set(soloWindowsOf(workspace));
+   const laidOut = [
+-    ...frames.map((frame) => placed(frame, TILED)),
++    ...frames.map((frame) => {
++      const place = placed(frame, TILED);
++      // Plain tiles and one-tab wrappers need no shell header. Preserve
++      // real tab/stack groups, each tile's own box, and all floating chrome.
++      if (!frame.soleTab && (frame.strip !== undefined || frame.tabbed !== undefined)) {
++        return place;
++      }
++      return {
++        ...place,
++        bare: true,
++        bar: { ...place.frame, height: 0 },
++        surface: place.surface === undefined ? undefined : place.frame,
++        strip: undefined,
++        tabbed: undefined,
++      };
++    }),
+     ...floating.flatMap(({ depth, float, frames: inFloat }) =>
+       inFloat.map((frame) =>
+         isBare(float)
+@@ -224,7 +243,7 @@
+         ? focusBoxIn(workspace, geometry, floating)
+         : fullscreenSelectionIn(full, geometry),
+     placements: [
+-      ...laidOut.filter(({ id }) => !covered.includes(id)),
++      ...laidOut.filter(({ id }) => !covered.includes(id)).map((place) => ({ ...place, borderless: solo.has(place.id) })),
+       ...filled.frames.map((frame) =>
+         workspace.fullscreen?.bare === true
+           ? placedBare(
+--- a/shells/manganese/window-management/src/AppWindow.tsx
++++ b/shells/manganese/window-management/src/AppWindow.tsx
+@@ -369,6 +369,10 @@
+             ? undefined
+             : {
+                 ...placedAt(rect, depth),
++                borderColor: focused ? "#555451" : "#373735",
++                ...(!fullscreen && !floating && rect.y === frame.y
++                  ? { borderBlockStartWidth: "1px", borderStartStartRadius: "8px", borderStartEndRadius: "8px" }
++                  : {}),
+                 ...clippedAlong(sliding, rect),
+                 ...moved,
+               }
+--- a/shells/manganese/window-management/src/BrowserWindow.tsx
++++ b/shells/manganese/window-management/src/BrowserWindow.tsx
+@@ -872,6 +872,10 @@
+           ? undefined
+           : {
+               ...placedAt(rect, depth),
++              borderColor: focused ? "#555451" : "#373735",
++              ...(!fullscreen && rect.y === frame.y
++                ? { borderBlockStartWidth: "1px", borderStartStartRadius: "8px", borderStartEndRadius: "8px" }
++                : {}),
+               ...clippedAlong(sliding, rect),
+               ...contentsScaledAbout(motion, frame, tab, rect),
+               ...shuffledBy(restack),
+--- a/shells/manganese/window-management/src/TitleBar.tsx
++++ b/shells/manganese/window-management/src/TitleBar.tsx
+@@ -315,6 +315,7 @@
+                 }),
+           )}
+           data-face
++          style={{ borderColor: focus === "resting" ? "#373735" : "#555451" }}
+         >
+           <Fill {...fill} edge={edge} />
+           <span className={leadStyles} {...{ [UPRIGHT]: "" }}>
+--- a/shells/manganese/window-management/src/BoxOverlay.tsx
++++ b/shells/manganese/window-management/src/BoxOverlay.tsx
+@@ -38,7 +38,7 @@
+ };
+ 
+ type Props = BoxOverlayPlacement &
+-  Omit<HTMLAttributes<HTMLDivElement>, "children" | "style">;
++  Omit<HTMLAttributes<HTMLDivElement>, "children">;
+ 
+ /**
+  * An element over a box of windows, such as the focus glow or the selection
+@@ -53,6 +53,7 @@
+   rect,
+   restack,
+   settler,
++  style,
+   ...attributes
+ }: Props) => {
+   const element = useRef<HTMLDivElement>(null);
+@@ -81,6 +82,7 @@
+         ...clippedAlong(sliding, rect),
+         ...scaledAbout(rect, rect),
+         ...shuffledBy(restack),
++        ...style,
+       }}
+     />
+   );
+--- a/shells/manganese/window-management/src/FocusGlow.tsx
++++ b/shells/manganese/window-management/src/FocusGlow.tsx
+@@ -36,6 +36,7 @@
+   <BoxOverlay
+     {...placement}
+     className={cx(glowStyles, fadeStyles({ leaving }))}
++    style={{ boxShadow: "none", outline: "none" }}
+     data-focus-box={windows.join(" ")}
+     data-leaving={leaving || undefined}
+     onTransitionEnd={(event) => {
+--- a/shells/manganese/window-management/src/Stage.tsx
++++ b/shells/manganese/window-management/src/Stage.tsx
+@@ -45,6 +45,7 @@
+ import type { Rect } from "./rect";
+ import type { Restack } from "./restacking";
+ import { SelectionTint } from "./SelectionTint";
++import { soloBorderPaint } from "./seat-decoration";
+ import { SettleHandoffs } from "./SettleHandoffs";
+ import type { StageScreen } from "./screens/stage-screens";
+ import { useShared } from "./screens/useShared";
+@@ -380,6 +381,7 @@
+     };
+     return (
+       <main {...tabDrop}>
++        <style>{soloBorderPaint(screens.flatMap(({ screenful }) => screenful.placements.filter(({ borderless }) => borderless).map(({ id }) => id)))}</style>
+         <SettleHandoffs>
+           {/*
+           Before every window, so each float covers its own shadow by document
+--- a/shells/manganese/window-management/src/seat-decoration.ts
++++ b/shells/manganese/window-management/src/seat-decoration.ts
+@@ -0,0 +1,34 @@
++import { Layout, NodeKind, windowsIn } from "./tree/node";
++import type { LayoutNode } from "./tree/node";
++import type { Workspace } from "./workspace";
++
++// A real tab/stack group counts once; split peers and floats count separately.
++const visibleGroups = (node: LayoutNode): readonly (readonly string[])[] =>
++  node.kind === NodeKind.Window || node.layout === Layout.Tabbed || node.layout === Layout.Stacking
++    ? [windowsIn(node)]
++    : node.children.flatMap(visibleGroups);
++
++export const soloWindowsOf = (workspace: Workspace): readonly string[] => {
++  const groups = [
++    ...(workspace.tiling.root === undefined ? [] : visibleGroups(workspace.tiling.root)),
++    ...workspace.floats.flatMap((float) => visibleGroups(float.root)),
++  ];
++  return groups.length === 1 ? groups[0]! : [];
++};
++
++// Encode IDs as CSS strings; never put titles or URLs in a stylesheet.
++const cssString = (value: string): string => `"${[...value].map((character) =>
++  /[A-Za-z0-9_-]/.test(character) ? character : `\\${character.codePointAt(0)!.toString(16)} `,
++).join("")}"`;
++
++// Paint only: keep border widths, native bounds and resize hit targets intact.
++export const soloBorderPaint = (ids: readonly string[]): string => ids.map((id) => {
++  const surface = id.startsWith("app:")
++    ? `div:has(> app[app-id=${cssString(id.slice(4))}])`
++    : id.startsWith("browser:")
++      ? `section[aria-label="Browser"]:has(webview[window=${cssString(id.slice(8))}])`
++      : undefined;
++  if (surface === undefined) return "";
++  const title = `[data-window=${cssString(id)}]`;
++  return `${surface},${title},${title}>div{border-color:transparent!important}`;
++}).join("\n");
