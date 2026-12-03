@@ -208,7 +208,7 @@ let
 in
 {
   # The native UI lives on the seat; files and editor state stay on the NAS.
-  # The NAS needs only Kitty's standalone CLI to request that local overlay.
+  # The NAS needs only Kitty's standalone CLI to request that local OS window.
   home.sessionVariables.NVIM_REMOTE_ROLE =
     if osConfig.myFleet.has "seat" then
       "seat"

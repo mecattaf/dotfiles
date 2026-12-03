@@ -31,24 +31,23 @@ NAS Kitty windows follow the running program's title, so the Imagine shell and
 stays `domicile-terminal`; window-to-session lookups use the native PID and
 Kitty's `hc_addr` user variable rather than matching a title.
 
-The terminal carrier is `kitten ssh`, with the existing pinned NAS host key,
-Tailnet destination and keepalives. On SSH failure (255), the same Kitty
-window retries its known hc address with a bounded backoff up to 10 seconds.
-This retains the NAS shell/harness process rather than launching another one.
-If the initial create was interrupted before its address was confirmed, the
-launcher stops: inspect `hc ls` on the NAS before restoring it.
-`domicile-terminal --attach t25` explicitly restores a known station and never
-creates one or falls back to a plain shell. Mod+Return still creates a new
-station. Explicit detach, normal program exit, and remote command errors do
-not reconnect. hc 0.1.22 reports core loss and intentional detach alike as
-success, so this retry covers SSH transport failure, not a restarted core.
-Saving/reopening the desktop arrangement remains a Domicile concern; simply
+The terminal uses hc's native client machine association and relay. Its guarded
+`--via` command replaces itself with non-PTY SSH to NAS; the pinned host key,
+Tailnet destination, keepalives and clean-core guard remain. There is no outer
+interactive SSH attach. hc reconnects its machine line while retaining the
+NAS station and local viewer. See [the native route](herdr-core.md).
+`domicile-terminal --attach t25` restores a known station and never creates
+one or falls back to a plain shell. Mod+Return creates a new station. A lost
+client core or closed window is separate from machine-line reconnection;
+saving/reopening the desktop arrangement remains a Domicile concern. Simply
 replaying Mod+Return cannot restore a previous station's identity.
 
-Fish `vi` in that NAS shell opens a local native Neovim overlay for NAS files;
-see [native editor lifetime and recovery](kitty-native-editors.md). The local
-UI bypasses hc's terminal model. Clipboard image attachment in Codex/Claude
-uses [the seat-side image path](hc-paste-image.md).
+Fish `vi` in that NAS shell opens native remote Neovim in a separate local
+Kitty OS window, with native hold returning to local fish if its UI exits.
+Use Nvim's native `:connect` to recover a retained editor; there is no editor
+retry loop. See [native editor lifetime and recovery](kitty-native-editors.md).
+The local UI bypasses hc's terminal model. Clipboard image attachment in
+Codex/Claude uses [the seat-side image path](hc-paste-image.md).
 
 Web links keep Kitty's `open_url_with default`; the client declares Chrome for
 HTTP/HTTPS. The fleet also supplies `BROWSER=desktop-web` and a desktop opener
