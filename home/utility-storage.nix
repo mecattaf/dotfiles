@@ -3,7 +3,8 @@ let isBrain = osConfig.myFleet.has "brain";
 in {
   home.packages = [ pkgs.utility-storage ];
   # Concrete host paths belong in the private local config, outside the repo.
-  home.activation.utilityStorage = lib.mkIf isBrain (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # Install private path-unit overrides before Home Manager reloads systemd.
+  home.activation.utilityStorage = lib.mkIf isBrain (lib.hm.dag.entryBetween [ "reloadSystemd" ] [ "writeBoundary" ] ''
     run ${pkgs.utility-storage}/bin/utility-path --prepare --watch paper --watch speech
   '');
   systemd.user.paths.speech-queue = lib.mkIf isBrain {
