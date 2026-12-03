@@ -127,13 +127,17 @@ Tom's hands and credentials, during the supervised staging window:
    sudo tailscale set --hostname=client --accept-dns=true --ssh=false --accept-routes=true --exit-node=
    ```
 
-   The unit first waits, bounded at 120 s, for `BackendState` Running with
-   the NAS node in `tailscale status --json`, so the set never races
-   tailscaled's start (an earlier `--exit-node=nas` failed there before the
-   netmap arrived); on a timeout, or a node that needs a login, it runs the
-   set anyway and the set reports its own error. Do not
-   use `--reset`, reset Serve/Funnel, log out, delete state or change live
-   routes as an experiment.
+   NixOS orders its native `tailscaled-set` oneshot after the local daemon.
+   These static preferences select no peer, so they need neither a NAS
+   netmap nor enrollment before they can be saved. The old NAS-peer wait
+   addressed a former named `--exit-node=nas` selection and is removed.
+   Qualification on 2026-12-03: pinned Tailscale 1.98.8 (client/coordinator)
+   and 1.98.10 (NAS) each accepted all three flag sets in a private offline
+   Strix fixture with `NeedsLogin` and zero peers. This removes an unnecessary
+   boot/switch delay of up to 120 seconds;
+   it is not a fix for steady-state terminal typing latency. Enrollment and
+   working routes still require the checks below. Do not use `--reset`, reset
+   Serve/Funnel, log out, delete state or change live routes as an experiment.
 5. Run the declared **read-only** `fleet-transport-check` on each staged node.
    It queries `tailscale status --json`, checks the three exact DNS identities
    in this tailnet, online state, no reported expiry, visible NAS exit/subnet
