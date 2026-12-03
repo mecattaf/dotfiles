@@ -3,12 +3,13 @@
 
   hc-station new [--cwd D] [--label k=v]... [--kitty-version V] [--no-fallback] [-- argv...]
   hc-station attach ADDR [--history N]
+  hc-station connect
 
 `new` asks this machine's one hc core (the default session, declared as
 hc-core.service) for a NEW terminal, a "station", and becomes
 `herdr-core attach` on it. Closing the Kitty window or ctrl+\\ only detaches:
 the station keeps running on the NAS. `exit` in it ends it. With no argv the
-station runs the hc config `shell` (fish --login on the NAS).
+station runs the hc config `shell` (fish on the NAS).
 
 The rules, each one load-bearing (plan P1 D12, orchestrator ruling R-7):
 
@@ -57,7 +58,8 @@ ATTACH_KEEP = ("HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "LC_CTYPE",
                "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "HC_SESSION", "HC_SOCKET")
 EX_UNAVAILABLE = 69
 USAGE = """usage: hc-station new [--cwd D] [--label k=v]... [--kitty-version V] [--no-fallback] [-- argv...]
-       hc-station attach ADDR [--history N]"""
+       hc-station attach ADDR [--history N]
+       hc-station connect"""
 
 
 class Unavailable(Exception):
@@ -76,16 +78,17 @@ class Options:
 
 
 def parse(argv):
-    """The two verbs. A bad argument raises Unavailable("usage"), never exits:
+    """A bad argument raises Unavailable("usage"), never exits:
     a version skew between the seat and the NAS (a flag one side does not
     know yet) must still open a terminal."""
     if not argv or argv[0] in ("-h", "--help"):
         print(USAGE)
         raise SystemExit(0 if argv else 2)
     options, rest, index = Options(argv[0]), argv[1:], 0
-    if options.verb not in ("new", "attach"):
+    if options.verb not in ("new", "attach", "connect"):
         raise Unavailable("usage", f"unknown verb {options.verb!r}")
-    takes = ("--cwd", "--label", "--kitty-version") if options.verb == "new" else ("--history",)
+    takes = (("--cwd", "--label", "--kitty-version") if options.verb == "new"
+             else ("--history",) if options.verb == "attach" else ())
     while index < len(rest):
         word = rest[index]
         index += 1
@@ -115,6 +118,8 @@ def parse(argv):
             continue
         if word.startswith("-"):
             raise Unavailable("usage", f"unknown option {word}")
+        if options.verb == "connect":
+            raise Unavailable("usage", "connect takes no arguments (the default core only)")
         if options.verb == "new":
             options.argv = rest[index - 1:]
             break
@@ -344,11 +349,15 @@ def attach_env(env):
     return clean
 
 
-def attach(binary, address, history, env):
+def mark_address(address):
     if sys.stdout.isatty():
         mark = binascii.b2a_base64(address.encode(), newline=False).decode()
         sys.stdout.write(f"\033]1337;SetUserVar=hc_addr={mark}\033\\")
         sys.stdout.flush()
+
+
+def attach(binary, address, history, env):
+    mark_address(address)
     os.execve(binary, [binary, "attach", "--history", str(history), address], attach_env(env))
 
 
@@ -362,7 +371,7 @@ def fallback(kind, cwd, env):
             break
         except (OSError, TypeError):
             continue
-    for argv in (["fish", "--login", "--interactive"], ["bash", "--login", "-i"], ["sh", "-i"]):
+    for argv in (["fish"], ["bash", "--login", "-i"], ["sh", "-i"]):
         try:
             os.execvpe(argv[0], argv, shell_env)
         except OSError:
@@ -387,16 +396,28 @@ def main(argv=None, env=None):
     env = dict(os.environ) if env is None else env
     before_program = argv[:argv.index("--")] if "--" in argv else argv
     strict = "--no-fallback" in before_program
-    is_attach = argv[:1] == ["attach"]
+    is_attach = argv[:1] in (["attach"], ["connect"])
     cwd = None
     try:
         options = parse(argv)
+        if options.verb == "connect":
+            # This entry point always means the default NAS core, even if a
+            # login shell happens to export another terminal's selectors.
+            env = {key: value for key, value in env.items()
+                   if not key.startswith("HC_") or key in ("HC_BIN", "HC_STATION_TIMEOUT")}
         if options.verb == "new":
             cwd = resolve_cwd(options.cwd, env)
         binary = hc_bin(env)
         if not (os.path.isfile(binary) and os.access(binary, os.X_OK)):
             raise Unavailable("missing binary", binary)
         path, ours = endpoint(env)
+        if options.verb == "connect":
+            # Native machine pipes must never receive a fallback shell or a
+            # banner on stdout. Request startup through the declared unit;
+            # if the core vanishes before exec, its clean environment still
+            # prevents connect's autostart from inheriting SSH/agent values.
+            open_core(env, path, ours, may_start=True).close()
+            os.execve(binary, [binary, "connect"], attach_env(env))
         if options.verb == "attach":
             open_core(env, path, ours, may_start=False).close()
             attach(binary, options.address, options.history, env)

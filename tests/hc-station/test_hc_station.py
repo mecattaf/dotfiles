@@ -156,7 +156,7 @@ class Station(unittest.TestCase):
         self.assertIn(f"hc-station: hc unavailable ({kind}): plain fish, not persistent", result.stderr)
         calls = self.fish_calls()
         self.assertEqual(len(calls), 1, result.stderr)
-        self.assertEqual(calls[0]["argv"], ["--login", "--interactive"])
+        self.assertEqual(calls[0]["argv"], [])
         self.assertEqual(calls[0]["cwd"], str(cwd or self.home))
         self.assertNotIn("HERDR_ENV", calls[0]["env"])
         self.assertEqual(self.attach_calls(), [])
@@ -398,6 +398,33 @@ class Station(unittest.TestCase):
         result = self.run_station("attach", "t3")
         self.assertEqual(result.returncode, 69)
         self.assertEqual(self.systemctl_calls(), [])
+        self.assertEqual(self.fish_calls(), [])
+
+    # -- native protocol guard -----------------------------------------------
+
+    def test_connect_uses_the_default_core_and_execs_with_no_login_secrets(self):
+        self.start_core()
+        env = dict(self.env, HC_SESSION="other", HC_SOCKET=str(self.root / "other.sock"),
+                   HC_TERMINAL_ID="t99", ANTHROPIC_API_KEY="test-secret", OPENAI_API_KEY="test-secret")
+        result = self.run_station("connect", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")  # stdout belongs only to hc's byte protocol.
+        calls = self.attach_calls()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["argv"], ["connect"])
+        for key in ("HC_SESSION", "HC_SOCKET", "HC_TERMINAL_ID", "SSH_CONNECTION", "SECRET_TOKEN",
+                    "HERDR_ENV", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
+            self.assertNotIn(key, calls[0]["env"], key)
+        self.assertEqual(self.core.requests, [])
+        self.assertEqual(self.systemctl_calls(), [])
+        self.assertEqual(self.fish_calls(), [])
+
+    def test_connect_without_a_core_uses_only_the_declared_unit_and_never_a_fallback_shell(self):
+        result = self.run_station("connect")
+        self.assertEqual(result.returncode, 69, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.systemctl_calls(), [["--user", "start", "--no-block", "hc-core.service"]])
+        self.assertEqual(self.attach_calls(), [])
         self.assertEqual(self.fish_calls(), [])
 
 
