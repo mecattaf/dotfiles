@@ -618,6 +618,12 @@
           vllm-srun = pkgs.callPackage ./pkgs/vllm-srun {
             torchRocm = self.packages.${system}.d3-torch-rocm;
           };
+          # `nix build .#granite-docling` — Granite Docling V2 page-to-DocLang
+          # batch converter for the DocLang OCR trial (Tom, 2026-12-03). A
+          # hand-run tool on strix-coordinator; no host installs it.
+          granite-docling = pkgs.callPackage ./pkgs/granite-docling {
+            torchRocm = self.packages.${system}.d3-torch-rocm;
+          };
           live-iso = strixAi.live-iso;
           nas-installer-iso = nasInstaller.config.system.build.isoImage;
           # Fresh worker install while its SSD is the coordinator's inactive
@@ -2758,6 +2764,9 @@
               "qwen-k2so-midway-b"
               "qwen3-tts-tokenizer-f32"
               "qwen3-embedding-8b-q8-gguf"
+              # The DocLang trial's page models (Tom, 2026-12-03), coordinator only.
+              "granite-docling-v2-2b-bf16"
+              "granite-docling-v2-500m-bf16"
             ];
           assert
             nixpkgs.lib.sort builtins.lessThan strixWorker.services.local-models.artifacts
@@ -2765,6 +2774,8 @@
               nixpkgs.lib.subtractLists [
                 "d3-ultra-bf16"
                 "qwen3-embedding-8b-q8-gguf"
+                "granite-docling-v2-2b-bf16"
+                "granite-docling-v2-500m-bf16"
               ] strix.services.local-models.artifacts
             );
           # The catalogue is the kept estate after Tom's 2026-09-16 ruling,
@@ -2776,9 +2787,13 @@
           # Plus Gufo's collection (lib/gufo-models.json), as gufo-org/gufo
           # v0.22.0 plus Q8; the ds4 V4.1 rows were retired on 2026-11-08
           # and the empty lib/ds4-models.json was removed on 2026-11-13.
+          # The two Granite Docling V2 rows (lib/document-models.json) joined
+          # on 2026-12-03 for the DocLang academic OCR trial.
           assert
             builtins.attrNames localModelCatalog.artifacts == [
               "d3-ultra-bf16"
+              "granite-docling-v2-2b-bf16"
+              "granite-docling-v2-500m-bf16"
               "minimax-h3-fl2va"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"

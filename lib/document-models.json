@@ -1,0 +1,126 @@
+{
+  "granite-docling-v2-2b-bf16": {
+    "kind": "model",
+    "maker": "IBM",
+    "quantization": "BF16",
+    "notes": "IBM Granite Docling V2 2B (Apache-2.0): page image to DocLang (.dclg XML with type, location and reading order per element). SigLIP2 vision encoder, pixel shuffle and DeepStack connector, Granite 4.0 style 24-layer decoder with a separate output head and three MTP heads; 2.68B stored parameters in one BF16 safetensors. Transformers snapshot without the README images; loaded by pkgs/granite-docling (transformers 5.23.0 on the gfx1151 ROCm torch) on strix-coordinator. Fine-tuned from ibm-granite/granite-4.0-1b; the card names no base commit, so baseCheckpoint is left empty. Added for the DocLang academic OCR trial (Tom, 2026-12-03).",
+    "source": {
+      "hfUrl": "https://huggingface.co/ibm-granite/granite-docling-v2-2b",
+      "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a",
+      "layout": "snapshot",
+      "primary": "model.safetensors",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 21967,
+          "oid": "6cd27aeaaf792aacc1ec35f27db4f3a630fff69b28b3890810a10bbe2b559b8e",
+          "hash": "sha256-bNJ66q95KqzB7DXyfbTzpjD/9psos4kIEKELvitVm44="
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 588,
+          "oid": "a4b0bf4348b014acca131da664d05b61e39d5dc8af980f1913846a57ccc6d289",
+          "hash": "sha256-pLC/Q0iwFKzKEx2mZNBbYeOdXcivmA8ZE4RqV8zG0ok="
+        },
+        {
+          "path": "config.json",
+          "bytes": 1798,
+          "oid": "ad0c99844d84df604a80283fbeedead0f77c10d29694e5e462229f1aa1df208d",
+          "hash": "sha256-rQyZhE2E32BKgCg/vu3q0Pd8ENKWlOXkYiKfGqHfII0="
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 236,
+          "oid": "5505d350f4d2e97546fa75b6e41f167eec6b68f72274af6e7456c6c5e583526a",
+          "hash": "sha256-VQXTUPTS6XVG+nW25B8WfuxraPcidK9udFbGxeWDUmo="
+        },
+        {
+          "path": "model.safetensors",
+          "bytes": 5367138000,
+          "oid": "c2b92b0eb8d8d94b839f186d4fc6a622dca4e512ca893b5b191439db56cb86a3",
+          "hash": "sha256-wrkrDrjY2UuDnxhtT8amItyk5RLKiTtbGRQ521bLhqM="
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 789,
+          "oid": "b3a681c77881e9281d68d3e88f525f48242f2eec4cb311b73a4686507c1a5437",
+          "hash": "sha256-s6aBx3iB6SgdaNPoj1JfSCQvLuxMsxG3OkaGUHwaVDc="
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 13385514,
+          "oid": "15021f1dcf6a15acdd41da0894165be39af26e75ca96b0bcd9db9a444fa62461",
+          "hash": "sha256-FQIfHc9qFazdQdoIlBZb45rybnXKlrC82duaRE+mJGE="
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 118519,
+          "oid": "bd6d42822612120f084dfedaf9774a6ea66df8ad262e90ec3a0855c87cde56ca",
+          "hash": "sha256-vW1CgiYSEg8ITf7a+XdKbqZt+K0mLpDsOghVyHzeVso="
+        }
+      ]
+    }
+  },
+  "granite-docling-v2-500m-bf16": {
+    "kind": "model",
+    "maker": "IBM",
+    "quantization": "BF16",
+    "notes": "IBM Granite Docling V2 500M (Apache-2.0): the small sibling of granite-docling-v2-2b-bf16, same DocLang output and tokenizer, with a learned density router that picks 64 or 256 vision tokens per tile. Catalogued beside the 2B so the DocLang trial can weigh the cheaper model for the whole collection. Fine-tuned from ibm-granite/granite-4.0-350m; the card names no base commit, so baseCheckpoint is left empty.",
+    "source": {
+      "hfUrl": "https://huggingface.co/ibm-granite/granite-docling-v2-500m",
+      "revision": "54ee27705cf09546fe711a6641a30fc65db52bf9",
+      "layout": "snapshot",
+      "primary": "model.safetensors",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 21809,
+          "oid": "e2f80d3bf40217a1dd1e285dd4f4a567c6e6b12a9a2a5ea36bf7fd925a12452d",
+          "hash": "sha256-4vgNO/QCF6HdHihd1PSlZ8bmsSqaKl6ja/f9kloSRS0="
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 588,
+          "oid": "a4b0bf4348b014acca131da664d05b61e39d5dc8af980f1913846a57ccc6d289",
+          "hash": "sha256-pLC/Q0iwFKzKEx2mZNBbYeOdXcivmA8ZE4RqV8zG0ok="
+        },
+        {
+          "path": "config.json",
+          "bytes": 1798,
+          "oid": "95410800f2199a6df5b83199712888c8384690f658edc8b8014997a97371b4c9",
+          "hash": "sha256-lUEIAPIZmm31uDGZcSiIyDhGkPZY7ci4AUmXqXNxtMk="
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 122,
+          "oid": "a9841f04a9bdc454da2b014adabe9af0e2a8fa7b6a2672db28b61748628badc0",
+          "hash": "sha256-qYQfBKm9xFTaKwFK2r6a8OKo+ntqJnLbKLYXSGKLrcA="
+        },
+        {
+          "path": "model.safetensors",
+          "bytes": 1153217716,
+          "oid": "eb24074394103f012c7286c221bcc44bd90724b1d0ee7a592efb205cdeac8338",
+          "hash": "sha256-6yQHQ5QQPwEscobCIbzES9kHJLHQ7npZLvsgXN6sgzg="
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 758,
+          "oid": "cf36736a8c0cdc9cb2e357f293747d8d777e7b96b01c952e5eb569834ef259cd",
+          "hash": "sha256-zzZzaowM3Jyy41fyk3R9jXd+e5awHJUuXrVpg07yWc0="
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 13385514,
+          "oid": "15021f1dcf6a15acdd41da0894165be39af26e75ca96b0bcd9db9a444fa62461",
+          "hash": "sha256-FQIfHc9qFazdQdoIlBZb45rybnXKlrC82duaRE+mJGE="
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 118543,
+          "oid": "3dbc3e8ffeec5820216ad7dbcf2aadb9c39e2d532ddc95d561693435df444924",
+          "hash": "sha256-Pbw+j/7sWCAhatfbzyqtucOeLVMt3JXVYWk0Nd9ESSQ="
+        }
+      ]
+    }
+  }
+}

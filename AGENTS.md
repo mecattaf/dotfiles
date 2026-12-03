@@ -1,3 +1,14 @@
+**Granite Docling trial (Tom, 2026-12-03).** Tom: "let's also get
+https://huggingface.co/ibm-granite/granite-docling-v2-2b installed" and
+"adding models should use the regular route (NAS downlod, run on Strix halo as
+inference)". Granite Docling V2 2B and its 500M sibling
+(`lib/document-models.json`) are an exception to the IBM Granite exclusion
+below. They are NAS Library rows, loaned to strix-coordinator and read by the
+hand-run `pkgs/granite-docling` batch tool. That tool is the Transformers
+reference runtime; see `docs/granite-docling.md`, including why it is not yet a
+Gufo extension. It is not a served route. Its DocLang outputs stay in staging,
+and nothing is adopted until Tom rules on the format.
+
 **Model keep sets (Tom, 2026-11-25).** The NAS Library keeps Qwen3.8
 Flash-Next GGUF and MiniMax H3, plus the originals of what strix-coordinator
 borrows. strix-coordinator keeps Flash-Next, D3-Ultra, Qwen-Image, VibeVoice

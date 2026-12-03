@@ -196,13 +196,16 @@ let
           # Separately approved appliances, including D3-Ultra, have their
           # own catalog files and runtime modules beside Gufo. The text
           # embedder (embedding-models.json) is served by its own Gufo
-          # embedding route (modules/gufo-embedding.nix). Bytes
+          # embedding route (modules/gufo-embedding.nix). The DocLang page
+          # models (document-models.json) are read by pkgs/granite-docling,
+          # a hand-run batch tool, not a served route. Bytes
           # and sha256 come from the Hugging Face API at the pinned revisions.
           artifacts =
             (builtins.fromJSON (builtins.readFile ./speech-intake-models.json))
             // (builtins.fromJSON (builtins.readFile ./gufo-models.json))
             // (builtins.fromJSON (builtins.readFile ./decision-models.json))
             // (builtins.fromJSON (builtins.readFile ./embedding-models.json))
+            // (builtins.fromJSON (builtins.readFile ./document-models.json))
             // {
               "qwen3-tts-1.7b-base-q8-0" = mkSingleFileArtifact {
                 maker = "Qwen";

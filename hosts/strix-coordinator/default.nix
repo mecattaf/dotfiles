@@ -54,6 +54,13 @@
     wanted = true;
     demand.enable = true;
   };
+  # DocLang page models for the academic OCR trial (Tom, 2026-12-03). They
+  # are read by the hand-run pkgs/granite-docling batch tool, not a served
+  # route; declaring the loan keeps them out of the prune set.
+  services.local-models.artifacts = [
+    "granite-docling-v2-2b-bf16"
+    "granite-docling-v2-500m-bf16"
+  ];
   # Compute holds no operator credentials. Existing state is retired separately
   # after NAS session continuity and the sealed backup have been verified.
   mySecrets.enable = false;
