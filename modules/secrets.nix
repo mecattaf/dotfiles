@@ -255,6 +255,28 @@ in
         );
       })
 
+      # SubQ (paid API, four accounts; read like the dsh lanes above). Each
+      # ciphertext is optional so the tree evaluates before the keys exist.
+      (lib.mkIf (config.myFleet.has "brain") {
+        age.secrets = lib.listToAttrs (
+          lib.concatMap (
+            n:
+            let
+              name = "subq-api-key-${toString n}";
+              file = ../secrets/${name}.age;
+            in
+            lib.optional (builtins.pathExists file) (
+              lib.nameValuePair name {
+                inherit file;
+                owner = "tom";
+                group = "users";
+                mode = "400";
+              }
+            )
+          ) (lib.range 1 4)
+        );
+      })
+
       # codex-auth: the Codex CLI ChatGPT-subscription session (Pro plan,
       # re-logged 2026-10-04). Same shape as claude-credentials above, for the
       # same reason: Codex REWRITES auth.json on every token refresh, so agenix's

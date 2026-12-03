@@ -475,3 +475,20 @@ Unverified: whether a real 429 through the official client is a per-key or
 per-IP bucket (no slot has drained yet); the unreadable-key refusal was
 exercised only through the slot-range check, since all four key files are
 readable on the NAS.
+
+## SubQ (paid grant, 2026-12-03)
+
+Four accounts with a USD 15 grant each (Tom, 2026-12-03), API only, through
+dsh: `DSH_KEY_SLOT=<1-4> DSH_ROUTE=subq dsh headless "..."`. Ciphertexts are
+`secrets/subq-api-key-{1..4}.age`; each is delivered only once it exists.
+
+From docs.subq.ai (read, not measured): base `https://api.subq.ai/v1`, model
+`subq-savant-1.4`, 4M context; USD 0.10 / 0.01 cached / 0.50 per 1M tokens;
+250 requests/minute and 10 concurrent per organization; an empty balance is
+HTTP 402 `insufficient_credits`; no balance API. SubQ says it does not train
+on customer content and deletes chat inputs and outputs within 60 days.
+Promotional credit can expire; the grant's own terms were not read.
+
+Measured 2026-12-03 on key 1 only, through `dsh headless`: a plain turn and a
+tool-using turn (file read and shell) both answered. Keys 2 to 4 have had no
+call.

@@ -2074,6 +2074,7 @@
               "cerebras"
               "cerebras-oss"
               "vercel"
+              "subq"
             ];
             batch2Dumps = pkgs.lib.concatMapStringsSep "\n" (
               name: "EXPECT=${expectRoute name} DSH_ROUTE=${name} dump route-${name} headless --dump-config"

@@ -305,6 +305,44 @@ let
       ];
     };
 
+  # SubQ Savant, in its own words: "4M context LLM for data-intensive work",
+  # for large repositories, long agent histories or hundreds of documents.
+  # SubQ (https://api.subq.ai/v1, docs.subq.ai, read 2026-12-03): paid API,
+  # no pi-ai catalog route, so hand-declared. Four accounts with a USD 15 grant
+  # each. USD per 1M tokens: 0.10 in, 0.01 cached in, 0.50 out. The docs ask
+  # for `max_tokens`, list no `developer` role, take reasoning_effort
+  # low|high|max, and refuse any temperature but 1. The exact id is used
+  # because the `-latest` alias falls into the shared rate-limit pool.
+  # subq-snap is the Decisions API only, not chat, so it is not declared.
+  subq =
+    retryPolicy:
+    keyed "SubQ" "SUBQ_API_KEY" retryPolicy {
+      api = "openai-completions";
+      baseURL = "https://api.subq.ai/v1";
+      compat = {
+        supportsStore = false;
+        supportsDeveloperRole = false;
+        supportsReasoningEffort = true;
+        maxTokensField = "max_tokens";
+      };
+      models = [
+        {
+          id = "subq-savant-1.4";
+          contextWindow = 4000000; # shared by input and output
+          maxTokens = 32768; # declared; the docs advise above 16,000
+          input = [
+            "text"
+            "image"
+          ];
+          reasoningEfforts = {
+            low = "low";
+            high = "high";
+            max = "max";
+          };
+        }
+      ];
+    };
+
   # Gufo's keyless LAN route. The wrapper supplies a public dummy bearer:
   # pi-ai still requires a nonempty credential for a custom provider.
   gufoModels = {
@@ -338,7 +376,7 @@ let
     ) ([ localModel.modelId ] ++ localModel.alternates);
   };
   # The keyed cloud routes, by their pi-ai route name (catalog names where
-  # pi-ai ships the provider; `cohere` is hand-declared).
+  # pi-ai ships the provider; `cohere` and `subq` are hand-declared).
   keyedProviders = retryPolicy: {
     google = google retryPolicy;
     groq = groq retryPolicy;
@@ -349,6 +387,7 @@ let
     huggingface = huggingface retryPolicy;
     cerebras = cerebras retryPolicy;
     vercel-ai-gateway = vercel retryPolicy;
+    subq = subq retryPolicy;
   };
   providers = retryPolicy: keyedProviders retryPolicy // { inherit gufo; };
 
@@ -450,6 +489,10 @@ let
     vercel = {
       provider = "vercel-ai-gateway";
       model = "alibaba/qwen3.8-27b";
+    };
+    subq = {
+      provider = "subq";
+      model = "subq-savant-1.4";
     };
     zen-deepseek = {
       provider = zenProvider;
