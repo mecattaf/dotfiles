@@ -98,6 +98,7 @@ in
     ./ai-memory.nix
     ./dsh.nix
     ./downloads-mirror.nix
+    ./clipboard-history.nix
     ./harness-records.nix
     ./herdr-core.nix
     ./nvim.nix
