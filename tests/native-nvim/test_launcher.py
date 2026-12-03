@@ -2,6 +2,7 @@
 import importlib.machinery
 import importlib.util
 from pathlib import Path
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -24,7 +25,10 @@ class Launcher(unittest.TestCase):
         self.assertNotIn("--wait-for-child-to-exit", argv)
         self.assertIn("--response-timeout=10", argv)
         self.assertIn("--source-window=state:self", argv)
-        self.assertIn("--next-to=state:self", argv)
+        self.assertIn("--type=os-window", argv)
+        self.assertIn("--hold", argv)
+        self.assertIn("--cwd=~", argv)
+        self.assertNotIn("--next-to=state:self", argv)
 
     def test_commands_and_unsupported_options(self):
         self.assertEqual(launcher.request("/tmp", ["+42", "-c", "set number", "a.md"]),
@@ -38,6 +42,28 @@ class Launcher(unittest.TestCase):
             with patch.object(launcher.socket, "gethostname", return_value=hostname):
                 self.assertEqual(launcher.role({}), role)
         self.assertEqual(launcher.role({"NVIM_REMOTE_ROLE": "local"}), "local")
+
+    def test_ordinary_seat_and_brain_launch_without_waiting_for_editor(self):
+        for role in ("seat", "brain"):
+            with self.subTest(role=role), patch.dict(launcher.os.environ,
+                    {"NVIM_REMOTE_ROLE": role, "KITTY_LISTEN_ON": "stale-other-window"}, clear=True), \
+                    patch.object(launcher.sys.stdin, "isatty", return_value=True), \
+                    patch.object(launcher.sys.stdout, "isatty", return_value=True), \
+                    patch.object(launcher.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "17\n")) as run, \
+                    patch.object(launcher.os, "execvpe") as execute:
+                self.assertEqual(launcher.main(["--directory", "/nas/project", "--", "file.md"]), 0)
+                execute.assert_not_called()
+                self.assertIn("--type=os-window", run.call_args.args[0])
+                self.assertNotIn("KITTY_LISTEN_ON", run.call_args.kwargs["env"])
+
+    def test_internal_ui_does_not_create_another_window(self):
+        with patch.dict(launcher.os.environ, {"NVIM_REMOTE_ROLE": "seat"}, clear=True), \
+                patch.object(launcher.subprocess, "run") as run, \
+                patch.object(launcher.os, "execvpe") as execute:
+            launcher.main(["--ui", "--directory", "/nas/project", "--", "file.md"])
+            run.assert_not_called()
+            execute.assert_called_once()
+            self.assertEqual(execute.call_args.args[0], "nvim")
 
 
 if __name__ == "__main__":

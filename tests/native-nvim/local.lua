@@ -76,5 +76,25 @@ remote.start()
 assert(rejected and message:find('SSH command hook changed', 1, true))
 ssh.ssh_cmd, vim.cmd.cquit, vim.api.nvim_echo, vim.system = old_ssh, old_exit, old_echo, old_system
 vim.fn.serverlist = originals.servers
+-- A failed SSH preflight is not a version mismatch or a reason to update Nix.
+vim.fn.serverlist = function() return {} end
+vim.cmd.cquit = function() rejected = true end
+vim.api.nvim_echo = function(chunks) message = chunks[1][1] end
+for _, case in ipairs({
+  { code = 255, stdout = '', stderr = 'Network is unreachable', wanted = 'check failed over SSH' },
+  { code = 127, stdout = '', stderr = 'nvim: command not found', wanted = 'check failed over SSH' },
+  { code = 0, stdout = 'NVIM v0.12.4', stderr = '', wanted = 'NAS must provide Neovim' },
+}) do
+  rejected, message = false, nil
+  vim.system = function() return { wait = function() return case end } end
+  vim.env.NVIM_REMOTE_REQUEST = vim.json.encode({ directory = project, files = {}, commands = {} })
+  remote.start()
+  assert(rejected and message:find(case.wanted, 1, true), message)
+  if case.code ~= 0 then
+    assert(not message:find('update the fleet', 1, true), message)
+  end
+end
+ssh.ssh_cmd, vim.cmd.cquit, vim.api.nvim_echo, vim.system = old_ssh, old_exit, old_echo, old_system
+vim.fn.serverlist = originals.servers
 print('native file arguments, unsaved buffers, dd OSC52 and launcher entry: passed')
 vim.cmd('qall!')

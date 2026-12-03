@@ -1,13 +1,15 @@
 # Native Kitty editors and the Neovim remote-SSH opening
 
-## Native fleet direction, 26 November 2026
+## Native fleet direction, updated 3 December 2026
 
 The old Agency Kitty/dsh-editor implementation below is historical. Fish `vi`
 now starts a local Nvim 0.13 UI and uses native `:connect ssh://nas`; editor
 logic, files and unsaved buffers remain on the NAS, outside hc. From a NAS
-shell, Kitty's native `launch --type=overlay-main` opens that UI locally and
-returns after acknowledging the launch, like gvim. The shell stays ready
-under the overlay. The NAS terminal must permit Kitty remote control; only the NAS window launcher
+shell, Kitty's native `launch --type=os-window --hold` opens that UI in a
+separate OS window and returns after acknowledging the launch, like gvim.
+Ordinary seat-side `vi` uses the same launch; only the internal `--ui` entry
+runs Nvim in that new terminal. The original shell stays ready independently.
+The NAS terminal must permit Kitty remote control; only the NAS window launcher
 opts in. No editor daemon, callback service, holder or `EDITOR` override is
 introduced.
 
@@ -16,8 +18,9 @@ which the SSH URI itself does not support, and finds a marked same-directory
 server using `serverlist({peer=true})`. Existing local native tunnels are
 reused; after a lost tunnel, a new native SSH opening uses the remote
 `:connect` command to relink to the retained server. Neovim owns persistence,
-SSH forwarding, discovery and tunnel cleanup. `:detach` reveals the shell;
-`:qall` closes the NAS editor; plain `nvim` remains available for ordinary
+SSH forwarding, discovery and tunnel cleanup. `:detach` leaves the NAS editor
+running and returns this UI's held window to local fish; `:qall` ends the NAS
+editor and also returns to local fish. Plain `nvim` remains available for ordinary
 local editing and startup flags. `vi` accepts files, `+command` and `-c command`.
 
 The SSH entrypoint is `kitten ssh`, selected through the pinned Nvim 8cf5599
@@ -36,6 +39,8 @@ PATH for a sufficiently new Nvim before connecting, preventing the default
 NixOS path from falling into upstream's binary auto-install. On the normal
 confirmation, choose Yes, not Update Nvim. Both hosts must be deployed with
 the same qualified 0.13 build before using this launcher.
+Failed SSH preflight is reported separately from an old/incompatible Nvim
+version, so an offline client is not told to update the fleet.
 
 Current upstream 0.13 changed the lifecycle described in the old assessment
 below: SSH sessions with user activity survive link loss, `:connect` discovers
@@ -49,17 +54,22 @@ Desktop clipboard reads remain Kitty's existing prompted policy.
 
 The normal entry point is `vi file` in the NAS fish shell inside hc. The NAS
 launcher sends a Kitty remote-control request through that terminal; Kitty
-opens the local UI as an overlay over the originating window, even if another
-window gains focus. `:detach` removes the overlay and
-reveals that shell, retaining the editor; another `vi` from the same NAS
-directory selects that editor and its unsaved buffers. `:qall` ends it (and
-refuses modified buffers unless saved or explicitly discarded).
+opens a separate local OS window even if another window gains focus. Its
+client cwd is explicitly local home (`--cwd=~`); the NAS directory is separate
+request data. No hc_addr user variable is copied to the editor or its held
+local shell. `:detach` retains the editor; another `vi` from the same NAS
+directory selects that editor and its unsaved buffers in a new OS window.
+`:qall` ends it and refuses modified buffers unless saved or explicitly discarded.
 
-An SSH loss removes the UI, not the dirty NAS editor. After reconnecting the
-hc shell, run `vi` in the same directory to attach again. This is recovery
-after a broken connection, not offline editing or automatic network roaming.
-Herdr retains the surrounding shell and harness PTYs; Neovim retains its own
-editor state. Desktop window placement remains Domicile's responsibility.
+An SSH loss ends the UI, not the dirty NAS editor. Native Kitty hold keeps the
+same OS window available at a local fish prompt. Run local `nvim` and use native
+`:connect`: a usable retained `nvim-ssh.<host>.<token>` tunnel is the fast path.
+Otherwise use `:connect ssh://nas`, then remote `:connect` to choose the retained
+editor. This is built-in Nvim recovery, not offline editing or an automatic
+retry loop. Both link loss and deliberate quit can exit0, so no exit-code-based
+restart loop is installed. Close the OS window or exit its local fish when
+finished. Herdr retains the surrounding shell/harness PTYs independently.
+Domicile-side warm switching is separate and is not implemented here.
 
 NAS process loss is a separate case. Native swap is enabled in Neovim's
 persistent state directory (`~/.local/state/nvim-remote/swap/` for this remote
@@ -72,10 +82,10 @@ Swap can lag the most recent keystrokes; it is not autosave. Persistent undo
 remains enabled for edit history after normal saves. Neither reconstructs a
 running process's full window/plugin state after a NAS reboot.
 
-`vi` reports whether Kitty acknowledged creating the overlay, not the eventual
+`vi` reports whether Kitty acknowledged creating the OS window, not the eventual
 editor exit status. Its launch acknowledgement has a 10-second timeout and is
 never retried automatically: an uncertain reply must not create duplicate
-overlays. Commands after `vi` can run while the editor is open. `EDITOR` and
+windows. Commands after `vi` can run while the editor is open. `EDITOR` and
 plain `nvim` keep their ordinary blocking behavior. Kitty's optional
 `--wait-for-child-to-exit` is deliberately unused: an exit reply lost during
 an hc viewer disconnect left the NAS launcher waiting for up to a day in an
@@ -109,17 +119,18 @@ and OSC52. That check exposed and fixed pipeline.nvim's missing Nix-managed
 nui.nvim dependency. The actual Zenbook/NAS desktop clipboard and graphics
 path remains deployment qualification.
 
-`runtime-test -- python3 tests/native-nvim/kitty_overlay.py --kitty <kitty>
+`runtime-test -- python3 tests/native-nvim/kitty_window.py --kitty <kitty>
 --hc <hc> --xvfb <Xvfb> [--dri-drivers <Mesa/lib/dri>]` runs actual Kitty and hc
 on a private X server. It invokes the production NAS launcher over the hc
-terminal, selects an overlay on its originating window while another tab is
-active, preserves literal file arguments, and verifies that the NAS launcher
-returns while the overlay remains open. It also severs its private viewer,
-checks that no exit waiter is retained, and proves a missing launch reply
-fails within 10 seconds without creating another overlay. The overlay does
-not inherit the parent's hc_addr clipboard binding. The local editor is a
-small test process; no live desktop,
-clipboard or user terminal participates.
+terminal while another tab is active, preserves literal arguments and creates
+an independently listed Kitty OS window. It verifies acknowledgement returns
+before the editor ends, and native hold leaves interactive local fish after
+the mock editor exits. Neither the editor nor its held shell inherits hc_addr.
+It also tests a missing acknowledgement fails within10 seconds without a
+second launch. The local editor is a small test process; no live desktop,
+clipboard or user terminal participates. This qualifies the GUI/control path
+separately from the native SSH/Nvim tests; the combined managed native-hc-origin
+flow still needs an authorised seat rehearsal.
 
 ## Historical retained-editor candidate (7 November)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual Kitty/hc overlay regression; requires runtime-test and a private Xvfb.
+"""Actual Kitty/hc independent editor-window regression; private runtime/Xvfb.
 
 No live desktop, terminal input or clipboard is touched. A mock local editor
 lets the production NAS launcher prove acknowledgement, origin binding and loss recovery.
@@ -25,7 +25,7 @@ parser.add_argument('--xvfb', type=Path, required=True)
 parser.add_argument('--dri-drivers', help='software Mesa drivers, if not found by the GL loader')
 parser.add_argument('--source-root', type=Path, default=Path(__file__).resolve().parents[2])
 args = parser.parse_args()
-root=Path(tempfile.mkdtemp(prefix='hc-kitty-overlay-',dir=os.environ.get('TMPDIR','/tmp')))
+root=Path(tempfile.mkdtemp(prefix='hc-kitty-window-',dir=os.environ.get('TMPDIR','/tmp')))
 print('ROOT='+str(root),flush=True)
 kitty=args.kitty.resolve()
 kitten=kitty.parent/'kitten'
@@ -35,16 +35,14 @@ source=args.source_root/'home/dot_local/bin/nvim-remote'
 for n in ['bin','run','config/herdr-core','state','cache','data']:(root/n).mkdir(parents=True,exist_ok=True)
 (root/'bin/kitten').symlink_to(kitten)
 (root/'config/herdr-core/config.toml').write_text('notes=false\nheadless="120x40"\n')
-env={'HOME':str(root),'PATH':str(root/'bin')+':'+os.environ['PATH'],'USER':os.environ.get('USER','tom'),'LANG':'C.UTF-8','XDG_RUNTIME_DIR':str(root/'run'),'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state'),'XDG_CACHE_HOME':str(root/'cache'),'XDG_DATA_HOME':str(root/'data'),'HC_SESSION':'overlaytest','HC_SETTLE_MS':'0','PROBE_ROOT':str(root),'LIBGL_ALWAYS_SOFTWARE':'1'}
+env={'HOME':str(root),'PATH':str(root/'bin')+':'+os.environ['PATH'],'USER':os.environ.get('USER','tom'),'LANG':'C.UTF-8','XDG_RUNTIME_DIR':str(root/'run'),'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state'),'XDG_CACHE_HOME':str(root/'cache'),'XDG_DATA_HOME':str(root/'data'),'HC_SESSION':'windowtest','HC_SETTLE_MS':'0','PROBE_ROOT':str(root),'LIBGL_ALWAYS_SOFTWARE':'1'}
 if args.dri_drivers:env['LIBGL_DRIVERS_PATH']=args.dri_drivers
 ui=r'''import json,os,signal,subprocess,sys,time
 from pathlib import Path
 r=Path(os.environ['PROBE_ROOT'])
 case=(r/'case').read_text()
 with open(r/'ui-runs.jsonl','a') as f:f.write(json.dumps({'case':case,'argv':sys.argv[1:]})+'\n')
-e=dict(os.environ);e.pop('KITTY_LISTEN_ON',None)
-p=subprocess.run(['kitten','@','ls','--match','state:overlay_parent'],env=e,capture_output=True,text=True,timeout=8)
-(r/('ui-'+case+'.json')).write_text(json.dumps({'argv':sys.argv[1:],'window_id':os.environ.get('KITTY_WINDOW_ID'),'parent_query_code':p.returncode,'parent_query':p.stdout,'parent_query_err':p.stderr}))
+(r/('ui-'+case+'.json')).write_text(json.dumps({'argv':sys.argv[1:],'window_id':os.environ.get('KITTY_WINDOW_ID'),'cwd':os.getcwd(),'hold':os.environ.get('KITTY_HOLD')}))
 end=time.monotonic()+15
 while not (r/('ui-'+case+'-release')).exists() and time.monotonic()<end:time.sleep(.03)
 if case=='signal':os.kill(os.getpid(),signal.SIGTERM)
@@ -61,7 +59,7 @@ if case=='ack':
 e=dict(os.environ);e['NVIM_REMOTE_ROLE']='brain';e.pop('KITTY_LISTEN_ON',None)
 (r/'case').write_text(case)
 started=time.monotonic()
-p=subprocess.run([os.environ['PROBE_LAUNCHER'],'--directory',str(r),'--',"a 'quoted' `literal`.md"],env=e)
+p=subprocess.run([os.environ['PROBE_LAUNCHER'],'--directory',str(r/'nas-only-directory'),'--',"a 'quoted' `literal`.md"],env=e)
 (r/('worker-result-'+case+'.json')).write_text(json.dumps({'returncode':p.returncode,'elapsed':time.monotonic()-started}))
 print('LAUNCH_RETURNED',case,flush=True)
 time.sleep(25)
@@ -98,13 +96,13 @@ try:
  assert select.select([xp.stdout],[],[],8)[0], 'Xvfb display timeout'
  display=xp.stdout.readline().strip();assert display.isdigit(),(display,(root/'xvfb.log').read_text());env['DISPLAY']=':'+display
  start=json.loads(run([hc,'--json','server','start']));logs['core_start']=start;core_started=True
- terminal=json.loads(run([hc,'--json','run','--bg','--no-parent','--no-notify','--name','overlay','--cwd',root,'--',sys.executable,root/'worker.py','ack']));logs['terminal']=terminal
+ terminal=json.loads(run([hc,'--json','run','--bg','--no-parent','--no-notify','--name','editor-launch','--cwd',root,'--',sys.executable,root/'worker.py','ack']));logs['terminal']=terminal
  tid=terminal.get('address') or terminal.get('id') or terminal.get('terminal',{}).get('id');assert tid,terminal
  wait_file(root/'worker-ready')
  env['PROBE_HC']=str(hc);env['PROBE_TID']=tid
  sock=root/'kitty.sock'
  kl=open(root/'kitty.log','w')
- kp=subprocess.Popen([str(kitty),'--config','NONE','--override','linux_display_server=x11','--override','allow_remote_control=yes','--override','shell_integration=disabled','--override','confirm_os_window_close=0','--listen-on','unix:'+str(sock),sys.executable,str(root/'viewer.py')],env=env,cwd=root,stdout=kl,stderr=kl);processes.append(kp)
+ kp=subprocess.Popen([str(kitty),'--config','NONE','--override','linux_display_server=x11','--override','allow_remote_control=yes','--override','shell=fish','--override','shell_integration=disabled','--override','confirm_os_window_close=0','--listen-on','unix:'+str(sock),sys.executable,str(root/'viewer.py')],env=env,cwd=root,stdout=kl,stderr=kl);processes.append(kp)
  wait_file(sock)
  def rc(*argv):return run([kitten,'@','--to','unix:'+str(sock),*argv])
  def windows():return [w for o in json.loads(rc('ls')) for t in o['tabs'] for w in t['windows']]
@@ -117,23 +115,40 @@ try:
  (root/'worker-go').touch()
  wait_file(root/'ui-ack.json')
  info=json.loads((root/'ui-ack.json').read_text())
- assert info['argv']==['--ui','--directory',str(root),'--',"a 'quoted' `literal`.md"], info
- assert info['parent_query_code']==0,info
- parents=[w for o in json.loads(info['parent_query']) for t in o['tabs'] for w in t['windows']]
- assert [w['id'] for w in parents]==[origin],(origin,other,info)
+ assert info['argv']==['--ui','--directory',str(root/'nas-only-directory'),'--',"a 'quoted' `literal`.md"], info
+ assert info['cwd']==str(root),info
+ editor_id=int(info['window_id'])
+ os_windows=json.loads(rc('ls'))
+ origin_os=next(o['id'] for o in os_windows if any(w['id']==origin for t in o['tabs'] for w in t['windows']))
+ editor_os=next(o['id'] for o in os_windows if any(w['id']==editor_id for t in o['tabs'] for w in t['windows']))
+ assert editor_os!=origin_os,(origin_os,editor_os,os_windows)
  wait_file(root/'worker-result-ack.json')
  ack=json.loads((root/'worker-result-ack.json').read_text())
  assert ack['returncode']==0,ack
  assert not (root/'ui-ack-release').exists()
- overlay=next(w for w in windows() if w['id']==int(info['window_id']))
- assert not overlay['user_vars'].get('hc_addr'),overlay
- logs['acknowledged']={'returncode':0,'while_overlay_open':True,'parent_ids':[w['id'] for w in parents],
-                       'overlay_user_vars':overlay['user_vars'],'argv':info['argv']}
+ editor=next(w for w in windows() if w['id']==editor_id)
+ assert not editor['user_vars'].get('hc_addr'),editor
+ logs['acknowledged']={'returncode':0,'while_editor_open':True,'origin_os':origin_os,'editor_os':editor_os,
+                       'editor_user_vars':editor['user_vars'],'argv':info['argv'],'local_cwd':info['cwd']}
  # Lose only the original viewer, as when its SSH stream ends. Keep the
  # Kitty base window alive; the independent local editor then exits.
  os.kill(int((root/'viewer-pid').read_text()),15)
  wait_file(root/'viewer-disconnected')
  (root/'ui-ack-release').touch()
+ end=time.monotonic()+8
+ while time.monotonic()<end:
+  editor=next(w for w in windows() if w['id']==editor_id)
+  if any(Path(p['cmdline'][0]).name=='fish' for p in editor['foreground_processes'] if p.get('cmdline')):break
+  time.sleep(.05)
+ else:raise AssertionError('native hold did not leave local fish in the editor window')
+ assert not editor['user_vars'].get('hc_addr'),editor
+ rc('send-text','--match','id:'+str(editor_id),"string join '' HELD_ WINDOW_OK\r")
+ end=time.monotonic()+5
+ while time.monotonic()<end:
+  if 'HELD_WINDOW_OK' in rc('get-text','--match','id:'+str(editor_id),'--extent=screen'):break
+  time.sleep(.05)
+ else:raise AssertionError('held editor window did not have an interactive local fish')
+ logs['held_after_editor_exit']={'window_id':editor_id,'os_window_id':editor_os,'interactive_local_fish':True,'automatic_reopen':False}
  second=int(rc('launch','--type=tab','--',str(hc),'attach',tid).strip())
  end=time.monotonic()+5
  while time.monotonic()<end:
@@ -152,14 +167,14 @@ try:
  ui_runs=[json.loads(line) for line in (root/'ui-runs.jsonl').read_text().splitlines()]
  assert len(ui_runs)==1 and ui_runs[0]['case']=='ack',ui_runs
  logs['lost_ack']={'result':lost_result,'automatic_retry':False,'local_ui_runs':len(ui_runs)}
- logs['passed']=True;logs['scope']='private Xvfb/Kitty0.50/hc0.1.22; real production NAS nvim-remote launcher, mock local UI remains open after acknowledged launch; lost viewer does not retain wait; missing acknowledgement fails in10s; no live desktop or clipboard'
+ logs['passed']=True;logs['scope']='private Xvfb/Kitty0.50/hc0.1.22; production NAS nvim-remote creates a separate OS window and returns after acknowledgement; local fish remains after mock editor exits; missing acknowledgement fails in10s without a duplicate; no live desktop or clipboard'
  logs['binary_versions']={'kitty':run([kitty,'--version']).strip(),'hc':run([hc,'--version']).strip()}
  logs['source_root']=str(args.source_root)
  (root/'results.json').write_text(json.dumps(logs,indent=2)+'\n')
- print('OVERLAY_HC_ASYNC_ACK=PASS',flush=True)
+ print('OS_WINDOW_HC_NATIVE_HOLD=PASS',flush=True)
 except BaseException:
  print('KITTY_LOG='+((root/'kitty.log').read_text() if (root/'kitty.log').exists() else ''),flush=True)
- print('HC_READ='+run([hc,'read','overlay']) if (root/'worker-ready').exists() else 'no worker',flush=True)
+ print('HC_READ='+run([hc,'read','editor-launch']) if (root/'worker-ready').exists() else 'no worker',flush=True)
  raise
 finally:
  for p in reversed(processes):

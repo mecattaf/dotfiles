@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Local Neovim UI, native SSH connection, files and buffers on the NAS.
 
-On the seat this replaces the current terminal's foreground program. From a
-NAS shell Kitty opens a local overlay and returns after its launch is
-acknowledged, like gvim. The shell never waits for a reply across an entire
-editing session. `:detach` keeps the NAS editor alive; `:qall` ends it.
+From an ordinary seat or NAS shell, Kitty opens a separate local OS window and
+returns after its launch is acknowledged, like gvim. Native hold leaves local fish available
+after the UI exits, including after a broken connection. Use native :connect
+to recover the retained NAS editor; no restart loop is added. `:detach` keeps
+the NAS editor alive; `:qall` ends it.
 """
 import argparse
 import json
@@ -57,8 +58,8 @@ def role(env):
 def kitty_argv(directory, argv):
     # state:self is resolved by Kitty against the terminal that sent the
     # request. A focus change must not send an editor into another window.
-    return ["kitten", "@", "launch", "--type=overlay-main", "--self",
-            "--source-window=state:self", "--next-to=state:self",
+    return ["kitten", "@", "launch", "--type=os-window", "--hold", "--self",
+            "--source-window=state:self", "--cwd=~",
             "--response-timeout=10", "--", "nvim-remote", "--ui",
             "--directory", directory, "--", *argv]
 
@@ -72,9 +73,9 @@ def main(argv=None):
     editor_args = args.files[1:] if args.files[:1] == ["--"] else args.files
     data = request(args.directory, editor_args)
     env = os.environ.copy()
-    if not args.ui and role(env) == "brain":
+    if not args.ui and role(env) in ("brain", "seat"):
         if not sys.stdin.isatty() or not sys.stdout.isatty():
-            raise ValueError("vi from the NAS requires a Kitty terminal; use nvim for headless commands")
+            raise ValueError("vi requires a Kitty terminal; use nvim for headless commands")
         # This is the seat's terminal, not a NAS control socket inherited from
         # an unrelated process. No server, callback or editor RPC goes via hc.
         env.pop("KITTY_LISTEN_ON", None)
