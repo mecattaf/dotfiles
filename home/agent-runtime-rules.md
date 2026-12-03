@@ -1,3 +1,13 @@
+# GitHub identity for Tom's repositories
+
+Tom, 2026-12-03: GitHub writes for his repositories, including
+`mecattaf/dotfiles`, must be authored by `mecattaf`. Before every write, run
+`gh api user --jq .login` and require that exact login. Use the authenticated
+`gh` CLI for the write. The connected GitHub app is linked to `rawa-care`;
+its write tools must not be used for Tom's repositories. Read-only access is
+separate. Do not switch global credentials or write through another account
+as a fallback. Verify the resulting issue/PR/comment author after writing.
+
 # Preserve live user sessions during tests
 
 For tests that source shell-script fragments, clean runtime directories, or
