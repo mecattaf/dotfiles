@@ -17,11 +17,11 @@ Domicile switching work remain outside this pass.
 | Native fish, Atuin retirement, Huion gate | PR829's implementation and full client build passed; native prompt works with both installed fish versions | Adopt normally. Existing shells retain loaded old functions until a fresh shell. Huion's live start-prevention is for the current boot; durable off state comes from the declaration. |
 | Native hc terminal route | PR826's private lifecycle tests and earlier combined build passed | Install NAS's compatible `hc-station connect` helper before changing the seat launcher. Existing outer-SSH windows do not change transport merely because files update; attach to the same NAS station deliberately rather than starting duplicate harnesses. |
 | Native remote Nvim | Built-in persistence/reconnect, unsaved named/unnamed buffers, Kitten SSH and clipboard writes passed private tests | Separate OS-window/native-hold, corrected dependency build, real SSH lifecycle and in-hc clipboard checks pass. Physical seat workflow remains untested. |
-| Clipboard backend | Clipvault 1.3.0 source linked to current SQLite passed storage, retention, concurrency and replication tests | It is not yet declared as a fleet capture/sync service. Packaging proof is not an installed backend. |
-| Clipboard delivery | Unpruned one-origin history plus native SQLite replication fits offline catch-up | Implement/qualify the small pending/claim/retry wiring, persistent directory and startup catch-up. No delivered queue is claimed. |
+| Clipboard backend | [PR833](https://github.com/mecattaf/dotfiles/pull/833) declares released Clipvault/current SQLite and persistent client capture; combined client/NAS builds pass | Source is ready, not activated. NAS utility/profile and private replica directory must be adopted first. |
+| Clipboard delivery | Eleven real generated-unit VM scenarios pass, including offline retry without a new copy, concurrent stores, parent death and reboot | Physical clipboard MIME acceptance and typing during catch-up remain unmeasured; the independent SSH flow still shares WLAN. |
 | Domicile clipboard | Native text/image copy, native history restore and Clipvault coexistence passed a private Domicile test | Durable Clipvault history still needs picker integration. Physical Chrome/browser/Nvim-to-seat clipboard acceptance remains an attended check. |
 | Native hc image transfer | Native upload into the same core through a separate SSH connection passed bytes, identity and lifetime checks | Resolve 8 MiB versus 32 MiB policy, terminal-owned lifetime and real harness image import; do not blindly move bulk bytes onto the interactive machine connection. |
-| Small native-tool fixes | Navidrome HTTP/API validation (PR830), utility activation ordering and artifact URI encoding (PR831), and native Tailscale preference ordering (PR832) have focused proofs | Source is prepared; full client/NAS generations and six relevant checks passed in the combined qualification. No activation. |
+| Small native-tool fixes | Navidrome HTTP/API validation (PR830), utility activation ordering and artifact URI encoding (PR831), and native Tailscale preference ordering (PR832) have focused proofs | Source is prepared; full client/NAS generations and seven relevant checks passed in the combined qualification. No activation. |
 | Remote links and HTML | Local scrollback remains local; existing web policy selects Chrome | NAS file identity, a private reachable HTML URL and Domicile-browser routing still need deliberate integration; a file:// link is not a client-accessible NAS URL. |
 
 The combined branch is a qualification snapshot, not an instruction to
@@ -29,10 +29,14 @@ overwrite newer work. Its baseline is current origin/main c8cfe3a3, which
 already contains the parallel agency pin 010ac69 and the newer Domicile/Imagine
 a7bd/3d125 pair. The NAS physical checkout cdf6dcc8 is an older ancestor, not
 unpublished newer work. Preserve any subsequent work and build the actual
-chosen update target on Strix. Both full client and NAS generations built at combined commit 8604b5c5.
-Six relevant checks built successfully, and `nix flake check --no-build`
-evaluated all checks. This is not an end-to-end physical desktop test.
-[Exact qualification receipt](native-tools-review-2026-12-03/receipts/final-native-candidate-qualification.json).
+chosen update target on Strix. Both full client and NAS generations built
+at combined commit 652ffaf9,
+including the clipboard backend/delivery source. Seven relevant checks built
+successfully, and `nix flake check --no-build` evaluated all checks.
+This is not an end-to-end physical desktop test. The complete suite was not
+realized: earlier whole-suite failures in domicile-airpods-policy and dsh-mnemon
+were outside this scope; the named relevant checks were built.
+[Exact qualification receipt](native-tools-review-2026-12-03/receipts/complete-native-candidate-qualification.json).
 
 ### The typing question remains a field check
 
@@ -62,8 +66,9 @@ Zenbook copy → normal Domicile clipboard
            ↘ Clipvault local persistent history → sqlite3_rsync → NAS replica
 ```
 
-Only Zenbook creates history. The picker can read its full local database even
-offline; NAS needs no clipboard manager, active selection or GUI. Restoring
+Only Zenbook creates history. Native Clipvault commands can read its full
+local database offline; durable Domicile picker integration remains separate.
+NAS needs no clipboard manager, active selection or GUI. Restoring
 an old item is an explicit client action. Replication does not set the active
 clipboard and is independent of whether the source was a browser, Kitty/hc or
 native remote Nvim.
@@ -83,7 +88,7 @@ This is not ordinary rsync copying an open `.db`/`-wal` pair. An approximately
 a subsequent mostly unchanged copy transferred about 26 KB. These are private
 component measurements, not WAN throughput promises.
 
-The missing glue is small and reactive:
+The qualified glue in PR833 is small and reactive:
 
 1. A local handoff marks pending before the durable store, with a short local
    lock shared with the worker's claim operation. It never waits for NAS.
@@ -91,29 +96,37 @@ The missing glue is small and reactive:
    native SQLite replication over its own SSH connection.
 3. New copies during transfer create fresh pending work. Success clears only
    the claimed generation; failure leaves it for native supervised retry.
-4. Startup catch-up and retries must work without another copy event. Persist
-   the database directory, including WAL/SHM companions, and pending state.
+4. User-manager startup catch-up and retries work without another copy event.
+   Persist the database directory, including WAL/SHM companions, and pending
+   state. An already lingered manager need not restart on every login.
 
-Native systemd path/service activation and restart/backoff are appropriate;
-no custom database transport, conflict resolver, scheduler or per-entry ledger
-is needed. The generated units still need actual offline/reconnect, crash,
-late-copy and restart-limit tests. This is a proposed integration contract,
-not an already implemented supervisor. Never initialize an empty origin just
-to make a sync attempt succeed when the real history directory is absent.
+Native systemd path/service activation and restart/backoff own supervision;
+there is no custom database transport, conflict resolver, scheduler or per-entry
+ledger. The actual generated units passed 11 scenarios in 45.33 seconds in a
+disposable Strix NixOS VM using native SQLite over private SSH. That includes
+16 concurrent captures during paused transfer, the final-exit race, native
+Clipvault continuing after its Python parent dies, claimed-only reboot and
+missing-origin preservation. The store and transfer children inherit their
+respective lock fds. No empty source is initialized to make sync succeed.
+The watcher-lifetime fixture replaces wl-paste with an environment recorder;
+the separate inner-Domicile proof covers real Wayland coexistence.
+[Source/test receipt](native-tools-review-2026-12-03/clipboard-history-source-receipt.md),
+[independent source review](native-tools-review-2026-12-03/clipboard-source-independent-review.md).
 
 The main tradeoff is disk growth on the laptop, because it retains its own
-history. Explicit deletion propagates to the replica. A bounded laptop cache
-plus an ever-growing NAS archive would require another retention/ingest design;
+history. Explicit deletion propagates to the replica on the next capture,
+user-manager startup or explicit idle sync; arbitrary native CLI mutations
+do not mark a new capture. A bounded laptop cache plus an ever-growing NAS archive would require another retention/ingest design;
 it is not what full database replication provides.
 
 ### Other real drawbacks
 
 - The prebuilt upstream binary bundles SQLite 3.51.1, before the relevant WAL
-  fix. The tested Nix source build links SQLite 3.53.3 and passed24 upstream tests
+  fix. The tested Nix source build links SQLite 3.53.3 and passed 24 upstream tests
   plus the synthetic proofs; no Clipvault source fork was necessary.
 - Raise the default 5,000,000-byte item cap explicitly. The tests used 32 MiB.
   The released tool can return success when an oversized input is omitted;
-  exit0 alone is not proof every arbitrary copy entered history. Pins, a total
+  exit 0 alone is not proof every arbitrary copy entered history. Pins, a total
   disk-byte quota and the final payload/omission policy remain explicit seams.
 - A roughly 25 MB 4K PNG took about 154 ms and 148 MiB transient memory because the
   tool decodes the full image for metadata. Text stores were about 4.9 ms and
@@ -126,6 +139,8 @@ it is not what full database replication provides.
 
 See [selection/history/source-build report](native-tools-review-2026-12-03/clipboard-selection.md)
 and [independent sync contract review](native-tools-review-2026-12-03/sync-contract-review.md).
+Native offline listing/restoration and delivery controls are documented in
+[the source integration](https://github.com/mecattaf/dotfiles/blob/2746609ad15cd0a9ca258b6d24599552d66598f2/docs/clipboard-history.md).
 
 ### What macOS does
 
@@ -200,6 +215,7 @@ source has its own passing full client/NAS builds and native lifecycle receipt.
 The real Kitten/OpenSSH rerun retained the same remote editor PID and unsaved
 named/unnamed buffers through resets and local UI termination.
 [Corrected Nvim validation](native-tools-review-2026-12-03/receipts/corrected-native-nvim-validation.json).
+A strict `flake-lock` check now rejects the old duplicate-key regression.
 The unrelated pending [PR825](https://github.com/mecattaf/dotfiles/pull/825)
 llm-agents/hc 0.1.23 input bump is not included in this qualification.
 
@@ -294,7 +310,7 @@ and [remaining data-tool coverage](native-tools-review-2026-12-03/remaining-data
 ## GitHub identity correction
 
 Wrong-account issue 827 was deleted; GitHub returned 410 with “This issue was
-deleted”. Correct issue 828 and PRs818/826/829/830/831/832 were verified as `mecattaf`.
+deleted”. Correct issue 828 and PRs 818/826/829/830/831/832/833 were verified as `mecattaf`.
 No other `rawa-care` issue created that day or issue comment in this task's
 checked time window remained in this repository. Shared runtime instructions
 now require `gh api user --jq .login` to equal `mecattaf` before every write,

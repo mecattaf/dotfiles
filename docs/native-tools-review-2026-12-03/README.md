@@ -20,6 +20,8 @@ It is evidence, not an installed clipboard service or an unattended test suite.
 | [Independent update readiness](update-readiness-review.md) | Snapshot review separating source readiness from deployment acceptance |
 | [Final source review](final-native-candidate-review.md) | Independent review that caught and confirmed the Nvim lock graph correction |
 | [Links/recording open seams](links-recording-open-seams.md) | Native preview routing, local scrollback and offline transfer delivery boundaries |
+| [Clipboard source/test receipt](clipboard-history-source-receipt.md) | Released package, minimal native services and 11 passing VM scenarios |
+| [Independent clipboard source review](clipboard-source-independent-review.md) | Frozen source hashes, interrupted-store defect correction and remaining UX/field seams |
 | [Storage/artifact source fix](native-storage-artifact-fixes-receipt.md) | Corrected DAG ordering and actual built-wrapper URI tests |
 | [Navidrome source fix](navidrome-scan-fix-receipt.md) | HTTP/API/status handling with both selected Fish versions |
 | [Tailscale source fix](tailscale-native-set-fix.md) | Remove obsolete pre-wait while preserving preferences and security |
@@ -81,12 +83,17 @@ original observations. The independent update-readiness review predates some
 follow-up commits; the consolidated review records the final disposition.
 The archived full-client build/evaluation at `4f879445` covers that exact
 combined source, not subsequent cherry-picks, current main or a NAS generation.
-The [final candidate receipt](receipts/final-native-candidate-qualification.json)
-identifies8604b5c5 and passing full client/NAS builds plus six relevant checks.
+The [complete candidate receipt](receipts/complete-native-candidate-qualification.json)
+identifies652ffaf9 and passing full client/NAS builds plus seven relevant checks,
+including the new clipboard source and strict lock-file guard. The earlier
+8604b5c5 receipt remains as an exact intermediate snapshot.
 The strict corrected lock graph and actual native Nvim reruns have separate
 receipts. Earlier fixture failures remain preserved with their causes.
-The unrelated pending llm-agents input bump in PR825 was not included in that
-qualification.
+The unrelated pending llm-agents input bump in PR825 was not included.
+The later clipboard VM logs preserve failed fixtures and the passing run;
+keys were generated only inside the disposable VM and are not archived.
+The watcher-lifetime fixture uses an environment recorder, while real
+wl-paste/Clipvault/Domicile coexistence is a separate private desktop proof.
 
 Markdown links to archived evidence were made relative; source-file citations
 into canonical dotfiles and the native-hc branch were changed to immutable
