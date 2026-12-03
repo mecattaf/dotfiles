@@ -78,8 +78,8 @@ assert !(relay.Service ? Restart) && !(relay.Service ? ExecStop);
 assert (relay.Service.Environment or [ ]) == [ ];
 assert relay.Install.WantedBy == [ "default.target" ];
 assert
-  relay.Service.ExecStart
-  == "${configurations.client.pkgs.llm-agents.herdr-core}/bin/herdr-core server start";
+  lib.toList relay.Service.ExecStart
+  == [ "${configurations.client.pkgs.llm-agents.herdr-core}/bin/herdr-core server start" ];
 assert lib.all (name: builtins.elem name relay.Service.UnsetEnvironment) unsetEnvironment;
 assert builtins.elem "KITTY_LISTEN_ON" relay.Service.UnsetEnvironment;
 assert builtins.elem "HERDR_SESSION" relay.Service.UnsetEnvironment;
