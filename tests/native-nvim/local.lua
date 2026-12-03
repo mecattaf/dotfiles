@@ -42,6 +42,22 @@ vim.cmd('normal! p')
 assert(#sent == before, 'cached put must not query the clipboard')
 assert(vim.api.nvim_get_current_line() == 'clipboard line')
 assert(vim.fn.filereadable(project .. '/NEVER') == 0)
+-- The native hc prompt-editor exception must work without legacy SSH/Herdr
+-- markers. Local scrollback must not select this remote-only provider.
+vim.env.NVIM_APPNAME = 'nvim'
+vim.env.HC_TERMINAL_ID = 't7'
+vim.env.KITTY_SCROLLBACK_NVIM = nil
+vim.g.clipboard = nil
+dofile(root .. '/home/dot_config/nvim/lua/options.lua')
+assert(vim.g.clipboard.name == 'osc52-copy-only')
+vim.env.KITTY_SCROLLBACK_NVIM = 'true'
+vim.g.clipboard = nil
+dofile(root .. '/home/dot_config/nvim/lua/options.lua')
+assert(vim.g.clipboard == nil, 'local scrollback inherited the hc copy-only provider')
+vim.env.KITTY_SCROLLBACK_NVIM, vim.env.HC_TERMINAL_ID = nil, nil
+vim.g.clipboard = nil
+dofile(root .. '/home/dot_config/nvim/lua/options.lua')
+assert(vim.g.clipboard == nil, 'ordinary local Nvim selected a remote provider')
 -- Exercise the real launcher entry and JSON boundary while reusing a mock
 -- native tunnel. No SSH command or UI switch is sent by this isolated test.
 local originals = { servers = vim.fn.serverlist, connect = vim.fn.sockconnect,
