@@ -163,7 +163,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "granite-docling";
-  version = "0.1.0";
+  version = "0.2.0";
   src = ./.;
 
   nativeBuildInputs = [ makeWrapper ];
@@ -190,7 +190,9 @@ stdenvNoCC.mkDerivation {
     import pathlib, granite_docling
     assert granite_docling.parse_pages("1-3,7", 9) == [1, 2, 3, 7]
     pathlib.Path("list.tsv").write_text("# comment\n/a/x.pdf\t2-3\n/b/y.pdf\n")
-    assert granite_docling.read_job_list("list.tsv") == [("/a/x.pdf", "2-3"), ("/b/y.pdf", None)]
+    assert granite_docling.read_job_list("list.tsv") == [("/a/x.pdf", "2-3", None), ("/b/y.pdf", None, None)]
+    pathlib.Path("list3.tsv").write_text("/a/x.pdf\t1-2\tABC\n")
+    assert granite_docling.read_job_list("list3.tsv") == [("/a/x.pdf", "1-2", "abc")]
     try:
         granite_docling.guard_output(pathlib.Path("/a/out"), [{"path": "/a/x.pdf"}])
         raise AssertionError("an output inside a source directory was accepted")
@@ -204,6 +206,25 @@ stdenvNoCC.mkDerivation {
     exported = granite_docling.export(doc.read_text(), pathlib.Path("probe"))
     assert "export_error" not in exported, exported
     assert "DocLang probe." in pathlib.Path("probe.md").read_text()
+    # Markdown rendering: tables, lists, furniture, front matter, invalid input.
+    import doclang_md
+    page = ('<doclang><page_header><location value="1"/>J. Test</page_header>'
+            '<heading level="2">Results</heading><text>A <formula>x^2</formula> term.</text>'
+            '<table><caption>Table 1. T</caption><ched/>a<lcel/><nl/><fcel/>1|2<fcel/>3<nl/></table>'
+            '<list class="ordered"><ldiv/>one<ldiv/>two</list><text>unclosed</doclang>')
+    md = doclang_md.to_markdown(page, {"pdf_sha256": "00", "page": 3})
+    for want in ('page: 3', '<!-- page_header: J. Test -->', '## Results', 'A $x^2$ term.',
+                 'Table 1. T', '| a |  |', '| 1\\|2 | 3 |', '1. one', '2. two', 'unclosed'):
+        assert want in md, (want, md)
+    # Loop guard: exact repetition is caught, ordinary varied output is not.
+    import numpy as np
+    guard = granite_docling.DecodeGuard(0, 0, None, np.array([7]), window=64)
+    assert guard.periodic(list(range(100, 400))) is None
+    assert guard.periodic(list(range(100, 140)) + [5, 6, 7, 8] * 40) == 3
+    assert guard.periodic([9, 7, 8] * 30) is None  # too short once location ids are dropped
+    granite_docling.atomic_write(pathlib.Path("atomic.txt"), "whole")
+    assert pathlib.Path("atomic.txt").read_text() == "whole"
+    assert abs(granite_docling.parse_until("2h") - __import__("time").time() - 7200) < 5
     print("granite-docling check:", result, exported)
     EOF
     runHook postCheck
@@ -212,7 +233,7 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p $out/bin $out/libexec/granite-docling
-    cp granite_docling.py $out/libexec/granite-docling/
+    cp granite_docling.py doclang_md.py $out/libexec/granite-docling/
     makeWrapper ${py.python.interpreter} $out/bin/granite-docling \
       --add-flags "$out/libexec/granite-docling/granite_docling.py" \
       --set PYTHONPATH "$out/libexec/granite-docling:${runtimePythonPath}" \
@@ -222,6 +243,8 @@ stdenvNoCC.mkDerivation {
       --set HF_HUB_OFFLINE 1 \
       --set TRANSFORMERS_OFFLINE 1 \
       --set TOKENIZERS_PARALLELISM false \
+      --set GRANITE_DOCLING_STORE $out \
+      --set GRANITE_DOCLING_CATALOG ${../../lib/document-models.json} \
       --set-default GRANITE_DOCLING_MODEL /var/lib/local-models/granite-docling-v2-2b-bf16
     runHook postInstall
   '';
