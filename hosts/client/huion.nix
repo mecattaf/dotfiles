@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 # client — the Huion Note X10 is the paper inbox. Tom writes on it anywhere,
 # presses the button for each new page, and opens the cover near this laptop;
 # the pages come off the notepad over Bluetooth and land on the strix.
@@ -185,31 +190,37 @@ let
   };
 in
 {
-  # A switch does not restart bluetooth.service ("NOT restarting the
-  # following changed units"), so a changed package only runs after
-  # `systemctl restart bluetooth` or a reboot.
-  hardware.bluetooth.package = pkgs.bluez.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ pkgs.huion-notes.bluezPatch ];
-  });
+  options.myHuion.enable = lib.mkEnableOption "Huion Note X10 capture and upload";
 
-  services.udev.extraRules = ''
-    SUBSYSTEM=="hid", KERNEL=="0005:256C:8251.*", ACTION=="add", RUN+="${pkgs.runtimeShell} -c 'echo %k > /sys/bus/hid/drivers/hid-generic/unbind 2>/dev/null || true'", TAG+="systemd", ENV{SYSTEMD_WANTS}+="huion-sync.service"
-  '';
+  # Tom, 2026-12-03: unused; retain the implementation for a future deliberate
+  # requalification. Disabled means no device trigger, services or BlueZ patch.
+  config = lib.mkIf config.myHuion.enable {
+    # A switch does not restart bluetooth.service ("NOT restarting the
+    # following changed units"), so a changed package only runs after
+    # `systemctl restart bluetooth` or a reboot.
+    hardware.bluetooth.package = pkgs.bluez.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ pkgs.huion-notes.bluezPatch ];
+    });
 
-  # Every opening is a new HID instance (.000E, .0010, …), so the add — and
-  # the want — fires once per opening; a start while a run is still active
-  # merges into it.
-  #
-  # Capture completion pushes: ExecStopPost runs whether the dump succeeded or
-  # not (a partial dump still spooled pages), with "+" because User=tom cannot
-  # start a system unit; --no-block so the push runs after this unit's lock is
-  # released.
-  systemd.services.huion-sync = lib.recursiveUpdate (unit "dump") {
-    description = "Pull pages off the Huion Note X10 into the configured NAS handwriting inbox";
-    serviceConfig.ExecStopPost = "+${pkgs.systemd}/bin/systemctl start --no-block huion-push.service";
-  };
+    services.udev.extraRules = ''
+      SUBSYSTEM=="hid", KERNEL=="0005:256C:8251.*", ACTION=="add", RUN+="${pkgs.runtimeShell} -c 'echo %k > /sys/bus/hid/drivers/hid-generic/unbind 2>/dev/null || true'", TAG+="systemd", ENV{SYSTEMD_WANTS}+="huion-sync.service"
+    '';
 
-  systemd.services.huion-push = unit "push" // {
-    description = "Push spooled Huion pages to the configured NAS handwriting inbox";
+    # Every opening is a new HID instance (.000E, .0010, …), so the add — and
+    # the want — fires once per opening; a start while a run is still active
+    # merges into it.
+    #
+    # Capture completion pushes: ExecStopPost runs whether the dump succeeded or
+    # not (a partial dump still spooled pages), with "+" because User=tom cannot
+    # start a system unit; --no-block so the push runs after this unit's lock is
+    # released.
+    systemd.services.huion-sync = lib.recursiveUpdate (unit "dump") {
+      description = "Pull pages off the Huion Note X10 into the configured NAS handwriting inbox";
+      serviceConfig.ExecStopPost = "+${pkgs.systemd}/bin/systemctl start --no-block huion-push.service";
+    };
+
+    systemd.services.huion-push = unit "push" // {
+      description = "Push spooled Huion pages to the configured NAS handwriting inbox";
+    };
   };
 }

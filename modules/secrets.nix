@@ -62,34 +62,6 @@ in
           fi
         '';
 
-        # atuin's shared fleet-wide history-encryption key (hosts/strix/services.nix
-        # runs the sync server; home.nix's programs.atuin points every host at it).
-        # Unlike the OAuth creds above, atuin's client NEVER rewrites this file once it
-        # exists (`load_key` only writes if the path is absent) — there's no local
-        # mutable state to protect, so force-copy on every activation rather than
-        # seed-once. That also closes the gap a copy-if-absent seed would leave open: a
-        # host that already had its own locally-generated key (from ordinary use before
-        # this was wired up) always ends up on the one declared fleet key instead.
-        age.secrets.atuin-key = {
-          file = ../secrets/atuin-key.age;
-          owner = "tom";
-          group = "users";
-          mode = "600";
-        };
-        # Seeded only where tom's home runs the atuin client (home/home.nix):
-        # the NAS home has none (T-55), so it gets no ~/.local/share/atuin.
-        system.userActivationScripts.seedAtuinKey =
-          lib.mkIf (config.home-manager.users.tom.programs.atuin.enable or false)
-            {
-              text = ''
-                if [ -r "${config.age.secrets.atuin-key.path}" ]; then
-                  mkdir -p "$HOME/.local/share/atuin"
-                  cp "${config.age.secrets.atuin-key.path}" "$HOME/.local/share/atuin/key"
-                  chmod 600 "$HOME/.local/share/atuin/key"
-                fi
-              '';
-            };
-
       })
 
       # Operator CLI credentials — brain only (the ciphertexts aren't decryptable

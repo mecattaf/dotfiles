@@ -11,7 +11,7 @@ host recipients are:
 
 | Ciphertext | Host recipients, in addition to admin |
 | --- | --- |
-| `ssh-user-key`, `atuin-key`, `tom-password-hash` | NAS and Zenbook |
+| `ssh-user-key`, `tom-password-hash` | NAS and Zenbook |
 | `atticd-server-token`, `substrate-floor-token`, `substrate-link-token-strix` | NAS |
 | `soundcloud-cookies`, `youtube-music-cookies`, `navidrome-credentials` | NAS |
 | `immich-api-key`, `printer-admin`, `gh-hosts`, `wrangler-config` | NAS |
@@ -91,3 +91,6 @@ to Gufo control. Hardware qualification and model staging remain required.
 Recipient changes do not revoke old plaintext or archived ciphertext. Protect
 that archive and install fresh compute keys and declared roles, without copying
 the old home back wholesale.
+
+Atuin retired on 2026-12-03. Its ciphertext is retained only for old-history
+recovery; no active secret delivery, seed, client or server references it.

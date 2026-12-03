@@ -74,7 +74,7 @@ let
     ".nix-profile" # activation stays a re-activation, not a first install
     ".bash_history" # shell history
     ".local/share/fish" # shell history (fish_history)
-    ".local/share/atuin" # shell history and atuin's own key
+    ".local/share/atuin" # retired tool data: preserve until an explicit data cleanup
     ".terminfo" # kitty's terminfo for ssh from the Zenbook, not installed system-wide
     ".local/state/fleet-deploy" # failure-marker episodes a shell already showed;
     # the markers themselves persist in /var/lib/failure-markers
