@@ -2,6 +2,7 @@
   writeShellApplication,
   google-chrome,
   coreutils,
+  python3,
 }:
 # Local artifact viewing on the physical seat. Private artifact publishing
 # was retired on 2026-11-08. Explicit URLs can still be opened, including
@@ -11,6 +12,7 @@ writeShellApplication {
   runtimeInputs = [
     google-chrome
     coreutils
+    python3
   ];
   text = ''
     target="''${1:?usage: artifact-view <snapshot-dir | URL>}"
@@ -20,7 +22,7 @@ writeShellApplication {
         echo "error: $target has no index.html (not a snapshot dir?)" >&2
         exit 1
       fi
-      url="file://$(realpath "$target")/index.html"
+      url="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri())' "$target/index.html")"
     else
       case "$target" in
         http://* | https://*) url="$target" ;;
