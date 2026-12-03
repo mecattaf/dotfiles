@@ -18,8 +18,6 @@ status is-interactive || exit
 
 printf '\033[?1h\033=' >/dev/tty
 
-set -x STARSHIP_CONFIG ~/.config/starship/starship.toml
-starship init fish | source
 zoxide init fish | source
 
 # Using eza instead of ls — color/icons =auto so command substitutions and
@@ -82,11 +80,3 @@ set -gx GOMODCACHE $HOME/.cache/go/mod
 # The cliamp TUI client and its m/music/mp/mn/mb/mnow aliases were removed
 # 2026-09-17 (unused).
 alias mscan='navidrome-scan'                     # reindex after a beets pass (--full for tag-only edits)
-
-type -q atuin || exit
-set -gx ATUIN_NOBIND "true"
-atuin init fish | source
-# Bind Ctrl+E to Atuin search
-bind \ce "atuin search -i"
-# Restore default Fish up-arrow behavior
-bind --preset \e\[A history-search-backward

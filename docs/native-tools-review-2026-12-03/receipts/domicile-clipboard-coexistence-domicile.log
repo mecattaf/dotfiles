@@ -1,0 +1,150 @@
+[274:295:1203/140310.588830:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:274:1203/140310.619252:ERROR:ui/ozone/platform/wayland/host/wayland_seat.cc:91] Not implemented reached in static void ui::WaylandSeat::OnName(void *, wl_seat *, const char *). 
+[274:274:1203/140310.631124:ERROR:ui/ozone/platform/wayland/host/wayland_zwp_linux_dmabuf.cc:398] Not implemented reached in static void ui::WaylandZwpLinuxDmabuf::OnTrancheFlags(void *, zwp_linux_dmabuf_feedback_v1 *, uint32_t). 
+[274:295:1203/140310.635308:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:295:1203/140310.635362:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:295:1203/140310.635383:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:274:1203/140310.685759:ERROR:chrome/browser/actor/tools/tool_request.cc:30] Not implemented reached in static std::optional<ToolDefinition> actor::ToolRequest::GetToolDefinition(). 
+2026-12-03T14:03:10.686593Z  INFO input_seat{name="domicile"}:add_keyboard{xkb_config=XkbConfig { rules: "", model: "", layout: "us", variant: "", options: Some("") } repeat_delay=500 repeat_rate=25}:input_keyboard: smithay::input::keyboard: Initializing a xkbcommon handler with keymap query
+2026-12-03T14:03:10.688173Z  INFO input_seat{name="domicile"}:add_keyboard{xkb_config=XkbConfig { rules: "", model: "", layout: "us", variant: "", options: Some("") } repeat_delay=500 repeat_rate=25}:input_keyboard: smithay::input::keyboard: Loaded Keymap name="English (US)"
+2026-12-03T14:03:10.691009Z  INFO new{name="domicile-0" physical=PhysicalProperties { size: Size<smithay::utils::geometry::Raw> { w: 0, h: 0 }, subpixel: Unknown, make: "Domicile", model: "Virtual" }}: smithay::output: Creating new Output name="domicile-0"
+2026-12-03T14:03:10.691021Z  INFO smithay::wayland::output: Creating new wl_output output="domicile-0"
+2026-12-03T14:03:10.691083Z  INFO smithay::wayland::socket: Created new socket name=Some("wayland-1")
+2026-12-03T14:03:10.691131Z  INFO smithay::wayland::socket: Created new socket name=Some("wayland-1-chrome")
+2026-12-03T14:03:10.691134Z  INFO domicile_compositor: domicile-compositor: apps connect here (WAYLAND_DISPLAY) display="wayland-1"
+2026-12-03T14:03:10.694689Z  INFO domicile_compositor::chrome_connection: chrome client connected
+[274:274:1203/140310.699674:ERROR:ui/ozone/platform/wayland/host/wayland_screen.cc:486] Not implemented reached in virtual bool ui::WaylandScreen::IsScreenSaverActive() const. 
+[274:428:1203/140310.702478:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.702530:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.702547:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.702561:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+2026-12-03T14:03:10.707765Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:10.707901Z  INFO smithay::backend::egl::display: Successfully selected EGL platform: PLATFORM_DEVICE_EXT
+2026-12-03T14:03:10.716829Z  INFO smithay::backend::egl::display: EGL Initialized
+2026-12-03T14:03:10.716844Z  INFO smithay::backend::egl::display: EGL Version: (1, 5)
+2026-12-03T14:03:10.716864Z  INFO smithay::backend::egl::display: Supported EGL display extensions: ["EGL_ANDROID_blob_cache", "EGL_ANDROID_native_fence_sync", "EGL_EXT_config_select_group", "EGL_EXT_create_context_robustness", "EGL_EXT_image_dma_buf_import", "EGL_EXT_image_dma_buf_import_modifiers", "EGL_EXT_query_reset_notification_strategy", "EGL_EXT_surface_compression", "EGL_IMG_context_priority", "EGL_KHR_cl_event2", "EGL_KHR_config_attribs", "EGL_KHR_context_flush_control", "EGL_KHR_create_context", "EGL_KHR_create_context_no_error", "EGL_KHR_fence_sync", "EGL_KHR_get_all_proc_addresses", "EGL_KHR_gl_colorspace", "EGL_KHR_gl_renderbuffer_image", "EGL_KHR_gl_texture_2D_image", "EGL_KHR_gl_texture_3D_image", "EGL_KHR_gl_texture_cubemap_image", "EGL_KHR_image_base", "EGL_KHR_no_config_context", "EGL_KHR_reusable_sync", "EGL_KHR_surfaceless_context", "EGL_EXT_pixel_format_float", "EGL_KHR_wait_sync", "EGL_MESA_configless_context", "EGL_MESA_gl_interop", "EGL_MESA_image_dma_buf_export", "EGL_MESA_query_driver", "EGL_MESA_x11_native_visual_id", ""]
+2026-12-03T14:03:10.717890Z  INFO egl{native="/dev/dri/renderD128" platform="PLATFORM_DEVICE_EXT" version=(1, 5)}:egl_context{ptr=108910703672544}: smithay::backend::egl::context: EGL context created priority=Some(Medium)
+2026-12-03T14:03:10.718638Z  INFO egl{native="/dev/dri/renderD128" platform="PLATFORM_DEVICE_EXT" version=(1, 5)}:egl_context{ptr=108910703672544}:renderer_gles2: smithay::backend::renderer::gles: Initializing OpenGL ES Renderer
+2026-12-03T14:03:10.718642Z  INFO egl{native="/dev/dri/renderD128" platform="PLATFORM_DEVICE_EXT" version=(1, 5)}:egl_context{ptr=108910703672544}:renderer_gles2: smithay::backend::renderer::gles: GL Version: "OpenGL ES 3.2 Mesa 26.1.5"
+2026-12-03T14:03:10.718645Z  INFO egl{native="/dev/dri/renderD128" platform="PLATFORM_DEVICE_EXT" version=(1, 5)}:egl_context{ptr=108910703672544}:renderer_gles2: smithay::backend::renderer::gles: GL Vendor: "AMD"
+2026-12-03T14:03:10.718646Z  INFO egl{native="/dev/dri/renderD128" platform="PLATFORM_DEVICE_EXT" version=(1, 5)}:egl_context{ptr=108910703672544}:renderer_gles2: smithay::backend::renderer::gles: GL Renderer: "AMD Radeon 8060S Graphics (radeonsi, strix_halo, ACO, DRM 3.64, 7.3.4)"
+2026-12-03T14:03:10.718647Z  INFO egl{native="/dev/dri/renderD128" platform="PLATFORM_DEVICE_EXT" version=(1, 5)}:egl_context{ptr=108910703672544}:renderer_gles2: smithay::backend::renderer::gles: Supported GL Extensions: ["GL_EXT_blend_minmax", "GL_EXT_multi_draw_arrays", "GL_EXT_texture_filter_anisotropic", "GL_EXT_texture_compression_s3tc", "GL_EXT_texture_compression_dxt1", "GL_EXT_texture_compression_rgtc", "GL_EXT_texture_format_BGRA8888", "GL_OES_compressed_ETC1_RGB8_texture", "GL_OES_depth24", "GL_OES_element_index_uint", "GL_OES_fbo_render_mipmap", "GL_OES_mapbuffer", "GL_OES_rgb8_rgba8", "GL_OES_standard_derivatives", "GL_OES_stencil8", "GL_OES_texture_3D", "GL_OES_texture_float", "GL_OES_texture_float_linear", "GL_OES_texture_half_float", "GL_OES_texture_half_float_linear", "GL_OES_texture_npot", "GL_OES_vertex_half_float", "GL_EXT_draw_instanced", "GL_EXT_texture_sRGB_decode", "GL_OES_EGL_image", "GL_OES_depth_texture", "GL_OES_packed_depth_stencil", "GL_EXT_texture_type_2_10_10_10_REV", "GL_NV_conditional_render", "GL_OES_get_program_binary", "GL_APPLE_texture_max_level", "GL_EXT_discard_framebuffer", "GL_EXT_read_format_bgra", "GL_EXT_texture_storage", "GL_NV_pack_subimage", "GL_NV_texture_barrier", "GL_EXT_frag_depth", "GL_NV_fbo_color_attachments", "GL_OES_EGL_image_external", "GL_OES_EGL_sync", "GL_OES_vertex_array_object", "GL_OES_viewport_array", "GL_ANGLE_pack_reverse_row_order", "GL_ANGLE_texture_compression_dxt3", "GL_ANGLE_texture_compression_dxt5", "GL_EXT_occlusion_query_boolean", "GL_EXT_robustness", "GL_EXT_sRGB", "GL_EXT_texture_rg", "GL_EXT_unpack_subimage", "GL_NV_draw_buffers", "GL_NV_read_buffer", "GL_NV_read_depth", "GL_NV_read_depth_stencil", "GL_NV_read_stencil", "GL_APPLE_sync", "GL_EXT_draw_buffers", "GL_EXT_instanced_arrays", "GL_EXT_map_buffer_range", "GL_EXT_shadow_samplers", "GL_KHR_debug", "GL_KHR_robustness", "GL_KHR_texture_compression_astc_ldr", "GL_NV_generate_mipmap_sRGB", "GL_NV_pixel_buffer_object", "GL_OES_depth_texture_cube_map", "GL_OES_required_internalformat", "GL_OES_surfaceless_context", "GL_EXT_color_buffer_float", "GL_EXT_debug_label", "GL_EXT_sRGB_write_control", "GL_EXT_separate_shader_objects", "GL_EXT_shader_group_vote", "GL_EXT_shader_implicit_conversions", "GL_EXT_shader_integer_mix", "GL_EXT_tessellation_point_size", "GL_EXT_tessellation_shader", "GL_ANDROID_extension_pack_es31a", "GL_EXT_base_instance", "GL_EXT_compressed_ETC1_RGB8_sub_texture", "GL_EXT_copy_image", "GL_EXT_draw_buffers_indexed", "GL_EXT_draw_elements_base_vertex", "GL_EXT_gpu_shader5", "GL_EXT_multi_draw_indirect", "GL_EXT_polygon_offset_clamp", "GL_EXT_primitive_bounding_box", "GL_EXT_render_snorm", "GL_EXT_shader_io_blocks", "GL_EXT_texture_border_clamp", "GL_EXT_texture_buffer", "GL_EXT_texture_cube_map_array", "GL_EXT_texture_norm16", "GL_EXT_texture_view", "GL_KHR_blend_equation_advanced", "GL_KHR_context_flush_control", "GL_KHR_robust_buffer_access_behavior", "GL_NV_image_formats", "GL_NV_shader_noperspective_interpolation", "GL_OES_copy_image", "GL_OES_draw_buffers_indexed", "GL_OES_draw_elements_base_vertex", "GL_OES_gpu_shader5", "GL_OES_primitive_bounding_box", "GL_OES_sample_shading", "GL_OES_sample_variables", "GL_OES_shader_io_blocks", "GL_OES_shader_multisample_interpolation", "GL_OES_tessellation_point_size", "GL_OES_tessellation_shader", "GL_OES_texture_border_clamp", "GL_OES_texture_buffer", "GL_OES_texture_cube_map_array", "GL_OES_texture_stencil8", "GL_OES_texture_storage_multisample_2d_array", "GL_OES_texture_view", "GL_EXT_blend_func_extended", "GL_EXT_buffer_storage", "GL_EXT_float_blend", "GL_EXT_geometry_point_size", "GL_EXT_geometry_shader", "GL_EXT_texture_filter_minmax", "GL_EXT_texture_sRGB_R8", "GL_EXT_texture_sRGB_RG8", "GL_KHR_no_error", "GL_KHR_texture_compression_astc_sliced_3d", "GL_OES_EGL_image_external_essl3", "GL_OES_geometry_point_size", "GL_OES_geometry_shader", "GL_OES_shader_image_atomic", "GL_EXT_clear_texture", "GL_EXT_clip_cull_distance", "GL_EXT_conservative_depth", "GL_EXT_disjoint_timer_query", "GL_EXT_texture_compression_s3tc_srgb", "GL_EXT_window_rectangles", "GL_MESA_shader_integer_functions", "GL_EXT_clip_control", "GL_EXT_color_buffer_half_float", "GL_EXT_memory_object", "GL_EXT_memory_object_fd", "GL_EXT_semaphore", "GL_EXT_semaphore_fd", "GL_EXT_texture_compression_bptc", "GL_EXT_texture_mirror_clamp_to_edge", "GL_KHR_parallel_shader_compile", "GL_NV_alpha_to_coverage_dither_control", "GL_EXT_EGL_image_storage", "GL_EXT_texture_shadow_lod", "GL_INTEL_blackhole_render", "GL_MESA_framebuffer_flip_y", "GL_NV_compute_shader_derivatives", "GL_EXT_demote_to_helper_invocation", "GL_EXT_depth_clamp", "GL_EXT_texture_query_lod", "GL_KHR_shader_subgroup", "GL_MESA_sampler_objects", "GL_NV_timeline_semaphore", "GL_EXT_EGL_image_storage_compression", "GL_EXT_texture_storage_compression", "GL_MESA_bgra", "GL_MESA_texture_const_bandwidth", "GL_EXT_mesh_shader", "GL_EXT_shader_clock", ""]
+2026-12-03T14:03:10.734214Z  WARN domicile_compositor::thread_priority: could not raise the thread to nice -8, so it competes with other work. See docs/RUNNING-A-DESKTOP.md#thread-priorities thread="domicile-engine" nice=0 refused=setpriority: Permission denied (os error 13); rtkit: failed to connect to `unix:path=/tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus`: No such file or directory (os error 2)
+2026-12-03T14:03:10.736548Z ERROR domicile_compositor::pam: this desktop does not lock until the file is added why=there is no /etc/pam.d/domicile for PAM to read the service "domicile" from, so this desktop does not lock: nothing could unlock it. Declare the service: on NixOS, `security.pam.services.domicile = {};` in the system configuration; elsewhere, install Domicile's package or add that file (see docs/LOCK.md)
+2026-12-03T14:03:10.737507Z ERROR domicile_compositor::logind: this desktop does not hear logind, so it does not lock before the machine sleeps why=failed to connect to `unix:path=/tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus`: No such file or directory (os error 2)
+2026-12-03T14:03:10.737541Z  WARN domicile_compositor::thread_priority: could not raise the thread to nice -8, so it competes with other work. See docs/RUNNING-A-DESKTOP.md#thread-priorities thread="wayland" nice=0 refused=setpriority: Permission denied (os error 13); rtkit: failed to connect to `unix:path=/tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus`: No such file or directory (os error 2)
+[274:274:1203/140310.756444:ERROR:ui/ozone/platform/wayland/host/wayland_toplevel_window.cc:1486] domicile: the host compositor offers no zwp_keyboard_shortcuts_inhibit_manager_v1, so it keeps its shortcuts and the shell's Meta bindings will not arrive
+[274:274:1203/140310.758329:ERROR:ui/ozone/platform/wayland/host/xdg_toplevel.cc:281] Not implemented reached in static void ui::XdgToplevel::OnWmCapabilities(void *, xdg_toplevel *, wl_array *). 
+2026-12-03T14:03:10.760311Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:10.760476Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+[274:274:1203/140310.760915:ERROR:components/power_monitor/power_monitor_device_source_linux.cc:107] Failed to connect to org.freedesktop.login1.Manager for signal PrepareForSleep
+[274:295:1203/140310.773653:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:295:1203/140310.773681:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:274:1203/140310.775901:ERROR:chrome/browser/component_updater/soda_component_installer.cc:101] On demand update of the SODA component failed with error: 7
+[274:274:1203/140310.775931:ERROR:chrome/browser/component_updater/soda_language_pack_component_installer.cc:87] On demand update of the SODA language component failed with error: 7
+[274:274:1203/140310.778678:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+domicile is up. domicile main a7bd6e7092fd · shell /run/user/1000/domicile-25/splash/shell.js · config /tmp/domicile-clipboard-coexistence-20261203/configs/run-mr58h7ws/domicile.tsx, because --config names it · profile /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/state/domicile/profile · platform wayland · DOMICILE_SOCK=/run/user/1000/domicile-ipc.25.sock
+[274:428:1203/140310.780407:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.780435:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.780673:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.780690:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.782052:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.782080:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.782095:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.782116:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.782130:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.789723:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.789770:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.789792:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.789810:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.789830:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+2026-12-03T14:03:10.812439Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:10.812709Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+[274:428:1203/140310.815874:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.815933:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.815956:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.815976:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140310.815994:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+2026-12-03T14:03:10.864920Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:10.865121Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:10.915007Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:10.917103Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:10.917314Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:10.969224Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:10.969443Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.020995Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.021107Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.072635Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.072730Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.124234Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.124456Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.175648Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.175782Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.227309Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.227482Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.278982Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.279113Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.330630Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.330922Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.383518Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.383695Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.435782Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.435983Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.488357Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.488529Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.540166Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.540468Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.592509Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.592701Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.645823Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.646017Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+[274:428:1203/140311.697732:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140311.697776:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140311.697791:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140311.697804:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+[274:428:1203/140311.697818:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/no-system-bus: No such file or directory
+2026-12-03T14:03:11.698452Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.698568Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.751764Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.752084Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.804249Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.804487Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.856720Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.856930Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.909066Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.909268Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:11.961175Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:11.961318Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.014946Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.015304Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.068873Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.069174Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.122468Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.122801Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.176561Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.176867Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.231137Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.231410Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.285994Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.286394Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.340781Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.341057Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.394975Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.395234Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.449936Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.450247Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.503991Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.504358Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.558518Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:12.558917Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.603978Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:12.994762Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:13.044450Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:13.044630Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:13.100315Z  INFO domicile_compositor::chrome_connection: chrome client connected
+2026-12-03T14:03:13.103482Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+[274:274:1203/140313.198708:ERROR:CONSOLE:99] "could not read the ambient light sensor [object Object]", source: domicile://shell/shell.js (99)
+[274:274:1203/140313.239336:ERROR:CONSOLE:107] "system-battery: no battery reading [object Object]", source: domicile://shell/shell.js (107)
+2026-12-03T14:03:14.161269Z  INFO domicile_compositor::chrome_connection: chrome client disconnected
+2026-12-03T14:03:14.161357Z ERROR domicile_compositor::engine_pump: the engine this desktop was drawing through went away
+domicile: the desktop exited (interrupted)

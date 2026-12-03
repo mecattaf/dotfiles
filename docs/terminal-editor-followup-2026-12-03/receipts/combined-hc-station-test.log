@@ -1,0 +1,228 @@
+test_a_bad_kitty_version_is_dropped (test_hc_station.Station.test_a_bad_kitty_version_is_dropped) ... [32mok[0m
+test_a_bad_label_falls_back (test_hc_station.Station.test_a_bad_label_falls_back) ... [32mok[0m
+test_a_missing_binary_falls_back_before_any_call (test_hc_station.Station.test_a_missing_binary_falls_back_before_any_call) ... [32mok[0m
+test_a_missing_cwd_starts_in_home_with_a_note (test_hc_station.Station.test_a_missing_cwd_starts_in_home_with_a_note) ... [32mok[0m
+test_a_silent_core_times_out_and_falls_back (test_hc_station.Station.test_a_silent_core_times_out_and_falls_back) ... [32mok[0m
+test_a_stale_socket_is_no_core (test_hc_station.Station.test_a_stale_socket_is_no_core) ... [32mok[0m
+test_an_error_reply_falls_back (test_hc_station.Station.test_an_error_reply_falls_back) ... [32mok[0m
+test_another_session_never_starts_the_unit (test_hc_station.Station.test_another_session_never_starts_the_unit) ... [32mok[0m
+test_argument_forms (test_hc_station.Station.test_argument_forms) ... [32mok[0m
+test_attach_execs_with_the_address (test_hc_station.Station.test_attach_execs_with_the_address) ... [32mok[0m
+test_attach_without_a_core_fails_and_starts_nothing (test_hc_station.Station.test_attach_without_a_core_fails_and_starts_nothing) ... [32mok[0m
+test_config_socket_is_honoured (test_hc_station.Station.test_config_socket_is_honoured) ... [32mok[0m
+test_connect_uses_the_default_core_and_execs_with_no_login_secrets (test_hc_station.Station.test_connect_uses_the_default_core_and_execs_with_no_login_secrets) ... [32mok[0m
+test_connect_without_a_core_uses_only_the_declared_unit_and_never_a_fallback_shell (test_hc_station.Station.test_connect_without_a_core_uses_only_the_declared_unit_and_never_a_fallback_shell) ... [32mok[0m
+test_default_cwd_is_home (test_hc_station.Station.test_default_cwd_is_home) ... [32mok[0m
+test_hc_socket_is_used_and_never_starts_the_unit (test_hc_station.Station.test_hc_socket_is_used_and_never_starts_the_unit) ... [32mok[0m
+test_new_sends_the_station_params_and_execs_attach (test_hc_station.Station.test_new_sends_the_station_params_and_execs_attach) ... [32mok[0m
+test_no_fallback_exits_69 (test_hc_station.Station.test_no_fallback_exits_69) ... [32mok[0m
+test_no_identity_env_without_infocmp (test_hc_station.Station.test_no_identity_env_without_infocmp) ... [32mok[0m
+test_no_identity_env_without_kitty_terminfo (test_hc_station.Station.test_no_identity_env_without_kitty_terminfo) ... [32mok[0m
+test_no_socket_asks_systemd_once_then_falls_back (test_hc_station.Station.test_no_socket_asks_systemd_once_then_falls_back) ... [32mok[0m
+test_program_argv_makes_an_agent_station (test_hc_station.Station.test_program_argv_makes_an_agent_station) ... [32mok[0m
+test_the_fallback_reaches_a_shell_without_fish (test_hc_station.Station.test_the_fallback_reaches_a_shell_without_fish) ... [32mok[0m
+test_the_unit_brings_the_core_up (test_hc_station.Station.test_the_unit_brings_the_core_up) ... [32mok[0m
+test_tty_size_and_the_kitty_user_var (test_hc_station.Station.test_tty_size_and_the_kitty_user_var) ... [32mok[0m
+test_a_changed_attachment_pastes_nothing (test_paste_image.PasteImage.test_a_changed_attachment_pastes_nothing) ... [32mok[0m
+test_a_failed_upload_pastes_nothing (test_paste_image.PasteImage.test_a_failed_upload_pastes_nothing) ... [32mok[0m
+test_a_mislabeled_image_is_not_uploaded (test_paste_image.PasteImage.test_a_mislabeled_image_is_not_uploaded) ... [32mok[0m
+test_a_station_and_a_png_upload_once_and_paste_the_nas_path (test_paste_image.PasteImage.test_a_station_and_a_png_upload_once_and_paste_the_nas_path) ... [32mok[0m
+test_an_address_with_shell_characters_is_not_a_station (test_paste_image.PasteImage.test_an_address_with_shell_characters_is_not_a_station) ... [32mok[0m
+test_bad_arguments (test_paste_image.PasteImage.test_bad_arguments) ... [32mok[0m
+test_kitty_background_control_socket_survives_each_kitten_call (test_paste_image.PasteImage.test_kitty_background_control_socket_survives_each_kitten_call) ... [32mok[0m
+test_no_image_passes_ctrl_v_through (test_paste_image.PasteImage.test_no_image_passes_ctrl_v_through) ... [32mok[0m
+test_not_a_station_passes_ctrl_v_through (test_paste_image.PasteImage.test_not_a_station_passes_ctrl_v_through) ... [32mok[0m
+
+----------------------------------------------------------------------
+Ran 34 tests in 7.244s
+
+[32mOK[0m
+test_a_concurrent_registration_is_accepted_only_after_rechecking_the_route (test_native_transport.NativeTransport.test_a_concurrent_registration_is_accepted_only_after_rechecking_the_route) ... [32mok[0m
+test_absent_machine_is_registered_without_install_or_update (test_native_transport.NativeTransport.test_absent_machine_is_registered_without_install_or_update) ... [32mok[0m
+test_bad_remote_address_does_not_reach_an_exec (test_native_transport.NativeTransport.test_bad_remote_address_does_not_reach_an_exec) ... [32mok[0m
+test_bad_user_address_or_cwd_is_rejected_before_machine_work (test_native_transport.NativeTransport.test_bad_user_address_or_cwd_is_rejected_before_machine_work) ... [32mok[0m
+test_existing_correct_machine_is_read_only_and_idempotent (test_native_transport.NativeTransport.test_existing_correct_machine_is_read_only_and_idempotent) ... [32mok[0m
+test_existing_route_is_never_silently_overwritten (test_native_transport.NativeTransport.test_existing_route_is_never_silently_overwritten) ... [32mok[0m
+test_explicit_plain_rescue_keeps_ssh_and_avoids_native_registration (test_native_transport.NativeTransport.test_explicit_plain_rescue_keeps_ssh_and_avoids_native_registration) ... [32mok[0m
+test_failed_attach_keeps_the_created_nas_station_and_does_not_start_another (test_native_transport.NativeTransport.test_failed_attach_keeps_the_created_nas_station_and_does_not_start_another) ... [32mok[0m
+test_machine_dial_helper_accepts_only_the_pinned_connect_request (test_native_transport.NativeTransport.test_machine_dial_helper_accepts_only_the_pinned_connect_request) ... [32mok[0m
+test_new_station_is_created_on_nas_with_identity_and_local_clipboard_address (test_native_transport.NativeTransport.test_new_station_is_created_on_nas_with_identity_and_local_clipboard_address) ... [32mok[0m
+test_offline_native_connection_never_opens_a_plain_shell (test_native_transport.NativeTransport.test_offline_native_connection_never_opens_a_plain_shell) ... [32mok[0m
+test_reattach_does_not_create_a_new_station (test_native_transport.NativeTransport.test_reattach_does_not_create_a_new_station) ... [32mok[0m
+test_rescue_local_starts_plain_fish_without_contacting_the_core (test_native_transport.NativeTransport.test_rescue_local_starts_plain_fish_without_contacting_the_core) ... [32mok[0m
+test_spawn_failure_identifies_the_requested_remote_directory (test_native_transport.NativeTransport.test_spawn_failure_identifies_the_requested_remote_directory) ... [32mok[0m
+test_detach_or_exit_does_not_reconnect (test_reconnect.Reconnect.test_detach_or_exit_does_not_reconnect) ... [31mERROR[0m
+test_explicit_attach_retries_without_metadata_and_stops_on_remote_failure (test_reconnect.Reconnect.test_explicit_attach_retries_without_metadata_and_stops_on_remote_failure) ... [31mERROR[0m
+test_new_then_retries_only_confirmed_address (test_reconnect.Reconnect.test_new_then_retries_only_confirmed_address) ... [31mERROR[0m
+test_only_this_window_can_supply_a_marker (test_reconnect.Reconnect.test_only_this_window_can_supply_a_marker) ... [31mERROR[0m
+test_plain_shell_never_reconnects (test_reconnect.Reconnect.test_plain_shell_never_reconnects) ... [31mERROR[0m
+test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) ... 
+  test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'results': [{'status': 255}]}) ... [31mERROR[0m
+  test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'marker': 'old', 'results': [{'status': 255}]}) ... [31mERROR[0m
+  test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'broken_query': 'invalid json', 'results': [{'status': 255, 'marker': 't7'}]}) ... [31mERROR[0m
+  test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'results': [{'status': 255, 'marker': 't7; touch PWNED'}]}) ... [31mERROR[0m
+test_a_bad_version_is_not_sent (test_remote_command.RemoteCommand.test_a_bad_version_is_not_sent) ... [32mok[0m
+test_a_station_that_is_not_executable_counts_as_missing (test_remote_command.RemoteCommand.test_a_station_that_is_not_executable_counts_as_missing) ... [32mok[0m
+test_agent_terminal_selectors_and_tokens_do_not_reach_a_new_core (test_remote_command.RemoteCommand.test_agent_terminal_selectors_and_tokens_do_not_reach_a_new_core) ... [32mok[0m
+test_arguments (test_remote_command.RemoteCommand.test_arguments) ... [31mFAIL[0m
+test_attach_does_not_create_or_fall_back_to_a_shell (test_remote_command.RemoteCommand.test_attach_does_not_create_or_fall_back_to_a_shell) ... [31mERROR[0m
+test_attach_remote_failures_are_returned_without_new (test_remote_command.RemoteCommand.test_attach_remote_failures_are_returned_without_new) ... [31mERROR[0m
+test_kitty_owns_multiplexing_but_host_checks_are_unchanged (test_remote_command.RemoteCommand.test_kitty_owns_multiplexing_but_host_checks_are_unchanged) ... [31mERROR[0m
+test_kitty_version (test_remote_command.RemoteCommand.test_kitty_version) ... [32mok[0m
+test_missing_station_runs_plain_fish_with_a_banner (test_remote_command.RemoteCommand.test_missing_station_runs_plain_fish_with_a_banner) ... [32mok[0m
+test_native_dial_is_a_pinned_non_pty_connection_to_the_nas_guard (test_remote_command.RemoteCommand.test_native_dial_is_a_pinned_non_pty_connection_to_the_nas_guard) ... [32mok[0m
+test_no_cwd_no_version (test_remote_command.RemoteCommand.test_no_cwd_no_version) ... [32mok[0m
+test_plain_uses_the_rescue_command (test_remote_command.RemoteCommand.test_plain_uses_the_rescue_command) ... [32mok[0m
+test_the_remote_script_parses (test_remote_command.RemoteCommand.test_the_remote_script_parses) ... [32mok[0m
+test_the_seat_label (test_remote_command.RemoteCommand.test_the_seat_label) ... [32mok[0m
+test_the_ssh_options_are_the_pinned_list (test_remote_command.RemoteCommand.test_the_ssh_options_are_the_pinned_list) ... [32mok[0m
+test_the_station_gets_the_cwd_as_data (test_remote_command.RemoteCommand.test_the_station_gets_the_cwd_as_data) ... [32mok[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_detach_or_exit_does_not_reconnect (test_reconnect.Reconnect.test_detach_or_exit_does_not_reconnect)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m93[0m, in [35mtest_detach_or_exit_does_not_reconnect[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m(["--attach", "t7"], {"results": [{"status": 0}]})[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_explicit_attach_retries_without_metadata_and_stops_on_remote_failure (test_reconnect.Reconnect.test_explicit_attach_retries_without_metadata_and_stops_on_remote_failure)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m72[0m, in [35mtest_explicit_attach_retries_without_metadata_and_stops_on_remote_failure[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m(["--attach", "t7"], {"results": [[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+        [1;31m{"status": 255}, {"status": 255}, {"status": 42}]})[0m
+        [1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_new_then_retries_only_confirmed_address (test_reconnect.Reconnect.test_new_then_retries_only_confirmed_address)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m63[0m, in [35mtest_new_then_retries_only_confirmed_address[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m([], {"results": [[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^[0m
+        [1;31m{"status": 255, "marker": "t39"}, {"status": 255}, {"status": 0}]})[0m
+        [1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_only_this_window_can_supply_a_marker (test_reconnect.Reconnect.test_only_this_window_can_supply_a_marker)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m106[0m, in [35mtest_only_this_window_can_supply_a_marker[0m
+    self.assertEqual([1;31mself.dt.kitty_address[0m(self.env), "t39")
+                     [1;31m^^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'kitty_address'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_plain_shell_never_reconnects (test_reconnect.Reconnect.test_plain_shell_never_reconnects)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m99[0m, in [35mtest_plain_shell_never_reconnects[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m(["--plain"], {"results": [{"status": 255}]})[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'results': [{'status': 255}]})[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m86[0m, in [35mtest_uncertain_new_never_creates_again[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m([], state)[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'marker': 'old', 'results': [{'status': 255}]})[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m86[0m, in [35mtest_uncertain_new_never_creates_again[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m([], state)[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'broken_query': 'invalid json', 'results': [{'status': 255, 'marker': 't7'}]})[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m86[0m, in [35mtest_uncertain_new_never_creates_again[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m([], state)[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_uncertain_new_never_creates_again (test_reconnect.Reconnect.test_uncertain_new_never_creates_again) (state={'results': [{'status': 255, 'marker': 't7; touch PWNED'}]})[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m86[0m, in [35mtest_uncertain_new_never_creates_again[0m
+    status, commands, delays = [31mself.run_connection[0m[1;31m([], state)[0m
+                               [31m~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^[0m
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_reconnect.py"[0m, line [35m57[0m, in [35mrun_connection[0m
+    with contextlib.redirect_stderr(self.stderr), patch.object([1;31mself.dt.time[0m, "sleep") as sleep:
+                                                               [1;31m^^^^^^^^^^^^[0m
+[1;35mAttributeError[0m: [35mmodule 'domicile_terminal' has no attribute 'time'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_attach_does_not_create_or_fall_back_to_a_shell (test_remote_command.RemoteCommand.test_attach_does_not_create_or_fall_back_to_a_shell)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_remote_command.py"[0m, line [35m176[0m, in [35mtest_attach_does_not_create_or_fall_back_to_a_shell[0m
+    result = self.run_remote([31mself.dt.ssh_argv[0m[1;31m(None, address=address)[0m[-1])
+                             [31m~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mTypeError[0m: [35mssh_argv() got an unexpected keyword argument 'address'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_attach_remote_failures_are_returned_without_new (test_remote_command.RemoteCommand.test_attach_remote_failures_are_returned_without_new)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_remote_command.py"[0m, line [35m190[0m, in [35mtest_attach_remote_failures_are_returned_without_new[0m
+    result = self.run_remote([31mself.dt.ssh_argv[0m[1;31m(None, address="t7")[0m[-1])
+                             [31m~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mTypeError[0m: [35mssh_argv() got an unexpected keyword argument 'address'[0m
+
+======================================================================
+[31mERROR[0m[1;31m: test_kitty_owns_multiplexing_but_host_checks_are_unchanged (test_remote_command.RemoteCommand.test_kitty_owns_multiplexing_but_host_checks_are_unchanged)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_remote_command.py"[0m, line [35m195[0m, in [35mtest_kitty_owns_multiplexing_but_host_checks_are_unchanged[0m
+    argv = self.dt.ssh_argv(None, kitty=True)
+[1;35mTypeError[0m: [35mssh_argv() got an unexpected keyword argument 'kitty'[0m
+
+======================================================================
+[31mFAIL[0m[1;31m: test_arguments (test_remote_command.RemoteCommand.test_arguments)[0m
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File [35m"/nix/store/brypmv3bnz6yms2psil64q0rgsxy88lg-domicile-terminal/test_remote_command.py"[0m, line [35m227[0m, in [35mtest_arguments[0m
+    with [31mself.assertRaises[0m[1;31m(SystemExit)[0m:
+         [31m~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^[0m
+[1;35mAssertionError[0m: [35mSystemExit not raised[0m
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.188s
+
+[1;31mFAILED[0m ([1;31mfailures=1[0m, [1;31merrors=12[0m)

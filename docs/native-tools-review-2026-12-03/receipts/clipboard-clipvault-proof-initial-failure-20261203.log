@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/clipboard-selection-20261203/probe.py", line 54, in <module>
+    reader=sqlite3.connect(db);reader.execute('BEGIN');reader.execute('SELECT count(*) FROM clipboard_entries').fetchone()
+                                                       ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: clipboard_entries

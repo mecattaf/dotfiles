@@ -1,0 +1,11 @@
+ROOT=/tmp/nvim-native-route-1s2dk08r
+FRESH={"vim_did_enter": 1, "ui_count": 1, "copied_config": true, "marker": "/tmp/nvim-native-route-1s2dk08r/remote-cwd", "cwd": "/tmp/nvim-native-route-1s2dk08r/remote-cwd", "pid": 40, "name": "/tmp/nvim-native-route-1s2dk08r/remote-cwd/file with spaces.txt", "server": "/tmp/nvim-native-route-1s2dk08r/remote-seat/run/nvim-remote.A6C18FBD195B8C7B", "lines": ["REMOTE ORIGINAL"]}
+DIRTY={"active": 1796309690984984064, "pid": 40, "cwd": "/tmp/nvim-native-route-1s2dk08r/remote-cwd", "name": "/tmp/nvim-native-route-1s2dk08r/remote-cwd/file with spaces.txt", "modified": true, "ui_count": 1, "lines": ["UNSAVED-REMOTE ORIGINAL"], "server": "/tmp/nvim-native-route-1s2dk08r/remote-seat/run/nvim-remote.A6C18FBD195B8C7B"}
+DETACHED={"active": 1796309691491057152, "pid": 40, "cwd": "/tmp/nvim-native-route-1s2dk08r/remote-cwd", "name": "/tmp/nvim-native-route-1s2dk08r/remote-cwd/file with spaces.txt", "modified": true, "ui_count": 0, "lines": ["UNSAVED-REMOTE ORIGINAL"], "server": "/tmp/nvim-native-route-1s2dk08r/remote-seat/run/nvim-remote.A6C18FBD195B8C7B"}
+LOCAL_REUSED={"server": "/tmp/nvim-native-route-1s2dk08r/remote-seat/run/nvim-remote.A6C18FBD195B8C7B", "ui_count": 1, "lines": ["UNSAVED-REMOTE ORIGINAL"], "pid": 40, "name": "/tmp/nvim-native-route-1s2dk08r/remote-cwd/file with spaces.txt", "modified": true, "active": 1.796309691491057e+18, "cwd": "/tmp/nvim-native-route-1s2dk08r/remote-cwd"}
+REATTACHED={"server": "/tmp/nvim-native-route-1s2dk08r/remote-seat/run/nvim-remote.A6C18FBD195B8C7B", "ui_count": 1, "lines": ["UNSAVED-REMOTE ORIGINAL"], "pid": 40, "name": "/tmp/nvim-native-route-1s2dk08r/remote-cwd/file with spaces.txt", "modified": true, "active": 1.796309691718353e+18, "cwd": "/tmp/nvim-native-route-1s2dk08r/remote-cwd"}
+BOOTSTRAP={"pid": 93, "vim_did_enter": 1, "config": true}
+BOOTSTRAP_STATUS=gone
+PREFLIGHT_GUARD=PASS
+DIRECTORIES_DISTINCT=PASS
+NATIVE_LIFECYCLE_PROOF=PASS

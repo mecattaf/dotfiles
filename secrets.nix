@@ -39,10 +39,9 @@ in
 {
   # Machine-to-machine Gufo control only; no operator authority.
   "secrets/gufo-tp2-control-token.age".publicKeys = editors ++ computeTp2;
-  # Shared login/history credentials: NAS brain and Zenbook seat. Neither
+  # Shared login credentials: NAS brain and Zenbook seat. Neither
   # compute host receives them; mesh authorized public keys admit SSH logins.
   "secrets/ssh-user-key.age".publicKeys = editors ++ delivered;
-  "secrets/atuin-key.age".publicKeys = editors ++ delivered;
   "secrets/tom-password-hash.age".publicKeys = editors ++ delivered;
 
   # Existing NAS-only optional DNS token and client-only Wi-Fi credential.

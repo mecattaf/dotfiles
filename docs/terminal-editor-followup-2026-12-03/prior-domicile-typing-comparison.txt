@@ -1,0 +1,50 @@
+Domicile typing comparison on strix-coordinator — 2026-12-03
+
+Scope and versions
+- Old working desktop engine: Domicile6f4cabdcd3bb3b8992518a702e623972e1f07706 / official optimized enginee7fa166f70ee12495bb605185f7eb51b6a191412 (Nov19, Chromium77036342787cb7cf0928d759097c0918bd4dc0c8).
+- First Dec2 update: stable69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d / official optimized3838b3952586c35f45dcd042f90bbca7ae873fc9 (Chromium0bbb12f005c462ba2dc56f82940d9d1820dccce6).
+- Current deployed Zenbook pairing: a7bd6e7092fd1a7ad32a59d31f80a4881042e234 / CHECKED1ceb647b0beda0ed2c956786c12e3b8772438b99.
+- Latest upstream as source lane checked today:0c540e6353f09d3644974b61af5f22c51b573925 / CHECKEDda2d23ff183fe39a65aa0f3eadfe2bc50739c0a0.
+Checked Chromium is is_official_build=false, dcheck_always_on=true, no PGO. Packaged Rust compositor remains release; its dev SPIKE_LATENCY measurement is compiled out.
+
+Method
+All eight final runs occurred serially AFTER latest package compilation finished. No Zenbook reads, input, window changes or tests by this lane. Every compute compositor was under /home/tom/.local/bin/runtime-test --allow-gpu /dev/dri/renderD128. No live /run/user, system service, GPU scanout or profile changed. Private HOME/XDG directories, private D-Bus, Weston16 headless GL1440x90060Hz, actual AMD Radeon8060S accelerated ANGLE/radeonsi, exact Kitty0.50.0 used. All versions use their stock Manganese with reduced motion and window shader effects disabled, same wallpaper and fonts. This is a controlled engine/shell-version comparison, NOT reconstruction of the pre-upgrade custom Imagine shell. Native Kitty geometry filled the same output.
+A persistent CDP connection first clicks the private native Kitty, then sends raw Enter keydown and keyup through the shell page DOM/native-forwarding path. The Python fixture disables terminal echo and reads Enter. It sends a one-byte TCP acknowledgement before repainting the full background color. Each run has120 commands; first20 warmups discarded,100 measured. All120 commands were answered in all eight final runs. Receipt timings include CDP control overhead and stop BEFORE redraw; they are not key-to-visible or physical Bluetooth timings. CDP screenshot verifies native Kitty pixels are present. No physical input driver/Intel scanout/Wi-Fi contribution is measured on Strix. These are isolated initial key presses; held-key autorepeat is not tested, and the synthetic config uses default repeat delay rather than the client's200ms.
+
+CRITICAL SSH limitation
+Remote runs execute actual NAS herdr-core0.1.22 under NAS runtime-test with a dedicated private core, then attach via OpenSSH-tt. The NAS core and client binary match the live core revision. The acknowledgement needed a loopback SSH reverse-forward because inbound compute firewall blocked the initial direct TCP test. OpenSSH10.4 marks active forwarded-* channels as bulk; interactive_mode=false disables keystroke obfuscation. Thus the remote absolute numbers omit the normal SSH ObscureKeystrokeTiming20ms cadence. Old/new relative comparisons remain matched. Use the independent transport lane's no-forward SSH yes/no measurements for ordinary interactive transport latency. Do not add these remote numbers to those transport values as if independent exact components.
+
+Final receipt measurements, milliseconds (100 samples each)
+Version       Local median / p95 / max       NAS hc median / p95 / max
+old6f4        2.610 /3.041 /3.799             4.348 /5.444 /6.154
+stable69f     2.715 /3.027 /4.241             4.387 /5.578 /5.834
+deployeda7    4.514 /5.062 /7.119             4.501 /5.351 /24.909
+latest0c540   4.430 /5.056 /6.080             4.826 /7.331 /8.173
+
+Release frame_report, steady typing report windows
+Startup report windows with thousands of setup commits excluded. Final steady windows contain84–87 commits. Values rounded/truncated to integer milliseconds by upstream instrumentation.
+Version       Local response avg/worst; commit->present avg    NAS hc same
+old6f4        1 /2;18                                         3 /4;18
+stable69f     1 /2;18                                         3 /4;18
+deployeda7    1 /2;19                                         2 /4;19
+latest0c540   1 /1;19                                         3 /5;19
+'present' is native commit to nested viz presentation, not photons/physical monitor. response starts after native key injection, hence CDP receipt is needed separately for shell forwarding. Per-key output lane adds printable-letter/tiny-glyph Wayland evidence independently.
+
+Interpretation
+No general50–200ms fixed delay reproduced in the shell->Kitty->NAS hc path on AMD. The checked newer pairings have roughly2ms higher local receipt overhead in these runs; source/build flavor is confounded so this is not isolated proof that DCHECK alone causes2ms. Native commit->nested presentation averages differ by about1ms. One deployed remote receipt outlier24.9ms exists and is retained; most samples remain below6ms. These results do not prove the Zenbook regression absent or explain its onset. They narrow the remaining production-specific paths: physical/Bluetooth delivery, Intel multi-display load/scanout and client WLAN/OS scheduling, plus different actual Imagine->Manganese shell composition. Parent already measured current Zenbook common LAN/Tailnet stalls~60–90ms independently of input/rendering; no matched pre-update WLAN baseline exists.
+
+Other work, excluded from terminal conclusions
+A private warm launcher glassA/B verified actual CSS blur10px/20px vs none, but open->twoRAF medians were approximately47vs46ms at1440x900AMD, dominated by frame waits. No blur cause established. Menu work stopped on user/root refocus.
+
+Instrument qualification and failures retained
+First stable built-in probe invalidated by config watcher observing output writes; config moved outside run directories. First old startup had wrong import alias; corrected to @domicile-desktop/manganese. Second old readiness needed explicit private DOMICILE_SOCK; corrected. Built-in probe attempts produced no metrics because release Rust compiles dev_switch off. Old native screenshot command exposed known nested dmabuf capture allocation failure; final visual qualification uses CDP Page.captureScreenshot, which succeeds. No failed attempt counted as a final timing measurement. Generic summary.json complete=false in receipt runs refers solely to the unused/compiled-out built-in latency probe; receipt-results.json and raw samples are the real final result.
+
+Evidence
+NAS and compute:/tmp/domicile-typing-20261203/final-matrix.json
+NAS and compute:/tmp/domicile-typing-20261203/final-summary.json
+NAS and compute:/tmp/domicile-typing-20261203/final-evidence.tar
+Archive SHA256 c0c021af62e309b5164ede6d81fdbc5a0063d090ae3c6b53901b3816558e40fb
+Archive includes harness/fixture/config sources, exact versions, GPU proof, all raw receipt samples, frame logs and screenshots for each final run. Private profiles and caches excluded. Run directories named in final-summary.json remain on compute for debugging. No repo edits, deployments, upstream posts, credential copying or SSH agent forwarding.
+
+Cleanup
+All own final matrix/probe runtime processes are absent by exact script argv check. Each run terminated its own desktop and Weston process groups, and bubblewrap closed the namespace. NAS helper stops its own private hc core when attachment closes. No other agent jobs/files removed. Evidence intentionally retained.

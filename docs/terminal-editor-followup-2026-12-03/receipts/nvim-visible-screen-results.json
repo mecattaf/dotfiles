@@ -1,0 +1,10 @@
+{
+  "fixture_root": "/tmp/nd-wgmv53ty",
+  "terminal_output_bytes": 22736,
+  "acknowledged_text_present_in_ui_output": true,
+  "resumed_text_present_in_ui_output": true,
+  "undelivered_text_present_in_ui_output": false,
+  "short_stall_output_bytes": 0,
+  "destroyed_connection_stall_output_bytes": 0,
+  "raw_tty_echo": false
+}

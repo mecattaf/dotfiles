@@ -1,0 +1,40 @@
+Done. The new configuration is /nix/var/nix/profiles/system
+{
+  "fixture": "pinned installed nixos-rebuild-ng 26.11, all subprocess calls intercepted, no activation or profile mutation",
+  "argv": [
+    "nixos-rebuild",
+    "switch",
+    "--rollback",
+    "--no-reexec",
+    "--no-flake",
+    "--offline"
+  ],
+  "commands": [
+    [
+      "nix-instantiate",
+      "--find-file",
+      "nixos-system"
+    ],
+    [
+      "nix-instantiate",
+      "--find-file",
+      "nixpkgs"
+    ],
+    [
+      "nix-env",
+      "--rollback",
+      "-p",
+      "/nix/var/nix/profiles/system"
+    ],
+    [
+      "test",
+      "-d",
+      "/run/systemd/system"
+    ],
+    [
+      "/nix/var/nix/profiles/system/bin/switch-to-configuration",
+      "switch"
+    ]
+  ],
+  "result": "native path completed with no channel/config, no build, no reexec"
+}
