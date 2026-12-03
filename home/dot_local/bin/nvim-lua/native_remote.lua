@@ -144,7 +144,11 @@ function M.start()
     -- release. Check the non-login PATH that native :connect itself will use.
     local remote = vim.system({ 'kitten', 'ssh', '-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
                                 host, 'nvim --version' }, { text = true }):wait(15000)
-    local version = remote.code == 0 and vim.version.parse(remote.stdout or '')
+    local detail = vim.trim(remote.stderr or '')
+    assert(remote.code == 0,
+      ('NAS Neovim check failed over SSH (exit %s)%s; check the connection and NAS nvim PATH before retrying')
+        :format(tostring(remote.code), detail ~= '' and (': ' .. detail) or ''))
+    local version = vim.version.parse(remote.stdout or '')
     assert(version and vim.version.ge(version, vim.version()),
       'NAS must provide Neovim >= the local version; update the fleet rather than auto-installing on NixOS')
     -- The documented command is synchronous until the native tunnel exists;
