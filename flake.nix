@@ -618,6 +618,9 @@
           vllm-srun = pkgs.callPackage ./pkgs/vllm-srun {
             torchRocm = self.packages.${system}.d3-torch-rocm;
           };
+          # AMD Loom, the engine of the Granite Vision route
+          # (modules/granite-vision.nix); no host puts it on PATH.
+          hrx-loom = pkgs.callPackage ./pkgs/hrx-loom { };
           live-iso = strixAi.live-iso;
           nas-installer-iso = nasInstaller.config.system.build.isoImage;
           # Fresh worker install while its SSD is the coordinator's inactive
@@ -2749,6 +2752,7 @@
             nixpkgs.lib.sort builtins.lessThan strix.services.local-models.artifacts
             == nixpkgs.lib.sort builtins.lessThan [
               "d3-ultra-bf16"
+              "granite-vision-5.0-4b-loom"
               "qwen38-flash-next-gguf"
               "qwen3-asr-1.7b"
               "qwen3-tts-12hz-1.7b-base"
@@ -2764,14 +2768,17 @@
             == nixpkgs.lib.sort builtins.lessThan (
               nixpkgs.lib.subtractLists [
                 "d3-ultra-bf16"
+                "granite-vision-5.0-4b-loom"
                 "qwen3-embedding-8b-q8-gguf"
               ] strix.services.local-models.artifacts
             );
           # The catalogue is the kept estate after Tom's 2026-09-16 ruling,
           # narrowed on 2026-09-30 (sweep F1: the three Mage rows and the text
           # embedder retired); the embedder returned on 2026-11-10 as the
-          # Gufo embedding route's row (coordinator only); no other top-level
-          # attribute — no deployments, no backend kinds, no utility pointer.
+          # Gufo embedding route's row (coordinator only); Granite Vision
+          # joined on 2026-12-03 as the Loom route's row (coordinator only);
+          # no other top-level attribute — no deployments, no backend kinds,
+          # no utility pointer.
           assert builtins.attrNames localModelCatalog == [ "artifacts" ];
           # Plus Gufo's collection (lib/gufo-models.json), as gufo-org/gufo
           # v0.22.0 plus Q8; the ds4 V4.1 rows were retired on 2026-11-08
@@ -2779,6 +2786,7 @@
           assert
             builtins.attrNames localModelCatalog.artifacts == [
               "d3-ultra-bf16"
+              "granite-vision-5.0-4b-loom"
               "minimax-h3-fl2va"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"

@@ -63,7 +63,12 @@ let
       url = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "Explicit immutable upstream URL for non-Hugging-Face artifacts.";
+        description = ''
+          Explicit immutable upstream URL for a file that does not live at the
+          row's hfUrl and revision: a non-Hugging-Face artifact, or a file
+          pinned at a commit of another repository (the GGUF weights a Loom
+          package card names).
+        '';
       };
       path = mkOption {
         type = types.str;
@@ -196,13 +201,16 @@ let
           # Separately approved appliances, including D3-Ultra, have their
           # own catalog files and runtime modules beside Gufo. The text
           # embedder (embedding-models.json) is served by its own Gufo
-          # embedding route (modules/gufo-embedding.nix). Bytes
+          # embedding route (modules/gufo-embedding.nix). Granite Vision
+          # (vision-models.json) is an AMD Loom package served by
+          # modules/granite-vision.nix. Bytes
           # and sha256 come from the Hugging Face API at the pinned revisions.
           artifacts =
             (builtins.fromJSON (builtins.readFile ./speech-intake-models.json))
             // (builtins.fromJSON (builtins.readFile ./gufo-models.json))
             // (builtins.fromJSON (builtins.readFile ./decision-models.json))
             // (builtins.fromJSON (builtins.readFile ./embedding-models.json))
+            // (builtins.fromJSON (builtins.readFile ./vision-models.json))
             // {
               "qwen3-tts-1.7b-base-q8-0" = mkSingleFileArtifact {
                 maker = "Qwen";

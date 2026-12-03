@@ -25,11 +25,15 @@ compiled in, answering `POST /v1/embeddings`. It has the text TTL (600 s), the
 `/ready` check and no group, so it is swapped like every other route and never
 resident beside Flash-Next. Every other route keeps the `gufo` input.
 
-One non-Gufo route shares the supervisor: `hy-memory-30b-a3b`
-([`modules/hy-memory.nix`](../modules/hy-memory.nix), #603), a plain
-`llama-server` from nixpkgs-fresh for the hy_v3 architecture that Gufo does
-not load. It serves the borrowed Library GGUF, has the text TTL (600 s), a
-`/health` check and no tools, and is never on PATH.
+Two non-Gufo engines share the supervisor. The first is `d3-ultra`
+([`modules/d3-decision.nix`](../modules/d3-decision.nix)). Since 2026-12-03
+the second is `granite-vision-5.0-4b`
+([`modules/granite-vision.nix`](../modules/granite-vision.nix),
+[`docs/granite-vision.md`](granite-vision.md)), which is AMD Loom's
+`loom-serve` serving the borrowed Granite Vision 5.0 4B Loom package. That
+route has the text TTL (600 s), a `/ready` check, text and image input and
+no tools, and it is never on PATH. The Hy-Memory `llama-server` route that
+used to sit here was retired on 2026-11-25.
 
 `gufo-switch flash|qwen38-27b|qwen38-27b-q8` explicitly warms a model through
 llama-swap. Ordinary API requests select their model without this command.

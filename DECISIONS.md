@@ -1,5 +1,35 @@
 # DECISIONS
 
+2026-12-03 IBM Granite Vision 5.0 4B runs on AMD Loom on strix-coordinator.
+Tom, 2026-12-03: "granie vision with amd loom, yes. on nixos. this should not
+be difficult to do. adding models should use the regular route (NAS downlod,
+run on Strix halo as inference)". This lifts the 2026-09-16 IBM Granite ban
+for this one model. Loom is Tom's explicit choice of engine, beside his
+2026-11-10 "i m a gufo maximalist": the fleet's Gufo pin (0.22.0) has no Loom
+extension and no Granite support.
+
+The model takes the regular route. The catalogue row
+`granite-vision-5.0-4b-loom` (`lib/vision-models.json`) holds loom-fun's Loom
+package at `83ee802`: the card, its lock, the `.loom` programs and the
+tokenizer. It also holds the Q4_K_M GGUF and F16 projector that the card
+names, from `loom-fun/granite-vision-5.0-4b-GGUF` at `6b70f60`, at the
+card's `parameter/` paths. That is 22 files and 3,269,333,872 bytes, each
+pinned by size and sha256. `library-fetch` acquires the row on the NAS. Only
+strix-coordinator wants it, so `local-models-borrow` lends it there and
+prune keeps it; the worker does not want it.
+
+Loom is `pkgs/hrx-loom`: the native tools of the hrx-loom 0.3.0 release
+wheel, the SDK that the card pins, patched with autoPatchelf. The Python SDK
+and `loom-fetch` are left out. `modules/granite-vision.nix` registers the
+route `granite-vision-5.0-4b` on the existing llama-swap endpoint. It loads
+on demand, unloads after the 600 s idle TTL, has no unit and no PATH entry,
+and gets nothing at boot.
+
+No IBM or AMD statement ties this model to Loom. The package and its speed
+figures against llama.cpp on the same GGUF are loom-fun's own. Serving on
+this host is untested until the first request. Commands and caveats are in
+`docs/granite-vision.md`.
+
 2026-11-25 Codex is pinned at 0.169.0 while the rest of llm-agents keeps
 rolling. The pin is a second, fixed llm-agents input (`llm-agents-codex`, the
 revision that last shipped 0.169.0); the overlay takes `codex` from it. It is

@@ -8,6 +8,8 @@ let
   worker = self.nixosConfigurations.strix-worker.config;
   emb = models."qwen3-embedding-8b";
   embCfg = c.services.gufo-embedding;
+  vision = models."granite-vision-5.0-4b";
+  visionCfg = c.services.granite-vision;
   proxy = c.services.llama-swap;
   models = proxy.settings.models;
   extended =
@@ -86,6 +88,23 @@ assert !(builtins.elem embCfg.package c.environment.systemPackages);
 assert !worker.services.gufo-embedding.enable;
 assert !(worker.services.llama-swap.settings.models ? "qwen3-embedding-8b");
 assert !(builtins.elem "qwen3-embedding-8b-q8-gguf" worker.services.local-models.artifacts);
+# Granite Vision on AMD Loom (Tom, 2026-12-03): a non-Gufo engine behind the
+# same endpoint, loaded on demand from the borrowed Loom package and swapped
+# like every other route. Never on PATH, coordinator only.
+assert visionCfg.enable;
+assert builtins.elem "granite-vision-5.0-4b-loom" c.services.local-models.artifacts;
+assert vision.checkEndpoint == "/ready" && vision.ttl == 600;
+assert vision.useModelName == "ibm-granite/granite-vision-5.0-4b";
+assert
+  vision.capabilities."in" == [
+    "text"
+    "image"
+  ];
+assert vision.cmd == "${visionCfg.launcher} \${PORT}";
+assert !(builtins.elem visionCfg.package c.environment.systemPackages);
+assert !worker.services.granite-vision.enable;
+assert !(worker.services.llama-swap.settings.models ? "granite-vision-5.0-4b");
+assert !(builtins.elem "granite-vision-5.0-4b-loom" worker.services.local-models.artifacts);
 assert !(proxy.settings ? hooks) && !(proxy.settings ? groups);
 assert models."qwen3.8-flash-next".ttl == 600;
 assert models."qwen3-tts-12hz-1.7b-base".ttl == 120;
@@ -106,9 +125,21 @@ pkgs.runCommand "gufo-demand"
     nativeBuildInputs = [
       (pkgs.python3.withPackages (p: [ p.pillow ]))
       proxy.package
+      pkgs.shellcheck
     ];
   }
   ''
+    # The Loom launcher serves the borrowed card offline on the assigned
+    # loopback port; it names no Hub repository and never fetches.
+    shellcheck ${visionCfg.launcher}
+    grep -q -- '/bin/loom-serve' ${visionCfg.launcher}
+    grep -q -- '--model=/var/lib/local-models/granite-vision-5.0-4b-loom/model.json' ${visionCfg.launcher}
+    grep -q -- '--preset=chat' ${visionCfg.launcher}
+    grep -q -- '--listen="127.0.0.1:$port"' ${visionCfg.launcher}
+    if grep -q -i -e loom-fetch -e huggingface ${visionCfg.launcher}; then
+      echo "the Granite Vision launcher must not fetch" >&2
+      exit 1
+    fi
     export PYTHONDONTWRITEBYTECODE=1
     export LLAMA_SWAP=${proxy.package}/bin/llama-swap
     python3 ${./test_lifecycle.py} -v

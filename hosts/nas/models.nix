@@ -16,7 +16,8 @@
 #                   plus the Library originals of what strix-coordinator
 #                   borrows (D3-Ultra, Qwen-Image, VibeVoice ASR, the Qwen3
 #                   embedder, Qwen3-ASR, both Qwen3-TTS builds, the TTS
-#                   tokenizer and the K-2SO voice). Retired rows leave by the
+#                   tokenizer, the K-2SO voice and, since 2026-12-03,
+#                   Granite Vision's Loom package). Retired rows leave by the
 #                   runbook in docs/nas/model-archive.md, with a receipt in
 #                   weights/RETIRED-<date>.tsv.
 #

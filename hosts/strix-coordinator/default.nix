@@ -43,6 +43,10 @@
   # The one embedding route behind llama-swap, loaded on demand and swapped
   # like every other route (Tom, 2026-11-10). Coordinator only.
   services.gufo-embedding.enable = true;
+  # Granite Vision 5.0 4B on AMD Loom, behind the same llama-swap endpoint and
+  # loaded on demand (Tom, 2026-12-03). Coordinator only; its loan joins this
+  # host's wanted set.
+  services.granite-vision.enable = true;
   # Models outside Tom's keep set are retired (Tom, 2026-11-25: "qwen flash
   # next remains ... all the rest including qwen38-27b are OUT"): no SuperROC
   # abliterated route, no Hy-Memory route, no 27B ARA route.

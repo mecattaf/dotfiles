@@ -6,7 +6,22 @@ TTS tokenizer and the K-2SO voice they need). Tom: "all the rest including
 qwen38-27b are OUT." The Qwen3.8 27B rows (Q4, Q8, DFlash2, Heretic ARA), the
 abliterated Flash-Next (SuperROC), Hy-Memory and GLM 5.3 left the catalog, so
 `library-fetch` cannot bring them back; Gufo has no alternate. This replaces
-the 27B, ARA, Hy-Memory and GLM lines below.
+the 27B, ARA, Hy-Memory and GLM lines below. Since 2026-12-03 strix-coordinator
+also keeps Granite Vision's Loom package (next paragraph).
+
+**Granite Vision on AMD Loom (Tom, 2026-12-03).** Tom: "granie vision with
+amd loom, yes. on nixos. this should not be difficult to do. adding models
+should use the regular route (NAS downlod, run on Strix halo as inference)".
+IBM Granite Vision 5.0 4B is the catalogue row `granite-vision-5.0-4b-loom`
+(`lib/vision-models.json`): loom-fun's Loom package plus the Q4_K_M GGUF and
+F16 projector it names, all pinned. The NAS fetches it with `library-fetch`
+and strix-coordinator borrows it. The engine is AMD Loom 0.3.0
+(`pkgs/hrx-loom`, the release wheel's native tools). The route is
+`granite-vision-5.0-4b` on the llama-swap endpoint (`modules/granite-vision.nix`).
+It is loaded on demand and swapped like every other route, and it has no
+unit and no PATH entry. It is a generic vision route; OCR callers stay on
+the NAS and still use Flash-Next until someone moves them. See
+`docs/granite-vision.md`.
 
 **One embedding route on Gufo (Tom, 2026-11-10).** Tom: "i m a gufo
 maximalist." Embeddings are served by Gufo, not llama-server: Qwen3-Embedding-8B
@@ -311,7 +326,8 @@ their earlier bans; the neuhaus Gufo RDMA fork is the target engine.
 
 Out, and not to be reintroduced: the flashnext / flashnix / vLLM-fork projects (flashnext-fp8 and
 qwen38-flash-next-fp8 included), every Gemma model
-(supergemma included), Ornith, Muse Glimmer, IBM Granite, the GGUF
+(supergemma included), Ornith, Muse Glimmer, IBM Granite except Granite Vision
+5.0 4B on Loom (2026-12-03, above), the GGUF
 Qwen3.6-35B-A3B and Qwen3.6-27B, Gemma 4 31B, every Qwen3-VL row (instruct, projectors and the VL
 embedder), every FARA 1.5 model (4B, 9B, 27B) together with its browser agent,
 the FLM NPU models, Flash-Next UD-IQ3_XXS and the ciru IU4 reference,

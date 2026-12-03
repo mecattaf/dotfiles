@@ -1,0 +1,154 @@
+{
+  "granite-vision-5.0-4b-loom": {
+    "kind": "model",
+    "maker": "IBM",
+    "baseCheckpoint": {
+      "url": "https://huggingface.co/ibm-granite/granite-vision-5.0-4b",
+      "revision": "3f336654d2c97e104c69039dbaa86aad50754069"
+    },
+    "quantization": "Q4_K_M",
+    "notes": "IBM Granite Vision 5.0 4B (Apache-2.0) as loom-fun's AMD Loom package (card repository MIT): model.json, its lock, the .loom programs and the tokenizer at this revision, built for hrx-loom 0.3.0 with gfx11/gfx12 GPU programs only. The two parameter/ files are the unmodified Q4_K_M GGUF and F16 projector from loom-fun/granite-vision-5.0-4b-GGUF at 6b70f60 (llama.cpp 1f1e6cb conversion of the base revision, no imatrix), placed where model.json names them, so loom-serve reads the borrowed directory as it is; their sizes and sha256 are the ones model.json.lock records. Served on demand as granite-vision-5.0-4b by modules/granite-vision.nix (Tom, 2026-12-03).",
+    "source": {
+      "hfUrl": "https://huggingface.co/loom-fun/ibm-granite-granite-vision-5.0-4b-loom",
+      "revision": "83ee802d8f43ee5babdaed291d6781d9cc3babe1",
+      "layout": "snapshot",
+      "primary": "model.json",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 12140,
+          "oid": "92f8ec16b8098b0b74907d36f267e4764ad754945f7b298bb1a88971ba745377",
+          "hash": "sha256-kvjsFrgJiwt0kH028mfkdkrXVJRfeymLsaiJcbp0U3c="
+        },
+        {
+          "path": "REPORT.md",
+          "bytes": 14680,
+          "oid": "7f19f6032d0906089d8f527301dc6df9837f0e4f5f2f631d2ee5baa63763617b",
+          "hash": "sha256-fxn2Ay0JBgidj1JzAdxt+YN/Dk9fL2MdLuW6pjdjYXs="
+        },
+        {
+          "path": "config.json",
+          "bytes": 141,
+          "oid": "895a179b6b0100645ce33b4b07f89951cb4187c42bf6e8341ecd9dad54605a40",
+          "hash": "sha256-iVoXm2sBAGRc4ztLB/iZUctBh8Qr9ug0Hs2drVRgWkA="
+        },
+        {
+          "path": "gen/flash2.loom",
+          "bytes": 379523,
+          "oid": "b9ca8552286adf11e6ce8ad3f82d266b6fa1df1a0dff16369d5f7b84f1c99dd6",
+          "hash": "sha256-ucqFUihq3xHmzorT+C0ma2+h3xoN/xY2nV97hPHJndY="
+        },
+        {
+          "path": "info.json",
+          "bytes": 56451,
+          "oid": "e1ed56ca6429111fbf92774bc72297091bd3174f2d8bbe90ca5bc1a1b39cf284",
+          "hash": "sha256-4e1WymQpER+/kndLxyKXCRvTF08ti76QylvBobOc8oQ="
+        },
+        {
+          "path": "llm_config.json",
+          "bytes": 10898,
+          "oid": "40b78b997180cb57af115286fb978559724fa998ad5c2a29c8cd23ab8922d3cd",
+          "hash": "sha256-QLeLmXGAy1evEVKG+5eFWXJPqZitXCopyM0jq4ki080="
+        },
+        {
+          "path": "model.json",
+          "bytes": 2281,
+          "oid": "b7a5e6ee564203dcd2124530e7afd797c29e2532104f07a7c7d146d4019c58c2",
+          "hash": "sha256-t6Xm7lZCA9zSEkUw56/Xl8KeJTIQTwenx9FG1AGcWMI="
+        },
+        {
+          "path": "model.json.lock",
+          "bytes": 908,
+          "oid": "5bd3814ef9ac1fed4a68fce393c51e4f62a9c514d8f6f3b84f05a31318937bb6",
+          "hash": "sha256-W9OBTvmsH+1KaPzjk8UeT2KpxRTY9vO4TwWjExiTe7Y="
+        },
+        {
+          "path": "parameter/granite-vision-5.0-4b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/loom-fun/granite-vision-5.0-4b-GGUF/resolve/6b70f60a5a8666630cdb285e6a878d9d2b3f6d4a/granite-vision-5.0-4b-Q4_K_M.gguf",
+          "bytes": 2099508800,
+          "oid": "4e5f315f4e3d0618429f22b3e8806a6b952a46061dda4195317ba2aed887172b",
+          "hash": "sha256-Tl8xX049BhhCnyKz6IBqa5UqRgYd2kGVMXuirtiHFys="
+        },
+        {
+          "path": "parameter/mmproj-granite-vision-5.0-4b-F16.gguf",
+          "url": "https://huggingface.co/loom-fun/granite-vision-5.0-4b-GGUF/resolve/6b70f60a5a8666630cdb285e6a878d9d2b3f6d4a/mmproj-granite-vision-5.0-4b-F16.gguf",
+          "bytes": 1162348960,
+          "oid": "a7dbc6f970db0fc056bfbfb2f4222c62fd558318df62912098945a3d6f7bd52c",
+          "hash": "sha256-p9vG+XDbD8BWv7+y9CIsYv1VgxjfYpEgmJRaPW971Sw="
+        },
+        {
+          "path": "program/control.loom",
+          "bytes": 188200,
+          "oid": "1814f80402f682b6cc7ac73943831f199810efcc4b6939be2ec62dd991cced1c",
+          "hash": "sha256-GBT4BAL2grbMesc5Q4MfGZgQ78xLaTm+LsYt2ZHM7Rw="
+        },
+        {
+          "path": "program/llm.loom",
+          "bytes": 2621634,
+          "oid": "b8fa0585b31ff7dc731963d1edfab71c440d75011d275c16fa7ce40cf9030741",
+          "hash": "sha256-uPoFhbMf99xzGWPR7fq3HEQNdQEdJ1wW+nzkDPkDB0E="
+        },
+        {
+          "path": "program/prepare.loom",
+          "bytes": 7828,
+          "oid": "8a766b30d4c2a64a2ad3e67d19444e12923a057297d715b72cbe6204694f4e58",
+          "hash": "sha256-inZrMNTCpkoq0+Z9GUROEpI6BXKX1xW3LL5iBGlPTlg="
+        },
+        {
+          "path": "program/service.loom",
+          "bytes": 26042,
+          "oid": "5dcd083b26d98f39b3215f9f47b9acfaa08e62df406718cdb92aa0684323f7db",
+          "hash": "sha256-Xc0IOybZjzmzIV+fR7ms+qCOYt9AZxjNuSqgaEMj99s="
+        },
+        {
+          "path": "program/storage.loom",
+          "bytes": 8942,
+          "oid": "6c4f6a643c8144cd4a3251604b183bbe16e08e815dda8dae4faef6a68b64e054",
+          "hash": "sha256-bE9qZDyBRM1KMlFgSxg7vhbgjoFd2o2uT672potk4FQ="
+        },
+        {
+          "path": "program/vision_control.loom",
+          "bytes": 9160,
+          "oid": "c5a3b77dcae0840facd266b21eee716c8cd431a63d09c6e57ddc7012b7ef34fe",
+          "hash": "sha256-xaO3fcrghA+s0mayHu5xbIzUMaY9CcblfdxwErfvNP4="
+        },
+        {
+          "path": "program/vision_encoder.loom",
+          "bytes": 529729,
+          "oid": "89a50eeecbd93cf9090c47623b95a50cd90b40e753763d9f8c75bf731c8186fd",
+          "hash": "sha256-iaUO7svZPPkJDEdiO5WlDNkLQOdTdj2fjHW/cxyBhv0="
+        },
+        {
+          "path": "program/vision_prepare.loom",
+          "bytes": 2117,
+          "oid": "96400d38c7ca8b5c095cccad8964bcccd6b04f8a745a73d692095e63334f351e",
+          "hash": "sha256-lkANOMfKi1wJXMytiWS8zNawT4p0WnPWkgleYzNPNR4="
+        },
+        {
+          "path": "program/vision_stages.loom",
+          "bytes": 1844,
+          "oid": "2eb572b6ae7b7896a6ea06b1e62db2db0b0cbc37b4aeeee1df0a9ab01aa5af62",
+          "hash": "sha256-LrVytq57eJam6gax5i2y2wsMvDe0ru7h3wqasBqlr2I="
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 3546270,
+          "oid": "ee2afc79dfb7345b01de0a9e5a81db27253c43805f0e671b94e4a1a74d3119d8",
+          "hash": "sha256-7ir8ed+3NFsB3gqeWoHbJyU8Q4BfDmcblOShp00xGdg="
+        },
+        {
+          "path": "uplift.json",
+          "bytes": 57203,
+          "oid": "dbac18f1e7510494d7f38d355e43d7eed5c0a1c9073ca6169608fc361a326fd7",
+          "hash": "sha256-26wY8edRBJTX8401XkPX7tXAockHPKYWlgj8Nhoyb9c="
+        },
+        {
+          "path": "weights.loom",
+          "bytes": 121,
+          "oid": "fb3c96e131283f9f78f45b2fff79bd3b2e86f292e012f1f37d752e15edafc916",
+          "hash": "sha256-+zyW4TEoP5949Fsv/3m9Oy6G8pLgEvHzfXUuFe2vyRY="
+        }
+      ]
+    }
+  }
+}
