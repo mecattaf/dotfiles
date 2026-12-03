@@ -140,6 +140,8 @@ in
             "HC_TERMINAL_SOCKET"
           ]
           ++ lib.optionals isSeat [
+            "ANTHROPIC_API_KEY"
+            "OPENAI_API_KEY"
             "HERDR_ENV"
             "HERDR_SESSION"
             "HERDR_WORKSPACE_ID"

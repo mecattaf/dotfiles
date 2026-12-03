@@ -213,7 +213,10 @@ def native_attach(args, env):
         os.execve(binary, [binary, "attach", "--history", str(station.HISTORY),
                            NAS_MACHINE + "/" + address], station.attach_env(env))
     except station.Unavailable as error:
-        print(f"domicile-terminal: native hc unavailable ({error.kind}): {error.detail}. "
+        detail = error.detail
+        if error.kind == "spawn_failed" and args.cwd is not None:
+            detail += f" (requested NAS directory {args.cwd!r})"
+        print(f"domicile-terminal: native hc unavailable ({error.kind}): {detail}. "
               "Use --plain for a NAS shell or --local for a seat shell.", file=sys.stderr)
         return station.EX_UNAVAILABLE
 

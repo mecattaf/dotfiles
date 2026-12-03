@@ -83,6 +83,8 @@ assert
 assert lib.all (name: builtins.elem name relay.Service.UnsetEnvironment) unsetEnvironment;
 assert builtins.elem "KITTY_LISTEN_ON" relay.Service.UnsetEnvironment;
 assert builtins.elem "HERDR_SESSION" relay.Service.UnsetEnvironment;
+assert builtins.elem "ANTHROPIC_API_KEY" relay.Service.UnsetEnvironment;
+assert builtins.elem "OPENAI_API_KEY" relay.Service.UnsetEnvironment;
 assert
   seat.xdg.configFile."herdr-core/config.toml".source == ../../home/dot_config/herdr-core/client.toml;
 assert relayConfig.notes == false;

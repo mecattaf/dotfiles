@@ -211,6 +211,16 @@ class NativeTransport(unittest.TestCase):
         self.assertEqual(self.execs, [])
         self.assertTrue(all(m != "terminal.run" for m, _ in self.calls))
 
+    def test_spawn_failure_identifies_the_requested_remote_directory(self):
+        def reply(method, params):
+            if method == "machine.list":
+                return {"machines": [self.route]}
+            raise self.station.Unavailable("spawn_failed", "cannot start fish: No such file or directory")
+        status = self.launch(["--cwd", "/missing/NAS directory"], reply=reply)
+        self.assertNotEqual(status, 0)
+        self.assertIn("/missing/NAS directory", self.err.getvalue())
+        self.assertEqual(self.execs, [])
+
     def test_failed_attach_keeps_the_created_nas_station_and_does_not_start_another(self):
         # The CLI's outer OSError handler reports failure; the creation is
         # deliberately not undone or replaced by another shell.
