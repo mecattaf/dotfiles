@@ -18,18 +18,6 @@ let
   home = config.home-manager.users.tom;
   domicile = config.programs.domicile.package;
   keyTable = config.programs.domicilePhysical.configSource;
-  # Reuse the selected Noir border roles that the former Sway fragment used.
-  # Keep palette values in home/themes, rather than choosing colors in Imagine.
-  windowBorders = pkgs.writeText "imagine-window-borders.json" (
-    builtins.toJSON (
-      let
-        palette = import ../home/themes/noir.nix;
-      in
-      {
-        inherit (palette.border) active inactive;
-      }
-    )
-  );
   # Keep the maintained package's relative imports together. Its reference
   # baseline, tests and proof fixtures are never part of the production source.
   imagineRoot = toString (builtins.toPath (toString inputs.imagine));
@@ -66,14 +54,9 @@ let
     set -o pipefail
     export HOME="$TMPDIR"
     mkdir config
-    # The resolver hashes lexical imports but Vite follows the real entry's
-    # symlink. Stamp dependency identity into the entry so an Imagine-only
-    # generation change cannot reuse the old shell bundle.
-    printf '%s\n' '// Imagine bundle: ${imagineSource}' > config/domicile.tsx
-    cat ${keyTable} >> config/domicile.tsx
-    cp ${windowBorders} config/window-borders.json
-    cp -R ${imagineSource} config/imagine
-    chmod -R u+w config
+    # Manganese and all of its UI come from the selected upstream SDK. Only
+    # the seat's checked entry (shortcuts and hardware settings) is local.
+    cp ${keyTable} config/domicile.tsx
     # Runs the builder and prints `field` of its `step` line.
     run() { # step field builder-arguments...
       ${domicile}/libexec/domicile/builder "''${@:3}" --cache "$TMPDIR/cache" \
@@ -82,11 +65,10 @@ let
     }
     evaluated=$(run evaluated .config --evaluate config/domicile.tsx)
     ${domicile}/bin/domicile check-config "$evaluated"
-    run built .root --entry config/domicile.tsx
+    built=$(run built .root --entry config/domicile.tsx)
+    test -n "$built"
     mkdir -p "$out"
     cp config/domicile.tsx "$out/domicile.tsx"
-    cp config/window-borders.json "$out/window-borders.json"
-    cp -R config/imagine "$out/imagine"
   '';
   # Nix keeps these schemas outside the profile's share.
   schemaDirs = lib.concatMapStringsSep ":" (p: "${p}/share/gsettings-schemas/${p.name}") [
@@ -349,16 +331,9 @@ in
 
     # Keep the user directory real: the launcher's recursive watcher sees this
     # file link replaced by Home Manager and reloads the new stamped bundle.
-    # Relative imports resolve beside its checked store target, including Imagine.
+    # The shell's imports resolve from the selected upstream package workspace.
     # The explicit console-trial route remains immutable for recovery.
     home-manager.users.tom.xdg.configFile."domicile/domicile.tsx".source = checkedKeyTable;
-    home-manager.users.tom.xdg.configFile."domicile/window-borders.json".source =
-      "${checkedKeyTableDirectory}/window-borders.json";
-    # The stock import graph resolves beside the user link, while Vite resolves
-    # beside its real target. Both locations need the same bundled dependencies;
-    # the entry stamp above prevents stale-cache reuse during link replacement.
-    home-manager.users.tom.xdg.configFile."domicile/imagine".source =
-      "${checkedKeyTableDirectory}/imagine";
     # The optional hook reads config once per mount. Complete its owner-only
     # atomic config write before linkGeneration can trigger the watched TSX.
     home-manager.users.tom.home.activation.stageImagineSnapshotConfig = {

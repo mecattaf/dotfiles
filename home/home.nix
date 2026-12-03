@@ -93,6 +93,7 @@ in
     ./agent-helpers.nix
     ./agency-kitty.nix
     ./agency-editor.nix
+    ./agency.nix
     ./communications.nix
     ./factory-floor.nix
     ./ai-memory.nix

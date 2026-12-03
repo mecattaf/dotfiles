@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""hc --via transport: a guarded, pinned SSH pipe to the NAS default core."""
+import importlib.machinery
+import importlib.util
+from pathlib import Path
+import sys
+
+
+def main(argv=None):
+    loader = importlib.machinery.SourceFileLoader(
+        "domicile_terminal_transport", str(Path(__file__).with_name("domicile-terminal")))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module.via_main(sys.argv[1:] if argv is None else argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

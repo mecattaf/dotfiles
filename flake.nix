@@ -70,6 +70,12 @@
       inputs.home-manager.follows = "home-manager";
     };
 
+    # agency: the core, its `agency` command and its plugin manager
+    # (home/agency.nix). Pinned by rev like communications, and for the same
+    # reason no nixpkgs.follows: its pnpm-deps hash is fixed against its own
+    # nixpkgs (Node 24.22.3, pnpm 11.27.0). It has no other input.
+    agency.url = "git+https://github.com/agency-agency/agency?rev=010ac69a5e983346f4030fa21c99c44e3cf23f0d";
+
     # Per-device hardware quirks. No nixpkgs.follows — it's just module files.
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
@@ -180,13 +186,13 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Latest Domicile (upstream stable == main on 2026-11-19, 1.3.0 line).
-    # The upstream flake selects the matching SDK and official prebuilt engine
+    # Latest upstream main with its matching published engine (2026-12-02).
+    # The upstream flake selects the matching SDK and prebuilt engine
     # together. Moving this pin changes the engine: it takes effect only in a
     # fresh physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/6f4cabdcd3bb3b8992518a702e623972e1f07706";
+    domicile.url = "github:cprussin/domicile/a7bd6e7092fd1a7ad32a59d31f80a4881042e234";
     imagine = {
-      url = "github:agency-agency/imagine/2127b80b75f91974af5512685e457ceb1710b322";
+      url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
     };
     dsh-domicile = {
@@ -1291,14 +1297,12 @@
           # fleet-wide: no package, no generated kitty alias file.
           assert !(builtins.any (p: nixpkgs.lib.getName p == "herdr-kitten") strixHome.home.packages);
           assert !(strixHome.xdg.configFile ? "kitty-herdr-nix.conf");
-          # The client shell owns the primary terminal and output chords.
-          assert builtins.all
-            (line: nixpkgs.lib.hasInfix line (builtins.readFile ./home/dot_config/domicile/domicile.tsx))
-            [
-              ''"Meta+Return": exec("domicile-apps", "terminal")''
-              ''"Meta+j": agency("output", "down")''
-              ''"Meta+k": agency("output", "up")''
-            ];
+          # Manganese keeps new primary terminals on the NAS. Its import graph
+          # no longer deploys the outgoing custom Imagine shell.
+          assert nixpkgs.lib.hasInfix ''"Meta+Return": exec("domicile-apps", "terminal")'' (
+            builtins.readFile ./home/dot_config/domicile/domicile.tsx
+          );
+          assert !(clientHome.xdg.configFile ? "domicile/imagine");
           # kitty.conf may not map anything to the removed `hk` action: kitty
           # turns an unknown action into a bad-config overlay on every start,
           # and a `map ctrl+b …` would eat the single Ctrl+B nvim's file tree
@@ -1426,7 +1430,6 @@
               ];
           assert (cfgOf "client").services.getty.autologinUser == "tom";
           assert clientHome.xdg.configFile ? "domicile/domicile.tsx";
-          assert clientHome.xdg.configFile ? "domicile/imagine";
           # MacTahoe on every session (non-negotiable): Home Manager's gtk
           # block keeps MacTahoe for GTK3 and its icons, and GTK4's gtk.css,
           # gtk-dark.css and assets point through ~/.config/theme at the

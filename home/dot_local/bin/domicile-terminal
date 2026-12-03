@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
 """A new persistent NAS shell (an hc station) for each Kitty window.
 
-Mod+Enter -> domicile-apps terminal -> kitty -e domicile-terminal -> the
-Kitty SSH kitten -> on the NAS, hc-station opens a new hc terminal in ~
-(or --cwd) and attaches to it. Closing the window only detaches: the shell
-keeps running on the NAS; `exit` ends it. If hc-station is missing on the NAS
-a plain fish opens with a one-line banner, and hc-station itself falls back
-to a plain fish when hc is unavailable: a window always gets a shell.
+Mod+Enter -> Kitty -> local hc attach -> local relay core -> SSH -T -> NAS hc.
+The NAS owns the shell and its history; closing Kitty only detaches. Machine
+registration happens on first use, through hc's documented machine API. The
+connection helper guards the NAS core's clean systemd start before connecting.
 
 --plain is the old behaviour (a plain fish over ssh, no hc), --local opens
-fish on this device (the seat rescue shell).
-
---attach ADDRESS reopens an existing hc station without creating a shell.
-After a network drop, reconnect to that same address in this window. A new
-station's address comes from hc-station's existing Kitty hc_addr marker;
-if creation was interrupted before it arrived, stop instead of creating twice.
+fish on this device (the seat rescue shell). --attach ADDR opens an existing
+NAS station instead of creating another one.
 """
 import argparse
-import json
+import importlib.machinery
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -25,25 +20,33 @@ import shlex
 import shutil
 import subprocess
 import sys
-import time
 
 # Pin transport to the known NAS Tailnet address and its existing host identity.
 NAS_TAILNET = "100.65.85.114"
 VERSION = re.compile(r"[0-9]+(\.[0-9]+)*")
 SEAT = re.compile(r"[a-z0-9][a-z0-9_.-]{0,31}")
-ADDRESS = re.compile(r"(?:[a-z0-9][a-z0-9_.-]{0,31}/)?[a-z0-9][a-z0-9_.-]{0,31}")
+ADDRESS = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+NAS_MACHINE = "nas"
+# machines.rs::pipe in the fleet's herdr-core v0.1.22. The custom transport is
+# deliberately connection-only: an update/install or another session must
+# fail rather than silently do something different on the NAS.
+UPSTREAM_CONNECT = ('sh -c \'p=$(command -v herdr-core) || p=$HOME/.local/bin/herdr-core; '
+                    '[ -x "$p" ] || { echo "herdr-core is not installed here" >&2; exit 127; }; '
+                    'exec "$p" connect\'')
 # A terminal launched by an agent must not inherit its pane or attach gate.
 PLAIN_SHELL = ["env", "-u", "HERDR_ENV", "-u", "HERDR_SESSION",
                "-u", "HERDR_WORKSPACE_ID", "-u", "HERDR_PANE_ID",
-               "-u", "HERDR_SOCKET_PATH", "fish", "--login", "--interactive"]
+               "-u", "HERDR_SOCKET_PATH", "fish"]
 MISSING = "domicile-terminal: hc-station is missing on the NAS: plain fish, not persistent"
 
 
 def clean_environment():
-    # A terminal launched by an agent must not inherit its pane or attach gate.
+    # Select the declared default relay, never an agent's private core. Only
+    # HC_BIN may override the fleet executable (also used by isolated tests).
     return {key: value for key, value in os.environ.items()
-            if not key.startswith(("HERDR_", "DOMICILE_HERDR_"))
-            and key not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID")}
+            if not key.startswith(("HERDR_", "DOMICILE_HERDR_", "CLAUDE_", "CLAUDE_CODE_", "CODEX_", "DSH_"))
+            and (not key.startswith("HC_") or key == "HC_BIN")
+            and key not in ("CLAUDECODE", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CLOUDFLARE_API_TOKEN")}
 
 
 def parse_args(argv):
@@ -51,7 +54,7 @@ def parse_args(argv):
     where = parser.add_mutually_exclusive_group()
     where.add_argument("--local", action="store_true", help="open fish on this device")
     where.add_argument("--plain", action="store_true", help="a plain NAS fish over ssh, no hc")
-    where.add_argument("--attach", metavar="ADDRESS", help="reattach an existing hc station, never create one")
+    where.add_argument("--attach", metavar="ADDR", help="attach an existing NAS station")
     parser.add_argument("--cwd", help="absolute directory on the shell's host")
     parser.add_argument("--seat", default="zenbook", help="the hc label seat=<name> (default zenbook)")
     args = parser.parse_args(argv)
@@ -60,11 +63,10 @@ def parse_args(argv):
         parser.error("--cwd must be an absolute path without control characters")
     if not SEAT.fullmatch(args.seat):
         parser.error("--seat must be 1-32 of a-z 0-9 _ . - (starting with a letter or digit)")
-    if args.attach is not None:
-        if not ADDRESS.fullmatch(args.attach):
-            parser.error("--attach expects an hc address such as t7, a name, or machine/t7")
-        if args.cwd is not None:
-            parser.error("--cwd cannot change an existing station's directory")
+    if args.attach is not None and not ADDRESS.fullmatch(args.attach):
+        parser.error("--attach must be a NAS-local station address (for example t7)")
+    if args.attach is not None and args.cwd is not None:
+        parser.error("--cwd applies to a new station, not --attach")
     return args
 
 
@@ -82,18 +84,13 @@ def kitty_version():
 
 
 def plain_command(cwd):
-    # Today's command, byte for byte: a fresh fish in cwd, not persistent.
+    # A fresh fish in cwd, not persistent. A real tty makes it interactive.
     return (f"cd -- {shlex.quote(cwd)} && " if cwd is not None else "") + "exec " + shlex.join(PLAIN_SHELL)
 
 
-def station_command(cwd, seat="zenbook", version=None, address=None):
+def station_command(cwd, seat="zenbook", version=None):
     # The script runs under sh on the NAS whatever the login shell is; every
     # value in it is quoted data. $HOME is the NAS home, expanded by that sh.
-    if address is not None:
-        if not ADDRESS.fullmatch(address):
-            raise ValueError("invalid hc address")
-        # No fallback, core start, or shell creation on the restore path.
-        return "exec sh -c " + shlex.quote('exec "$HOME/.local/bin/hc-station" attach ' + shlex.quote(address))
     station = ["new", "--label", f"seat={seat}"]
     if version is not None and VERSION.fullmatch(version):
         station += ["--kitty-version", version]
@@ -108,67 +105,120 @@ def station_command(cwd, seat="zenbook", version=None, address=None):
     return "exec sh -c " + shlex.quote(script)
 
 
-def ssh_argv(cwd, plain=False, seat="zenbook", version=None, address=None, kitty=False):
-    # OpenSSH joins command arguments into shell text. Quote deliberately:
-    # a project path is data even when it contains shell syntax.
-    remote = plain_command(cwd) if plain else station_command(cwd, seat, version, address)
-    # Let the SSH kitten manage its own ControlMaster. Outside Kitty retain
-    # the ordinary OpenSSH path, including its independent connection.
-    carrier = ["kitten", "ssh"] if kitty else ["ssh"]
-    independent = [] if kitty else ["-o", "ControlMaster=no", "-o", "ControlPath=none"]
-    return carrier + ["-tt", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+def ssh_options(tty):
+    return ["ssh", tty, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
             "-o", f"Hostname={NAS_TAILNET}", "-o", "HostKeyAlias=nas",
-            "-o", "ForwardAgent=no", "-o", "ClearAllForwardings=yes"] + independent + [
+            "-o", "ForwardAgent=no", "-o", "ClearAllForwardings=yes",
+            "-o", "ControlMaster=no", "-o", "ControlPath=none",
             "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15",
-            "-o", "ServerAliveCountMax=3", "nas", remote]
+            "-o", "ServerAliveCountMax=3", "nas"]
 
 
-def kitty_address(env):
-    """Read this window's existing marker; None means the query was unreliable."""
-    window = env.get("KITTY_WINDOW_ID", "")
-    endpoint = env.get("KITTY_LISTEN_ON", "")
-    if not window.isdecimal() or not endpoint:
-        return None
+def ssh_argv(cwd, plain=False, seat="zenbook", version=None):
+    # Retain the old tty command for the explicit plain-SSH rescue.
+    remote = plain_command(cwd) if plain else station_command(cwd, seat, version)
+    return ssh_options("-tt") + [remote]
+
+
+def native_ssh_argv():
+    remote = 'exec sh -c ' + shlex.quote('exec "$HOME/.local/bin/hc-station" connect')
+    return ssh_options("-T") + [remote]
+
+
+def via_main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if args != [UPSTREAM_CONNECT]:
+        print("domicile-hc-via: only the pinned hc default-session connect is supported", file=sys.stderr)
+        return 2
+    # Replace ourselves with OpenSSH. Python never forwards terminal bytes.
+    os.execvpe("ssh", native_ssh_argv(), clean_environment())
+
+
+def station_module():
+    path = str(Path(__file__).with_name("hc-station"))
+    loader = importlib.machinery.SourceFileLoader("domicile_hc_station", path)
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def local_call(station, env, method, params):
+    path, ours = station.endpoint(env)
+    peer = station.open_core(env, path, ours, may_start=True)
+    return station.rpc(peer, method, params, max(15.0, station.timeout_s(env)))
+
+
+def ensure_machine(station, env):
+    target = shlex.quote(os.path.join(station.home_dir(env), ".local/bin/domicile-hc-via"))
+
+    def matching():
+        result = local_call(station, env, "machine.list", {})
+        machines = result.get("machines")
+        if not isinstance(machines, list):
+            raise station.Unavailable("protocol", "machine.list answered without machines")
+        found = [m for m in machines if m.get("name") == NAS_MACHINE]
+        if not found:
+            return False
+        if (len(found) != 1 or found[0].get("target") != target
+                or found[0].get("via") is not True or found[0].get("session") is not None):
+            raise station.Unavailable("machine conflict", "local hc machine 'nas' has another target or session; left unchanged")
+        return True
+
+    if matching():
+        return
     try:
-        result = subprocess.run(["kitten", "@", "--to", endpoint, "ls", "--match", f"id:{window}"],
-                                env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2)
-        if result.returncode:
-            return None
-        for os_window in json.loads(result.stdout):
-            for tab in os_window["tabs"]:
-                for item in tab["windows"]:
-                    if str(item["id"]) == window:
-                        address = item.get("user_vars", {}).get("hc_addr", "")
-                        return address if isinstance(address, str) and (not address or ADDRESS.fullmatch(address)) else None
-    except (OSError, subprocess.SubprocessError, UnicodeDecodeError, ValueError, KeyError, TypeError, AttributeError):
-        pass
-    return None
+        local_call(station, env, "machine.add", {"name": NAS_MACHINE, "via": target})
+    except station.Unavailable:
+        # Two simultaneous Mod+Enter launches may race to add the same name.
+        # Accept only the exact association the other launch intended.
+        if matching():
+            return
+        raise
+    if not matching():
+        raise station.Unavailable("protocol", "machine.add did not register the NAS")
 
 
-def connect(args, env, version):
-    kitty = bool(env.get("KITTY_WINDOW_ID") and env.get("KITTY_PID"))
-    address = args.attach
-    before = kitty_address(env) if not args.plain and address is None else None
-    attempt = 0
-    while True:
-        status = subprocess.call(ssh_argv(args.cwd, args.plain, args.seat, version, address, kitty), env=env)
-        # Exit, detach, and remote command failures must not reopen anything.
-        if status != 255 or args.plain:
-            return status
+def native_attach(args, env):
+    station = station_module()
+    try:
+        binary = station.hc_bin(env)
+        if not (os.path.isfile(binary) and os.access(binary, os.X_OK)):
+            raise station.Unavailable("missing binary", binary)
+        ensure_machine(station, env)
+        address = args.attach
         if address is None:
-            after = kitty_address(env)
-            if before is None or not after or after == before:
-                print("\nNAS connection ended before a new station address was confirmed. "
-                      "It may still be running: check `hc ls` on the NAS, then reopen with "
-                      "`domicile-terminal --attach ADDRESS`. No new shell was created by a retry.",
-                      file=sys.stderr, flush=True)
-                return status
-            address = after
-        delay = (1, 2, 5, 10)[min(attempt, 3)]
-        print(f"\nNAS connection lost. Reconnecting to {address} in {delay}s; Ctrl+C closes this window.",
-              file=sys.stderr, flush=True)
-        time.sleep(delay)
-        attempt += 1
+            params = {"on": NAS_MACHINE, "no_parent": True, "no_notify": True,
+                      "labels": {"owner": station.user_name(env), "ui": "kitty",
+                                 "kind": "shell", "seat": args.seat},
+                      "env": dict(station.IDENTITY)}
+            # A NAS path is data in the native API; never resolve it locally.
+            if args.cwd is not None:
+                params["cwd"] = args.cwd
+            size = station.tty_size()
+            if size:
+                params["size"] = size
+            version = kitty_version()
+            if version:
+                params["env"]["TERM_PROGRAM_VERSION"] = version
+            result = local_call(station, env, "terminal.run", params)
+            returned = result.get("address")
+            prefix = NAS_MACHINE + "/"
+            if not isinstance(returned, str) or not returned.startswith(prefix):
+                raise station.Unavailable("protocol", "terminal.run answered without a NAS address")
+            address = returned[len(prefix):]
+            if not ADDRESS.fullmatch(address):
+                raise station.Unavailable("protocol", "terminal.run answered with an invalid NAS address")
+        station.mark_address(address)  # Clipboard uploads always target a NAS-local id.
+        os.execve(binary, [binary, "attach", "--history", str(station.HISTORY),
+                           NAS_MACHINE + "/" + address], station.attach_env(env))
+    except station.Unavailable as error:
+        detail = error.detail
+        if error.kind == "spawn_failed" and args.cwd is not None:
+            detail += f" (requested NAS directory {args.cwd!r})"
+        print(f"domicile-terminal: native hc unavailable ({error.kind}): {detail}. "
+              "Use --plain for a NAS shell or --local for a seat shell.", file=sys.stderr)
+        return station.EX_UNAVAILABLE
 
 
 def main(argv=None):
@@ -180,13 +230,15 @@ def main(argv=None):
     if args.local:
         if args.cwd is not None:
             os.chdir(args.cwd)
-        os.execvpe("fish", ["fish", "--login", "--interactive"], env)
-    version = None if args.plain else kitty_version()
-    status = connect(args, env, version)
+        os.execvpe("fish", ["fish"], env)
+    if not args.plain:
+        return native_attach(args, env)
+    status = subprocess.call(ssh_argv(args.cwd, plain=True), env=env)
     if status == 255:
-        if args.plain:
-            print("\nNAS connection ended. This was a plain shell, without hc persistence.", file=sys.stderr)
-        print("\nMod+Shift+Enter opens a local shell.", file=sys.stderr, flush=True)
+        # Never reconnect into another shell and never silently change host.
+        print("\nNAS connection ended. A shell opened through hc keeps running on the NAS. "
+              "Mod+Enter opens a new one; Mod+Shift+Enter opens a local shell.",
+              file=sys.stderr, flush=True)
         try:
             input("Press Enter to close this window. ")
         except EOFError:

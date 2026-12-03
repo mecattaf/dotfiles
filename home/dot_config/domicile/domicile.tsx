@@ -1,11 +1,9 @@
-// Agency's client-side Domicile configuration. The config and local shell are
-// checked together; the upstream settings module cannot add a second config.
+// Upstream Manganese, with Tom's application and window-management shortcuts.
 import type { ThemeConfig } from "@domicile-desktop/sdk/config";
-import { KeyAction } from "@domicile-desktop/sdk/key-action";
-import { runImagine } from "./imagine/src/index";
-import windowBorders from "./window-borders.json";
+import { runManganese } from "@domicile-desktop/manganese";
 import {
   DEFAULT_KEYBINDINGS,
+  brightness,
   clearNotifications,
   clipboard,
   exec,
@@ -15,25 +13,30 @@ import {
   group,
   layout,
   move,
-  split,
   scratchpad,
+  split,
   volume,
 } from "@domicile-desktop/manganese-window-management/keyboard/commands";
 import { ownedChords } from "@domicile-desktop/sdk/own-keybindings";
 
+// Keep Manganese's Settings schema and default bar, styling and behavior.
+export { options } from "@domicile-desktop/manganese";
+
 const upperPanel = "drm-21536134253248512";
 const lowerPanel = "drm-21536134253248513";
 const external5k = "drm-1886053529622275";
-// Tom prefers 2x on the PA27JCV too: slightly larger physical text is welcome.
 const external5kScale = 2;
-const agency = (...args: string[]) => KeyAction.SendShell(["agency", ...args]);
 
-// Reserve the chords owned by the client shell below.
+// Keep Manganese's Meta+j/k directional focus, including crossing screens at
+// the edge. The former direct output jump and size-preset/workspace-mode
+// cycles belonged to Imagine; the shell now uses upstream window management.
+const reserved = new Set([
+  "Meta+w", "Meta+s", "Meta+Up", "Meta+Down",
+  "Meta+Shift+Up", "Meta+Shift+Down",
+  "Meta+f", "Meta+Shift+f", "Meta+g", "Meta+Shift+g",
+]);
 const kept = Object.fromEntries(
-  Object.entries(DEFAULT_KEYBINDINGS).filter(([chord]) => ![
-    "Meta+Shift+Return", "Meta+w", "Meta+s", "Meta+minus",
-    "Meta+Up", "Meta+Down", "Meta+Shift+Up", "Meta+Shift+Down",
-  ].includes(chord)),
+  Object.entries(DEFAULT_KEYBINDINGS).filter(([chord]) => !reserved.has(chord)),
 );
 const keybindings = {
   ...kept,
@@ -43,9 +46,6 @@ const keybindings = {
   "Meta+n": exec("domicile-apps", "chrome"),
   "Meta+Control+n": exec("domicile-apps", "chrome", "--incognito"),
   "Meta+e": exec("domicile-apps", "files"),
-  // Jump directly between outputs, even with several windows on this one.
-  "Meta+j": agency("output", "down"),
-  "Meta+k": agency("output", "up"),
   "Meta+v": clipboard(),
   "Meta+Control+v": split("v"),
   "Meta+Tab": floating(),
@@ -54,81 +54,46 @@ const keybindings = {
   "Meta+Control+Shift+s": layout("stacking"),
   "Meta+Control+e": layout("toggle split"),
   "Meta+equal": fullscreen(),
-  "Meta+f": agency("size-preset", "width", "next"),
-  "Meta+Shift+f": agency("size-preset", "width", "prev"),
-  "Meta+g": agency("size-preset", "height", "next"),
-  "Meta+Shift+g": agency("size-preset", "height", "prev"),
   "Meta+Control+g": group(),
-  "Meta+Control+space": agency("workspace-mode", "toggle"),
   "Meta+minus": scratchpad(),
   "Meta+bracketleft": move("left"),
   "Meta+bracketright": move("right"),
   "Meta+o": clearNotifications(),
-  // Glove80 volume keys use the shell's audio controls and integrated OSD.
   F6: volume("mute"),
   F7: volume("down"),
   F8: volume("up"),
-  F9: agency("audio", "menu"),
-  "Shift+F9": agency("recording", "menu"),
-  // Agency controls both DRM panels and the OSD directly through Domicile.
-  F1: agency("brightness", "down"),
-  F2: agency("brightness", "up"),
-  "Shift+F2": agency("brightness", "max"),
-  // Native display power: keep window/workspace placement and brightness.
-  F10: agency("displays", "sleep"),
-  "Shift+F10": agency("displays", "wake"),
-  XF86MonBrightnessDown: agency("brightness", "down"),
-  XF86MonBrightnessUp: agency("brightness", "up"),
-  "Shift+XF86MonBrightnessDown": agency("brightness", "down", "fine"),
-  "Shift+XF86MonBrightnessUp": agency("brightness", "up", "fine"),
-  F3: agency("media", "play-pause"),
-  F4: agency("media", "previous"),
-  F5: agency("media", "next"),
-  XF86AudioPlay: agency("media", "play-pause"),
-  XF86AudioPrev: agency("media", "previous"),
-  XF86AudioNext: agency("media", "next"),
+  // The installed native mixer replaces the custom paired-device menu.
+  F9: exec("pavucontrol"),
+  F1: brightness("down"),
+  F2: brightness("up"),
+  // Native display power preserves placement and brightness on wake.
+  F10: exec("domicile", "wake-displays"),
+  "Shift+F10": exec("domicile", "sleep-displays"),
+  F3: exec("playerctl", "play-pause"),
+  F4: exec("playerctl", "previous"),
+  F5: exec("playerctl", "next"),
+  XF86AudioPlay: exec("playerctl", "play-pause"),
+  XF86AudioPrev: exec("playerctl", "previous"),
+  XF86AudioNext: exec("playerctl", "next"),
+  // Manganese owns the regular XF86 brightness bindings. Custom fine steps,
+  // maximum brightness (Shift+F2), and the Shift+F9 recording menu are unbound.
 };
-// Normalized duplicate chords must fail before replacing the running shell.
 ownedChords({ keybindings });
 
-const imagineShell = runImagine({
-  // Blue-light protection on every display, all the time, through
-  // Domicile's per-display API (docs/domicile-display-temperatures.md):
-  // the Duo panels keep their kanshi-era warmth, the ASUS 5K gets 4000 K,
-  // the warmth the old external monitors used.
-  displayTemperatures: { [upperPanel]: 3850, [lowerPanel]: 3350, [external5k]: 4000 },
-  layoutPersistence: { identity: "agency-layout-identity" },
-  workspaceModes: true,
-  tiling: { gap: 10 },
-  windowBorders,
-  audioControls: true,
-  webBrowser: { command: ["domicile-apps", "chrome"] },
-  policy: {
-    upperDisplay: upperPanel,
-    lowerDisplay: lowerPanel,
-    workspaceDisplays: { "6": external5k, "7": external5k, "8": external5k, "9": external5k },
-  },
-  keybindings: { keybindings },
-
-});
-
-// Per-display policy above replaces the global scheduled night light.
-export const Shell = imagineShell;
+export const Shell = runManganese({ keybindings: { keybindings } });
+// Also used when Manganese or an application asks for the configured terminal.
+export const terminal = ["domicile-apps", "terminal"];
 export const shell_options = {
-  nightLight: { schedule: "off" },
   brightness: { automatic: false },
-  font: "Anthropic Sans",
+  effects: { windows: false },
 };
 
-// Match the seat's cursor, icons and fonts, with a neutral shared accent.
+// Keep the seat's legible cursor; Manganese supplies its own visual defaults.
 export const theme: ThemeConfig = {
   mode: "dark",
-  accent_color: "#555451",
-  icon_theme: "MacTahoe-dark",
+  reduced_motion: true,
   cursor_theme: "Bibata-Modern-Classic",
   cursor_size: 48,
-  font_name: "Anthropic Sans 11",
-  monospace_font_name: "AnthropicMono Nerd Font 11",
 };
 
 // More specific external-monitor profiles precede the laptop-only fallbacks.
