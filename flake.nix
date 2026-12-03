@@ -670,6 +670,11 @@
 
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
+        # A merge can produce duplicate keys that ordinary JSON readers hide.
+        flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          python3 ${./tests/flake-lock/check.py} ${./flake.lock}
+          touch "$out"
+        '';
         audio-controls = pkgs.runCommand "audio-controls" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           export PYTHONDONTWRITEBYTECODE=1
           export AUDIO_ROUTE_SCRIPT=${./home/dot_local/bin/audio-route}
