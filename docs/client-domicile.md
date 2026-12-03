@@ -26,6 +26,36 @@ terminal. Meta+j/k switch outputs. The existing Imagine workspace, chat and
 terminal policy is retained. NAS continues to own Herdr and agent sessions.
 Client notification clients use the desktop's notification service.
 
+NAS Kitty windows follow the running program's title, so the Imagine shell and
+`domicile list-windows` can show which chat is open. Their application class
+stays `domicile-terminal`; window-to-session lookups use the native PID and
+Kitty's `hc_addr` user variable rather than matching a title.
+
+The terminal uses hc's native client machine association and relay. Its guarded
+`--via` command replaces itself with non-PTY SSH to NAS; the pinned host key,
+Tailnet destination, keepalives and clean-core guard remain. There is no outer
+interactive SSH attach. hc reconnects its machine line while retaining the
+NAS station and local viewer. See [the native route](herdr-core.md).
+`domicile-terminal --attach t25` restores a known station and never creates
+one or falls back to a plain shell. Mod+Return creates a new station. A lost
+client core or closed window is separate from machine-line reconnection;
+saving/reopening the desktop arrangement remains a Domicile concern. Simply
+replaying Mod+Return cannot restore a previous station's identity.
+
+Fish `vi` in that NAS shell opens native remote Neovim in a separate local
+Kitty OS window, with native hold returning to local fish if its UI exits.
+Use Nvim's native `:connect` to recover a retained editor; there is no editor
+retry loop. See [native editor lifetime and recovery](kitty-native-editors.md).
+The local UI bypasses hc's terminal model. Clipboard image attachment in
+Codex/Claude uses [the seat-side image path](hc-paste-image.md).
+
+Web links keep Kitty's `open_url_with default`; the client declares Chrome for
+HTTP/HTTPS. The fleet also supplies `BROWSER=desktop-web` and a desktop opener
+that chooses Chrome for web addresses. A future Domicile-browser default must
+update those desktop policy entries together; changing Kitty alone would
+leave the other openers selecting Chrome. File hyperlinks have separate Kitty
+remote-file handling and should not be treated as web-browser routing.
+
 Imagine uses plain tree tiling by default; the scrolling layout was retracted
 on 2026-11-19 ("i retract the scrolling window mgmt logic. prefer good old tiling.").
 Meta+F cycles the nearest horizontal split and Meta+G the nearest vertical split

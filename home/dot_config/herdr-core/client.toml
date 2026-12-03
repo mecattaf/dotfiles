@@ -1,0 +1,8 @@
+# The physical seat's hc core holds the native connection to the NAS.
+# Programs, history and agent delivery remain owned by the NAS core.
+shell = ["/run/current-system/sw/bin/fish"]
+detach_key = "ctrl+\\"
+notes = false
+headless = "120x40"
+history_mb = 32
+machine_timeout = 10

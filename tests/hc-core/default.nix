@@ -32,6 +32,9 @@ let
   ];
   configLink = hm.xdg.configFile."herdr-core/config.toml".source;
   unit = hm.xdg.configFile."systemd/user/hc-core.service".source;
+  seat = homeOf "client";
+  relay = seat.systemd.user.services.hc-core;
+  relayConfig = builtins.fromTOML (builtins.readFile ../../home/dot_config/herdr-core/client.toml);
 in
 assert svc.Unit.Description == "hc core for this machine (default session)";
 assert svc.Unit.X-SwitchMethod == "keep-old";
@@ -64,8 +67,30 @@ assert lib.all (name: builtins.elem name unsetEnvironment) [
 assert svc.Install.WantedBy == [ "default.target" ];
 # The brain carries kitty's terminfo system-wide (modules/herdr-core.nix).
 assert lib.any (p: (p.outPath or null) == terminfo.outPath) nas.environment.systemPackages;
-# The config file and the unit exist on the brain only.
+# The brain owns programs; the seat has a clean native-protocol relay core.
 assert hm.xdg.configFile ? "herdr-core/config.toml";
+assert relay.Unit.Description == "hc client relay (default session)";
+assert relay.Unit.X-SwitchMethod == "keep-old";
+assert relay.Service.Type == "oneshot" && relay.Service.RemainAfterExit;
+assert relay.Service.KillMode == "process" && relay.Service.OOMPolicy == "continue";
+assert relay.Service.WorkingDirectory == "%h";
+assert !(relay.Service ? Restart) && !(relay.Service ? ExecStop);
+assert (relay.Service.Environment or [ ]) == [ ];
+assert relay.Install.WantedBy == [ "default.target" ];
+assert
+  lib.toList relay.Service.ExecStart
+  == [ "${configurations.client.pkgs.llm-agents.herdr-core}/bin/herdr-core server start" ];
+assert lib.all (name: builtins.elem name relay.Service.UnsetEnvironment) unsetEnvironment;
+assert builtins.elem "KITTY_LISTEN_ON" relay.Service.UnsetEnvironment;
+assert builtins.elem "HERDR_SESSION" relay.Service.UnsetEnvironment;
+assert builtins.elem "ANTHROPIC_API_KEY" relay.Service.UnsetEnvironment;
+assert builtins.elem "OPENAI_API_KEY" relay.Service.UnsetEnvironment;
+assert
+  seat.xdg.configFile."herdr-core/config.toml".source == ../../home/dot_config/herdr-core/client.toml;
+assert relayConfig.notes == false;
+assert relayConfig.shell == toml.shell && relayConfig.detach_key == toml.detach_key;
+assert !(relayConfig ? socket);
+assert lib.all (k: builtins.elem k knownKeys) (builtins.attrNames relayConfig);
 assert lib.all
   (
     name:
@@ -73,7 +98,6 @@ assert lib.all
     && !((homeOf name).xdg.configFile ? "herdr-core/config.toml")
   )
   [
-    "client"
     "strix-coordinator"
     "strix-worker"
   ];
@@ -85,7 +109,6 @@ assert toml.headless == "120x40";
 assert
   toml.shell == [
     "/run/current-system/sw/bin/fish"
-    "--login"
   ];
 assert !(toml ? socket);
 assert lib.all (k: builtins.elem k knownKeys) (builtins.attrNames toml);
@@ -97,6 +120,7 @@ assert
     "speech-queue"
   ];
 assert !(hm.systemd.user.timers ? hc-core);
+assert !(seat.systemd.user.timers ? hc-core);
 pkgs.runCommand "hc-core" { nativeBuildInputs = [ pkgs.dash ]; } ''
   set -eu
   unit=${unit}

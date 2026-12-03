@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 BIN = Path(os.environ.get("DOTFILES_BIN", Path(__file__).resolve().parents[2] / "home/dot_local/bin"))
 
@@ -27,10 +28,10 @@ PINNED = ["ssh", "-tt", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes"
 
 
 def main_remote(cwd):
-    # main's remote command (5c84d256 ssh_argv), reproduced here independently.
+    # Explicit plain-SSH rescue: quoted cwd and a plain interactive fish.
     shell = shlex.join(["env", "-u", "HERDR_ENV", "-u", "HERDR_SESSION",
                         "-u", "HERDR_WORKSPACE_ID", "-u", "HERDR_PANE_ID",
-                        "-u", "HERDR_SOCKET_PATH", "fish", "--login", "--interactive"])
+                        "-u", "HERDR_SOCKET_PATH", "fish"])
     return (f"cd -- {shlex.quote(cwd)} && " if cwd is not None else "") + "exec " + shell
 
 
@@ -92,7 +93,7 @@ class RemoteCommand(unittest.TestCase):
             self.assertEqual(argv[:-1], PINNED, kwargs)
         self.assertEqual(self.dt.ssh_argv(None)[:-1], PINNED)
 
-    def test_plain_is_mains_command(self):
+    def test_plain_uses_the_rescue_command(self):
         for cwd in (None, "/home/tom", self.awkward):
             self.assertEqual(self.dt.ssh_argv(cwd, plain=True)[-1], main_remote(cwd))
 
@@ -119,6 +120,20 @@ class RemoteCommand(unittest.TestCase):
         self.assertFalse((self.root / "PWNED").exists())
         self.assertFalse(Path(self.awkward, "PWNED").exists())
 
+    def test_native_dial_is_a_pinned_non_pty_connection_to_the_nas_guard(self):
+        self.fake(self.home / ".local/bin/hc-station")
+        argv = self.dt.native_ssh_argv()
+        self.assertIn("-T", argv)
+        self.assertNotIn("-t", argv)
+        self.assertNotIn("-tt", argv)
+        for option in ("Hostname=100.65.85.114", "HostKeyAlias=nas", "StrictHostKeyChecking=yes",
+                       "ForwardAgent=no", "ClearAllForwardings=yes", "ControlMaster=no", "ControlPath=none"):
+            self.assertIn(option, argv)
+        self.assertEqual(argv[-2], "nas")
+        result = self.run_remote(argv[-1])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.records("hc-station")[0]["argv"], ["connect"])
+
     def test_no_cwd_no_version(self):
         self.fake(self.home / ".local/bin/hc-station")
         self.assertEqual(self.run_remote(self.dt.ssh_argv(None)[-1]).returncode, 0)
@@ -134,7 +149,7 @@ class RemoteCommand(unittest.TestCase):
         self.run_remote(self.dt.ssh_argv(None, version="1; reboot")[-1])
         self.assertEqual(self.records("hc-station")[0]["argv"], ["new", "--label", "seat=zenbook"])
 
-    def test_missing_station_runs_todays_fish_with_a_banner(self):
+    def test_missing_station_runs_plain_fish_with_a_banner(self):
         self.fake(self.bin / "fish")
         result = self.run_remote(self.dt.ssh_argv(self.awkward)[-1])
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -142,7 +157,7 @@ class RemoteCommand(unittest.TestCase):
                       result.stderr)
         calls = self.records("fish")
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0]["argv"], ["--login", "--interactive"])
+        self.assertEqual(calls[0]["argv"], [])
         self.assertEqual(calls[0]["cwd"], self.awkward)
         self.assertNotIn("HERDR_ENV", calls[0]["env"])
         self.assertFalse((self.root / "PWNED").exists())
@@ -180,6 +195,26 @@ class RemoteCommand(unittest.TestCase):
                         self.dt.parse_args(bad)
                     finally:
                         sys.stderr = stderr
+
+    def test_agent_terminal_selectors_and_tokens_do_not_reach_a_new_core(self):
+        # A local core may be started by this launcher. It must not inherit
+        # another terminal's selectors or an agent's authenticated API context.
+        private = {
+            "HC_SESSION": "an-agent-core", "HC_SOCKET": "/tmp/an-agent.sock",
+            "HC_TERMINAL_ID": "t99", "HERDR_ENV": "1", "HERDR_SOCKET_PATH": "/tmp/old.sock",
+            "DOMICILE_HERDR_PANE_ID": "pane99", "CLAUDECODE": "1",
+            "CLAUDE_CODE_SESSION_ID": "private-session", "CODEX_THREAD_ID": "private-thread",
+            "DSH_SESSION_ID": "private-dsh", "ANTHROPIC_API_KEY": "test-secret",
+            "OPENAI_API_KEY": "test-secret", "CLOUDFLARE_API_TOKEN": "test-secret",
+        }
+        ordinary = {"HOME": "/home/tester", "PATH": "/bin", "TERM": "xterm-kitty",
+                    "KITTY_LISTEN_ON": "unix:/tmp/kitty-test.sock", "LANG": "C.UTF-8"}
+        with mock.patch.dict(os.environ, dict(ordinary, **private), clear=True):
+            clean = self.dt.clean_environment()
+        for key in private:
+            self.assertNotIn(key, clean, key)
+        for key, value in ordinary.items():
+            self.assertEqual(clean.get(key), value, key)
 
 
 if __name__ == "__main__":
