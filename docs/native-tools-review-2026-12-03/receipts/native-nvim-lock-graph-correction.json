@@ -1,0 +1,16 @@
+{
+  "source": "feat/native-nvim013",
+  "baseline": "c8cfe3a3753f4d40ea3c8c1a98accb29e9378d64",
+  "all_original_nodes_preserved": true,
+  "duplicate_keys": [],
+  "added_nodes": [
+    "flake-parts-neovim",
+    "neovim-nightly",
+    "neovim-src",
+    "nixpkgs-neovim"
+  ],
+  "native_nvim_source": "8cf55994e9803afcf0739339cfbd365f2db8810d",
+  "native_nvim_dependency": "619c39f6eac5d1ed6b8f073a9414baf7034b2356",
+  "previous_error": "duplicate nixpkgs_8 shadowed intended dependency while nightly referenced existing nixpkgs_7",
+  "activated": false
+}

@@ -1,0 +1,17 @@
+{
+  "kitten": "/nix/store/d4c7gcs7l49ynb4p45kf173hj6zik8gf-kitty-0.50.0/bin/kitten",
+  "native_nvim": "/nix/store/b5ns7hrwg25il4h4k695snjqnl63v381-neovim-unwrapped-0.13.0-nightly+8cf5599/bin/nvim",
+  "hold_owner_pid": 8,
+  "same_pty_fd": 5,
+  "remote_pid_before": 139,
+  "remote_pid_after_reconnect": 139,
+  "transport_loss_fallback": "interactive local fish4.7.1",
+  "same_window_manual_native_reconnect": true,
+  "named_unsaved_retained": true,
+  "unnamed_unsaved_retained": true,
+  "intentional_remote_qall": "returns local fish; no automatic reopen",
+  "local_cwd": "/tmp/nd-nke9_6kd",
+  "env": "same private client environment and PROBE_ROOT/PROBE_FILE; no real user config/credentials",
+  "scope": "actual Kitty0.50 run-shell hold backend + real KittenSSH/nativeNvim in samePTY; no graphical KittyOSwindow/compositor",
+  "explicit_local_exit_status": 0
+}

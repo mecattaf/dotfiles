@@ -1,0 +1,17 @@
+{
+  "clipboard-clipvault-linked-build-20261203.json": "2ff85a82ada61674d013ce4c186ae03ce4154ba3908290923b2ae89c35f8f4bb",
+  "clipboard-clipvault-linked-checks-20261203.log": "43613044a43deced96f49b5c50eb5e5765e53f0874f93ed12aa1550eb5056fb0",
+  "clipboard-clipvault-linked-sqlite-20261203.nix": "1d085d256cff85cc85915faa85ec2dce915583112b359181dd7f3e0605bdde16",
+  "clipboard-clipvault-multiwriter-20261203.py": "47a5aab71711e276e172b97a5f64857f1e8cedabef3effb5b21c5a0c80b6eddc",
+  "clipboard-clipvault-proof-20261203.py": "dec33a9563ae453fb099fffa533c3a50d1c99e10c7d440c94265e5131b934d97",
+  "clipboard-clipvault-proof-initial-failure-20261203.log": "bf0cb129540aba4588a6f5b73089f93df35370897c87aeabeae789c0f9ea1134",
+  "clipboard-clipvault-resources-20261203.py": "892246f4856b9a75f4b6527829d3b13463b2d13ffe1f669207e33f1d58d0d962",
+  "clipboard-clipvault-unpruned-20261203.py": "a02e7ff30e74300b675a34ca28f44af6f9bd4920779782f003108b384056b9f7",
+  "clipboard-selection.md": "5c16cdd99069c59e1b556fd7d573619fefb9868eb8b63326b7674346f0702623",
+  "clipvault-linked-proof-results.json": "3a70a3eb97d90a491b25ab619c20b0205fe78c1d0967c058b20033ddc82fe19f",
+  "clipvault-linked-resource-results.json": "74d6a6ad205276b97c5696159b7621d38209dc76ec58b315d0a14ad348471a0b",
+  "clipvault-multiwriter-results.json": "9b98ed55d0c10c120b9d124d6d345fdc0d128eca820949781fd0d92f788786ef",
+  "clipvault-proof-results.json": "b5fb69c4368d060a070480ddf032f9aba5c8dbb5d24b214f6c941189ee57a2c9",
+  "clipvault-resource-results.json": "ecd9150b122a82fca271dde5a14b7b5b7985a160af5cd78887acbe5effbaa7e2",
+  "clipvault-unpruned-results.json": "88fe5dd13c2dbb0c610b3ab60f109174a109bdf93c0f91aedeca37c1b0a1a215"
+}

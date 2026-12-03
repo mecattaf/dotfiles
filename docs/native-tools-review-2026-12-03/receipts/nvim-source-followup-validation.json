@@ -1,0 +1,87 @@
+{
+  "commit": "400f5df9c6d485c1591029eb3baf639bc756bed2",
+  "parent": "8540e24cc7e0514051431d200795c484df86469b",
+  "branch": "feat/native-nvim013",
+  "scope": "Source-only; no deployment, client contact or live cores",
+  "checks": {
+    "launcher_python": "PASS5 tests; ordinaryseat+brainasyncwindow; internal--uinorespawn",
+    "native_lua": "PASS bufferretention+OSC52+preflight SSHexit255/127vsoldversiondiagnostics",
+    "native_ssh": "PASS fresh/localtunnelreuse/dirtyserverrelink/bootstrapcleanup/versionguard/distinctdirectories",
+    "actual_kitty_Xvfb": "PASS separateOSwindow,asyncack,localcwdHOME,heldinteractiveFish,editorandheldshellnohcadrr,missingacktimeoutnoduplicate"
+  },
+  "gui_receipt": {
+    "kitty_binary": "/nix/store/d4c7gcs7l49ynb4p45kf173hj6zik8gf-kitty-0.50.0/bin/kitty",
+    "hc_binary": "/nix/store/flbrqigb72hq8jigji9hw9iwlm43sjyd-herdr-core-0.1.22/bin/herdr-core",
+    "xvfb_binary": "/nix/store/bkvwkiz210ad06knwbfmpfhvsv6s7hi3-xvfb-21.1.24/bin/Xvfb",
+    "launcher": "/tmp/native-nvim-followup-20261203/home/dot_local/bin/nvim-remote",
+    "launcher_sha256": "411c3feb1b892b6ac2e402dcda1b83798d3af3b252be443317c85eba9af02342",
+    "core_start": {
+      "core": {
+        "id": "7da97491b0832ea60f675a71383ff9c1",
+        "name": "strix-coordinator"
+      },
+      "finished": 0,
+      "holder": null,
+      "holders": [],
+      "installed_by": "nix",
+      "keeps_running_after_logout": null,
+      "live": 0,
+      "logout_linger_user": null,
+      "pid": 6,
+      "uptime_ms": 7,
+      "version": "0.1.22"
+    },
+    "terminal": {
+      "address": "t1",
+      "agent": "python3",
+      "cwd": "/tmp/hc-kitty-window-cre_d7o0",
+      "name": "editor-launch",
+      "state": "live",
+      "turn": 0
+    },
+    "origin": 1,
+    "other": 2,
+    "acknowledged": {
+      "returncode": 0,
+      "while_editor_open": true,
+      "origin_os": 1,
+      "editor_os": 2,
+      "editor_user_vars": {},
+      "argv": [
+        "--ui",
+        "--directory",
+        "/tmp/hc-kitty-window-cre_d7o0/nas-only-directory",
+        "--",
+        "a 'quoted' `literal`.md"
+      ],
+      "local_cwd": "/tmp/hc-kitty-window-cre_d7o0"
+    },
+    "held_after_editor_exit": {
+      "window_id": 3,
+      "os_window_id": 2,
+      "interactive_local_fish": true,
+      "automatic_reopen": false
+    },
+    "viewer_drop_after_ack_leaves_no_wait": true,
+    "lost_ack": {
+      "result": {
+        "returncode": 1,
+        "elapsed": 10.068459511036053
+      },
+      "automatic_retry": false,
+      "local_ui_runs": 1
+    },
+    "passed": true,
+    "scope": "private Xvfb/Kitty0.50/hc0.1.22; production NAS nvim-remote creates a separate OS window and returns after acknowledgement; local fish remains after mock editor exits; missing acknowledgement fails in10s without a duplicate; no live desktop or clipboard",
+    "binary_versions": {
+      "kitty": "kitty 0.50.0 created by Kovid Goyal",
+      "hc": "hc 0.1.22"
+    },
+    "source_root": "/tmp/native-nvim-followup-20261203"
+  },
+  "source_sha256": {
+    "home/dot_local/bin/nvim-remote": "411c3feb1b892b6ac2e402dcda1b83798d3af3b252be443317c85eba9af02342",
+    "home/dot_local/bin/nvim-lua/native_remote.lua": "267b1df94eee40314404cbbe6f7f9454d5a8d083089d1ab8be5b2a2b9dfa6b65"
+  },
+  "qualification_limit": "GUI/control proof and nativeSSH/Nvim proof areseparate; no fullphysicalnative-hc-origin managedwindow+SSHendtoendqualification"
+}

@@ -1,0 +1,50 @@
+{
+  "root": "/tmp/artifact-uri-s5k75mkj",
+  "chrome": "/nix/store/45a406ndpmfa81ppqw18lrcfpnfm3lpf-google-chrome-157.0.8103.78/bin/google-chrome-stable",
+  "version": "Google Chrome 157.0.8103.78",
+  "cases": {
+    "plain": {
+      "current_raw": {
+        "url": "file:///tmp/artifact-uri-s5k75mkj/plain/index.html",
+        "exit": 0,
+        "correct_document_loaded": true,
+        "stderr_log": "/tmp/artifact-uri-s5k75mkj/profile-plain-current_raw.stderr"
+      },
+      "native_encoded": {
+        "url": "file:///tmp/artifact-uri-s5k75mkj/plain/index.html",
+        "exit": 0,
+        "correct_document_loaded": true,
+        "stderr_log": "/tmp/artifact-uri-s5k75mkj/profile-plain-native_encoded.stderr"
+      }
+    },
+    "hash#snapshot": {
+      "current_raw": {
+        "url": "file:///tmp/artifact-uri-s5k75mkj/hash#snapshot/index.html",
+        "exit": 0,
+        "correct_document_loaded": false,
+        "stderr_log": "/tmp/artifact-uri-s5k75mkj/profile-hashhsnapshot-current_raw.stderr"
+      },
+      "native_encoded": {
+        "url": "file:///tmp/artifact-uri-s5k75mkj/hash%23snapshot/index.html",
+        "exit": 0,
+        "correct_document_loaded": true,
+        "stderr_log": "/tmp/artifact-uri-s5k75mkj/profile-hashhsnapshot-native_encoded.stderr"
+      }
+    },
+    "query?snapshot": {
+      "current_raw": {
+        "url": "file:///tmp/artifact-uri-s5k75mkj/query?snapshot/index.html",
+        "exit": 0,
+        "correct_document_loaded": false,
+        "stderr_log": "/tmp/artifact-uri-s5k75mkj/profile-queryqsnapshot-current_raw.stderr"
+      },
+      "native_encoded": {
+        "url": "file:///tmp/artifact-uri-s5k75mkj/query%3Fsnapshot/index.html",
+        "exit": 0,
+        "correct_document_loaded": true,
+        "stderr_log": "/tmp/artifact-uri-s5k75mkj/profile-queryqsnapshot-native_encoded.stderr"
+      }
+    }
+  },
+  "passed": true
+}

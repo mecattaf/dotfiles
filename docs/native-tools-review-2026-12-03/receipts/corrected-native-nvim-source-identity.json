@@ -1,0 +1,18 @@
+{
+  "source_root": "/tmp/dotfiles-native-corrected-qualification-20261203",
+  "sha256": {
+    "flake.lock": "5fc7a47f0ea28a401fdd1308f9053ef6ff7ead8115554da33a15cc57b731adc9",
+    "home/dot_local/bin/nvim-remote": "411c3feb1b892b6ac2e402dcda1b83798d3af3b252be443317c85eba9af02342",
+    "home/dot_local/bin/nvim-lua/native_remote.lua": "267b1df94eee40314404cbbe6f7f9454d5a8d083089d1ab8be5b2a2b9dfa6b65",
+    "home/dot_config/nvim/lua/options.lua": "6206236fbccd6e29afb25d2e83e734fd9bc6716ef471cf5df392d29c95d77f11",
+    "tests/native-nvim/local.lua": "b0907cdb33b549f3e574d2923a1babef935b68f3ddd3623dc233565dbe071f24",
+    "tests/native-nvim/native_ssh.py": "9a705246728fd12d644c6935b45f681b86fc8e63b23660c518d2386a3a975fb1",
+    "tests/native-nvim/test_launcher.py": "0d7ca3b7e0d87a32784068a5bf9b0e296683036a06abea7a97c4fbb5603779a6"
+  },
+  "nightly_inputs": {
+    "flake-parts": "flake-parts-neovim",
+    "neovim-src": "neovim-src",
+    "nixpkgs": "nixpkgs-neovim"
+  },
+  "nvim_nixpkgs_rev": "619c39f6eac5d1ed6b8f073a9414baf7034b2356"
+}

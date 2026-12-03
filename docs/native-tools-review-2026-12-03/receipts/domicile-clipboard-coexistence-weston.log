@@ -1,0 +1,64 @@
+Date: 2026-12-03 UTC
+[14:03:09.157] weston 16.0.0
+               https://wayland.freedesktop.org
+               Bug reports to: https://gitlab.freedesktop.org/wayland/weston/issues/
+               Build: 16.0.0
+[14:03:09.157] Command line: /nix/store/w71g5spcsr3llv8byjjsp7b5yjs0dg9j-weston-16.0.0/bin/weston --backend=headless --renderer=gl --shell=kiosk --no-config --idle-time=0 --socket=wayland-clipboard-test --width=1440 --height=900 --scale=1 --refresh-rate=60000 --fake-seat --log=/tmp/domicile-clipboard-coexistence-20261203/run-mr58h7ws/weston.log
+[14:03:09.157] OS: Linux, 7.3.4, #1-NixOS SMP PREEMPT_DYNAMIC @1794334210, x86_64
+[14:03:09.157] Flight recorder: enabled, scopes subscribed: log
+[14:03:09.157] Starting with no config file.
+[14:03:09.157] Output repaint window is 7 ms maximum.
+[14:03:09.157] Loading module '/nix/store/w71g5spcsr3llv8byjjsp7b5yjs0dg9j-weston-16.0.0/lib/libweston-16/headless-backend.so'
+[14:03:09.177] Loading module '/nix/store/w71g5spcsr3llv8byjjsp7b5yjs0dg9j-weston-16.0.0/lib/libweston-16/gl-renderer.so'
+[14:03:09.219] Using rendering device: /dev/dri/renderD128
+[14:03:09.223] EGL version: 1.5
+[14:03:09.223] EGL vendor: Mesa Project
+[14:03:09.223] EGL client APIs: OpenGL OpenGL_ES 
+[14:03:09.223] EGL features:
+               EGL Wayland extension: no
+               context priority: yes
+               buffer age: no
+               partial update: no
+               swap buffers with damage: no
+               configless context: yes
+               surfaceless context: yes
+               dmabuf support: modifiers
+               fence sync: yes (native, wait)
+[14:03:09.226] GL version: OpenGL ES 3.2 Mesa 26.1.5
+[14:03:09.226] GLSL version: OpenGL ES GLSL ES 3.20
+[14:03:09.226] GL vendor: AMD
+[14:03:09.226] GL renderer: AMD Radeon 8060S Graphics (radeonsi, strix_halo, ACO, DRM 3.64, 7.3.4)
+[14:03:09.237] GL ES 3.2 - renderer features:
+               read-back format: ARGB8888
+               glReadPixels supports y-flip: yes
+               glReadPixels supports PBO: yes
+               wl_shm 10 bpc formats: yes
+               wl_shm 16 bpc formats: yes
+               wl_shm half-float formats: yes
+               internal R and RG formats: yes
+               OES_EGL_image_external: yes
+               GPU timeline: yes
+               Texture immutability: yes
+               Required precision: yes
+               In-shader blending: no
+[14:03:09.237] Using GL renderer
+[14:03:09.237] Registered plugin API 'weston_windowed_output_api_headless_v2' of size 16
+[14:03:09.237] Color manager: no-op
+                 protocol support: no
+[14:03:09.237] Output 'headless' attempts EOTF mode SDR and colorimetry mode default.
+[14:03:09.237] Output 'headless' using color profile: stock sRGB color profile
+[14:03:09.242] Output 'headless' enabled with head(s) headless
+[14:03:09.242] Compositor capabilities:
+               arbitrary surface rotation: yes
+               screen capture uses y-flip: yes
+               cursor planes: no
+               arbitrary resolutions: no
+               view mask clipping: yes
+               explicit sync: yes
+               color operations: yes
+               color representation: yes
+               in-shader blending: no
+               presentation clock: CLOCK_MONOTONIC_RAW, id 4
+               presentation clock resolution: 0.000000001 s
+[14:03:09.243] Loading module '/nix/store/w71g5spcsr3llv8byjjsp7b5yjs0dg9j-weston-16.0.0/lib/weston/kiosk-shell.so'
+[14:03:14.354] caught signal 15

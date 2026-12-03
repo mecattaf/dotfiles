@@ -1,0 +1,37 @@
+{
+  "source_commit": "8604b5c522f52688cd08c0d4f954882adafe5985",
+  "branch": "qualification/native-terminal-editor-20261203",
+  "baseline": "c8cfe3a3753f4d40ea3c8c1a98accb29e9378d64",
+  "runtime_host": "strix-coordinator",
+  "source_stage": "/tmp/dotfiles-native-corrected-qualification-20261203",
+  "client_generation": "/nix/store/ldr9kl9bazshczdscj2pl6cjpayipd9s-nixos-system-client-26.11.20260723.e2587ca",
+  "nas_generation": "/nix/store/kfk40ahg24pidmsi10bj13ycqyp9llsi-nixos-system-nas-26.05.20260731.5b4f72e",
+  "built_checks": {
+    "hc-station": "/nix/store/rjl7ilpbhrh8n9b9lpb4a9nm0wis1d2n-hc-station",
+    "nas-agent-host": "/nix/store/k105dcs1mkfmafmkg14gk54dnb4wvdqn-nas-agent-host",
+    "fleet-roles": "/nix/store/00wwrcfi635lify4j74ha5fpb8qlrhwc-fleet-roles",
+    "fleet-agent-transport": "/nix/store/prpjxwx6y1ykxfsgsvkh81373nrrd2d1-fleet-agent-transport",
+    "closet-topology": "/nix/store/c19xz6silaq71kwjl3njy79sgy1kvib5-closet-topology",
+    "nas-topology": "/nix/store/ib6qw3j8kb8qz264j50wmycmnv718h7x-nas-topology"
+  },
+  "flake_check_no_build": "PASS (all checks evaluated, not all checks built)",
+  "native_nvim_requalification": "PASS; corrected-native-nvim-validation.json",
+  "native_nvim_lock_graph": "PASS strict recursive duplicate rejection; every original baseline node/reference preserved except adding root Nvim input",
+  "pins": {
+    "domicile": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
+    "imagine": "3d1256729bcd55d8e1d0834d7259a050108b0f3e",
+    "agency": "010ac69a5e983346f4030fa21c99c44e3cf23f0d",
+    "llm-agents": "d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f",
+    "neovim-src": "8cf55994e9803afcf0739339cfbd365f2db8810d",
+    "nixpkgs-neovim": "619c39f6eac5d1ed6b8f073a9414baf7034b2356"
+  },
+  "not_included": [
+    "PR825 llm-agents/hc0.1.23 bump",
+    "new fleet clipboard module still under independent test",
+    "Domicile switching/HTML routing work"
+  ],
+  "activated": false,
+  "zenbook_contact": false,
+  "live_core_or_user_manager_restart": false,
+  "created_utc": "2026-12-03T14:58:06.988906+00:00"
+}

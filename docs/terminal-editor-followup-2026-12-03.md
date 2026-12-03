@@ -2,6 +2,10 @@
 
 Tom's current choices supersede the earlier audit's alternatives:
 
+The [next review](native-tools-review-2026-12-03.md) supersedes this pass's
+tentative cliphist proposal with tested Clipvault/SQLite components, native
+reconnect details and the current open-seam list for the planned update.
+
 - Use Herdr Core's native machine route, with Kitty as the terminal. SSH
   carries the supported non-PTY connection; no new network bridge is selected.
 - Ordinary fish supplies the prompt and command history. Keep the blue full
@@ -21,8 +25,8 @@ Tom's current choices supersede the earlier audit's alternatives:
 - The new clipboard target is durable local capture on Zenbook plus eventual
   NAS history replication. It must keep working offline and preserve history
   across reboots, without a heavy polling client. This supersedes October's
-  client-only/no-sharing proposal. Cliphist is being evaluated, not installed;
-  syncing an open database file is not selected.
+  client-only/no-sharing proposal. The later review selects source-built Clipvault with native SQLite replication;
+  packaging/component proof is not an installed capture/picker service.
 - HTML on NAS should open in the Domicile browser on Zenbook through an
   appropriate private URL. Hyperlinks, local scrollback and remote file
   identity require dedicated integration checks.
@@ -134,9 +138,10 @@ SSH bootstrap runs on this RPC connection. Selecting Kitten currently uses the
 pin's internal `vim.net._ssh.ssh_cmd` hook, guarded by the adapter; requalify it
 when updating Nvim rather than treating it as a stable public setting.
 
-[PR818](https://github.com/mecattaf/dotfiles/pull/818) already holds the native
-editor route. Its older Kitty overlay presentation must become a separate
-Kitty OS window for Domicile to switch shell/editor independently. Local
+[PR818](https://github.com/mecattaf/dotfiles/pull/818) holds the native
+editor route and now opens a separate held Kitty OS window for Domicile to
+switch shell/editor independently. See the later review for final source
+and dependency qualification. Local
 Kitty-scrollback Nvim stays local. Broad plugin cleanup remains deferred;
 native 0.13 autoread watchers are a concrete candidate to replace much of the
 custom directory watcher, with delete/recreate fallback retained deliberately.
@@ -298,8 +303,11 @@ when this branch is normally activated. Implementation and spool remain.
 [Issue 828](https://github.com/mecattaf/dotfiles/issues/828) records the explicitly
 deferred NAS discovery/service pass. The remaining nmbd listener is a small
 policy mismatch, not evidence for the typing slowdown. No unrelated NAS
-service was stopped. An initial duplicate 827 created through a differently
-linked connector account was closed in favor of the verified mecattaf issue.
+service was stopped. Initial duplicate 827 was created through the wrong
+`rawa-care` connector identity. It has now been deleted (GitHub HTTP410), not
+merely closed. The replacement issue828 and PRs818/826/829 were verified as
+`mecattaf`. Shared agent rules now require verified `gh` identity before every
+GitHub write; the connector is read-only for Tom's repositories.
 
 ## Validation and adoption boundary
 
