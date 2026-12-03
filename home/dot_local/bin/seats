@@ -310,6 +310,18 @@ LANE_FAMILIES = {
         "state": "n/a",
         "note": "needs credits",
     },
+    "subq": {
+        "label": "SubQ key",
+        "models": ["subq-savant-1.4"],
+        "allowance": "USD 15 grant per account; expiry unread",
+        "read": "2026-12-03",
+        "reset": "none",
+        "exhaustion": "HTTP 402 insufficient_credits",
+        "key": "subq-api-key-{slot}",
+        "probe": {"url": "https://api.subq.ai/v1/models"},
+        "run": "DSH_KEY_SLOT={slot} DSH_ROUTE=subq dsh headless",
+        "note": "no balance API; read the balance at console.subq.ai",
+    },
     "grok": {
         "label": "xAI Grok key",
         "models": [],
@@ -374,6 +386,7 @@ DEFAULT_SEATS = [
     lane_spec("hf", 1),
     lane_spec("cerebras", 1),
     lane_spec("vercel", 1),
+    *[lane_spec("subq", n) for n in (1, 2, 3, 4)],
     lane_spec("grok", 1),
 ]
 
@@ -1702,7 +1715,7 @@ def read_lane(spec, opts):
     seat["lane"], seat["slot"] = spec["lane"], slot
     seat["ledger"] = {
         "allowance": fam["allowance"], "allowance_grade": "STATIC",
-        "allowance_read": "2026-11-03",
+        "allowance_read": fam.get("read", "2026-11-03"),
         "reset_rule": fam["reset"], "reset_how": how,
         "resets_at": iso(next_reset), "window_start": iso(since),
         "exhaustion": fam.get("exhaustion", ""),

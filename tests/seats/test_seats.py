@@ -712,7 +712,8 @@ class BurndownLedgerTest(unittest.TestCase):
         seats = self.lanes()
         for family, slots in (("gemini", 3), ("zen", 4), ("groq", 3), ("mistral", 3),
                               ("cohere", 5), ("nvidia", 1), ("cloudflare", 1), ("hf", 1),
-                              ("cerebras", 1), ("vercel", 1), ("grok", 1)):
+                              ("cerebras", 1), ("vercel", 1), ("grok", 1),
+                              ("subq", 4)):
             for slot in range(1, slots + 1):
                 row = seats[f"{family}-{slot}"]
                 self.assertEqual(row["provider"], "lane")
