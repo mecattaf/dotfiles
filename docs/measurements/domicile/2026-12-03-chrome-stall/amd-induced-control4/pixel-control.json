@@ -1,0 +1,15 @@
+{
+  "dimensions": [
+    2880,
+    1800
+  ],
+  "roi": [
+    40,
+    350,
+    2840,
+    1750
+  ],
+  "frozen_pair_roi_identical": true,
+  "resumed_roi_changed": true,
+  "qualification": "Synthetic native browser content ROI; the desktop clock is outside this box. A deliberate GPU stop, not the reported spontaneous freeze."
+}

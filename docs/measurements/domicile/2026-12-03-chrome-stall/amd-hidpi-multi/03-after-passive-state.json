@@ -1,0 +1,10 @@
+{
+  "t": 138.17485757695977,
+  "label": "03-after-passive",
+  "page": {
+    "result": {
+      "type": "string",
+      "value": "{\"ticks\":1381,\"rafs\":7202,\"keys\":0,\"hidden\":false,\"lastRaf\":138152.3,\"now\":138163.5}"
+    }
+  }
+}

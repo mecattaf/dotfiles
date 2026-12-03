@@ -1,0 +1,251 @@
+{
+  "run": "amd-induced-control4-gl60-mo_t2fwz",
+  "qualification": {
+    "source": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
+    "engine": "1ceb647b0beda0ed2c956786c12e3b8772438b99",
+    "driver": "amdgpu",
+    "engine_renderer": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO DRM 3.64 7.3.4), OpenGL ES 3.2 Mesa 26.1.5)",
+    "native_renderer": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2 Mesa 26.1.5)",
+    "cycles": 1,
+    "elapsed": 30.52118610299658,
+    "heartbeats": 88,
+    "actions": 33,
+    "progress_samples": 27,
+    "backend": "Weston headless GL nested Wayland",
+    "test_scale": "2",
+    "static_page": false,
+    "multi_window": false,
+    "overview": false,
+    "deliberate_fault": "native-gpu-stop",
+    "weston_dimensions": [
+      "1440",
+      "900"
+    ],
+    "window_count": 1,
+    "no_live_desktop_touched": true
+  },
+  "failure": null,
+  "fault_control": {
+    "type": "deliberate SIGSTOP of owned native Chrome GPU process",
+    "pid": 695,
+    "begin_t": 15.148833879036829,
+    "not_spontaneous_reproduction": true,
+    "resume_t": 21.477848747046664
+  },
+  "interpretation_note": "An unchanged RAF counter in one adjacent 0.5s report is not a hang verdict. Static fixtures intentionally stop RAF; shell-obscured windows are intentionally throttled even when document.hidden is false.",
+  "wayland": {
+    "seconds_observed": 30.973,
+    "completed_frame_callbacks": 305,
+    "callback_seconds": {
+      "median": 0.001601,
+      "p95": 0.016671,
+      "p99": 0.022358,
+      "max": 0.051852
+    },
+    "callbacks_over_250ms": [],
+    "callbacks_over_1s": [],
+    "unmatched_at_end": [],
+    "commits_by_surface": {
+      "41": 311,
+      "59": 12
+    },
+    "largest_commit_gaps": [
+      {
+        "seconds": 10.69642,
+        "surface": "59",
+        "start": 3.48417
+      },
+      {
+        "seconds": 6.33643,
+        "surface": "41",
+        "start": 15.59136
+      },
+      {
+        "seconds": 0.12035,
+        "surface": "59",
+        "start": 14.35545
+      },
+      {
+        "seconds": 0.11679,
+        "surface": "41",
+        "start": 26.5651
+      },
+      {
+        "seconds": 0.11568,
+        "surface": "59",
+        "start": 14.51095
+      },
+      {
+        "seconds": 0.11558,
+        "surface": "41",
+        "start": 25.36764
+      },
+      {
+        "seconds": 0.11497,
+        "surface": "41",
+        "start": 4.36532
+      },
+      {
+        "seconds": 0.11421,
+        "surface": "41",
+        "start": 12.66459
+      },
+      {
+        "seconds": 0.10885,
+        "surface": "41",
+        "start": 29.26913
+      },
+      {
+        "seconds": 0.10831,
+        "surface": "41",
+        "start": 26.87194
+      },
+      {
+        "seconds": 0.10815,
+        "surface": "41",
+        "start": 1.46477
+      },
+      {
+        "seconds": 0.10809,
+        "surface": "41",
+        "start": 13.56656
+      }
+    ],
+    "animation_observer_warnings": []
+  },
+  "heartbeats": {
+    "total": 88,
+    "by_tab": {
+      "undistinguished": {
+        "samples": 59,
+        "visible_samples": 57,
+        "max_adjacent_visible_report_gap": 0.50232,
+        "adjacent_visible_timer_progress_without_raf": [
+          {
+            "start": 15.520584,
+            "end": 16.020054,
+            "seconds": 0.49947,
+            "ticks_before": "143",
+            "ticks_after": "148",
+            "rafs": "812"
+          },
+          {
+            "start": 16.020054,
+            "end": 16.521173,
+            "seconds": 0.50112,
+            "ticks_before": "148",
+            "ticks_after": "153",
+            "rafs": "812"
+          },
+          {
+            "start": 16.521173,
+            "end": 17.019818,
+            "seconds": 0.49864,
+            "ticks_before": "153",
+            "ticks_after": "158",
+            "rafs": "812"
+          },
+          {
+            "start": 17.019818,
+            "end": 17.521167,
+            "seconds": 0.50135,
+            "ticks_before": "158",
+            "ticks_after": "163",
+            "rafs": "812"
+          },
+          {
+            "start": 17.521167,
+            "end": 18.020621,
+            "seconds": 0.49945,
+            "ticks_before": "163",
+            "ticks_after": "168",
+            "rafs": "812"
+          },
+          {
+            "start": 18.020621,
+            "end": 18.521227,
+            "seconds": 0.50061,
+            "ticks_before": "168",
+            "ticks_after": "173",
+            "rafs": "812"
+          },
+          {
+            "start": 18.521227,
+            "end": 19.019511,
+            "seconds": 0.49828,
+            "ticks_before": "173",
+            "ticks_after": "178",
+            "rafs": "812"
+          },
+          {
+            "start": 19.019511,
+            "end": 19.521391,
+            "seconds": 0.50188,
+            "ticks_before": "178",
+            "ticks_after": "183",
+            "rafs": "812"
+          },
+          {
+            "start": 19.521391,
+            "end": 20.020423,
+            "seconds": 0.49903,
+            "ticks_before": "183",
+            "ticks_after": "188",
+            "rafs": "812"
+          },
+          {
+            "start": 20.020423,
+            "end": 20.521188,
+            "seconds": 0.50076,
+            "ticks_before": "188",
+            "ticks_after": "193",
+            "rafs": "812"
+          },
+          {
+            "start": 20.521188,
+            "end": 21.020084,
+            "seconds": 0.4989,
+            "ticks_before": "193",
+            "ticks_after": "198",
+            "rafs": "812"
+          }
+        ]
+      },
+      "?tab=B": {
+        "samples": 29,
+        "visible_samples": 3,
+        "max_adjacent_visible_report_gap": 0.49997,
+        "adjacent_visible_timer_progress_without_raf": []
+      }
+    }
+  },
+  "actions": {
+    "total": 33,
+    "failures": [],
+    "max_seconds": 0.239698
+  },
+  "compositor": {
+    "deadline_fallback_messages": 0,
+    "expired_buffer_messages": 0,
+    "frame_done_messages": 304,
+    "presented_messages": 304,
+    "frame_taken_messages": 14,
+    "stall_lines": [
+      "[256:477:1203/114351.494931:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114351.519113:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114351.519141:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114351.519156:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114351.519172:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114351.519186:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:256:1203/114353.958978:ERROR:CONSOLE:99] \"could not read the ambient light sensor [object Object]\", source: domicile://shell/shell.js (99)",
+      "[256:256:1203/114353.994356:ERROR:CONSOLE:107] \"system-battery: no battery reading [object Object]\", source: domicile://shell/shell.js (107)",
+      "[256:477:1203/114356.807487:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114356.807518:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114356.807532:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114356.807553:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:477:1203/114356.807568:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/user/1000/no-system-bus: No such file or directory",
+      "[256:256:1203/114406.405806:ERROR:ui/ozone/platform/wayland/host/wayland_screen.cc:515] Not implemented reached in virtual base::TimeDelta ui::WaylandScreen::CalculateIdleTime() const. ",
+      "2026-12-03T11:44:27.284318Z ERROR domicile_compositor::engine_pump: the engine this desktop was drawing through went away"
+    ]
+  }
+}

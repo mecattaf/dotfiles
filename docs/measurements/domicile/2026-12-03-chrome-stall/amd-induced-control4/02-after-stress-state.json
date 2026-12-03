@@ -1,0 +1,10 @@
+{
+  "t": 14.711062700022012,
+  "label": "02-after-stress",
+  "page": {
+    "result": {
+      "type": "string",
+      "value": "{\"ticks\":134,\"rafs\":787,\"keys\":0,\"version\":0,\"paintedVersion\":-1,\"hidden\":false,\"lastRaf\":14697.6,\"now\":14700}"
+    }
+  }
+}

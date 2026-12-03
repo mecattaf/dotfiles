@@ -1,0 +1,28 @@
+[
+  {
+    "name": "domicile-0",
+    "position": [
+      0,
+      0
+    ],
+    "size": [
+      1440,
+      900
+    ],
+    "scale": 2,
+    "mode": [
+      2880,
+      1800
+    ],
+    "refresh_mhz": 0,
+    "adaptive_sync": "unsupported",
+    "hdr": "unsupported",
+    "peak_luminance": 0,
+    "sdr_white": 0,
+    "transform": "normal",
+    "names": [
+      "domicile-0"
+    ],
+    "lit": true
+  }
+]

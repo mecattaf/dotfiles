@@ -1,0 +1,5876 @@
+[
+  {
+    "t": 0.523158,
+    "values": {
+      "ticks": "5",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 1.022283,
+    "values": {
+      "ticks": "10",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 1.522389,
+    "values": {
+      "ticks": "15",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 2.022429,
+    "values": {
+      "ticks": "20",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 2.53411,
+    "values": {
+      "ticks": "5",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 3.033347,
+    "values": {
+      "ticks": "10",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 3.036011,
+    "values": {
+      "ticks": "21",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 3.523555,
+    "values": {
+      "ticks": "26",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 4.023372,
+    "values": {
+      "ticks": "31",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 4.101937,
+    "values": {
+      "ticks": "11",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 4.523333,
+    "values": {
+      "ticks": "36",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 5.023482,
+    "values": {
+      "ticks": "41",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 5.101943,
+    "values": {
+      "ticks": "12",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 5.523611,
+    "values": {
+      "ticks": "46",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 6.023374,
+    "values": {
+      "ticks": "51",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 6.101992,
+    "values": {
+      "ticks": "13",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 6.523477,
+    "values": {
+      "ticks": "56",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 7.023504,
+    "values": {
+      "ticks": "61",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 7.101796,
+    "values": {
+      "ticks": "14",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 7.523412,
+    "values": {
+      "ticks": "66",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 8.024141,
+    "values": {
+      "ticks": "71",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 8.102377,
+    "values": {
+      "ticks": "15",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 8.523369,
+    "values": {
+      "ticks": "76",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 9.023148,
+    "values": {
+      "ticks": "81",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 9.102242,
+    "values": {
+      "ticks": "16",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 9.523238,
+    "values": {
+      "ticks": "86",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 10.023098,
+    "values": {
+      "ticks": "91",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 10.102467,
+    "values": {
+      "ticks": "17",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 10.523393,
+    "values": {
+      "ticks": "96",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 11.024317,
+    "values": {
+      "ticks": "101",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 11.102143,
+    "values": {
+      "ticks": "18",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 11.523473,
+    "values": {
+      "ticks": "106",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 12.02346,
+    "values": {
+      "ticks": "111",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 12.10172,
+    "values": {
+      "ticks": "19",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 12.523767,
+    "values": {
+      "ticks": "116",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 13.024301,
+    "values": {
+      "ticks": "121",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 13.101846,
+    "values": {
+      "ticks": "20",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 13.524304,
+    "values": {
+      "ticks": "126",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 14.024308,
+    "values": {
+      "ticks": "131",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 14.101605,
+    "values": {
+      "ticks": "21",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 14.522838,
+    "values": {
+      "ticks": "136",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 14.630238,
+    "values": {
+      "ticks": "22",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 15.034455,
+    "values": {
+      "ticks": "26",
+      "rafs": "1",
+      "keys": "0",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 15.101693,
+    "values": {
+      "ticks": "138",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 15.533191,
+    "values": {
+      "ticks": "31",
+      "rafs": "1",
+      "keys": "18",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 16.033048,
+    "values": {
+      "ticks": "36",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 16.101171,
+    "values": {
+      "ticks": "139",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 16.522589,
+    "values": {
+      "ticks": "144",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 17.02305,
+    "values": {
+      "ticks": "149",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 17.101656,
+    "values": {
+      "ticks": "38",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 17.533183,
+    "values": {
+      "ticks": "41",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 18.033907,
+    "values": {
+      "ticks": "46",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 18.101287,
+    "values": {
+      "ticks": "153",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 18.533747,
+    "values": {
+      "ticks": "51",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 18.769058,
+    "values": {
+      "ticks": "154",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 19.023249,
+    "values": {
+      "ticks": "157",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 19.10074,
+    "values": {
+      "ticks": "54",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 19.524007,
+    "values": {
+      "ticks": "162",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 19.92721,
+    "values": {
+      "ticks": "55",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 20.033488,
+    "values": {
+      "ticks": "57",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 20.100337,
+    "values": {
+      "ticks": "167",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 20.533885,
+    "values": {
+      "ticks": "62",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 21.03422,
+    "values": {
+      "ticks": "67",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 21.092961,
+    "values": {
+      "ticks": "168",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 21.522105,
+    "values": {
+      "ticks": "173",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 22.022241,
+    "values": {
+      "ticks": "178",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 22.101328,
+    "values": {
+      "ticks": "68",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 22.533176,
+    "values": {
+      "ticks": "70",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 23.033967,
+    "values": {
+      "ticks": "75",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 23.101904,
+    "values": {
+      "ticks": "183",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 23.533452,
+    "values": {
+      "ticks": "80",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 23.670844,
+    "values": {
+      "ticks": "184",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 24.022021,
+    "values": {
+      "ticks": "188",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 24.101951,
+    "values": {
+      "ticks": "82",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 24.523348,
+    "values": {
+      "ticks": "193",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 25.022923,
+    "values": {
+      "ticks": "198",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 25.10017,
+    "values": {
+      "ticks": "83",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 25.533667,
+    "values": {
+      "ticks": "87",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 26.033948,
+    "values": {
+      "ticks": "92",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 26.100952,
+    "values": {
+      "ticks": "201",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 26.523403,
+    "values": {
+      "ticks": "205",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 27.023402,
+    "values": {
+      "ticks": "210",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 27.101189,
+    "values": {
+      "ticks": "95",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 27.533412,
+    "values": {
+      "ticks": "98",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 28.033795,
+    "values": {
+      "ticks": "103",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 28.101821,
+    "values": {
+      "ticks": "214",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 28.533411,
+    "values": {
+      "ticks": "108",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 28.989171,
+    "values": {
+      "ticks": "215",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 29.021895,
+    "values": {
+      "ticks": "216",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 29.101227,
+    "values": {
+      "ticks": "113",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 29.522365,
+    "values": {
+      "ticks": "221",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 29.989797,
+    "values": {
+      "ticks": "114",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 30.03345,
+    "values": {
+      "ticks": "115",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 30.100846,
+    "values": {
+      "ticks": "226",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 30.534758,
+    "values": {
+      "ticks": "120",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 31.034409,
+    "values": {
+      "ticks": "125",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 31.100757,
+    "values": {
+      "ticks": "227",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 31.534371,
+    "values": {
+      "ticks": "130",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 31.570985,
+    "values": {
+      "ticks": "228",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 32.023605,
+    "values": {
+      "ticks": "233",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 32.100358,
+    "values": {
+      "ticks": "131",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 32.523549,
+    "values": {
+      "ticks": "238",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 32.729015,
+    "values": {
+      "ticks": "132",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 33.034455,
+    "values": {
+      "ticks": "135",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 33.100868,
+    "values": {
+      "ticks": "241",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 33.534412,
+    "values": {
+      "ticks": "140",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 33.733778,
+    "values": {
+      "ticks": "242",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 34.023419,
+    "values": {
+      "ticks": "245",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 34.101986,
+    "values": {
+      "ticks": "143",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 34.522769,
+    "values": {
+      "ticks": "250",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 35.022766,
+    "values": {
+      "ticks": "255",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 35.102041,
+    "values": {
+      "ticks": "144",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 35.533732,
+    "values": {
+      "ticks": "148",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 36.03354,
+    "values": {
+      "ticks": "153",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 36.101765,
+    "values": {
+      "ticks": "258",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 36.521967,
+    "values": {
+      "ticks": "260",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 37.022923,
+    "values": {
+      "ticks": "265",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 37.100712,
+    "values": {
+      "ticks": "158",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 37.522515,
+    "values": {
+      "ticks": "270",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 37.908967,
+    "values": {
+      "ticks": "159",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 38.033952,
+    "values": {
+      "ticks": "161",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 38.100173,
+    "values": {
+      "ticks": "274",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 38.534047,
+    "values": {
+      "ticks": "166",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 39.033838,
+    "values": {
+      "ticks": "171",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 39.070825,
+    "values": {
+      "ticks": "275",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 39.523764,
+    "values": {
+      "ticks": "280",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 40.023854,
+    "values": {
+      "ticks": "285",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 40.10079,
+    "values": {
+      "ticks": "172",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 40.534399,
+    "values": {
+      "ticks": "176",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 41.033863,
+    "values": {
+      "ticks": "181",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 41.101223,
+    "values": {
+      "ticks": "288",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 41.533485,
+    "values": {
+      "ticks": "186",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 41.669843,
+    "values": {
+      "ticks": "289",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 42.022151,
+    "values": {
+      "ticks": "293",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 42.100786,
+    "values": {
+      "ticks": "188",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 42.522221,
+    "values": {
+      "ticks": "298",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 42.838509,
+    "values": {
+      "ticks": "189",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 43.033288,
+    "values": {
+      "ticks": "191",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 43.101437,
+    "values": {
+      "ticks": "302",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 43.532971,
+    "values": {
+      "ticks": "196",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 44.033916,
+    "values": {
+      "ticks": "201",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 44.100078,
+    "values": {
+      "ticks": "303",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 44.523488,
+    "values": {
+      "ticks": "305",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 45.02329,
+    "values": {
+      "ticks": "310",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 45.10117,
+    "values": {
+      "ticks": "205",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 45.534668,
+    "values": {
+      "ticks": "207",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 46.034335,
+    "values": {
+      "ticks": "212",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 46.100359,
+    "values": {
+      "ticks": "315",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 46.53392,
+    "values": {
+      "ticks": "217",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 46.604803,
+    "values": {
+      "ticks": "316",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 47.021995,
+    "values": {
+      "ticks": "321",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 47.100511,
+    "values": {
+      "ticks": "218",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 47.522381,
+    "values": {
+      "ticks": "326",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 48.022169,
+    "values": {
+      "ticks": "331",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 48.10132,
+    "values": {
+      "ticks": "219",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 48.532912,
+    "values": {
+      "ticks": "224",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 49.032791,
+    "values": {
+      "ticks": "229",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 49.100888,
+    "values": {
+      "ticks": "333",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 49.522127,
+    "values": {
+      "ticks": "338",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 50.023119,
+    "values": {
+      "ticks": "343",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 50.101836,
+    "values": {
+      "ticks": "231",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 50.523143,
+    "values": {
+      "ticks": "348",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 50.766745,
+    "values": {
+      "ticks": "232",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 51.034528,
+    "values": {
+      "ticks": "235",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 51.100505,
+    "values": {
+      "ticks": "351",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 51.534471,
+    "values": {
+      "ticks": "240",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 51.941253,
+    "values": {
+      "ticks": "352",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 52.02362,
+    "values": {
+      "ticks": "353",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 52.100909,
+    "values": {
+      "ticks": "245",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 52.523515,
+    "values": {
+      "ticks": "358",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 52.956888,
+    "values": {
+      "ticks": "246",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 53.034412,
+    "values": {
+      "ticks": "247",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 53.101889,
+    "values": {
+      "ticks": "363",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 53.533407,
+    "values": {
+      "ticks": "252",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 54.032911,
+    "values": {
+      "ticks": "257",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 54.101368,
+    "values": {
+      "ticks": "364",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 54.532995,
+    "values": {
+      "ticks": "262",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 54.544558,
+    "values": {
+      "ticks": "365",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 55.022784,
+    "values": {
+      "ticks": "370",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 55.10026,
+    "values": {
+      "ticks": "263",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 55.523068,
+    "values": {
+      "ticks": "375",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 55.709517,
+    "values": {
+      "ticks": "264",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 56.034906,
+    "values": {
+      "ticks": "268",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 56.101365,
+    "values": {
+      "ticks": "377",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 56.534429,
+    "values": {
+      "ticks": "273",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 57.034346,
+    "values": {
+      "ticks": "278",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 57.101388,
+    "values": {
+      "ticks": "378",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 57.523053,
+    "values": {
+      "ticks": "383",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 58.022802,
+    "values": {
+      "ticks": "388",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 58.102717,
+    "values": {
+      "ticks": "279",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 58.535036,
+    "values": {
+      "ticks": "283",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 59.033756,
+    "values": {
+      "ticks": "288",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 59.101654,
+    "values": {
+      "ticks": "391",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 59.522227,
+    "values": {
+      "ticks": "393",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 60.023,
+    "values": {
+      "ticks": "398",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 60.100765,
+    "values": {
+      "ticks": "293",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 60.523207,
+    "values": {
+      "ticks": "403",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 60.96762,
+    "values": {
+      "ticks": "294",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 61.034314,
+    "values": {
+      "ticks": "295",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 61.101116,
+    "values": {
+      "ticks": "408",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 61.53432,
+    "values": {
+      "ticks": "300",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 62.033045,
+    "values": {
+      "ticks": "305",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 62.101799,
+    "values": {
+      "ticks": "409",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 62.522747,
+    "values": {
+      "ticks": "414",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 63.022845,
+    "values": {
+      "ticks": "419",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 63.101419,
+    "values": {
+      "ticks": "307",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 63.522772,
+    "values": {
+      "ticks": "424",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 63.865017,
+    "values": {
+      "ticks": "308",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 64.033175,
+    "values": {
+      "ticks": "310",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 64.101291,
+    "values": {
+      "ticks": "428",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 64.534422,
+    "values": {
+      "ticks": "315",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 64.922163,
+    "values": {
+      "ticks": "429",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 65.023952,
+    "values": {
+      "ticks": "430",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 65.100359,
+    "values": {
+      "ticks": "319",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 65.523505,
+    "values": {
+      "ticks": "435",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 66.023405,
+    "values": {
+      "ticks": "440",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 66.102043,
+    "values": {
+      "ticks": "320",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 66.534361,
+    "values": {
+      "ticks": "325",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 67.034454,
+    "values": {
+      "ticks": "330",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 67.101611,
+    "values": {
+      "ticks": "442",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 67.534314,
+    "values": {
+      "ticks": "335",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 67.758911,
+    "values": {
+      "ticks": "443",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 68.023651,
+    "values": {
+      "ticks": "446",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 68.100297,
+    "values": {
+      "ticks": "338",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 68.523426,
+    "values": {
+      "ticks": "451",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 68.777165,
+    "values": {
+      "ticks": "339",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 69.034331,
+    "values": {
+      "ticks": "342",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 69.102024,
+    "values": {
+      "ticks": "454",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 69.534554,
+    "values": {
+      "ticks": "347",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 70.033109,
+    "values": {
+      "ticks": "352",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 70.101342,
+    "values": {
+      "ticks": "455",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "true",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 70.522641,
+    "values": {
+      "ticks": "458",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 71.023207,
+    "values": {
+      "ticks": "463",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 71.101803,
+    "values": {
+      "ticks": "356",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 71.523798,
+    "values": {
+      "ticks": "468",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 71.549735,
+    "values": {
+      "ticks": "357",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 72.034185,
+    "values": {
+      "ticks": "362",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "false",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 72.064716,
+    "values": {
+      "ticks": "469",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 72.522907,
+    "values": {
+      "ticks": "474",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 73.023491,
+    "values": {
+      "ticks": "479",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 73.102325,
+    "values": {
+      "ticks": "363",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 73.523775,
+    "values": {
+      "ticks": "484",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 74.024814,
+    "values": {
+      "ticks": "489",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 74.101549,
+    "values": {
+      "ticks": "364",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 74.523844,
+    "values": {
+      "ticks": "494",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 75.023913,
+    "values": {
+      "ticks": "499",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 75.102088,
+    "values": {
+      "ticks": "365",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 75.523657,
+    "values": {
+      "ticks": "504",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 76.024328,
+    "values": {
+      "ticks": "509",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 76.101721,
+    "values": {
+      "ticks": "366",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 76.523941,
+    "values": {
+      "ticks": "514",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 77.024053,
+    "values": {
+      "ticks": "519",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 77.101391,
+    "values": {
+      "ticks": "367",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 77.523551,
+    "values": {
+      "ticks": "524",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 78.024238,
+    "values": {
+      "ticks": "529",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 78.102109,
+    "values": {
+      "ticks": "368",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 78.523476,
+    "values": {
+      "ticks": "534",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 79.023825,
+    "values": {
+      "ticks": "539",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 79.102322,
+    "values": {
+      "ticks": "369",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 79.523515,
+    "values": {
+      "ticks": "544",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 80.023557,
+    "values": {
+      "ticks": "549",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 80.101655,
+    "values": {
+      "ticks": "370",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 80.523298,
+    "values": {
+      "ticks": "554",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 81.022304,
+    "values": {
+      "ticks": "559",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 81.100682,
+    "values": {
+      "ticks": "371",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 81.523472,
+    "values": {
+      "ticks": "564",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 82.024755,
+    "values": {
+      "ticks": "569",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 82.102105,
+    "values": {
+      "ticks": "372",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 82.523622,
+    "values": {
+      "ticks": "574",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 83.023484,
+    "values": {
+      "ticks": "579",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 83.101363,
+    "values": {
+      "ticks": "373",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 83.523615,
+    "values": {
+      "ticks": "584",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 84.023474,
+    "values": {
+      "ticks": "589",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 84.102139,
+    "values": {
+      "ticks": "374",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 84.523495,
+    "values": {
+      "ticks": "594",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 85.023414,
+    "values": {
+      "ticks": "599",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 85.101748,
+    "values": {
+      "ticks": "375",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 85.523447,
+    "values": {
+      "ticks": "604",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 86.023556,
+    "values": {
+      "ticks": "609",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 86.101337,
+    "values": {
+      "ticks": "376",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 86.523501,
+    "values": {
+      "ticks": "614",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 87.023457,
+    "values": {
+      "ticks": "619",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 87.101623,
+    "values": {
+      "ticks": "377",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 87.523683,
+    "values": {
+      "ticks": "624",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 88.023663,
+    "values": {
+      "ticks": "629",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 88.101699,
+    "values": {
+      "ticks": "378",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 88.523446,
+    "values": {
+      "ticks": "634",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 89.023548,
+    "values": {
+      "ticks": "639",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 89.101419,
+    "values": {
+      "ticks": "379",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 89.523693,
+    "values": {
+      "ticks": "644",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 90.023495,
+    "values": {
+      "ticks": "649",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 90.101511,
+    "values": {
+      "ticks": "380",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 90.523516,
+    "values": {
+      "ticks": "654",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 91.023968,
+    "values": {
+      "ticks": "659",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 91.102087,
+    "values": {
+      "ticks": "381",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 91.522496,
+    "values": {
+      "ticks": "664",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 92.023871,
+    "values": {
+      "ticks": "669",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 92.101672,
+    "values": {
+      "ticks": "382",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 92.523903,
+    "values": {
+      "ticks": "674",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 93.023642,
+    "values": {
+      "ticks": "679",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 93.10207,
+    "values": {
+      "ticks": "383",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 93.523805,
+    "values": {
+      "ticks": "684",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 94.023729,
+    "values": {
+      "ticks": "689",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 94.101656,
+    "values": {
+      "ticks": "384",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 94.523643,
+    "values": {
+      "ticks": "694",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 95.023754,
+    "values": {
+      "ticks": "699",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 95.101778,
+    "values": {
+      "ticks": "385",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 95.523901,
+    "values": {
+      "ticks": "704",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 96.023707,
+    "values": {
+      "ticks": "709",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 96.102559,
+    "values": {
+      "ticks": "386",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 96.524087,
+    "values": {
+      "ticks": "714",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 97.02387,
+    "values": {
+      "ticks": "719",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 97.101959,
+    "values": {
+      "ticks": "387",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 97.523414,
+    "values": {
+      "ticks": "724",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 98.023401,
+    "values": {
+      "ticks": "729",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 98.101821,
+    "values": {
+      "ticks": "388",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 98.522951,
+    "values": {
+      "ticks": "734",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 99.023521,
+    "values": {
+      "ticks": "739",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 99.101525,
+    "values": {
+      "ticks": "389",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 99.523485,
+    "values": {
+      "ticks": "744",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 100.023243,
+    "values": {
+      "ticks": "749",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 100.10206,
+    "values": {
+      "ticks": "390",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 100.523644,
+    "values": {
+      "ticks": "754",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 101.023479,
+    "values": {
+      "ticks": "759",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 101.101241,
+    "values": {
+      "ticks": "391",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 101.522971,
+    "values": {
+      "ticks": "764",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 102.023093,
+    "values": {
+      "ticks": "769",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 102.101398,
+    "values": {
+      "ticks": "392",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 102.522769,
+    "values": {
+      "ticks": "774",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 103.023192,
+    "values": {
+      "ticks": "779",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 103.101531,
+    "values": {
+      "ticks": "393",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 103.523188,
+    "values": {
+      "ticks": "784",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 104.02334,
+    "values": {
+      "ticks": "789",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 104.101118,
+    "values": {
+      "ticks": "394",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 104.523513,
+    "values": {
+      "ticks": "794",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 105.024265,
+    "values": {
+      "ticks": "799",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 105.102203,
+    "values": {
+      "ticks": "395",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 105.524428,
+    "values": {
+      "ticks": "804",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 106.024047,
+    "values": {
+      "ticks": "809",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 106.103315,
+    "values": {
+      "ticks": "396",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 106.523309,
+    "values": {
+      "ticks": "814",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 107.023853,
+    "values": {
+      "ticks": "819",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 107.101639,
+    "values": {
+      "ticks": "397",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 107.523277,
+    "values": {
+      "ticks": "824",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 108.023638,
+    "values": {
+      "ticks": "829",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 108.10171,
+    "values": {
+      "ticks": "398",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 108.523627,
+    "values": {
+      "ticks": "834",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 109.023359,
+    "values": {
+      "ticks": "839",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 109.101161,
+    "values": {
+      "ticks": "399",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 109.523406,
+    "values": {
+      "ticks": "844",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 110.023478,
+    "values": {
+      "ticks": "849",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 110.101597,
+    "values": {
+      "ticks": "400",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 110.52452,
+    "values": {
+      "ticks": "854",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 111.023504,
+    "values": {
+      "ticks": "859",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 111.101552,
+    "values": {
+      "ticks": "401",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 111.523963,
+    "values": {
+      "ticks": "864",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 112.024701,
+    "values": {
+      "ticks": "869",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 112.101315,
+    "values": {
+      "ticks": "402",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 112.524225,
+    "values": {
+      "ticks": "874",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 113.024233,
+    "values": {
+      "ticks": "879",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 113.101476,
+    "values": {
+      "ticks": "403",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 113.523952,
+    "values": {
+      "ticks": "884",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 114.024039,
+    "values": {
+      "ticks": "889",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 114.102086,
+    "values": {
+      "ticks": "404",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 114.524149,
+    "values": {
+      "ticks": "894",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 115.023216,
+    "values": {
+      "ticks": "899",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 115.101371,
+    "values": {
+      "ticks": "405",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 115.523712,
+    "values": {
+      "ticks": "904",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 116.023214,
+    "values": {
+      "ticks": "909",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 116.102048,
+    "values": {
+      "ticks": "406",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 116.523766,
+    "values": {
+      "ticks": "914",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 117.023269,
+    "values": {
+      "ticks": "919",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 117.100486,
+    "values": {
+      "ticks": "407",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 117.523483,
+    "values": {
+      "ticks": "924",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 118.023876,
+    "values": {
+      "ticks": "929",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 118.101382,
+    "values": {
+      "ticks": "408",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 118.524093,
+    "values": {
+      "ticks": "934",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 119.023449,
+    "values": {
+      "ticks": "939",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 119.101773,
+    "values": {
+      "ticks": "409",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 119.524229,
+    "values": {
+      "ticks": "944",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 120.024224,
+    "values": {
+      "ticks": "949",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 120.102329,
+    "values": {
+      "ticks": "410",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 120.523928,
+    "values": {
+      "ticks": "954",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 121.02413,
+    "values": {
+      "ticks": "959",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 121.101516,
+    "values": {
+      "ticks": "411",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 121.524219,
+    "values": {
+      "ticks": "964",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 122.02417,
+    "values": {
+      "ticks": "969",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 122.102312,
+    "values": {
+      "ticks": "412",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 122.523843,
+    "values": {
+      "ticks": "974",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 123.02436,
+    "values": {
+      "ticks": "979",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 123.102019,
+    "values": {
+      "ticks": "413",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 123.52442,
+    "values": {
+      "ticks": "984",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 124.024366,
+    "values": {
+      "ticks": "989",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 124.101978,
+    "values": {
+      "ticks": "414",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 124.524221,
+    "values": {
+      "ticks": "994",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 125.024367,
+    "values": {
+      "ticks": "999",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 125.102502,
+    "values": {
+      "ticks": "415",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 125.523954,
+    "values": {
+      "ticks": "1004",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 126.024206,
+    "values": {
+      "ticks": "1009",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 126.102198,
+    "values": {
+      "ticks": "416",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 126.524026,
+    "values": {
+      "ticks": "1014",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 127.024354,
+    "values": {
+      "ticks": "1019",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 127.102216,
+    "values": {
+      "ticks": "417",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 127.522673,
+    "values": {
+      "ticks": "1024",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 128.023383,
+    "values": {
+      "ticks": "1029",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 128.101285,
+    "values": {
+      "ticks": "418",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 128.523358,
+    "values": {
+      "ticks": "1034",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 129.023213,
+    "values": {
+      "ticks": "1039",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 129.101304,
+    "values": {
+      "ticks": "419",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 129.524235,
+    "values": {
+      "ticks": "1044",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 130.023504,
+    "values": {
+      "ticks": "1049",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 130.101323,
+    "values": {
+      "ticks": "420",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 130.523859,
+    "values": {
+      "ticks": "1054",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 131.023898,
+    "values": {
+      "ticks": "1059",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 131.101421,
+    "values": {
+      "ticks": "421",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 131.524324,
+    "values": {
+      "ticks": "1064",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 132.023672,
+    "values": {
+      "ticks": "1069",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 132.523255,
+    "values": {
+      "ticks": "1074",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 133.023622,
+    "values": {
+      "ticks": "1079",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 133.52328,
+    "values": {
+      "ticks": "1084",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 134.023644,
+    "values": {
+      "ticks": "1089",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 134.523655,
+    "values": {
+      "ticks": "1094",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 135.023488,
+    "values": {
+      "ticks": "1099",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 135.523477,
+    "values": {
+      "ticks": "1104",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 136.023445,
+    "values": {
+      "ticks": "1109",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 136.523493,
+    "values": {
+      "ticks": "1114",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 137.02351,
+    "values": {
+      "ticks": "1119",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 137.522522,
+    "values": {
+      "ticks": "1124",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 138.023082,
+    "values": {
+      "ticks": "1129",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 138.523418,
+    "values": {
+      "ticks": "1134",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 139.022966,
+    "values": {
+      "ticks": "1139",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 139.523119,
+    "values": {
+      "ticks": "1144",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 140.023297,
+    "values": {
+      "ticks": "1149",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 140.101933,
+    "values": {
+      "ticks": "422",
+      "rafs": "1",
+      "keys": "30",
+      "tab": "?tab=B",
+      "hidden": "true",
+      "lastRaf": "3.3",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 140.523234,
+    "values": {
+      "ticks": "1154",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 141.023159,
+    "values": {
+      "ticks": "1159",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 141.523362,
+    "values": {
+      "ticks": "1164",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 142.023311,
+    "values": {
+      "ticks": "1169",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 142.523297,
+    "values": {
+      "ticks": "1174",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 143.023039,
+    "values": {
+      "ticks": "1179",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 143.523432,
+    "values": {
+      "ticks": "1184",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 144.023262,
+    "values": {
+      "ticks": "1189",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 144.523699,
+    "values": {
+      "ticks": "1194",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 145.023225,
+    "values": {
+      "ticks": "1199",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 145.523617,
+    "values": {
+      "ticks": "1204",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 146.023996,
+    "values": {
+      "ticks": "1209",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 146.524078,
+    "values": {
+      "ticks": "1214",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 147.023998,
+    "values": {
+      "ticks": "1219",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 147.522963,
+    "values": {
+      "ticks": "1224",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 148.024171,
+    "values": {
+      "ticks": "1229",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 148.524248,
+    "values": {
+      "ticks": "1234",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 149.024483,
+    "values": {
+      "ticks": "1239",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 149.524498,
+    "values": {
+      "ticks": "1244",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 150.024292,
+    "values": {
+      "ticks": "1249",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 150.523738,
+    "values": {
+      "ticks": "1254",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 151.024184,
+    "values": {
+      "ticks": "1259",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 151.523577,
+    "values": {
+      "ticks": "1264",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 152.023507,
+    "values": {
+      "ticks": "1269",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 152.523456,
+    "values": {
+      "ticks": "1274",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 153.023457,
+    "values": {
+      "ticks": "1279",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 153.523487,
+    "values": {
+      "ticks": "1284",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 154.023677,
+    "values": {
+      "ticks": "1289",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 154.523533,
+    "values": {
+      "ticks": "1294",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 155.023495,
+    "values": {
+      "ticks": "1299",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 155.523495,
+    "values": {
+      "ticks": "1304",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 156.023685,
+    "values": {
+      "ticks": "1309",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 156.52339,
+    "values": {
+      "ticks": "1314",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 157.023045,
+    "values": {
+      "ticks": "1319",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 157.523444,
+    "values": {
+      "ticks": "1324",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "0",
+      "paintedVersion": "-1"
+    }
+  },
+  {
+    "t": 158.023226,
+    "values": {
+      "ticks": "1329",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "1",
+      "paintedVersion": "1"
+    }
+  },
+  {
+    "t": 158.523156,
+    "values": {
+      "ticks": "1334",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "1",
+      "paintedVersion": "1"
+    }
+  },
+  {
+    "t": 159.023254,
+    "values": {
+      "ticks": "1339",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "1",
+      "paintedVersion": "1"
+    }
+  },
+  {
+    "t": 159.523157,
+    "values": {
+      "ticks": "1344",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "1",
+      "paintedVersion": "1"
+    }
+  },
+  {
+    "t": 160.023184,
+    "values": {
+      "ticks": "1349",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "1",
+      "paintedVersion": "1"
+    }
+  },
+  {
+    "t": 160.522891,
+    "values": {
+      "ticks": "1354",
+      "rafs": "1",
+      "keys": "0",
+      "hidden": "false",
+      "lastRaf": "9.8",
+      "version": "1",
+      "paintedVersion": "1"
+    }
+  }
+]

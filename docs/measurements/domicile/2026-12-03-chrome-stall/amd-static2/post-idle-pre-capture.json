@@ -1,0 +1,169 @@
+{
+  "t": 160.49243704602122,
+  "latest_reports": [
+    {
+      "t": 156.52339,
+      "values": {
+        "ticks": "1314",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 157.023045,
+      "values": {
+        "ticks": "1319",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 157.523444,
+      "values": {
+        "ticks": "1324",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 158.023226,
+      "values": {
+        "ticks": "1329",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "1",
+        "paintedVersion": "1"
+      }
+    },
+    {
+      "t": 158.523156,
+      "values": {
+        "ticks": "1334",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "1",
+        "paintedVersion": "1"
+      }
+    },
+    {
+      "t": 159.023254,
+      "values": {
+        "ticks": "1339",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "1",
+        "paintedVersion": "1"
+      }
+    },
+    {
+      "t": 159.523157,
+      "values": {
+        "ticks": "1344",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "1",
+        "paintedVersion": "1"
+      }
+    },
+    {
+      "t": 160.023184,
+      "values": {
+        "ticks": "1349",
+        "rafs": "1",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "9.8",
+        "version": "1",
+        "paintedVersion": "1"
+      }
+    }
+  ],
+  "latest_protocol": [
+    {
+      "t": 158.416,
+      "totals": {
+        "done": 892,
+        "commit": 1043,
+        "frame_request": 886
+      },
+      "last_commit_t": 158.41634407802485,
+      "last_done_t": 158.41634407802485,
+      "heartbeat": {
+        "t": 158.023226,
+        "values": {
+          "ticks": "1329",
+          "rafs": "1",
+          "keys": "0",
+          "hidden": "false",
+          "lastRaf": "9.8",
+          "version": "1",
+          "paintedVersion": "1"
+        }
+      }
+    },
+    {
+      "t": 159.419,
+      "totals": {
+        "done": 892,
+        "commit": 1043,
+        "frame_request": 886
+      },
+      "last_commit_t": 158.41634407802485,
+      "last_done_t": 158.41634407802485,
+      "heartbeat": {
+        "t": 159.023254,
+        "values": {
+          "ticks": "1339",
+          "rafs": "1",
+          "keys": "0",
+          "hidden": "false",
+          "lastRaf": "9.8",
+          "version": "1",
+          "paintedVersion": "1"
+        }
+      }
+    },
+    {
+      "t": 160.422,
+      "totals": {
+        "done": 892,
+        "commit": 1043,
+        "frame_request": 886
+      },
+      "last_commit_t": 158.41634407802485,
+      "last_done_t": 158.41634407802485,
+      "heartbeat": {
+        "t": 160.023184,
+        "values": {
+          "ticks": "1349",
+          "rafs": "1",
+          "keys": "0",
+          "hidden": "false",
+          "lastRaf": "9.8",
+          "version": "1",
+          "paintedVersion": "1"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+[
+  {
+    "t": 3.032985,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004027
+  },
+  {
+    "t": 3.037186,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003245
+  },
+  {
+    "t": 3.04359,
+    "kind": "page state 00-baseline",
+    "ok": true,
+    "seconds": 0.001587
+  },
+  {
+    "t": 3.045364,
+    "kind": "engine screenshot 00-baseline",
+    "ok": true,
+    "seconds": 0.149945
+  },
+  {
+    "t": 3.196177,
+    "kind": "native screenshot 00-baseline",
+    "ok": true,
+    "seconds": 0.171745
+  },
+  {
+    "t": 13.368566,
+    "kind": "page state 01-baseline-after10s",
+    "ok": true,
+    "seconds": 0.000997
+  },
+  {
+    "t": 13.369937,
+    "kind": "engine screenshot 01-baseline-after10s",
+    "ok": true,
+    "seconds": 0.172715
+  },
+  {
+    "t": 13.543486,
+    "kind": "native screenshot 01-baseline-after10s",
+    "ok": true,
+    "seconds": 0.146721
+  },
+  {
+    "t": 13.69138,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004736
+  },
+  {
+    "t": 13.696449,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003842
+  },
+  {
+    "t": 13.850763,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005842
+  },
+  {
+    "t": 13.856998,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005949
+  },
+  {
+    "t": 14.01336,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004743
+  },
+  {
+    "t": 14.01847,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003723
+  },
+  {
+    "t": 14.17287,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005957
+  },
+  {
+    "t": 14.179307,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004096
+  },
+  {
+    "t": 14.183591,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003571
+  },
+  {
+    "t": 14.187335,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002337
+  },
+  {
+    "t": 14.189845,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.003262
+  },
+  {
+    "t": 14.35142,
+    "kind": "page state cycle-000",
+    "ok": true,
+    "seconds": 0.000847
+  },
+  {
+    "t": 14.352648,
+    "kind": "engine screenshot cycle-000",
+    "ok": true,
+    "seconds": 0.168196
+  },
+  {
+    "t": 14.521799,
+    "kind": "native screenshot cycle-000",
+    "ok": true,
+    "seconds": 0.175158
+  },
+  {
+    "t": 14.697809,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003861
+  },
+  {
+    "t": 14.707205,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003655
+  },
+  {
+    "t": 14.711071,
+    "kind": "page state 02-after-stress",
+    "ok": true,
+    "seconds": 0.001623
+  },
+  {
+    "t": 14.712875,
+    "kind": "engine screenshot 02-after-stress",
+    "ok": true,
+    "seconds": 0.211506
+  },
+  {
+    "t": 14.925174,
+    "kind": "native screenshot 02-after-stress",
+    "ok": true,
+    "seconds": 0.221993
+  },
+  {
+    "t": 24.478464,
+    "kind": "page state fault-resumed",
+    "ok": true,
+    "seconds": 0.001148
+  },
+  {
+    "t": 24.480042,
+    "kind": "engine screenshot fault-resumed",
+    "ok": true,
+    "seconds": 0.166378
+  },
+  {
+    "t": 24.647374,
+    "kind": "native screenshot fault-resumed",
+    "ok": true,
+    "seconds": 0.239698
+  },
+  {
+    "t": 29.889615,
+    "kind": "page state 03-after-passive",
+    "ok": true,
+    "seconds": 0.001232
+  },
+  {
+    "t": 29.891285,
+    "kind": "engine screenshot 03-after-passive",
+    "ok": true,
+    "seconds": 0.170635
+  },
+  {
+    "t": 30.062765,
+    "kind": "native screenshot 03-after-passive",
+    "ok": true,
+    "seconds": 0.228026
+  }
+]

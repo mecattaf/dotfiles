@@ -1,0 +1,24 @@
+{
+  "source": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
+  "engine": "1ceb647b0beda0ed2c956786c12e3b8772438b99",
+  "driver": "amdgpu",
+  "engine_renderer": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO DRM 3.64 7.3.4), OpenGL ES 3.2 Mesa 26.1.5)",
+  "native_renderer": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2 Mesa 26.1.5)",
+  "cycles": 1,
+  "elapsed": 30.52118610299658,
+  "heartbeats": 88,
+  "actions": 33,
+  "progress_samples": 27,
+  "backend": "Weston headless GL nested Wayland",
+  "test_scale": "2",
+  "static_page": false,
+  "multi_window": false,
+  "overview": false,
+  "deliberate_fault": "native-gpu-stop",
+  "weston_dimensions": [
+    "1440",
+    "900"
+  ],
+  "window_count": 1,
+  "no_live_desktop_touched": true
+}

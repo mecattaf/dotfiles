@@ -1,0 +1,10 @@
+{
+  "t": 3.047913206042722,
+  "label": "00-baseline",
+  "page": {
+    "result": {
+      "type": "string",
+      "value": "{\"ticks\":30,\"rafs\":146,\"keys\":0,\"hidden\":false,\"lastRaf\":2434.8,\"now\":3039.5}"
+    }
+  }
+}

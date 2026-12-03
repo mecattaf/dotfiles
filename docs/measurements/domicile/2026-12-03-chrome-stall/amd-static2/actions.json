@@ -1,0 +1,6044 @@
+[
+  {
+    "t": 3.037255,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002955
+  },
+  {
+    "t": 3.040409,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00274
+  },
+  {
+    "t": 3.045709,
+    "kind": "page state 00-baseline",
+    "ok": true,
+    "seconds": 0.000509
+  },
+  {
+    "t": 3.046392,
+    "kind": "engine screenshot 00-baseline",
+    "ok": true,
+    "seconds": 0.130845
+  },
+  {
+    "t": 3.177926,
+    "kind": "native screenshot 00-baseline",
+    "ok": true,
+    "seconds": 0.404787
+  },
+  {
+    "t": 13.584008,
+    "kind": "page state 01-baseline-after10s",
+    "ok": true,
+    "seconds": 0.003072
+  },
+  {
+    "t": 13.587657,
+    "kind": "engine screenshot 01-baseline-after10s",
+    "ok": true,
+    "seconds": 0.156237
+  },
+  {
+    "t": 13.744768,
+    "kind": "native screenshot 01-baseline-after10s",
+    "ok": true,
+    "seconds": 0.38129
+  },
+  {
+    "t": 14.126804,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00405
+  },
+  {
+    "t": 14.131077,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003785
+  },
+  {
+    "t": 14.28548,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00519
+  },
+  {
+    "t": 14.291141,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005947
+  },
+  {
+    "t": 14.447692,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004777
+  },
+  {
+    "t": 14.452945,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003955
+  },
+  {
+    "t": 14.607223,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005909
+  },
+  {
+    "t": 14.613555,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003926
+  },
+  {
+    "t": 14.61767,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003188
+  },
+  {
+    "t": 14.621091,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00268
+  },
+  {
+    "t": 14.623921,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.00216
+  },
+  {
+    "t": 14.785423,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.004835
+  },
+  {
+    "t": 15.191011,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.007735
+  },
+  {
+    "t": 15.199228,
+    "kind": "page state cycle-000",
+    "ok": true,
+    "seconds": 0.001668
+  },
+  {
+    "t": 15.201269,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004045
+  },
+  {
+    "t": 15.205512,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004664
+  },
+  {
+    "t": 15.360626,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004906
+  },
+  {
+    "t": 15.36602,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.00427
+  },
+  {
+    "t": 15.52086,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006328
+  },
+  {
+    "t": 15.527693,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004593
+  },
+  {
+    "t": 15.682939,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005459
+  },
+  {
+    "t": 15.688927,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003047
+  },
+  {
+    "t": 15.692251,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003261
+  },
+  {
+    "t": 15.695677,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002738
+  },
+  {
+    "t": 15.698594,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002281
+  },
+  {
+    "t": 15.701314,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00398
+  },
+  {
+    "t": 15.856092,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005288
+  },
+  {
+    "t": 15.861745,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005053
+  },
+  {
+    "t": 16.017418,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005377
+  },
+  {
+    "t": 16.023374,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005019
+  },
+  {
+    "t": 16.179025,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006209
+  },
+  {
+    "t": 16.185624,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003626
+  },
+  {
+    "t": 16.189398,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003374
+  },
+  {
+    "t": 16.192974,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003218
+  },
+  {
+    "t": 16.196404,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002229
+  },
+  {
+    "t": 16.198809,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003062
+  },
+  {
+    "t": 16.202116,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003331
+  },
+  {
+    "t": 16.35613,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005577
+  },
+  {
+    "t": 16.362046,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005062
+  },
+  {
+    "t": 16.5179,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005467
+  },
+  {
+    "t": 16.523901,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004465
+  },
+  {
+    "t": 16.678927,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006431
+  },
+  {
+    "t": 16.68592,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004116
+  },
+  {
+    "t": 16.690293,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002645
+  },
+  {
+    "t": 16.693118,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002384
+  },
+  {
+    "t": 16.855576,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003759
+  },
+  {
+    "t": 16.859773,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004883
+  },
+  {
+    "t": 17.015631,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005896
+  },
+  {
+    "t": 17.022066,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005191
+  },
+  {
+    "t": 17.177924,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005833
+  },
+  {
+    "t": 17.184323,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00449
+  },
+  {
+    "t": 17.339507,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006164
+  },
+  {
+    "t": 17.346246,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003309
+  },
+  {
+    "t": 17.349794,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002528
+  },
+  {
+    "t": 17.352552,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002626
+  },
+  {
+    "t": 17.355383,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002341
+  },
+  {
+    "t": 17.357944,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002539
+  },
+  {
+    "t": 17.360753,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004336
+  },
+  {
+    "t": 17.515502,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.0038
+  },
+  {
+    "t": 17.519666,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004454
+  },
+  {
+    "t": 17.674465,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005611
+  },
+  {
+    "t": 17.680811,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004098
+  },
+  {
+    "t": 17.83551,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00563
+  },
+  {
+    "t": 17.841902,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004795
+  },
+  {
+    "t": 17.846966,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002378
+  },
+  {
+    "t": 17.849606,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002511
+  },
+  {
+    "t": 17.852346,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002894
+  },
+  {
+    "t": 18.255566,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.005201
+  },
+  {
+    "t": 18.261169,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003058
+  },
+  {
+    "t": 18.26445,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004569
+  },
+  {
+    "t": 18.419301,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004918
+  },
+  {
+    "t": 18.424776,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005903
+  },
+  {
+    "t": 18.581549,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005429
+  },
+  {
+    "t": 18.587578,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004846
+  },
+  {
+    "t": 18.743382,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005041
+  },
+  {
+    "t": 18.749118,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003585
+  },
+  {
+    "t": 18.752984,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003145
+  },
+  {
+    "t": 18.756402,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002511
+  },
+  {
+    "t": 18.759148,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002204
+  },
+  {
+    "t": 18.920911,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003806
+  },
+  {
+    "t": 18.925305,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003712
+  },
+  {
+    "t": 19.079385,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004863
+  },
+  {
+    "t": 19.084884,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006837
+  },
+  {
+    "t": 19.242412,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005835
+  },
+  {
+    "t": 19.248828,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005693
+  },
+  {
+    "t": 19.405319,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005718
+  },
+  {
+    "t": 19.411918,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004418
+  },
+  {
+    "t": 19.416618,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002698
+  },
+  {
+    "t": 19.419569,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00261
+  },
+  {
+    "t": 19.422442,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002407
+  },
+  {
+    "t": 19.42505,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003515
+  },
+  {
+    "t": 19.579195,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005297
+  },
+  {
+    "t": 19.585213,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004433
+  },
+  {
+    "t": 19.740281,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006346
+  },
+  {
+    "t": 19.747294,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00424
+  },
+  {
+    "t": 19.90244,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007207
+  },
+  {
+    "t": 19.910167,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003262
+  },
+  {
+    "t": 19.913705,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003125
+  },
+  {
+    "t": 19.917084,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002163
+  },
+  {
+    "t": 19.919467,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.003035
+  },
+  {
+    "t": 19.922781,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00256
+  },
+  {
+    "t": 19.925621,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003561
+  },
+  {
+    "t": 20.079662,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004845
+  },
+  {
+    "t": 20.085222,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005087
+  },
+  {
+    "t": 20.241092,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00868
+  },
+  {
+    "t": 20.250476,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005601
+  },
+  {
+    "t": 20.406726,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.0063
+  },
+  {
+    "t": 20.413729,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003634
+  },
+  {
+    "t": 20.418043,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002847
+  },
+  {
+    "t": 20.421155,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002722
+  },
+  {
+    "t": 20.583286,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004204
+  },
+  {
+    "t": 20.588069,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004767
+  },
+  {
+    "t": 20.743266,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00797
+  },
+  {
+    "t": 20.751933,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004874
+  },
+  {
+    "t": 20.907435,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005624
+  },
+  {
+    "t": 20.913818,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004435
+  },
+  {
+    "t": 21.068646,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007159
+  },
+  {
+    "t": 21.076691,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003366
+  },
+  {
+    "t": 21.080548,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002706
+  },
+  {
+    "t": 21.083501,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002774
+  },
+  {
+    "t": 21.086547,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002526
+  },
+  {
+    "t": 21.089721,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.003428
+  },
+  {
+    "t": 21.493731,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.005857
+  },
+  {
+    "t": 21.500253,
+    "kind": "page state cycle-010",
+    "ok": true,
+    "seconds": 0.000944
+  },
+  {
+    "t": 21.501906,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003503
+  },
+  {
+    "t": 21.506041,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004281
+  },
+  {
+    "t": 21.660878,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004764
+  },
+  {
+    "t": 21.666371,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004205
+  },
+  {
+    "t": 21.821086,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006039
+  },
+  {
+    "t": 21.828108,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004562
+  },
+  {
+    "t": 21.983627,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005868
+  },
+  {
+    "t": 21.990255,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003671
+  },
+  {
+    "t": 21.994231,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002709
+  },
+  {
+    "t": 21.997208,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002663
+  },
+  {
+    "t": 22.000143,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002061
+  },
+  {
+    "t": 22.002444,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.002955
+  },
+  {
+    "t": 22.156167,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006022
+  },
+  {
+    "t": 22.162936,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004917
+  },
+  {
+    "t": 22.318756,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005794
+  },
+  {
+    "t": 22.325103,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004489
+  },
+  {
+    "t": 22.480653,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005082
+  },
+  {
+    "t": 22.486734,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004483
+  },
+  {
+    "t": 22.491553,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002648
+  },
+  {
+    "t": 22.494529,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002689
+  },
+  {
+    "t": 22.497501,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002465
+  },
+  {
+    "t": 22.660195,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004175
+  },
+  {
+    "t": 22.665094,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004294
+  },
+  {
+    "t": 22.819821,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004857
+  },
+  {
+    "t": 22.825169,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005802
+  },
+  {
+    "t": 22.981706,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006681
+  },
+  {
+    "t": 22.989101,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005409
+  },
+  {
+    "t": 23.14524,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005283
+  },
+  {
+    "t": 23.151435,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003124
+  },
+  {
+    "t": 23.154913,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002765
+  },
+  {
+    "t": 23.157994,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002786
+  },
+  {
+    "t": 23.161107,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002497
+  },
+  {
+    "t": 23.163936,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003969
+  },
+  {
+    "t": 23.318614,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.007135
+  },
+  {
+    "t": 23.326598,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006006
+  },
+  {
+    "t": 23.48334,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005779
+  },
+  {
+    "t": 23.489872,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005362
+  },
+  {
+    "t": 23.646011,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007025
+  },
+  {
+    "t": 23.654047,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003559
+  },
+  {
+    "t": 23.658527,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002584
+  },
+  {
+    "t": 23.661417,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002149
+  },
+  {
+    "t": 23.663861,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002037
+  },
+  {
+    "t": 23.666194,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00289
+  },
+  {
+    "t": 23.66941,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003601
+  },
+  {
+    "t": 23.823736,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005547
+  },
+  {
+    "t": 23.830131,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004603
+  },
+  {
+    "t": 23.985516,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005196
+  },
+  {
+    "t": 23.991409,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005342
+  },
+  {
+    "t": 24.14748,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005609
+  },
+  {
+    "t": 24.153726,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.002931
+  },
+  {
+    "t": 24.156994,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002278
+  },
+  {
+    "t": 24.159611,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002471
+  },
+  {
+    "t": 24.321761,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.004183
+  },
+  {
+    "t": 24.726861,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006388
+  },
+  {
+    "t": 24.734167,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003624
+  },
+  {
+    "t": 24.738526,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004829
+  },
+  {
+    "t": 24.89378,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00518
+  },
+  {
+    "t": 24.899547,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005183
+  },
+  {
+    "t": 25.055627,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005739
+  },
+  {
+    "t": 25.062014,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004796
+  },
+  {
+    "t": 25.217606,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006834
+  },
+  {
+    "t": 25.225289,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004065
+  },
+  {
+    "t": 25.230261,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00263
+  },
+  {
+    "t": 25.233249,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00213
+  },
+  {
+    "t": 25.235709,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002701
+  },
+  {
+    "t": 25.238921,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003446
+  },
+  {
+    "t": 25.242858,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003479
+  },
+  {
+    "t": 25.396804,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005749
+  },
+  {
+    "t": 25.403163,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005004
+  },
+  {
+    "t": 25.559199,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005061
+  },
+  {
+    "t": 25.56508,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005358
+  },
+  {
+    "t": 25.720959,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004522
+  },
+  {
+    "t": 25.726081,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00357
+  },
+  {
+    "t": 25.73021,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002285
+  },
+  {
+    "t": 25.732966,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002388
+  },
+  {
+    "t": 25.73583,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002245
+  },
+  {
+    "t": 25.738659,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.002814
+  },
+  {
+    "t": 25.892459,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005954
+  },
+  {
+    "t": 25.899015,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005
+  },
+  {
+    "t": 26.055131,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005402
+  },
+  {
+    "t": 26.061167,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004703
+  },
+  {
+    "t": 26.216448,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.0039
+  },
+  {
+    "t": 26.220904,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003206
+  },
+  {
+    "t": 26.224495,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002901
+  },
+  {
+    "t": 26.227772,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.001992
+  },
+  {
+    "t": 26.230123,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002025
+  },
+  {
+    "t": 26.393251,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004233
+  },
+  {
+    "t": 26.398379,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003924
+  },
+  {
+    "t": 26.553426,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005742
+  },
+  {
+    "t": 26.559806,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005062
+  },
+  {
+    "t": 26.715642,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006978
+  },
+  {
+    "t": 26.723391,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005504
+  },
+  {
+    "t": 26.879443,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007081
+  },
+  {
+    "t": 26.88773,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003946
+  },
+  {
+    "t": 26.89207,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002907
+  },
+  {
+    "t": 26.895355,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002848
+  },
+  {
+    "t": 26.898542,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002231
+  },
+  {
+    "t": 26.901187,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003622
+  },
+  {
+    "t": 27.0556,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00608
+  },
+  {
+    "t": 27.062315,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004767
+  },
+  {
+    "t": 27.218,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.007282
+  },
+  {
+    "t": 27.226006,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004355
+  },
+  {
+    "t": 27.38146,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00687
+  },
+  {
+    "t": 27.389219,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004182
+  },
+  {
+    "t": 27.393917,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003342
+  },
+  {
+    "t": 27.39766,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003072
+  },
+  {
+    "t": 27.401112,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002628
+  },
+  {
+    "t": 27.404162,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.003015
+  },
+  {
+    "t": 27.80808,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006063
+  },
+  {
+    "t": 27.815189,
+    "kind": "page state cycle-020",
+    "ok": true,
+    "seconds": 0.000968
+  },
+  {
+    "t": 27.817043,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00375
+  },
+  {
+    "t": 27.821188,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003483
+  },
+  {
+    "t": 27.975119,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004428
+  },
+  {
+    "t": 27.980172,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.00447
+  },
+  {
+    "t": 28.13523,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005813
+  },
+  {
+    "t": 28.141763,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003884
+  },
+  {
+    "t": 28.296513,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007126
+  },
+  {
+    "t": 28.304833,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004273
+  },
+  {
+    "t": 28.309528,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002217
+  },
+  {
+    "t": 28.312525,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003424
+  },
+  {
+    "t": 28.475671,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003909
+  },
+  {
+    "t": 28.480445,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005427
+  },
+  {
+    "t": 28.637055,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005858
+  },
+  {
+    "t": 28.64397,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005319
+  },
+  {
+    "t": 28.80053,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00723
+  },
+  {
+    "t": 28.808767,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004255
+  },
+  {
+    "t": 28.964163,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006445
+  },
+  {
+    "t": 28.971671,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004245
+  },
+  {
+    "t": 28.976514,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003369
+  },
+  {
+    "t": 28.980317,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002171
+  },
+  {
+    "t": 28.982887,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002111
+  },
+  {
+    "t": 28.985403,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002604
+  },
+  {
+    "t": 28.988459,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003161
+  },
+  {
+    "t": 29.142636,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.0061
+  },
+  {
+    "t": 29.149695,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004632
+  },
+  {
+    "t": 29.305117,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006445
+  },
+  {
+    "t": 29.312886,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005464
+  },
+  {
+    "t": 29.469552,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006113
+  },
+  {
+    "t": 29.476528,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004126
+  },
+  {
+    "t": 29.481498,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002797
+  },
+  {
+    "t": 29.484795,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002589
+  },
+  {
+    "t": 29.487783,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002057
+  },
+  {
+    "t": 29.49022,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003273
+  },
+  {
+    "t": 29.644277,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004848
+  },
+  {
+    "t": 29.650188,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005207
+  },
+  {
+    "t": 29.806079,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.003957
+  },
+  {
+    "t": 29.810614,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003276
+  },
+  {
+    "t": 29.964692,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005835
+  },
+  {
+    "t": 29.97143,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00375
+  },
+  {
+    "t": 29.976093,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003433
+  },
+  {
+    "t": 29.980022,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003402
+  },
+  {
+    "t": 29.983846,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002136
+  },
+  {
+    "t": 30.146239,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004335
+  },
+  {
+    "t": 30.151871,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004383
+  },
+  {
+    "t": 30.307508,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.007444
+  },
+  {
+    "t": 30.316019,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005891
+  },
+  {
+    "t": 30.472882,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005971
+  },
+  {
+    "t": 30.479551,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004683
+  },
+  {
+    "t": 30.635033,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006009
+  },
+  {
+    "t": 30.641708,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004026
+  },
+  {
+    "t": 30.646193,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003216
+  },
+  {
+    "t": 30.649841,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002184
+  },
+  {
+    "t": 30.652483,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002538
+  },
+  {
+    "t": 31.055628,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.005948
+  },
+  {
+    "t": 31.062383,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004252
+  },
+  {
+    "t": 31.0671,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004648
+  },
+  {
+    "t": 31.222262,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004996
+  },
+  {
+    "t": 31.228162,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006008
+  },
+  {
+    "t": 31.385288,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005819
+  },
+  {
+    "t": 31.392044,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004941
+  },
+  {
+    "t": 31.547835,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004675
+  },
+  {
+    "t": 31.553549,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003515
+  },
+  {
+    "t": 31.557905,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002598
+  },
+  {
+    "t": 31.560956,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002471
+  },
+  {
+    "t": 31.563847,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002785
+  },
+  {
+    "t": 31.567068,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002214
+  },
+  {
+    "t": 31.569816,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003488
+  },
+  {
+    "t": 31.723873,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005405
+  },
+  {
+    "t": 31.729965,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005149
+  },
+  {
+    "t": 31.886066,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005199
+  },
+  {
+    "t": 31.892313,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004131
+  },
+  {
+    "t": 32.047012,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004429
+  },
+  {
+    "t": 32.052147,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003666
+  },
+  {
+    "t": 32.056299,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003192
+  },
+  {
+    "t": 32.059922,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003303
+  },
+  {
+    "t": 32.223354,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003904
+  },
+  {
+    "t": 32.228464,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004524
+  },
+  {
+    "t": 32.383958,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005455
+  },
+  {
+    "t": 32.39076,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004937
+  },
+  {
+    "t": 32.546725,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005786
+  },
+  {
+    "t": 32.553753,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004245
+  },
+  {
+    "t": 32.708628,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003398
+  },
+  {
+    "t": 32.712756,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003335
+  },
+  {
+    "t": 32.716634,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002606
+  },
+  {
+    "t": 32.719693,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002486
+  },
+  {
+    "t": 32.722647,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002135
+  },
+  {
+    "t": 32.725224,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002674
+  },
+  {
+    "t": 32.729096,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003978
+  },
+  {
+    "t": 32.884185,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005583
+  },
+  {
+    "t": 32.890537,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005963
+  },
+  {
+    "t": 33.048029,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004793
+  },
+  {
+    "t": 33.053817,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003771
+  },
+  {
+    "t": 33.209026,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005385
+  },
+  {
+    "t": 33.21561,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004623
+  },
+  {
+    "t": 33.220727,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002828
+  },
+  {
+    "t": 33.224032,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002791
+  },
+  {
+    "t": 33.227341,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002596
+  },
+  {
+    "t": 33.230405,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003348
+  },
+  {
+    "t": 33.384773,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006526
+  },
+  {
+    "t": 33.392498,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004769
+  },
+  {
+    "t": 33.548005,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005176
+  },
+  {
+    "t": 33.554039,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004454
+  },
+  {
+    "t": 33.709411,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005042
+  },
+  {
+    "t": 33.715231,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003533
+  },
+  {
+    "t": 33.719314,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00388
+  },
+  {
+    "t": 33.723677,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00216
+  },
+  {
+    "t": 33.72633,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002999
+  },
+  {
+    "t": 33.887704,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.004758
+  },
+  {
+    "t": 34.293917,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006176
+  },
+  {
+    "t": 34.301163,
+    "kind": "page state cycle-030",
+    "ok": true,
+    "seconds": 0.001746
+  },
+  {
+    "t": 34.303723,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004455
+  },
+  {
+    "t": 34.308688,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004227
+  },
+  {
+    "t": 34.463862,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005864
+  },
+  {
+    "t": 34.471232,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005975
+  },
+  {
+    "t": 34.628111,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.007193
+  },
+  {
+    "t": 34.636222,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004537
+  },
+  {
+    "t": 34.791849,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006723
+  },
+  {
+    "t": 34.799469,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004409
+  },
+  {
+    "t": 34.804767,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002569
+  },
+  {
+    "t": 34.807825,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002411
+  },
+  {
+    "t": 34.810778,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002543
+  },
+  {
+    "t": 34.813896,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00326
+  },
+  {
+    "t": 34.968025,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005514
+  },
+  {
+    "t": 34.975097,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004433
+  },
+  {
+    "t": 35.130453,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006098
+  },
+  {
+    "t": 35.137841,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005134
+  },
+  {
+    "t": 35.293919,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006233
+  },
+  {
+    "t": 35.301077,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003247
+  },
+  {
+    "t": 35.305383,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002946
+  },
+  {
+    "t": 35.309254,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002535
+  },
+  {
+    "t": 35.312297,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002604
+  },
+  {
+    "t": 35.315438,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002736
+  },
+  {
+    "t": 35.318742,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003246
+  },
+  {
+    "t": 35.472616,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005409
+  },
+  {
+    "t": 35.478824,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005603
+  },
+  {
+    "t": 35.635611,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005117
+  },
+  {
+    "t": 35.641974,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004323
+  },
+  {
+    "t": 35.797879,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006505
+  },
+  {
+    "t": 35.805561,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.002964
+  },
+  {
+    "t": 35.809505,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003357
+  },
+  {
+    "t": 35.813337,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00278
+  },
+  {
+    "t": 35.975862,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003593
+  },
+  {
+    "t": 35.9808,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004497
+  },
+  {
+    "t": 36.135979,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00477
+  },
+  {
+    "t": 36.141966,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005719
+  },
+  {
+    "t": 36.298953,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004768
+  },
+  {
+    "t": 36.304746,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00437
+  },
+  {
+    "t": 36.460201,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007654
+  },
+  {
+    "t": 36.468939,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003808
+  },
+  {
+    "t": 36.473784,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003841
+  },
+  {
+    "t": 36.478651,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002679
+  },
+  {
+    "t": 36.481939,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002621
+  },
+  {
+    "t": 36.485132,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002848
+  },
+  {
+    "t": 36.488521,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003677
+  },
+  {
+    "t": 36.643175,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005959
+  },
+  {
+    "t": 36.650268,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004629
+  },
+  {
+    "t": 36.806308,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00591
+  },
+  {
+    "t": 36.813066,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004538
+  },
+  {
+    "t": 36.968368,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00506
+  },
+  {
+    "t": 36.974258,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005116
+  },
+  {
+    "t": 36.979964,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00393
+  },
+  {
+    "t": 36.984414,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002518
+  },
+  {
+    "t": 36.987466,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002961
+  },
+  {
+    "t": 37.391208,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006825
+  },
+  {
+    "t": 37.399007,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004402
+  },
+  {
+    "t": 37.404508,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003664
+  },
+  {
+    "t": 37.559213,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004702
+  },
+  {
+    "t": 37.565057,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005659
+  },
+  {
+    "t": 37.721635,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005767
+  },
+  {
+    "t": 37.728611,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004515
+  },
+  {
+    "t": 37.884511,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005706
+  },
+  {
+    "t": 37.89103,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00338
+  },
+  {
+    "t": 37.895491,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002849
+  },
+  {
+    "t": 37.89888,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002711
+  },
+  {
+    "t": 37.902199,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002593
+  },
+  {
+    "t": 38.063846,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003426
+  },
+  {
+    "t": 38.068095,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003837
+  },
+  {
+    "t": 38.222631,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004966
+  },
+  {
+    "t": 38.228927,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005853
+  },
+  {
+    "t": 38.386104,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006514
+  },
+  {
+    "t": 38.393905,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004224
+  },
+  {
+    "t": 38.548764,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00441
+  },
+  {
+    "t": 38.553984,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003563
+  },
+  {
+    "t": 38.55818,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002878
+  },
+  {
+    "t": 38.561593,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.0023
+  },
+  {
+    "t": 38.564429,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002564
+  },
+  {
+    "t": 38.567511,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003901
+  },
+  {
+    "t": 38.72207,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004214
+  },
+  {
+    "t": 38.727666,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004953
+  },
+  {
+    "t": 38.883876,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005041
+  },
+  {
+    "t": 38.890027,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004957
+  },
+  {
+    "t": 39.045765,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004511
+  },
+  {
+    "t": 39.051056,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004172
+  },
+  {
+    "t": 39.056347,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003675
+  },
+  {
+    "t": 39.060584,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002433
+  },
+  {
+    "t": 39.063593,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002721
+  },
+  {
+    "t": 39.066881,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002763
+  },
+  {
+    "t": 39.070486,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004244
+  },
+  {
+    "t": 39.225497,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.003287
+  },
+  {
+    "t": 39.229757,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004363
+  },
+  {
+    "t": 39.385182,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005251
+  },
+  {
+    "t": 39.391316,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004192
+  },
+  {
+    "t": 39.547093,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005425
+  },
+  {
+    "t": 39.55394,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004011
+  },
+  {
+    "t": 39.559119,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002547
+  },
+  {
+    "t": 39.562219,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002455
+  },
+  {
+    "t": 39.723274,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003918
+  },
+  {
+    "t": 39.728053,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004144
+  },
+  {
+    "t": 39.883194,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.007995
+  },
+  {
+    "t": 39.892746,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004903
+  },
+  {
+    "t": 40.049157,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005296
+  },
+  {
+    "t": 40.055694,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004741
+  },
+  {
+    "t": 40.211465,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005693
+  },
+  {
+    "t": 40.218091,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004083
+  },
+  {
+    "t": 40.223076,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002736
+  },
+  {
+    "t": 40.226394,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002468
+  },
+  {
+    "t": 40.229443,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002064
+  },
+  {
+    "t": 40.232077,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002768
+  },
+  {
+    "t": 40.63585,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006027
+  },
+  {
+    "t": 40.642871,
+    "kind": "page state cycle-040",
+    "ok": true,
+    "seconds": 0.000883
+  },
+  {
+    "t": 40.644494,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.005435
+  },
+  {
+    "t": 40.650557,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004408
+  },
+  {
+    "t": 40.805731,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005134
+  },
+  {
+    "t": 40.811732,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004856
+  },
+  {
+    "t": 40.967727,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006294
+  },
+  {
+    "t": 40.97577,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005538
+  },
+  {
+    "t": 41.132373,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005917
+  },
+  {
+    "t": 41.139815,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003998
+  },
+  {
+    "t": 41.144886,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003228
+  },
+  {
+    "t": 41.148717,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002509
+  },
+  {
+    "t": 41.151861,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002037
+  },
+  {
+    "t": 41.154604,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003001
+  },
+  {
+    "t": 41.308605,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.007667
+  },
+  {
+    "t": 41.317751,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006384
+  },
+  {
+    "t": 41.475204,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.007755
+  },
+  {
+    "t": 41.484331,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005237
+  },
+  {
+    "t": 41.64072,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005392
+  },
+  {
+    "t": 41.647399,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004861
+  },
+  {
+    "t": 41.653268,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003557
+  },
+  {
+    "t": 41.657445,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002718
+  },
+  {
+    "t": 41.66085,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.004783
+  },
+  {
+    "t": 41.823474,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003378
+  },
+  {
+    "t": 41.82779,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003694
+  },
+  {
+    "t": 41.982616,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005494
+  },
+  {
+    "t": 41.989486,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006175
+  },
+  {
+    "t": 42.147497,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00562
+  },
+  {
+    "t": 42.154201,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005942
+  },
+  {
+    "t": 42.311243,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005957
+  },
+  {
+    "t": 42.318182,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003598
+  },
+  {
+    "t": 42.322463,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003359
+  },
+  {
+    "t": 42.326613,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002192
+  },
+  {
+    "t": 42.329409,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002071
+  },
+  {
+    "t": 42.332117,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003769
+  },
+  {
+    "t": 42.486951,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004025
+  },
+  {
+    "t": 42.491875,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.003983
+  },
+  {
+    "t": 42.647261,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005801
+  },
+  {
+    "t": 42.654707,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005105
+  },
+  {
+    "t": 42.811258,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00729
+  },
+  {
+    "t": 42.819919,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00441
+  },
+  {
+    "t": 42.825031,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002631
+  },
+  {
+    "t": 42.828279,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002436
+  },
+  {
+    "t": 42.831474,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002822
+  },
+  {
+    "t": 42.835126,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002326
+  },
+  {
+    "t": 42.838657,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003123
+  },
+  {
+    "t": 42.992635,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005125
+  },
+  {
+    "t": 42.999293,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005716
+  },
+  {
+    "t": 43.15663,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005961
+  },
+  {
+    "t": 43.163765,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005446
+  },
+  {
+    "t": 43.320629,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005578
+  },
+  {
+    "t": 43.327499,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00368
+  },
+  {
+    "t": 43.332594,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002934
+  },
+  {
+    "t": 43.33618,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002865
+  },
+  {
+    "t": 43.499788,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.004055
+  },
+  {
+    "t": 43.905228,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006373
+  },
+  {
+    "t": 43.913074,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004214
+  },
+  {
+    "t": 43.918353,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003522
+  },
+  {
+    "t": 44.072647,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004851
+  },
+  {
+    "t": 44.0788,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005049
+  },
+  {
+    "t": 44.235522,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005552
+  },
+  {
+    "t": 44.242034,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004849
+  },
+  {
+    "t": 44.398103,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006183
+  },
+  {
+    "t": 44.405825,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004494
+  },
+  {
+    "t": 44.411592,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.004258
+  },
+  {
+    "t": 44.416613,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002579
+  },
+  {
+    "t": 44.419864,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002616
+  },
+  {
+    "t": 44.423249,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002387
+  },
+  {
+    "t": 44.426397,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003246
+  },
+  {
+    "t": 44.580875,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006387
+  },
+  {
+    "t": 44.588415,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005349
+  },
+  {
+    "t": 44.744854,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006324
+  },
+  {
+    "t": 44.752257,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004319
+  },
+  {
+    "t": 44.908031,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005386
+  },
+  {
+    "t": 44.914432,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003008
+  },
+  {
+    "t": 44.91893,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002933
+  },
+  {
+    "t": 44.92259,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00322
+  },
+  {
+    "t": 44.926617,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002223
+  },
+  {
+    "t": 44.929507,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003415
+  },
+  {
+    "t": 45.084013,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005787
+  },
+  {
+    "t": 45.090905,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004959
+  },
+  {
+    "t": 45.247398,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006087
+  },
+  {
+    "t": 45.254622,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004084
+  },
+  {
+    "t": 45.409804,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005673
+  },
+  {
+    "t": 45.41661,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004304
+  },
+  {
+    "t": 45.421973,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002485
+  },
+  {
+    "t": 45.425168,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002487
+  },
+  {
+    "t": 45.428326,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002591
+  },
+  {
+    "t": 45.590842,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003776
+  },
+  {
+    "t": 45.595649,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004037
+  },
+  {
+    "t": 45.750757,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005761
+  },
+  {
+    "t": 45.757994,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005042
+  },
+  {
+    "t": 45.914886,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006851
+  },
+  {
+    "t": 45.923035,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004041
+  },
+  {
+    "t": 46.078432,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00655
+  },
+  {
+    "t": 46.086268,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003612
+  },
+  {
+    "t": 46.090664,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002757
+  },
+  {
+    "t": 46.094133,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002753
+  },
+  {
+    "t": 46.097614,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003157
+  },
+  {
+    "t": 46.101598,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003129
+  },
+  {
+    "t": 46.255972,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005728
+  },
+  {
+    "t": 46.262748,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005241
+  },
+  {
+    "t": 46.41893,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005214
+  },
+  {
+    "t": 46.425175,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003732
+  },
+  {
+    "t": 46.580091,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005335
+  },
+  {
+    "t": 46.587266,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003196
+  },
+  {
+    "t": 46.591188,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003073
+  },
+  {
+    "t": 46.594968,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002232
+  },
+  {
+    "t": 46.597929,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.00269
+  },
+  {
+    "t": 46.601619,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.003329
+  },
+  {
+    "t": 47.006031,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.008498
+  },
+  {
+    "t": 47.015992,
+    "kind": "page state cycle-050",
+    "ok": true,
+    "seconds": 0.000975
+  },
+  {
+    "t": 47.018295,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004485
+  },
+  {
+    "t": 47.023738,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003974
+  },
+  {
+    "t": 47.17856,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004745
+  },
+  {
+    "t": 47.184675,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005582
+  },
+  {
+    "t": 47.341517,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006277
+  },
+  {
+    "t": 47.348879,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004114
+  },
+  {
+    "t": 47.50391,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00414
+  },
+  {
+    "t": 47.509671,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004047
+  },
+  {
+    "t": 47.514867,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002682
+  },
+  {
+    "t": 47.518239,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00208
+  },
+  {
+    "t": 47.679387,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003607
+  },
+  {
+    "t": 47.684945,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003334
+  },
+  {
+    "t": 47.83954,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006842
+  },
+  {
+    "t": 47.847511,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005599
+  },
+  {
+    "t": 48.004111,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.003811
+  },
+  {
+    "t": 48.00891,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004176
+  },
+  {
+    "t": 48.164037,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003699
+  },
+  {
+    "t": 48.168947,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003593
+  },
+  {
+    "t": 48.173706,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002066
+  },
+  {
+    "t": 48.176466,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.001977
+  },
+  {
+    "t": 48.179133,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.001995
+  },
+  {
+    "t": 48.182063,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00254
+  },
+  {
+    "t": 48.185336,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004229
+  },
+  {
+    "t": 48.340738,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004778
+  },
+  {
+    "t": 48.346518,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005928
+  },
+  {
+    "t": 48.503412,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004624
+  },
+  {
+    "t": 48.509536,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004084
+  },
+  {
+    "t": 48.664587,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004829
+  },
+  {
+    "t": 48.670484,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003653
+  },
+  {
+    "t": 48.674974,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003218
+  },
+  {
+    "t": 48.679736,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00279
+  },
+  {
+    "t": 48.683409,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.001817
+  },
+  {
+    "t": 48.685947,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.002959
+  },
+  {
+    "t": 48.839764,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004355
+  },
+  {
+    "t": 48.845054,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004337
+  },
+  {
+    "t": 49.000216,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004709
+  },
+  {
+    "t": 49.006193,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003606
+  },
+  {
+    "t": 49.160559,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004691
+  },
+  {
+    "t": 49.166329,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003415
+  },
+  {
+    "t": 49.170437,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00246
+  },
+  {
+    "t": 49.173461,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.001906
+  },
+  {
+    "t": 49.175895,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.001837
+  },
+  {
+    "t": 49.336042,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003302
+  },
+  {
+    "t": 49.340232,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004183
+  },
+  {
+    "t": 49.495165,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004731
+  },
+  {
+    "t": 49.50132,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004126
+  },
+  {
+    "t": 49.656893,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004235
+  },
+  {
+    "t": 49.662633,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004803
+  },
+  {
+    "t": 49.818643,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006271
+  },
+  {
+    "t": 49.826221,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003026
+  },
+  {
+    "t": 49.830772,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002296
+  },
+  {
+    "t": 49.833602,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002122
+  },
+  {
+    "t": 49.836253,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002898
+  },
+  {
+    "t": 50.24005,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.007355
+  },
+  {
+    "t": 50.248485,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004663
+  },
+  {
+    "t": 50.254551,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004003
+  },
+  {
+    "t": 50.410355,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005924
+  },
+  {
+    "t": 50.417922,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004704
+  },
+  {
+    "t": 50.574287,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006137
+  },
+  {
+    "t": 50.581923,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005116
+  },
+  {
+    "t": 50.738729,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005875
+  },
+  {
+    "t": 50.745914,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004324
+  },
+  {
+    "t": 50.751328,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003329
+  },
+  {
+    "t": 50.755773,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002447
+  },
+  {
+    "t": 50.759613,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002658
+  },
+  {
+    "t": 50.763189,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004077
+  },
+  {
+    "t": 50.768162,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003613
+  },
+  {
+    "t": 50.922986,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005404
+  },
+  {
+    "t": 50.929522,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005524
+  },
+  {
+    "t": 51.086262,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004663
+  },
+  {
+    "t": 51.092029,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003647
+  },
+  {
+    "t": 51.247267,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004829
+  },
+  {
+    "t": 51.253193,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004747
+  },
+  {
+    "t": 51.259331,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002762
+  },
+  {
+    "t": 51.262875,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002612
+  },
+  {
+    "t": 51.425585,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003945
+  },
+  {
+    "t": 51.430789,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003963
+  },
+  {
+    "t": 51.585899,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006074
+  },
+  {
+    "t": 51.593414,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004717
+  },
+  {
+    "t": 51.749153,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.007038
+  },
+  {
+    "t": 51.757709,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.006023
+  },
+  {
+    "t": 51.914881,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005421
+  },
+  {
+    "t": 51.921458,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004336
+  },
+  {
+    "t": 51.927038,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003045
+  },
+  {
+    "t": 51.930864,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002352
+  },
+  {
+    "t": 51.93403,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.003354
+  },
+  {
+    "t": 51.938241,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00319
+  },
+  {
+    "t": 51.942301,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003748
+  },
+  {
+    "t": 52.097255,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006063
+  },
+  {
+    "t": 52.104878,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004881
+  },
+  {
+    "t": 52.261107,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005963
+  },
+  {
+    "t": 52.268432,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004629
+  },
+  {
+    "t": 52.425359,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005405
+  },
+  {
+    "t": 52.432263,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003714
+  },
+  {
+    "t": 52.436961,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002637
+  },
+  {
+    "t": 52.4404,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002153
+  },
+  {
+    "t": 52.443345,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002215
+  },
+  {
+    "t": 52.446344,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003145
+  },
+  {
+    "t": 52.600987,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006168
+  },
+  {
+    "t": 52.60855,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006726
+  },
+  {
+    "t": 52.76654,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006535
+  },
+  {
+    "t": 52.774414,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005239
+  },
+  {
+    "t": 52.930791,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006434
+  },
+  {
+    "t": 52.938946,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003761
+  },
+  {
+    "t": 52.943555,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00265
+  },
+  {
+    "t": 52.946992,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002825
+  },
+  {
+    "t": 52.950661,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002184
+  },
+  {
+    "t": 53.111919,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.003794
+  },
+  {
+    "t": 53.517413,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006175
+  },
+  {
+    "t": 53.525159,
+    "kind": "page state cycle-060",
+    "ok": true,
+    "seconds": 0.001253
+  },
+  {
+    "t": 53.527855,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003576
+  },
+  {
+    "t": 53.532395,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004041
+  },
+  {
+    "t": 53.687654,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004473
+  },
+  {
+    "t": 53.693517,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.00448
+  },
+  {
+    "t": 53.849402,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005493
+  },
+  {
+    "t": 53.856324,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003898
+  },
+  {
+    "t": 54.011945,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005747
+  },
+  {
+    "t": 54.01926,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003353
+  },
+  {
+    "t": 54.023803,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002608
+  },
+  {
+    "t": 54.027214,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003141
+  },
+  {
+    "t": 54.031249,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002551
+  },
+  {
+    "t": 54.034757,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003442
+  },
+  {
+    "t": 54.189424,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005504
+  },
+  {
+    "t": 54.19625,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005958
+  },
+  {
+    "t": 54.353875,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006218
+  },
+  {
+    "t": 54.36181,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005047
+  },
+  {
+    "t": 54.518304,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006047
+  },
+  {
+    "t": 54.526039,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003606
+  },
+  {
+    "t": 54.531191,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002898
+  },
+  {
+    "t": 54.534895,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002196
+  },
+  {
+    "t": 54.537991,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002545
+  },
+  {
+    "t": 54.541722,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002987
+  },
+  {
+    "t": 54.545787,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003631
+  },
+  {
+    "t": 54.700383,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005249
+  },
+  {
+    "t": 54.707337,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005434
+  },
+  {
+    "t": 54.8642,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004477
+  },
+  {
+    "t": 54.870196,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003671
+  },
+  {
+    "t": 55.024989,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003785
+  },
+  {
+    "t": 55.030531,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.002957
+  },
+  {
+    "t": 55.034522,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003186
+  },
+  {
+    "t": 55.038637,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002889
+  },
+  {
+    "t": 55.198538,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003136
+  },
+  {
+    "t": 55.202843,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004466
+  },
+  {
+    "t": 55.358513,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004518
+  },
+  {
+    "t": 55.364203,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004551
+  },
+  {
+    "t": 55.520631,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004899
+  },
+  {
+    "t": 55.527215,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005022
+  },
+  {
+    "t": 55.683168,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005987
+  },
+  {
+    "t": 55.690704,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.002421
+  },
+  {
+    "t": 55.694308,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002911
+  },
+  {
+    "t": 55.698062,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00274
+  },
+  {
+    "t": 55.701667,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002672
+  },
+  {
+    "t": 55.705221,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002912
+  },
+  {
+    "t": 55.709609,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.002843
+  },
+  {
+    "t": 55.863433,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004617
+  },
+  {
+    "t": 55.86994,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004636
+  },
+  {
+    "t": 56.025948,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005998
+  },
+  {
+    "t": 56.034164,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004891
+  },
+  {
+    "t": 56.190078,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006526
+  },
+  {
+    "t": 56.198503,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.002987
+  },
+  {
+    "t": 56.202807,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002348
+  },
+  {
+    "t": 56.206039,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002636
+  },
+  {
+    "t": 56.209555,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.00346
+  },
+  {
+    "t": 56.614058,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006101
+  },
+  {
+    "t": 56.62146,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003444
+  },
+  {
+    "t": 56.625807,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003725
+  },
+  {
+    "t": 56.780502,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004978
+  },
+  {
+    "t": 56.786701,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005031
+  },
+  {
+    "t": 56.944255,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005245
+  },
+  {
+    "t": 56.950995,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004597
+  },
+  {
+    "t": 57.107016,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004449
+  },
+  {
+    "t": 57.113329,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003972
+  },
+  {
+    "t": 57.118276,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002914
+  },
+  {
+    "t": 57.122035,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002351
+  },
+  {
+    "t": 57.125243,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.00243
+  },
+  {
+    "t": 57.288187,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004425
+  },
+  {
+    "t": 57.293965,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004533
+  },
+  {
+    "t": 57.450325,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006328
+  },
+  {
+    "t": 57.458785,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005095
+  },
+  {
+    "t": 57.615523,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005001
+  },
+  {
+    "t": 57.622222,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003518
+  },
+  {
+    "t": 57.777049,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007838
+  },
+  {
+    "t": 57.786258,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003338
+  },
+  {
+    "t": 57.791833,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00302
+  },
+  {
+    "t": 57.795777,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002719
+  },
+  {
+    "t": 57.799526,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002711
+  },
+  {
+    "t": 57.803498,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003092
+  },
+  {
+    "t": 57.957646,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006574
+  },
+  {
+    "t": 57.965754,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004431
+  },
+  {
+    "t": 58.121523,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005233
+  },
+  {
+    "t": 58.129908,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00395
+  },
+  {
+    "t": 58.285676,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005517
+  },
+  {
+    "t": 58.293344,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003865
+  },
+  {
+    "t": 58.298204,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003316
+  },
+  {
+    "t": 58.302476,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003496
+  },
+  {
+    "t": 58.307297,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002791
+  },
+  {
+    "t": 58.311007,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002535
+  },
+  {
+    "t": 58.314465,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003637
+  },
+  {
+    "t": 58.469145,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006276
+  },
+  {
+    "t": 58.477091,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004855
+  },
+  {
+    "t": 58.633391,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005701
+  },
+  {
+    "t": 58.640542,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004053
+  },
+  {
+    "t": 58.795705,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004961
+  },
+  {
+    "t": 58.802254,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004628
+  },
+  {
+    "t": 58.807821,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002705
+  },
+  {
+    "t": 58.81142,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002306
+  },
+  {
+    "t": 58.974545,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004264
+  },
+  {
+    "t": 58.980447,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004334
+  },
+  {
+    "t": 59.13707,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006557
+  },
+  {
+    "t": 59.144954,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004963
+  },
+  {
+    "t": 59.301535,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004968
+  },
+  {
+    "t": 59.308042,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003516
+  },
+  {
+    "t": 59.463521,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005785
+  },
+  {
+    "t": 59.470736,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004368
+  },
+  {
+    "t": 59.476097,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002725
+  },
+  {
+    "t": 59.479806,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002626
+  },
+  {
+    "t": 59.483362,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.003144
+  },
+  {
+    "t": 59.487968,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002796
+  },
+  {
+    "t": 59.892204,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006493
+  },
+  {
+    "t": 59.900685,
+    "kind": "page state cycle-070",
+    "ok": true,
+    "seconds": 0.001073
+  },
+  {
+    "t": 59.903153,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004353
+  },
+  {
+    "t": 59.909284,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003714
+  },
+  {
+    "t": 60.064073,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004821
+  },
+  {
+    "t": 60.071458,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004761
+  },
+  {
+    "t": 60.227925,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.007204
+  },
+  {
+    "t": 60.236941,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004959
+  },
+  {
+    "t": 60.393444,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004903
+  },
+  {
+    "t": 60.400053,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.002974
+  },
+  {
+    "t": 60.413413,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00332
+  },
+  {
+    "t": 60.417686,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002665
+  },
+  {
+    "t": 60.421595,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003041
+  },
+  {
+    "t": 60.42557,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003522
+  },
+  {
+    "t": 60.580809,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005545
+  },
+  {
+    "t": 60.587973,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004707
+  },
+  {
+    "t": 60.754212,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006087
+  },
+  {
+    "t": 60.762519,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004936
+  },
+  {
+    "t": 60.929509,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.006173
+  },
+  {
+    "t": 60.937541,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003732
+  },
+  {
+    "t": 60.952914,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002793
+  },
+  {
+    "t": 60.956654,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002601
+  },
+  {
+    "t": 60.960527,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002714
+  },
+  {
+    "t": 61.12316,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.00365
+  },
+  {
+    "t": 61.128222,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003543
+  },
+  {
+    "t": 61.294287,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005729
+  },
+  {
+    "t": 61.301661,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.00546
+  },
+  {
+    "t": 61.470466,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005688
+  },
+  {
+    "t": 61.477822,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005554
+  },
+  {
+    "t": 61.639418,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005432
+  },
+  {
+    "t": 61.646809,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004113
+  },
+  {
+    "t": 61.662957,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.004066
+  },
+  {
+    "t": 61.668522,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003294
+  },
+  {
+    "t": 61.672831,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002745
+  },
+  {
+    "t": 61.676508,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003391
+  },
+  {
+    "t": 61.830989,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006499
+  },
+  {
+    "t": 61.838875,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005012
+  },
+  {
+    "t": 62.005628,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006592
+  },
+  {
+    "t": 62.014032,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003947
+  },
+  {
+    "t": 62.179736,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005194
+  },
+  {
+    "t": 62.186301,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004113
+  },
+  {
+    "t": 62.191413,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.00257
+  },
+  {
+    "t": 62.19492,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002418
+  },
+  {
+    "t": 62.198296,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.00213
+  },
+  {
+    "t": 62.201397,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002386
+  },
+  {
+    "t": 62.204823,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003121
+  },
+  {
+    "t": 62.359487,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005692
+  },
+  {
+    "t": 62.366912,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.00425
+  },
+  {
+    "t": 62.533732,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004386
+  },
+  {
+    "t": 62.539454,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004638
+  },
+  {
+    "t": 62.703365,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004934
+  },
+  {
+    "t": 62.710302,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003306
+  },
+  {
+    "t": 62.726243,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.004771
+  },
+  {
+    "t": 62.731998,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003785
+  },
+  {
+    "t": 62.894906,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.004121
+  },
+  {
+    "t": 63.301115,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006701
+  },
+  {
+    "t": 63.309227,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003872
+  },
+  {
+    "t": 63.322202,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.006319
+  },
+  {
+    "t": 63.47991,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00496
+  },
+  {
+    "t": 63.486762,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005701
+  },
+  {
+    "t": 63.652758,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005298
+  },
+  {
+    "t": 63.659411,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005197
+  },
+  {
+    "t": 63.825972,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005677
+  },
+  {
+    "t": 63.833315,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003586
+  },
+  {
+    "t": 63.84881,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003877
+  },
+  {
+    "t": 63.853687,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003236
+  },
+  {
+    "t": 63.857876,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.003518
+  },
+  {
+    "t": 63.862516,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003173
+  },
+  {
+    "t": 63.866756,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003668
+  },
+  {
+    "t": 64.021505,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005318
+  },
+  {
+    "t": 64.028406,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004962
+  },
+  {
+    "t": 64.19195,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00625
+  },
+  {
+    "t": 64.199742,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005653
+  },
+  {
+    "t": 64.356672,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00652
+  },
+  {
+    "t": 64.364965,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003599
+  },
+  {
+    "t": 64.379801,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003553
+  },
+  {
+    "t": 64.384547,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002832
+  },
+  {
+    "t": 64.388396,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003482
+  },
+  {
+    "t": 64.392889,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004462
+  },
+  {
+    "t": 64.548432,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.00437
+  },
+  {
+    "t": 64.554566,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004783
+  },
+  {
+    "t": 64.721138,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006341
+  },
+  {
+    "t": 64.728953,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004104
+  },
+  {
+    "t": 64.894834,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.00461
+  },
+  {
+    "t": 64.900895,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003467
+  },
+  {
+    "t": 64.906585,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003698
+  },
+  {
+    "t": 64.911776,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00287
+  },
+  {
+    "t": 64.915672,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002409
+  },
+  {
+    "t": 65.080109,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004154
+  },
+  {
+    "t": 65.08604,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00426
+  },
+  {
+    "t": 65.241649,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005676
+  },
+  {
+    "t": 65.249515,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005363
+  },
+  {
+    "t": 65.406047,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005887
+  },
+  {
+    "t": 65.413854,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005324
+  },
+  {
+    "t": 65.579711,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007351
+  },
+  {
+    "t": 65.588783,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004002
+  },
+  {
+    "t": 65.605171,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002953
+  },
+  {
+    "t": 65.609156,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002649
+  },
+  {
+    "t": 65.612848,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002853
+  },
+  {
+    "t": 65.616675,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003147
+  },
+  {
+    "t": 65.77148,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006242
+  },
+  {
+    "t": 65.779361,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005335
+  },
+  {
+    "t": 65.944469,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.007754
+  },
+  {
+    "t": 65.95447,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004746
+  },
+  {
+    "t": 66.120376,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005069
+  },
+  {
+    "t": 66.12689,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003733
+  },
+  {
+    "t": 66.143076,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003135
+  },
+  {
+    "t": 66.147269,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002834
+  },
+  {
+    "t": 66.151099,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002619
+  },
+  {
+    "t": 66.154778,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.003264
+  },
+  {
+    "t": 66.559338,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.00572
+  },
+  {
+    "t": 66.567028,
+    "kind": "page state cycle-080",
+    "ok": true,
+    "seconds": 0.001141
+  },
+  {
+    "t": 66.569931,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004112
+  },
+  {
+    "t": 66.575407,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004701
+  },
+  {
+    "t": 66.731275,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004872
+  },
+  {
+    "t": 66.73804,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004768
+  },
+  {
+    "t": 66.894538,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006749
+  },
+  {
+    "t": 66.90396,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004794
+  },
+  {
+    "t": 67.060816,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005155
+  },
+  {
+    "t": 67.067611,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003307
+  },
+  {
+    "t": 67.072596,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003061
+  },
+  {
+    "t": 67.076689,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002308
+  },
+  {
+    "t": 67.239739,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004343
+  },
+  {
+    "t": 67.245998,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004595
+  },
+  {
+    "t": 67.402555,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005905
+  },
+  {
+    "t": 67.410027,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005207
+  },
+  {
+    "t": 67.56674,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004906
+  },
+  {
+    "t": 67.573499,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004657
+  },
+  {
+    "t": 67.730886,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005744
+  },
+  {
+    "t": 67.738366,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004219
+  },
+  {
+    "t": 67.74372,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002932
+  },
+  {
+    "t": 67.747686,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00326
+  },
+  {
+    "t": 67.752019,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.003058
+  },
+  {
+    "t": 67.756143,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003287
+  },
+  {
+    "t": 67.760559,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003985
+  },
+  {
+    "t": 67.916153,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005431
+  },
+  {
+    "t": 67.923194,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004548
+  },
+  {
+    "t": 68.078985,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00574
+  },
+  {
+    "t": 68.086418,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003864
+  },
+  {
+    "t": 68.241853,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005653
+  },
+  {
+    "t": 68.249485,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004074
+  },
+  {
+    "t": 68.254733,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002956
+  },
+  {
+    "t": 68.258773,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002725
+  },
+  {
+    "t": 68.262699,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002351
+  },
+  {
+    "t": 68.266134,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.002954
+  },
+  {
+    "t": 68.420634,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.006861
+  },
+  {
+    "t": 68.429039,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.004868
+  },
+  {
+    "t": 68.585647,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00507
+  },
+  {
+    "t": 68.592687,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005041
+  },
+  {
+    "t": 68.749076,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005301
+  },
+  {
+    "t": 68.756459,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004158
+  },
+  {
+    "t": 68.762452,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003347
+  },
+  {
+    "t": 68.766875,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002882
+  },
+  {
+    "t": 68.770799,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002468
+  },
+  {
+    "t": 68.933092,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003498
+  },
+  {
+    "t": 68.938021,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.0043
+  },
+  {
+    "t": 69.094105,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004906
+  },
+  {
+    "t": 69.102251,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.003825
+  },
+  {
+    "t": 69.257651,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.006176
+  },
+  {
+    "t": 69.265745,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003942
+  },
+  {
+    "t": 69.421215,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005949
+  },
+  {
+    "t": 69.429174,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004522
+  },
+  {
+    "t": 69.434794,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.003414
+  },
+  {
+    "t": 69.439246,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002603
+  },
+  {
+    "t": 69.442932,
+    "kind": "overview show",
+    "ok": true,
+    "seconds": 0.002642
+  },
+  {
+    "t": 69.847231,
+    "kind": "overview hide",
+    "ok": true,
+    "seconds": 0.006891
+  },
+  {
+    "t": 69.855913,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.004209
+  },
+  {
+    "t": 69.861381,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004169
+  },
+  {
+    "t": 70.017171,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004912
+  },
+  {
+    "t": 70.024693,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.00495
+  },
+  {
+    "t": 70.181163,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005441
+  },
+  {
+    "t": 70.188552,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004545
+  },
+  {
+    "t": 70.344718,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.007629
+  },
+  {
+    "t": 70.354068,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.003934
+  },
+  {
+    "t": 70.359538,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002701
+  },
+  {
+    "t": 70.363294,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002292
+  },
+  {
+    "t": 70.366808,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002314
+  },
+  {
+    "t": 70.370308,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.002746
+  },
+  {
+    "t": 70.374155,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003541
+  },
+  {
+    "t": 70.528868,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.004625
+  },
+  {
+    "t": 70.535592,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005117
+  },
+  {
+    "t": 70.692039,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.00516
+  },
+  {
+    "t": 70.69928,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004391
+  },
+  {
+    "t": 70.855335,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005654
+  },
+  {
+    "t": 70.862612,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.0041
+  },
+  {
+    "t": 70.867867,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002549
+  },
+  {
+    "t": 70.871543,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.002692
+  },
+  {
+    "t": 71.032308,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003031
+  },
+  {
+    "t": 71.03708,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.004384
+  },
+  {
+    "t": 71.192814,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005138
+  },
+  {
+    "t": 71.199752,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.006047
+  },
+  {
+    "t": 71.358248,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.005594
+  },
+  {
+    "t": 71.365666,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.00524
+  },
+  {
+    "t": 71.522272,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004951
+  },
+  {
+    "t": 71.529358,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004536
+  },
+  {
+    "t": 71.535059,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002894
+  },
+  {
+    "t": 71.539052,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.00262
+  },
+  {
+    "t": 71.54277,
+    "kind": "key ctrl+Tab",
+    "ok": true,
+    "seconds": 0.002563
+  },
+  {
+    "t": 71.546804,
+    "kind": "key ctrl+l",
+    "ok": true,
+    "seconds": 0.003111
+  },
+  {
+    "t": 71.551103,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.003869
+  },
+  {
+    "t": 71.706562,
+    "kind": "key BackSpace",
+    "ok": true,
+    "seconds": 0.005936
+  },
+  {
+    "t": 71.714093,
+    "kind": "type t option1",
+    "ok": true,
+    "seconds": 0.005343
+  },
+  {
+    "t": 71.87078,
+    "kind": "key ctrl+a",
+    "ok": true,
+    "seconds": 0.004958
+  },
+  {
+    "t": 71.877607,
+    "kind": "type reddit",
+    "ok": true,
+    "seconds": 0.005232
+  },
+  {
+    "t": 72.03437,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.005227
+  },
+  {
+    "t": 72.042258,
+    "kind": "key Down",
+    "ok": true,
+    "seconds": 0.004133
+  },
+  {
+    "t": 72.04756,
+    "kind": "key Up",
+    "ok": true,
+    "seconds": 0.002817
+  },
+  {
+    "t": 72.051522,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003469
+  },
+  {
+    "t": 72.056202,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003252
+  },
+  {
+    "t": 72.066043,
+    "kind": "key Escape",
+    "ok": true,
+    "seconds": 0.003223
+  },
+  {
+    "t": 72.070705,
+    "kind": "page state 02-after-stress",
+    "ok": true,
+    "seconds": 0.000398
+  },
+  {
+    "t": 72.07224,
+    "kind": "engine screenshot 02-after-stress",
+    "ok": true,
+    "seconds": 0.167801
+  },
+  {
+    "t": 72.242091,
+    "kind": "native screenshot 02-after-stress",
+    "ok": true,
+    "seconds": 0.215415
+  },
+  {
+    "t": 157.489735,
+    "kind": "server commit 1",
+    "ok": true,
+    "seconds": 2.8e-05
+  },
+  {
+    "t": 160.493152,
+    "kind": "page state 03-after-passive",
+    "ok": true,
+    "seconds": 0.00181
+  },
+  {
+    "t": 160.496406,
+    "kind": "engine screenshot 03-after-passive",
+    "ok": true,
+    "seconds": 0.17042
+  },
+  {
+    "t": 160.668905,
+    "kind": "native screenshot 03-after-passive",
+    "ok": true,
+    "seconds": 0.236557
+  }
+]

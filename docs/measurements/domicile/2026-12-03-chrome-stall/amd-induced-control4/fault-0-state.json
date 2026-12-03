@@ -1,0 +1,153 @@
+{
+  "t": 18.312678883085027,
+  "page": {
+    "result": {
+      "type": "string",
+      "value": "{\"ticks\":169,\"rafs\":812,\"hidden\":false,\"lastRaf\":15120.9,\"now\":18138}"
+    }
+  },
+  "heartbeats": [
+    {
+      "t": 16.521173,
+      "values": {
+        "ticks": "153",
+        "rafs": "812",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "15120.9",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 17.015956,
+      "values": {
+        "ticks": "30",
+        "rafs": "91",
+        "keys": "1",
+        "tab": "?tab=B",
+        "hidden": "true",
+        "lastRaf": "12675.1",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 17.019818,
+      "values": {
+        "ticks": "158",
+        "rafs": "812",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "15120.9",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 17.521167,
+      "values": {
+        "ticks": "163",
+        "rafs": "812",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "15120.9",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 18.016368,
+      "values": {
+        "ticks": "31",
+        "rafs": "91",
+        "keys": "1",
+        "tab": "?tab=B",
+        "hidden": "true",
+        "lastRaf": "12675.1",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    },
+    {
+      "t": 18.020621,
+      "values": {
+        "ticks": "168",
+        "rafs": "812",
+        "keys": "0",
+        "hidden": "false",
+        "lastRaf": "15120.9",
+        "version": "0",
+        "paintedVersion": "-1"
+      }
+    }
+  ],
+  "protocol": [
+    {
+      "t": 16.047,
+      "totals": {
+        "done": 217,
+        "commit": 227,
+        "frame_request": 211
+      },
+      "last_commit_t": 16.047010058071464,
+      "last_done_t": 16.047010058071464,
+      "heartbeat": {
+        "t": 16.020054,
+        "values": {
+          "ticks": "148",
+          "rafs": "812",
+          "keys": "0",
+          "hidden": "false",
+          "lastRaf": "15120.9",
+          "version": "0",
+          "paintedVersion": "-1"
+        }
+      }
+    },
+    {
+      "t": 17.048,
+      "totals": {
+        "done": 217,
+        "commit": 227,
+        "frame_request": 211
+      },
+      "last_commit_t": 16.047010058071464,
+      "last_done_t": 16.047010058071464,
+      "heartbeat": {
+        "t": 17.019818,
+        "values": {
+          "ticks": "158",
+          "rafs": "812",
+          "keys": "0",
+          "hidden": "false",
+          "lastRaf": "15120.9",
+          "version": "0",
+          "paintedVersion": "-1"
+        }
+      }
+    },
+    {
+      "t": 18.049,
+      "totals": {
+        "done": 217,
+        "commit": 227,
+        "frame_request": 211
+      },
+      "last_commit_t": 16.047010058071464,
+      "last_done_t": 16.047010058071464,
+      "heartbeat": {
+        "t": 18.020621,
+        "values": {
+          "ticks": "168",
+          "rafs": "812",
+          "keys": "0",
+          "hidden": "false",
+          "lastRaf": "15120.9",
+          "version": "0",
+          "paintedVersion": "-1"
+        }
+      }
+    }
+  ]
+}

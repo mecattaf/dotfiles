@@ -1,0 +1,7 @@
+{
+  "type": "deliberate SIGSTOP of owned native Chrome GPU process",
+  "pid": 695,
+  "begin_t": 15.148833879036829,
+  "not_spontaneous_reproduction": true,
+  "resume_t": 21.477848747046664
+}

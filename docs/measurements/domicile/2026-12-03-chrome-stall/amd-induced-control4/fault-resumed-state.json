@@ -1,0 +1,10 @@
+{
+  "t": 24.47845103999134,
+  "label": "fault-resumed",
+  "page": {
+    "result": {
+      "type": "string",
+      "value": "{\"ticks\":232,\"rafs\":989,\"keys\":0,\"version\":0,\"paintedVersion\":-1,\"hidden\":false,\"lastRaf\":24465.9,\"now\":24466.799999952316}"
+    }
+  }
+}
