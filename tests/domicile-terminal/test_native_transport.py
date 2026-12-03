@@ -1,0 +1,268 @@
+"""Native NAS station contracts, with fake RPC replies and captured execs.
+
+No SSH, user manager or core is contacted. The old remote-command tests retain
+the explicit plain-shell escape route; these exercise the native default.
+"""
+import base64
+import copy
+import importlib.machinery
+import importlib.util
+import io
+import os
+from pathlib import Path
+import shlex
+import sys
+import unittest
+from unittest import mock
+
+BIN = Path(os.environ.get("DOTFILES_BIN", Path(__file__).resolve().parents[2] / "home/dot_local/bin"))
+
+
+def load(name):
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(BIN / name))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+class ExecCaptured(BaseException):
+    def __init__(self, binary, argv, env):
+        self.binary, self.argv, self.env = binary, argv, env
+
+
+class TTY(io.StringIO):
+    def isatty(self):
+        return True
+
+    def fileno(self):
+        return 1
+
+
+class NativeTransport(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dt = load("domicile-terminal")
+        cls.station = load("hc-station")
+
+    def setUp(self):
+        self.env = {"HOME": "/home/a user", "USER": "tester", "PATH": "/bin",
+                    "TERM": "xterm-kitty", "LANG": "C.UTF-8"}
+        self.target = shlex.quote(self.env["HOME"] + "/.local/bin/domicile-hc-via")
+        self.route = {"name": "nas", "target": self.target, "via": True, "session": None}
+        self.calls = []
+
+    def ensure(self, reply):
+        def fake(station, env, method, params):
+            self.calls.append((method, copy.deepcopy(params)))
+            return reply(method, params)
+        with mock.patch.object(self.dt, "local_call", side_effect=fake):
+            return self.dt.ensure_machine(self.station, self.env)
+
+    def test_existing_correct_machine_is_read_only_and_idempotent(self):
+        for _ in range(2):
+            self.ensure(lambda method, params: {"machines": [self.route]})
+        self.assertTrue(self.calls)
+        self.assertTrue(all(method == "machine.list" for method, _ in self.calls), self.calls)
+
+    def test_absent_machine_is_registered_without_install_or_update(self):
+        added = False
+        def reply(method, params):
+            nonlocal added
+            if method == "machine.list":
+                return {"machines": [self.route] if added else []}
+            self.assertEqual(method, "machine.add")
+            self.assertEqual(params, {"name": "nas", "via": self.target})
+            added = True
+            return {"machine": self.route}
+        self.ensure(reply)
+        self.assertEqual(sum(m == "machine.add" for m, _ in self.calls), 1)
+        self.assertTrue(all(m in ("machine.list", "machine.add") for m, _ in self.calls))
+
+    def test_existing_route_is_never_silently_overwritten(self):
+        for changes in ({"target": "ssh other-host"}, {"via": False}, {"session": "scratch"}):
+            with self.subTest(changes=changes):
+                self.calls.clear()
+                route = dict(self.route, **changes)
+                with self.assertRaises(self.station.Unavailable):
+                    self.ensure(lambda method, params: {"machines": [route]})
+                self.assertTrue(all(m == "machine.list" for m, _ in self.calls), self.calls)
+
+    def test_a_concurrent_registration_is_accepted_only_after_rechecking_the_route(self):
+        for final_route, succeeds in ((self.route, True), (dict(self.route, target="ssh attacker"), False)):
+            with self.subTest(route=final_route):
+                self.calls.clear()
+                lists = 0
+                def reply(method, params):
+                    nonlocal lists
+                    if method == "machine.list":
+                        lists += 1
+                        return {"machines": [] if lists == 1 else [final_route]}
+                    self.assertEqual(method, "machine.add")
+                    raise self.station.Unavailable("already_exists", "another launcher registered nas")
+                if succeeds:
+                    self.ensure(reply)
+                else:
+                    with self.assertRaises(self.station.Unavailable):
+                        self.ensure(reply)
+                self.assertGreaterEqual(lists, 2)
+                self.assertEqual(sum(m == "machine.add" for m, _ in self.calls), 1)
+
+    def launch(self, argv=(), reply=None, exec_error=None, plain_status=None):
+        self.out, self.err = TTY(), TTY()
+        self.execs = []
+        self.shell_calls = []
+        def fake_call(station, env, method, params):
+            self.calls.append((method, copy.deepcopy(params)))
+            if reply is not None:
+                return reply(method, params)
+            if method == "machine.list":
+                return {"machines": [self.route]}
+            if method == "terminal.run":
+                return {"address": "nas/t7", "state": "live"}
+            if method == "terminal.get":
+                return {"address": "nas/t7", "state": "live"}
+            raise AssertionError(f"unexpected RPC {method}")
+        def capture(binary, args, env):
+            self.execs.append((binary, args, env))
+            if exec_error:
+                raise exec_error
+            raise ExecCaptured(binary, args, env)
+        def direct_shell(args, env):
+            self.shell_calls.append((args, env))
+            if plain_status is None:
+                raise AssertionError("unexpected SSH/shell fallback")
+            return plain_status
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+             mock.patch.object(self.dt, "station_module", return_value=self.station), \
+             mock.patch.object(self.dt, "local_call", side_effect=fake_call), \
+             mock.patch.object(self.dt, "kitty_version", return_value="0.50.0"), \
+             mock.patch.object(self.station, "xterm_kitty_resolves", return_value=True), \
+             mock.patch.object(self.station, "tty_size", return_value={"cols": 132, "rows": 43}), \
+             mock.patch.object(self.station, "hc_bin", return_value=sys.executable), \
+             mock.patch.object(self.dt.os, "execve", side_effect=capture), \
+             mock.patch.object(self.dt.os, "execvpe", side_effect=capture), \
+             mock.patch.object(self.dt.os, "chdir") as chdir, \
+             mock.patch.object(self.dt.subprocess, "call", side_effect=direct_shell), \
+             mock.patch.object(self.dt.sys, "stdin", TTY()), \
+             mock.patch.object(self.dt.sys, "stdout", self.out), \
+             mock.patch.object(self.dt.sys, "stderr", self.err), \
+             mock.patch("builtins.input", return_value=""):
+            try:
+                return self.dt.main(list(argv))
+            except ExecCaptured as captured:
+                captured.chdir = chdir.call_args
+                return captured
+
+    def test_new_station_is_created_on_nas_with_identity_and_local_clipboard_address(self):
+        cwd = "/home/tom/it's a $(touch PWNED); `reboot` folder"
+        result = self.launch(["--cwd", cwd, "--seat", "test-seat"])
+        self.assertIsInstance(result, ExecCaptured)
+        runs = [p for m, p in self.calls if m == "terminal.run"]
+        self.assertEqual(len(runs), 1)
+        params = runs[0]
+        self.assertEqual(params["on"], "nas")
+        self.assertEqual(params["cwd"], cwd)
+        self.assertIs(params["no_parent"], True)
+        self.assertIs(params["no_notify"], True)
+        self.assertEqual(params["labels"], {"owner": "tester", "ui": "kitty", "kind": "shell", "seat": "test-seat"})
+        self.assertEqual(params["env"], {"TERM": "xterm-kitty", "TERM_PROGRAM": "kitty",
+                                         "COLORTERM": "truecolor", "TERM_PROGRAM_VERSION": "0.50.0"})
+        self.assertNotIn("argv", params)
+        self.assertNotIn("keep", params)
+        self.assertEqual(result.argv[1:], ["attach", "--history", "2000", "nas/t7"])
+        mark = base64.b64encode(b"t7").decode()
+        self.assertIn(f"\033]1337;SetUserVar=hc_addr={mark}\033\\", self.out.getvalue())
+        self.assertNotIn(base64.b64encode(b"nas/t7").decode(), self.out.getvalue())
+
+    def test_reattach_does_not_create_a_new_station(self):
+        result = self.launch(["--attach", "t7"])
+        self.assertIsInstance(result, ExecCaptured)
+        self.assertTrue(all(m != "terminal.run" for m, _ in self.calls), self.calls)
+        self.assertEqual(result.argv[-1], "nas/t7")
+
+    def test_rescue_local_starts_plain_fish_without_contacting_the_core(self):
+        result = self.launch(["--local", "--cwd", "/tmp/rescue folder"])
+        self.assertIsInstance(result, ExecCaptured)
+        self.assertEqual(result.binary, "fish")
+        self.assertEqual(result.argv, ["fish"])
+        self.assertEqual(result.chdir, mock.call("/tmp/rescue folder"))
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.shell_calls, [])
+
+    def test_explicit_plain_rescue_keeps_ssh_and_avoids_native_registration(self):
+        status = self.launch(["--plain", "--cwd", "/tmp/rescue folder"], plain_status=0)
+        self.assertEqual(status, 0)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(len(self.shell_calls), 1)
+        argv, env = self.shell_calls[0]
+        self.assertIn("-tt", argv)
+        self.assertIn("Hostname=100.65.85.114", argv)
+        self.assertNotIn("--login", shlex.split(argv[-1]))
+        self.assertNotIn("--interactive", shlex.split(argv[-1]))
+        self.assertEqual(self.execs, [])
+
+    def test_offline_native_connection_never_opens_a_plain_shell(self):
+        def unavailable(method, params):
+            raise self.station.Unavailable("unreachable", "NAS is offline")
+        status = self.launch(reply=unavailable)
+        self.assertIsInstance(status, int)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(self.execs, [])
+        self.assertTrue(all(m != "terminal.run" for m, _ in self.calls))
+
+    def test_failed_attach_keeps_the_created_nas_station_and_does_not_start_another(self):
+        # The CLI's outer OSError handler reports failure; the creation is
+        # deliberately not undone or replaced by another shell.
+        with self.assertRaises(OSError):
+            self.launch(exec_error=OSError("attach executable unavailable"))
+        self.assertEqual(sum(m == "terminal.run" for m, _ in self.calls), 1)
+        self.assertEqual(len(self.execs), 1)
+        self.assertTrue(all(m not in ("terminal.kill", "terminal.remove", "server.restart", "machine.update")
+                            for m, _ in self.calls), self.calls)
+
+    def test_bad_remote_address_does_not_reach_an_exec(self):
+        for address in ("other/t7", "nas/t7;echo unsafe", "nas/t7\nunsafe", ""):
+            with self.subTest(address=address):
+                self.calls.clear()
+                def reply(method, params):
+                    if method == "machine.list":
+                        return {"machines": [self.route]}
+                    return {"address": address}
+                result = self.launch(reply=reply)
+                self.assertIsInstance(result, int)
+                self.assertNotEqual(result, 0)
+                self.assertEqual(self.execs, [])
+
+    def test_bad_user_address_or_cwd_is_rejected_before_machine_work(self):
+        bad = (["--attach", "other/t7"], ["--attach", "t7;echo unsafe"],
+               ["--attach", "t7\nunsafe"], ["--attach", "t7", "--cwd", "/tmp"],
+               ["--local", "--attach", "t7"], ["--cwd", "relative"], ["--cwd", "/tmp/a\nb"])
+        for args in bad:
+            with self.subTest(args=args):
+                self.calls.clear()
+                with self.assertRaises(SystemExit) as result:
+                    self.launch(args)
+                self.assertEqual(result.exception.code, 2)
+                self.assertEqual(self.calls, [])
+
+    def test_machine_dial_helper_accepts_only_the_pinned_connect_request(self):
+        for args in ([], ["hc server start"], ["hc update"], [self.dt.UPSTREAM_CONNECT + " "],
+                     [self.dt.UPSTREAM_CONNECT, "extra"], ["HC_SESSION=other " + self.dt.UPSTREAM_CONNECT]):
+            with self.subTest(args=args), mock.patch.object(self.dt.os, "execvpe") as execute, \
+                 mock.patch.object(self.dt.sys, "stderr", TTY()):
+                result = self.dt.via_main(args)
+                self.assertIsInstance(result, int)
+                self.assertNotEqual(result, 0)
+                execute.assert_not_called()
+        def capture(binary, argv, env):
+            raise ExecCaptured(binary, argv, env)
+        with mock.patch.object(self.dt.os, "execvpe", side_effect=capture), \
+             mock.patch.dict(os.environ, self.env, clear=True):
+            with self.assertRaises(ExecCaptured) as result:
+                self.dt.via_main([self.dt.UPSTREAM_CONNECT])
+        self.assertEqual(result.exception.argv, self.dt.native_ssh_argv())
+
+
+if __name__ == "__main__":
+    unittest.main()

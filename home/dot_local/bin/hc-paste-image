@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """hc-paste-image WINDOW_ID: paste the seat's clipboard image into the NAS station shown in that Kitty window.
 
-Transport A: the seat has no hc of its own. A Kitty window opened by Mod+Enter
-is `ssh nas` running hc-station, which marked the window with the Kitty user
-variable hc_addr (OSC 1337 SetUserVar) before it attached. The NAS has no
+The seat's hc relay attaches to a NAS station through its native machine
+connection. The launcher marks Kitty with the NAS-local station id in user
+variable hc_addr (OSC 1337 SetUserVar) before attaching. The NAS has no
 clipboard. Claude Code, Codex and OpenCode recognize a pasted image path
 as an attachment. For a station window with an image on the
 clipboard: read the image with wl-paste, write it on the NAS with ONE pinned
