@@ -1,0 +1,90 @@
+Typing transport isolation, 2026-12-03
+
+No Zenbook access was made by this lane. No live hc terminal was attached,
+created, reconfigured or restarted. All test cores used private HOME,
+XDG_STATE_HOME, XDG_CONFIG_HOME and XDG_RUNTIME_DIR, under runtime-test PID/IPC
+and /run/user isolation. Nothing was built. SSH used the existing compute
+identity without agent forwarding or credential copying.
+
+Exact server binary
+The actual default NAS core was identified by /proc selectors:
+PID3519859 HOME=/home/tom, XDG_RUNTIME_DIR=/run/user/1000,
+HC_SESSION and HC_SOCKET unset. Its /proc/exe resolves to:
+/nix/store/flbrqigb72hq8jigji9hw9iwlm43sjyd-herdr-core-0.1.22/bin/herdr-core
+This is byte-identical by immutable path to the executable invoked in each
+private test core and attach client. No action was performed against that PID.
+
+NAS local PTY test: 100 keys per run, A/B/B/A order
+                     median(ms)  p95(ms)   max(ms)
+plain raw echo A      0.144       0.387     0.467
+hc raw attach B       0.514       0.733     0.884
+hc raw attach B       0.530       0.969     1.039
+plain raw echo A      0.133       0.336     0.407
+
+Wired compute -> NAS, SSH -tt, 100 keys per run
+mode  ObscureKeystrokeTiming  median(ms) p95(ms) max(ms)
+plain no                     0.970      1.570   2.179
+hc    no                     1.454      2.068   2.206
+hc    yes                   14.423     21.304  22.863
+plain yes                   10.746     20.536  21.440
+
+An earlier unchanged-default A/B/B/A confirmed the same cadence:
+plain median13.012 p9520.353; hc median16.097 p9522.333;
+hc median14.612 p9522.677; plain median13.990 p9520.222ms.
+Only the latter explicit yes/no run is retained as raw transport-results.json.
+
+The probe measures byte written into the outer PTY/SSH stdin through remote
+raw-mode echo and marker received back; hc runs add core input, holder PTY,
+program output, core VT/viewer relay and the real hc attach output thread.
+Startup, SSH authentication and core attachment are excluded using an explicit
+readiness marker. Samples are spaced 61-85ms (transport) or17-23ms(local).
+There is no Kitty, Domicile, GPU rendering, physical input or display scanout
+in these transport measurements. Those are owned by the runtime lane.
+
+Both plain and hc SSH runs used a remote PTY; hc attach itself set the tty to
+raw mode, exactly as with real Kitty. The fixture changed its own PTY to raw
+to echo each byte without line buffering or kernel echo. It is not hc send/
+keys API timing. Each test core had notes=false and no parent, so agent note
+delivery cannot interfere. Headless defaults120x40; actual attach geometry
+comes from the test PTY. HC_SETTLE_MS=0 affects the API send startup wait,
+not the typed attach viewer path exercised here.
+
+SSH source/config evidence
+compute ssh -G -tt nas reports obscurekeystroketiming=yes.
+OpenSSH10.4p1 installed manual states the default interactive packet interval
+is20ms and keystrokes are sent at fixed intervals. The controlled yes/no result
+directly demonstrates this20ms pacing in both a plain PTY and real hc attach.
+This setting/binary was unchanged across yesterday's refresh per the earlier
+handoff, so this is a latency component, not evidence that it caused the
+post-upgrade regression. No privacy/security setting was changed.
+
+NAS helper for runtime lane
+isolated_station.py fixture [args...] must itself be invoked through
+/home/tom/.local/bin/runtime-test -- python3 ... on NAS. It starts only a
+private test core, opens fixture as a named new terminal, and attaches it.
+Normal exit stops that private core and deletes only its mkdtemp scratch dir.
+The process namespace kills leftovers when the wrapper ends.
+
+Compute runtime-test remaps users and sees the root-owned generated SSH config
+as an unsupported owner. -F /dev/null avoids that file, without changing its
+permissions or contents. This tested SSH command works with existing keys:
+ssh -F /dev/null -tt -o BatchMode=yes -o StrictHostKeyChecking=yes
+ -o UserKnownHostsFile=/home/tom/.ssh/known_hosts -o ForwardAgent=no
+ -o ClearAllForwardings=yes -o ControlMaster=no -o ControlPath=none
+ tom@nas /home/tom/.local/bin/runtime-test -- python3
+ /tmp/hc-typing-20261203/isolated_station.py python3
+ /tmp/domicile-typing-20261203/echo_color.py
+
+The color fixture belongs to the runtime lane. A smoke through the full above
+transport preserved SGR48;2 RGB background, clear-screen and cursor controls.
+It was ended via its exact owned worker PID, after which the private wrapper
+cleaned its core. No persistent tunnel or relay was necessary.
+
+Files
+nas-local-results.json: raw NAS samples and aggregates.
+transport-results.json: raw explicit SSH yes/no samples and aggregates.
+local_probe.py, transport_probe.py, echo_worker.py: complete reproducible probes.
+isolated_station.py: private NAS hc helper retained for runtime lane.
+All are under /tmp/hc-typing-20261203; transport probe/result copies also exist
+under the same path on compute. Own transport/local runs finished normally.
+Do not delete the helper while the runtime lane is still using it.

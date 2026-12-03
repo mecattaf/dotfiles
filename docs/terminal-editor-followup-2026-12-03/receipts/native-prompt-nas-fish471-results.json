@@ -1,0 +1,36 @@
+{
+  "local": {
+    "success": "\n~ \n❯ ",
+    "failure": "\n~ \n[1] ❯ ",
+    "exit127": "\n~ \n[127] ❯ ",
+    "interrupt": "\n~ \n[SIGINT] ❯ ",
+    "sigpipe": "\n~ \n❯ ",
+    "pipeline_middle": "\n~ \n❯ ",
+    "pipeline_last": "\n~ \n[0|2] ❯ ",
+    "negated": "\n~ \n❯ "
+  },
+  "ssh_marked": {
+    "success": "\n~ \n❯ ",
+    "failure": "\n~ \n[1] ❯ ",
+    "exit127": "\n~ \n[127] ❯ ",
+    "interrupt": "\n~ \n[SIGINT] ❯ ",
+    "sigpipe": "\n~ \n❯ ",
+    "pipeline_middle": "\n~ \n❯ ",
+    "pipeline_last": "\n~ \n[0|2] ❯ ",
+    "negated": "\n~ \n❯ "
+  },
+  "full_directory": "\n/tmp/native-prompt-space é/long-subdirectory \n❯ ",
+  "fish_binary": "/nix/store/6g2ay7arcjrp8rfib9ppnpb7gy7xzaax-fish-4.7.1/bin/fish",
+  "latency": {
+    "median_amortized_ms": 0.2406586875,
+    "samples_ms": [
+      0.263823465,
+      0.225665065,
+      0.245087235,
+      0.23623014,
+      0.232628645,
+      0.43445942000000004
+    ],
+    "scope": "resident native prompt+right prompt; shell startup amortized over 200 prompts"
+  }
+}

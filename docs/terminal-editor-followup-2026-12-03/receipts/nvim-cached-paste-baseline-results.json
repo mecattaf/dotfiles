@@ -1,0 +1,22 @@
+[
+  {
+    "mode": "internal",
+    "lines": [
+      "",
+      "ACKNOWLEDGED-REMOTE ORIGINAL"
+    ],
+    "regtype": "v",
+    "register": []
+  },
+  {
+    "mode": "copy-only-provider",
+    "lines": [
+      "",
+      "ACKNOWLEDGED-REMOTE ORIGINAL"
+    ],
+    "regtype": "V",
+    "register": [
+      "ACKNOWLEDGED-REMOTE ORIGINAL"
+    ]
+  }
+]

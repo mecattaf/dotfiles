@@ -1,0 +1,14 @@
+# Independent review: simplify/fish-atuin-huion
+
+Reviewed exact commit42dc12f7f118b74d1a72277cab07f4124e1575bb on 2026-12-03. Read-only review, no edits, no activation, no redundant build/test run. Root already qualified four selected check outputs and flake evaluation on Strix.
+
+No blocking issue found.
+
+- Native fish prompt preserves the chosen leading blank line, full blue cwd with home abbreviation, and orange arrow. The previous custom Starship character was always orange in the hc/non-SSH path; configured Starship `character.error_symbol` was not in that format. Native pipeline formatter now supplies actual failed-command status. The capture order follows fish's supported assignment behavior; `__fish_print_pipestatus` consumes the captured vector and explicit last-status variable. Theme change hook, fish's own history and the system failure-episode reporter remain unchanged. Current key bindings use fish_default_key_bindings, so no lost vi-mode prompt indicator is implied.
+- Active Atuin usage is gone from fish init, Home Manager package/client settings, server import, firewall rules and agenix delivery/seeding. Repository search found only tests, retired-data preservation and historical comments outside docs. Inactive ciphertext remains; the existing Strix home prune keep-list retains Atuin's data. Removing the server declaration does not itself destroy its database. Existing history export/data should be described as retained, not newly migrated by this commit.
+- Huion's services, udev trigger and BlueZ override are all under `lib.mkIf config.myHuion.enable`, with mkEnableOption defaultfalse. The original implementation and package source remain. Magic Trackpad configuration is a separate Bluetooth setting and remains outside this gate. No spool deletion was added. Nix laziness avoids pulling the dormant capture package into the default profile through this module.
+- Source changes remain within the latest authorization: native fish, Atuin retirement, Huion dormant. They do not attempt Nvim, clipboard synchronization, Domicile switching or NAS architecture changes.
+
+Acceptance boundaries: Existing running shells can retain an already-loaded Starship function/event handler and a live Atuin service remains active until deliberate adoption of the declarations. Nothing here was activated, merged into the canonical raw checkout or switched on Zenbook. Future adoption should use a fresh fish to assess the prompt; no live shell should be forcibly reinitialized. BlueZ patch absence is directly apparent from the false gate, though the current assertions do not separately inspect its package patch list; adding a redundant test is not necessary for this small reversible change.
+
+No claims about the NAS history export's contents or live process state were inferred from source alone. Broad shell/agent cleanup was explicitly excluded by Tom and remains untouched.

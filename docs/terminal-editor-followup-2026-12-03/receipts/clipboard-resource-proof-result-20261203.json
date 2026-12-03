@@ -1,0 +1,345 @@
+{
+  "host": "strix-coordinator",
+  "runtime_isolated": true,
+  "synthetic_only": true,
+  "method": "/proc/<pid>/status VmHWM sampled every250us after comm becomes cliphist; elapsed includes observer overhead; HWM observation may miss a final short peak; no live Wayland clipboard",
+  "cases": [
+    {
+      "case": "text39",
+      "bytes": 39,
+      "runs": 20,
+      "elapsed_p50_ms": 1.571,
+      "elapsed_p95_ms": 2.389,
+      "post_exec_hwm_min_kib": 2816,
+      "post_exec_hwm_max_kib": 2972,
+      "runs_with_memory_sample": 20,
+      "raw": [
+        {
+          "ms": 5.126,
+          "hwm_kib": 2816,
+          "samples": 9
+        },
+        {
+          "ms": 2.338,
+          "hwm_kib": 2896,
+          "samples": 3
+        },
+        {
+          "ms": 2.1,
+          "hwm_kib": 2896,
+          "samples": 4
+        },
+        {
+          "ms": 2.389,
+          "hwm_kib": 2972,
+          "samples": 5
+        },
+        {
+          "ms": 1.957,
+          "hwm_kib": 2912,
+          "samples": 5
+        },
+        {
+          "ms": 1.544,
+          "hwm_kib": 2912,
+          "samples": 4
+        },
+        {
+          "ms": 1.938,
+          "hwm_kib": 2904,
+          "samples": 4
+        },
+        {
+          "ms": 1.58,
+          "hwm_kib": 2916,
+          "samples": 4
+        },
+        {
+          "ms": 1.986,
+          "hwm_kib": 2964,
+          "samples": 4
+        },
+        {
+          "ms": 1.563,
+          "hwm_kib": 2908,
+          "samples": 4
+        },
+        {
+          "ms": 1.535,
+          "hwm_kib": 2972,
+          "samples": 4
+        },
+        {
+          "ms": 1.479,
+          "hwm_kib": 2964,
+          "samples": 4
+        },
+        {
+          "ms": 1.529,
+          "hwm_kib": 2896,
+          "samples": 3
+        },
+        {
+          "ms": 1.463,
+          "hwm_kib": 2968,
+          "samples": 4
+        },
+        {
+          "ms": 1.506,
+          "hwm_kib": 2900,
+          "samples": 3
+        },
+        {
+          "ms": 1.489,
+          "hwm_kib": 2912,
+          "samples": 4
+        },
+        {
+          "ms": 1.519,
+          "hwm_kib": 2960,
+          "samples": 4
+        },
+        {
+          "ms": 1.511,
+          "hwm_kib": 2900,
+          "samples": 4
+        },
+        {
+          "ms": 1.642,
+          "hwm_kib": 2900,
+          "samples": 3
+        },
+        {
+          "ms": 1.669,
+          "hwm_kib": 2960,
+          "samples": 3
+        }
+      ]
+    },
+    {
+      "case": "binary4MiB",
+      "bytes": 4194304,
+      "runs": 20,
+      "elapsed_p50_ms": 8.235,
+      "elapsed_p95_ms": 9.984,
+      "post_exec_hwm_min_kib": 16920,
+      "post_exec_hwm_max_kib": 22996,
+      "runs_with_memory_sample": 20,
+      "raw": [
+        {
+          "ms": 9.984,
+          "hwm_kib": 16920,
+          "samples": 28
+        },
+        {
+          "ms": 10.41,
+          "hwm_kib": 22208,
+          "samples": 29
+        },
+        {
+          "ms": 8.911,
+          "hwm_kib": 18400,
+          "samples": 25
+        },
+        {
+          "ms": 7.939,
+          "hwm_kib": 22996,
+          "samples": 22
+        },
+        {
+          "ms": 8.374,
+          "hwm_kib": 22264,
+          "samples": 24
+        },
+        {
+          "ms": 7.748,
+          "hwm_kib": 22392,
+          "samples": 22
+        },
+        {
+          "ms": 8.281,
+          "hwm_kib": 22176,
+          "samples": 23
+        },
+        {
+          "ms": 7.715,
+          "hwm_kib": 22168,
+          "samples": 22
+        },
+        {
+          "ms": 8.158,
+          "hwm_kib": 22404,
+          "samples": 23
+        },
+        {
+          "ms": 8.463,
+          "hwm_kib": 22456,
+          "samples": 24
+        },
+        {
+          "ms": 8.19,
+          "hwm_kib": 22144,
+          "samples": 23
+        },
+        {
+          "ms": 7.663,
+          "hwm_kib": 22068,
+          "samples": 21
+        },
+        {
+          "ms": 8.461,
+          "hwm_kib": 22360,
+          "samples": 24
+        },
+        {
+          "ms": 7.684,
+          "hwm_kib": 22360,
+          "samples": 22
+        },
+        {
+          "ms": 7.572,
+          "hwm_kib": 22492,
+          "samples": 21
+        },
+        {
+          "ms": 7.894,
+          "hwm_kib": 22476,
+          "samples": 22
+        },
+        {
+          "ms": 8.392,
+          "hwm_kib": 22464,
+          "samples": 24
+        },
+        {
+          "ms": 8.795,
+          "hwm_kib": 22520,
+          "samples": 25
+        },
+        {
+          "ms": 8.279,
+          "hwm_kib": 22208,
+          "samples": 22
+        },
+        {
+          "ms": 7.843,
+          "hwm_kib": 22532,
+          "samples": 22
+        }
+      ]
+    },
+    {
+      "case": "rejected8MiB",
+      "bytes": 8388608,
+      "runs": 20,
+      "elapsed_p50_ms": 8.129,
+      "elapsed_p95_ms": 9.16,
+      "post_exec_hwm_min_kib": 18900,
+      "post_exec_hwm_max_kib": 28856,
+      "runs_with_memory_sample": 20,
+      "raw": [
+        {
+          "ms": 8.122,
+          "hwm_kib": 19236,
+          "samples": 23
+        },
+        {
+          "ms": 7.572,
+          "hwm_kib": 19300,
+          "samples": 21
+        },
+        {
+          "ms": 8.425,
+          "hwm_kib": 21128,
+          "samples": 24
+        },
+        {
+          "ms": 9.16,
+          "hwm_kib": 19864,
+          "samples": 25
+        },
+        {
+          "ms": 7.263,
+          "hwm_kib": 19544,
+          "samples": 20
+        },
+        {
+          "ms": 8.885,
+          "hwm_kib": 19152,
+          "samples": 25
+        },
+        {
+          "ms": 7.313,
+          "hwm_kib": 19380,
+          "samples": 21
+        },
+        {
+          "ms": 8.068,
+          "hwm_kib": 19304,
+          "samples": 22
+        },
+        {
+          "ms": 7.879,
+          "hwm_kib": 19224,
+          "samples": 22
+        },
+        {
+          "ms": 7.827,
+          "hwm_kib": 18936,
+          "samples": 21
+        },
+        {
+          "ms": 7.464,
+          "hwm_kib": 18900,
+          "samples": 21
+        },
+        {
+          "ms": 8.185,
+          "hwm_kib": 20168,
+          "samples": 23
+        },
+        {
+          "ms": 8.885,
+          "hwm_kib": 19780,
+          "samples": 24
+        },
+        {
+          "ms": 8.136,
+          "hwm_kib": 19340,
+          "samples": 23
+        },
+        {
+          "ms": 8.448,
+          "hwm_kib": 19024,
+          "samples": 24
+        },
+        {
+          "ms": 7.732,
+          "hwm_kib": 28856,
+          "samples": 22
+        },
+        {
+          "ms": 9.665,
+          "hwm_kib": 19080,
+          "samples": 26
+        },
+        {
+          "ms": 8.815,
+          "hwm_kib": 19948,
+          "samples": 24
+        },
+        {
+          "ms": 8.429,
+          "hwm_kib": 19028,
+          "samples": 24
+        },
+        {
+          "ms": 7.703,
+          "hwm_kib": 19036,
+          "samples": 22
+        }
+      ]
+    }
+  ],
+  "remote_workdir": "/tmp/clipboard-resource-proof-20261203-5ml4hm86"
+}
