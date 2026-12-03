@@ -1,0 +1,30 @@
+{
+  "source": "a7bd6e7092fd1a7ad32a59d31f80a4881042e234",
+  "engine": "checked1ceb647b0beda0ed2c956786c12e3b8772438b99",
+  "chrome": "157.0.8103.78",
+  "backend": "Wayland nested on Weston16 headless GL",
+  "renderer": "Intel Arc MTL / Mesa26.1.5",
+  "render_node_verified": true,
+  "gpu_compositing_enabled": true,
+  "logical_viewport": [
+    1440,
+    900
+  ],
+  "scale": 1,
+  "reduced_motion": true,
+  "window_effects": false,
+  "profile": "fresh synthetic bookmarks only",
+  "normal_font_configuration": "/etc/fonts/fonts.conf",
+  "exit": 0,
+  "observed": "Query edit shrinks popup box while suggestion content is vertically stretched and lower rows clipped; full query replacement produces compressed suggestion content.",
+  "limits": [
+    "No physical scanout or HiDPI2 parity",
+    "No pre-update matched regression claim",
+    "No established pointer or source-code cause",
+    "DOM reads occur after screenshots and can affect later scheduling",
+    "Raw host/proc/protocol/DOM artifacts excluded",
+    "Owned Chrome still emitted2 standard-fontconfig lookup warnings despite file/probe success; fullnative font parity unproven."
+  ],
+  "fontconfig_probe_exit": 0,
+  "retained_chrome_fontconfig_lookup_warnings": 2
+}

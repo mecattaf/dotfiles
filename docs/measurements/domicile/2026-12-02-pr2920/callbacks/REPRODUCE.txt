@@ -1,0 +1,14 @@
+PR2920 callback review at1eb16ae432d137d30be50f35a68f852c6bde7097
+
+Production held_frames.rs is unchanged. Its SHA256 is in result.json. The standalone run passes28tests:22upstream unit cases,5prior review regressions,and one independent20000-transition reference-queue test. Compilation denies warnings.
+
+The sole test adaptation recognizes upstream Recast.drawn for shown-window callbacks separately from Recast.released for hidden-window callbacks. The model compares the union of both callback channels;it does not alter production behavior. Both exact adapterdiffs are included.
+
+From a checkout at this head:
+cat platform/core/compositor/src/held_frames.rs extra-review-tests.rs > tested-held-frames.rs
+rustc --edition=2021 --test -D warnings tested-held-frames.rs -o callbacks-test
+runtime-test -- ./callbacks-test --nocapture
+
+The existing actual compositor test binary also passes22 held_frames tests and8 frame_callbacks tests under runtime-test,without a new engine build. Those22cases overlap the standalone run.
+
+Scope:stdlib queue/model proof plus actual crate unit filters and source wiring audit. Full workspace/Smithay/compositor integration,new matching-engine execution,presentation,and hardware power remain untested. No production patch was applied.

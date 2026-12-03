@@ -1,0 +1,14 @@
+{
+  "README.md": {
+    "bytes": 1376,
+    "sha256": "807c4689c541effd4070905764f6ccc58a6a97f246421f02a985ead893a20836"
+  },
+  "motionoff2-DERIVED-FILTERED.chrome.json.gz": {
+    "bytes": 404235,
+    "sha256": "3ea45d1076be5decfded8aca60ce5fed1e149480d9b242332a498ee96083dba4"
+  },
+  "normal3-DERIVED-FILTERED.chrome.json.gz": {
+    "bytes": 601159,
+    "sha256": "d41aca8249609a004205a19a2f9b9276a0c019f7bb7163a5ee5e01368e483474"
+  }
+}

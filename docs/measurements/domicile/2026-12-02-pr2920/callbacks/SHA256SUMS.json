@@ -1,0 +1,9 @@
+{
+  "REPRODUCE.txt": "a82546d431e8caf385ad077bd8b7df25a9c27a19721b0b855480fb68bf597679",
+  "extra-review-tests.rs": "1f7607123992e8d781ba771cf36ee625ffb6850c9a702fb03fee6fef8554dd5e",
+  "model-api-adapter.diff": "369f9e3fb5c61d857b6d64ba293977332b4fc6faeb60421e5516683f668c3759",
+  "named-display-sleep-audit.txt": "8b9c421ab3c4b551968398dfea8b8f4d86716b4a31851f383d34ed326b7d5d89",
+  "regression-api-adapter.diff": "0d3a1625b1af1a940d5a22bc7b3df6a1b8022ad75fcc2bc66a435bf87a4c61e6",
+  "result.json": "1b774f98e19a69ae5e43ee5e41debf6c73bc3eda088bc5c8a011bfa73b4f7f12",
+  "standalone-28-tests.log": "51ec97c7b80f04458ec7b47830d5c3eb92e7994b3b0520d5650c7ec62cfaa85c"
+}

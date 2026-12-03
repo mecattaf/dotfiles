@@ -1,0 +1,11 @@
+--- original-reference-model
++++ current-Recast-API-reference-model
+@@ -66,7 +66,7 @@
+                     let mut expected_suspended: Vec<_> = casts.difference(&selected)
+                         .filter(|window| hidden.contains(*window)).cloned().collect();
+                     let recast = held.cast(selected.clone());
+-                    same(recast.released.into_iter().flat_map(|(_, callbacks)| callbacks).collect(), expected, step);
++                    same(recast.released.into_iter().flat_map(|(_, callbacks)| callbacks).chain(recast.drawn).collect(), expected, step);
+                     let mut actual_suspended = recast.held;
+                     actual_suspended.sort(); expected_suspended.sort();
+                     assert_eq!(actual_suspended, expected_suspended, "cast {step}");

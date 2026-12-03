@@ -1,0 +1,19 @@
+{
+  "README.md": "4f92d08cefb549056f7b392ba3010c1624dc5dc223b2b055b78487387bca08cf",
+  "amd-summary.json": "ab9dbf43f7e5f34a3433953471338e96fc0429726e7439e8d5afb2b203053e14",
+  "intel/intel-summary.json": "c2caf6f99372a112ce95495b81ede50d6455019f183bdd65a94a7b5cd4e5811f",
+  "intel/owned-native-fixture.png": "f0525bf530c54b991588693772e75ae00959448d870175cde387833aca2f6b96",
+  "paired-1x-comparison.json": "ca89cfc967d36b97015335e6a2a4f04480565fc4e8e9acc955e5b7bfe10e3cb9",
+  "paired-1x-summary.txt": "d16c19653cd70f326b3c59b22bfaf6559d2584fbfb362b3cf25f95e01b8e6996",
+  "workload/assets/LICENSE-Inter.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+  "workload/assets/domicile.tsx": "2058466eb1133caa87e28551c7c434b17211d2e2ce79702cfa057a6bcfedfdc4",
+  "workload/assets/fontconfig.conf": "cd596236b9c4f0f3f772e592c20a7935610fc60df157f6d5e5684f4c7f555183",
+  "workload/assets/icon.png": "3f1fa25b16b5a831e99bc888258931857f53391f844e8fea061beb5ba83a3cd3",
+  "workload/assets/inter-latin-wght-normal.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+  "workload/assets/session-bus.conf": "477d6a8fe1f04a0966ef2d98bd2179e1eaef3fc47e842bfc6ed0df1003bfa5e9",
+  "workload/assets/wallpaper.png": "47b166779b346fe7172e5c933ba6a99c82ebbfdea6d39f5da2b7a6304e593933",
+  "workload/benchmark.py": "93fd05563c183065140b57c575ade1e787122101cccba207cbf9909ab2c8962e",
+  "workload/cdp_rpc.py": "6a1138b5f773b38cc495108194d386f48291d9eea4b24ecaee8612280cf1280e",
+  "workload/fixture.py": "5ef7524d95a7c89016b1d3c9871d3647813ad956ac299e3df24dedc7f09579fb",
+  "workload/manifest.json": "5b2c5ddf98d10bdf3949653aee3a09f995d069babc5a415cc239b0394cd694e4"
+}

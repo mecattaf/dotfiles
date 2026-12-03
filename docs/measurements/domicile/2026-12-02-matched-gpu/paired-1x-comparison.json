@@ -1,0 +1,427 @@
+{
+  "derived_aggregate_only": true,
+  "scope": "Same-source hardware-backed nested Wayland fixture,1440x900scale1,Weston16GLconfigured60Hz;singlepair",
+  "script_sha256": "93fd05563c183065140b57c575ade1e787122101cccba207cbf9909ab2c8962e",
+  "asset_manifests_identical": true,
+  "assets": {
+    "assets/wallpaper.png": "47b166779b346fe7172e5c933ba6a99c82ebbfdea6d39f5da2b7a6304e593933",
+    "assets/icon.png": "3f1fa25b16b5a831e99bc888258931857f53391f844e8fea061beb5ba83a3cd3",
+    "assets/fontconfig.conf": "cd596236b9c4f0f3f772e592c20a7935610fc60df157f6d5e5684f4c7f555183",
+    "assets/session-bus.conf": "477d6a8fe1f04a0966ef2d98bd2179e1eaef3fc47e842bfc6ed0df1003bfa5e9",
+    "assets/domicile.tsx": "2058466eb1133caa87e28551c7c434b17211d2e2ce79702cfa057a6bcfedfdc4",
+    "assets/inter-latin-wght-normal.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"
+  },
+  "runs": {
+    "AMD": {
+      "script_sha256": "93fd05563c183065140b57c575ade1e787122101cccba207cbf9909ab2c8962e",
+      "trace_seconds": "20.582153",
+      "actor_seconds": 12.073855911,
+      "actor_actions": 12,
+      "all_actions_in_trace": true,
+      "thread_tasks": [
+        {
+          "thread": "CrBrowserMain",
+          "n": "2276",
+          "p50_ms": "0.030000",
+          "p95_ms": "0.106000",
+          "max_ms": "2.093000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrGpuMain",
+          "n": "2526",
+          "p50_ms": "0.118000",
+          "p95_ms": "0.900000",
+          "max_ms": "9.447000",
+          "over_8_33ms": "1",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrRendererMain",
+          "n": "2009",
+          "p50_ms": "0.014000",
+          "p95_ms": "1.577000",
+          "max_ms": "10.403000",
+          "over_8_33ms": "4",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "VizCompositorThread",
+          "n": "2711",
+          "p50_ms": "0.070000",
+          "p95_ms": "0.615000",
+          "max_ms": "1.382000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      ],
+      "frame_spans": {
+        "AnimationFrame": {
+          "name": "AnimationFrame",
+          "n": "258",
+          "p50_ms": "15.745000",
+          "p95_ms": "17.373000",
+          "max_ms": "20.515000",
+          "over_8_33ms": "215",
+          "over_16_67ms": "47",
+          "over_50ms": "0"
+        },
+        "AnimationFrame::Render": {
+          "name": "AnimationFrame::Render",
+          "n": "258",
+          "p50_ms": "0.250000",
+          "p95_ms": "0.804000",
+          "max_ms": "3.812000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "Display::DrawAndSwap": {
+          "name": "Display::DrawAndSwap",
+          "n": "470",
+          "p50_ms": "0.458000",
+          "p95_ms": "0.830000",
+          "max_ms": "1.359000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "EventDispatch": {
+          "name": "EventDispatch",
+          "n": "454",
+          "p50_ms": "0.017000",
+          "p95_ms": "0.149000",
+          "max_ms": "0.398000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "FunctionCall": {
+          "name": "FunctionCall",
+          "n": "1964",
+          "p50_ms": "0.003000",
+          "p95_ms": "0.114000",
+          "max_ms": "10.322000",
+          "over_8_33ms": "3",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "GPUTask": {
+          "name": "GPUTask",
+          "n": "502",
+          "p50_ms": "0.311000",
+          "p95_ms": "1.280000",
+          "max_ms": "4.041000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "Graphics.Pipeline.DrawAndSwap": {
+          "name": "Graphics.Pipeline.DrawAndSwap",
+          "n": "470",
+          "p50_ms": "31.634000",
+          "p95_ms": "32.977000",
+          "max_ms": "33.058000",
+          "over_8_33ms": "470",
+          "over_16_67ms": "386",
+          "over_50ms": "0"
+        },
+        "Layout": {
+          "name": "Layout",
+          "n": "56",
+          "p50_ms": "0.278000",
+          "p95_ms": "1.719000",
+          "max_ms": "2.463000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "Paint": {
+          "name": "Paint",
+          "n": "336",
+          "p50_ms": "0.086000",
+          "p95_ms": "0.418000",
+          "max_ms": "0.828000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "ProxyMain::BeginMainFrame": {
+          "name": "ProxyMain::BeginMainFrame",
+          "n": "258",
+          "p50_ms": "1.219000",
+          "p95_ms": "2.318000",
+          "max_ms": "9.295000",
+          "over_8_33ms": "1",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "SubmitCompositorFrameToPresentationCompositorFrame": {
+          "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+          "n": "511",
+          "p50_ms": "32.029000",
+          "p95_ms": "49.161000",
+          "max_ms": "49.580000",
+          "over_8_33ms": "511",
+          "over_16_67ms": "399",
+          "over_50ms": "0"
+        },
+        "UpdateLayoutTree": {
+          "name": "UpdateLayoutTree",
+          "n": "304",
+          "p50_ms": "0.277000",
+          "p95_ms": "1.055000",
+          "max_ms": "5.561000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "V8.GC_SCAVENGER": {
+          "name": "V8.GC_SCAVENGER",
+          "n": "8",
+          "p50_ms": "0.735000",
+          "p95_ms": "0.953000",
+          "max_ms": "1.015000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      },
+      "host_context": {
+        "driver": "amdgpu",
+        "cpu_epp": [
+          "balance_performance"
+        ],
+        "cpu_governors": [
+          "powersave"
+        ],
+        "memory_kb": {
+          "MemAvailable": 127268704,
+          "SwapTotal": 8388604,
+          "SwapFree": 8343740
+        },
+        "mains_online": true,
+        "gpu_busy_before_percent": [
+          0,
+          0,
+          0
+        ]
+      },
+      "import_quality": []
+    },
+    "Intel": {
+      "script_sha256": "93fd05563c183065140b57c575ade1e787122101cccba207cbf9909ab2c8962e",
+      "trace_seconds": "20.883841",
+      "actor_seconds": 12.085511043,
+      "actor_actions": 12,
+      "all_actions_in_trace": true,
+      "thread_tasks": [
+        {
+          "thread": "CrBrowserMain",
+          "n": "3543",
+          "p50_ms": "0.020000",
+          "p95_ms": "0.100000",
+          "max_ms": "10.265000",
+          "over_8_33ms": "1",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrGpuMain",
+          "n": "2629",
+          "p50_ms": "0.095000",
+          "p95_ms": "1.417000",
+          "max_ms": "31.640000",
+          "over_8_33ms": "2",
+          "over_16_67ms": "2",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "CrRendererMain",
+          "n": "2444",
+          "p50_ms": "0.035000",
+          "p95_ms": "2.075000",
+          "max_ms": "23.520000",
+          "over_8_33ms": "18",
+          "over_16_67ms": "5",
+          "over_50ms": "0"
+        },
+        {
+          "thread": "VizCompositorThread",
+          "n": "2653",
+          "p50_ms": "0.063000",
+          "p95_ms": "0.600000",
+          "max_ms": "1.788000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      ],
+      "frame_spans": {
+        "AnimationFrame": {
+          "name": "AnimationFrame",
+          "n": "273",
+          "p50_ms": "15.368000",
+          "p95_ms": "19.366000",
+          "max_ms": "26.245000",
+          "over_8_33ms": "213",
+          "over_16_67ms": "52",
+          "over_50ms": "0"
+        },
+        "AnimationFrame::Render": {
+          "name": "AnimationFrame::Render",
+          "n": "273",
+          "p50_ms": "0.317000",
+          "p95_ms": "1.492000",
+          "max_ms": "6.457000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "Display::DrawAndSwap": {
+          "name": "Display::DrawAndSwap",
+          "n": "458",
+          "p50_ms": "0.457000",
+          "p95_ms": "1.103000",
+          "max_ms": "1.738000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "EventDispatch": {
+          "name": "EventDispatch",
+          "n": "454",
+          "p50_ms": "0.042000",
+          "p95_ms": "0.208000",
+          "max_ms": "0.582000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "FunctionCall": {
+          "name": "FunctionCall",
+          "n": "2409",
+          "p50_ms": "0.008000",
+          "p95_ms": "0.196000",
+          "max_ms": "23.312000",
+          "over_8_33ms": "10",
+          "over_16_67ms": "3",
+          "over_50ms": "0"
+        },
+        "GPUTask": {
+          "name": "GPUTask",
+          "n": "657",
+          "p50_ms": "0.205000",
+          "p95_ms": "2.298000",
+          "max_ms": "8.167000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "Graphics.Pipeline.DrawAndSwap": {
+          "name": "Graphics.Pipeline.DrawAndSwap",
+          "n": "458",
+          "p50_ms": "30.513000",
+          "p95_ms": "32.608000",
+          "max_ms": "49.569000",
+          "over_8_33ms": "458",
+          "over_16_67ms": "343",
+          "over_50ms": "0"
+        },
+        "Layout": {
+          "name": "Layout",
+          "n": "55",
+          "p50_ms": "0.271000",
+          "p95_ms": "3.293000",
+          "max_ms": "5.302000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "Paint": {
+          "name": "Paint",
+          "n": "344",
+          "p50_ms": "0.151000",
+          "p95_ms": "0.738000",
+          "max_ms": "1.610000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "ProxyMain::BeginMainFrame": {
+          "name": "ProxyMain::BeginMainFrame",
+          "n": "273",
+          "p50_ms": "1.499000",
+          "p95_ms": "3.878000",
+          "max_ms": "18.180000",
+          "over_8_33ms": "5",
+          "over_16_67ms": "1",
+          "over_50ms": "0"
+        },
+        "SubmitCompositorFrameToPresentationCompositorFrame": {
+          "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+          "n": "548",
+          "p50_ms": "31.117000",
+          "p95_ms": "32.977000",
+          "max_ms": "50.620000",
+          "over_8_33ms": "548",
+          "over_16_67ms": "404",
+          "over_50ms": "1"
+        },
+        "UpdateLayoutTree": {
+          "name": "UpdateLayoutTree",
+          "n": "341",
+          "p50_ms": "0.255000",
+          "p95_ms": "1.423000",
+          "max_ms": "11.590000",
+          "over_8_33ms": "2",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        },
+        "V8.GC_SCAVENGER": {
+          "name": "V8.GC_SCAVENGER",
+          "n": "8",
+          "p50_ms": "1.362000",
+          "p95_ms": "1.587000",
+          "max_ms": "1.627000",
+          "over_8_33ms": "0",
+          "over_16_67ms": "0",
+          "over_50ms": "0"
+        }
+      },
+      "host_context": {
+        "driver": "i915",
+        "cpu_epp": [
+          "power"
+        ],
+        "cpu_governors": [
+          "powersave"
+        ],
+        "memory_kb": {
+          "MemAvailable": 28166936,
+          "SwapTotal": 8388604,
+          "SwapFree": 8388604
+        },
+        "mains_online": true,
+        "gpu_busy_before_percent": [
+          null,
+          null,
+          null
+        ]
+      },
+      "import_quality": []
+    }
+  },
+  "limits": [
+    "One run per machine;not randomized or a confidence interval.",
+    "EPPbalance_performanceAMD versus powerIntel;bothgovernorpowersave,mains online;CPU/RAM/platform differ.",
+    "Intel sharesGPUwithlivephysicaldesktop;AMD GPUbusy pre-samples0%;ambientwork notmatched.",
+    "AsyncAnimationFrame/presentation spans include waits and are not GPUexecution or physicalinput-to-photon.",
+    "NoPower,physicalscanout,old/newregression,orconsolidatedPR2920performance claim."
+  ]
+}

@@ -1,0 +1,65 @@
+diff --git a/test/client/src/window.rs b/test/client/src/window.rs
+index 954969970..8ab7c0625 100644
+--- a/test/client/src/window.rs
++++ b/test/client/src/window.rs
+@@ -944,6 +944,19 @@ impl Client {
+         }
+         let xdg = wm_base.get_xdg_surface(&surface, handle, ());
+         let toplevel = xdg.get_toplevel(handle, ());
++        if std::env::var_os("DOMICILE_OPACITY_PROBE").is_some() {
++            let region = compositor.create_region(handle, ());
++            region.add(10, 10, 80, 80);
++            surface.set_opaque_region(Some(&region));
++            region.destroy();
++            if std::env::var_os("DOMICILE_OPACITY_PROBE")
++                .is_some_and(|mode| mode == "geometry-inverse")
++            {
++                xdg.set_window_geometry(0, 0, 100, 100);
++            } else {
++                xdg.set_window_geometry(10, 10, 80, 80);
++            }
++        }
+         toplevel.set_title(self.title.clone());
+         crate::say!(toplevel.id(), "set_title(\"{}\")", self.title);
+         // Chromes identify windows by app id; the title is for people.
+@@ -1349,7 +1362,19 @@ impl Client {
+                         }
+                     }
+                     Paint::Opaque | Paint::Translucent | Paint::Halves | Paint::Deep(_) => {
+-                        window.pixels.fill(index, color)?;
++                        if std::env::var_os("DOMICILE_OPACITY_PROBE").is_some() {
++                            let mut pixels = vec![0u8; width as usize * height as usize * 4];
++                            for y in 10..90usize {
++                                for x in 10..90usize {
++                                    let at = (y * width as usize + x) * 4;
++                                    pixels[at..at + 4]
++                                        .copy_from_slice(&0xff00ff00u32.to_ne_bytes());
++                                }
++                            }
++                            window.pixels.write(index, &pixels)?;
++                        } else {
++                            window.pixels.fill(index, color)?;
++                        }
+                     }
+                 }
+                 window
+@@ -2363,6 +2388,19 @@ impl Dispatch<wl_callback::WlCallback, ()> for Client {
+         handle: &QueueHandle<Client>,
+     ) {
+         if let wl_callback::Event::Done { .. } = event {
++            if let Some(mode) = std::env::var_os("DOMICILE_OPACITY_PROBE") {
++                let window = client.window.as_ref().expect("mapped window");
++                if mode == "geometry" {
++                    window.xdg.set_window_geometry(0, 0, 100, 100);
++                } else if mode == "geometry-inverse" {
++                    window.xdg.set_window_geometry(10, 10, 80, 80);
++                } else {
++                    window.surface.set_opaque_region(None);
++                }
++                window.surface.commit();
++                eprintln!("OPACITY PROBE committed without attaching a buffer");
++                return;
++            }
+             // The first frame is up. `--viewport-to` resizes it without a
+             // buffer, and drawing stops so no later buffer resizes it instead.
+             if let Some((width, height)) = client.viewport_to.take() {

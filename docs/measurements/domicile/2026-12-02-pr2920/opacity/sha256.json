@@ -1,0 +1,30 @@
+{
+  "README.md": {
+    "bytes": 2347,
+    "sha256": "e1c1fe60c0883eedbc2186841596d48e7f9ca0468670dc8a6ec330c242c27e9f"
+  },
+  "client-fixture.patch": {
+    "bytes": 3231,
+    "sha256": "09d9cd077601e7cbab3394d852ad8c98230c377546aba51f46137f0df83e012d"
+  },
+  "fake_engine.c": {
+    "bytes": 3285,
+    "sha256": "dc507258c4016e00d7d10f99f1b5c7e50e606404c3f1107af80b153a7391d77e"
+  },
+  "geometry-inverse-trace.txt": {
+    "bytes": 129,
+    "sha256": "8b6e90f0795d2b3c48efa899faf8016b5f0f7406474ec255f9e43750c15a350a"
+  },
+  "geometry-trace.txt": {
+    "bytes": 215,
+    "sha256": "5b5481ec758c7315f281af7dd13a5e8cfd65c0a1768298275574c2717a099d24"
+  },
+  "probe.py": {
+    "bytes": 3114,
+    "sha256": "736fdec2944558d6002f6aff5f3f2446bae92c458a53f152dcdf74cb3bedbe6d"
+  },
+  "qualification.json": {
+    "bytes": 1795,
+    "sha256": "1b0861405bda2b923f6bd900b0cfc8d1219bf3d26c741f0347fd91eb6f1b6baf"
+  }
+}

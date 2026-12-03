@@ -1,0 +1,55 @@
+{
+  "derived_whitelist_only": true,
+  "scope": "Canonical matched1x nested GPU benchmark;not physical scanout or a GPU-only causal comparison",
+  "script_sha256": "93fd05563c183065140b57c575ade1e787122101cccba207cbf9909ab2c8962e",
+  "source_revision": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+  "optimized_engine_revision": "3838b39",
+  "method": {
+    "backend": "Weston16 headless GL hosting nested Wayland Domicile",
+    "physical_output": [
+      1440,
+      900
+    ],
+    "scale": 1,
+    "configured_refresh_mhz": 60000,
+    "owned_native_fixtures": 2,
+    "controlled_desktop_entries": 30,
+    "warmup_actions": 6,
+    "measured_actions": 12,
+    "full_motion": true,
+    "window_effects": true,
+    "render_node_only_isolation": true
+  },
+  "hardware": {
+    "renderer": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO DRM 3.64 7.3.4), OpenGL ES 3.2 Mesa 26.1.5)",
+    "gpu_compositing": "enabled",
+    "rasterization": "enabled",
+    "selected_render_fd_verified": true,
+    "stable_gpu_process": true,
+    "drm_engine_counter_delta_ns": {
+      "drm-engine-gfx": 605722603,
+      "drm-engine-compute": 25390216
+    },
+    "native_fixture_preview_verified": true
+  },
+  "policy": {
+    "driver": "amdgpu",
+    "cpu_epp": [
+      "balance_performance"
+    ],
+    "cpu_governors": [
+      "powersave"
+    ],
+    "mains_online": true,
+    "gpu_busy_before_percent": [
+      0,
+      0,
+      0
+    ]
+  },
+  "limits": [
+    "Counterdelta covers setup/warmup/recording interval;it is proof of execution,not a power/utilization comparison.",
+    "AMD EPPbalance_performance differs from Intelpower;hardware/CPU/RAM/backgroundGPUconditions differ.",
+    "Driver-renderer data is allowlisted;no PID,TID,MAC,rawFDlog,URL,usertext orrawhostcontext included."
+  ]
+}

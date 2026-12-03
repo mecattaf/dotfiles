@@ -1,0 +1,10 @@
+Tested actual clean PR2920head1eb16ae432d137d30be50f35a68f852c6bde7097 on Strix through runtime-test and the full development shell. Source was unmodified, and git status was clean before/after.
+
+cargo test --locked -p domicile-compositor upload --bin domicile-compositor -j4
+37passed,0failed,0ignored,1065filtered;0.06s test time after97s compile. This includes the incorporated partial-copy GLES pixel regression a_partial_copy_draws_its_area_and_keeps_the_rest.
+
+No silent GLES skip: each pixel test requires headless_renderer().expect("EGL: llvmpipe will do"), then imports, draws, reads/maps the target and asserts actual pixel bytes. Failure to create GLES would fail those tests. Runtime isolation passed no GPU device; GL_RENDERER string was not logged.
+
+Qualification: one Mesa warning remains in the retained log because forcing software rendering conflicts with its explicit-device probe. The37 assertions pass, but this is not a warning-free gate. Nix also reports that untrusted optional cache settings were ignored. No warning was suppressed; no unchanged failed-test retry was made. Root stopped new tests before another environment qualification.
+
+Only this filtered Rust/GLES suite was run. No optimized engine build/deployment, full workspace check, physical scanout or performance inference. Separate69f capture-protocol red/green artifacts must not be presented as testing2920's optimized engine.

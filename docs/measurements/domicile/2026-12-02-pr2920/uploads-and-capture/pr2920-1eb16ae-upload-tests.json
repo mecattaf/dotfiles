@@ -1,0 +1,30 @@
+{
+  "pull_request": 2920,
+  "tested_head": "1eb16ae432d137d30be50f35a68f852c6bde7097",
+  "working_tree_clean_before_and_after": true,
+  "source_modified": false,
+  "test_command": "nix develop .#full --command runtime-test -- env CARGO_TARGET_DIR=<isolated-target> LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless cargo test --locked -p domicile-compositor upload --bin domicile-compositor -j4",
+  "environment": "Strix compute host, private runtime/PID/IPC namespaces, no GPU devices passed",
+  "result": {
+    "assertions_passed": 37,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered_out": 1065,
+    "test_runtime_seconds": 0.06,
+    "compile_seconds": 97
+  },
+  "included_pixel_regression": "shm_upload::tests::a_partial_copy_draws_its_area_and_keeps_the_rest",
+  "no_silent_GL_skip_verified": "Pixel tests call headless_renderer().expect(\"EGL: llvmpipe will do\"), then import/create/draw/readback/map with .expect and assert byte equality. No early skip/ignore path exists in these tests.",
+  "warnings": [
+    "libEGL warning: Not allowed to force software rendering when API explicitly selects a hardware device.",
+    "Nix ignored untrusted flake extra-substituter/public-key settings."
+  ],
+  "warning_qualification": "37 assertions passed; the run is not warning-free. Mesa warning is retained and attributed to the forced-software test environment probing an EGL device. No warning suppression or unchanged rerun occurred.",
+  "limits": [
+    "Filtered suite only; full workspace fmt/clippy/tests not run.",
+    "No optimized Chromium engine build, C++ test suite, physical scanout or power/FPS measurement.",
+    "GLES pixel assertions executed offscreen; actual GL_RENDERER string was not recorded."
+  ],
+  "public_safe_log": "pr2920-1eb16ae-upload-tests.log"
+}

@@ -1,0 +1,15 @@
+Protocol metadata regression reproduced on unmodified Domicile69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d.
+
+A real tiny Wayland client bound zwlr_screencopy_manager_v1 version3 and requested an output frame of one private synthetic320x240@2x output. Before making any copy request or allocating a pixel buffer, it counted2SHM buffer events: XRGB8888(format1) andARGB8888(format0), both640x480/stride2560, followed by buffer_done. Its exact-one assertion failed. This was reproduced under runtime-test on the compute host with software headless rendering; no physical user desktop or NAS chat was accessed.
+
+The primary wlr-screencopy XML states that the SHM buffer event is sent once. Version3 adds descriptions of supported buffer TYPES plus buffer_done, not multiple SHM format events. Domicile's Frame.describe loops through every constraints.shm element; wf-recorder0.6.0 binds v3 and issues copy from each SHM buffer callback. The repeated event therefore causes repeated copy requests and an already_used protocol error in an otherwise unmodified recording client. Actual failure log is included separately.
+
+Proposed compositor change: advertise the preferred SHM description once at every version and the preferred DMABUF description once atv3, preserving buffer_done. The patch also adds a real compositor v3 regression assertion beside existingv1/v2coverage. The compositor-only release build completed, and the same real blackbox against that candidate observed exactly1SHM description followed by buffer_done, exiting0. The qualified engine was unchanged; no Chromium rebuild. The software run exercises SHM, not the DMABUF path. No live compositor patch or host activation was performed.
+
+The successful qualitative video recordings used a separately documented recording-client workaround: ignore extra SHM descriptions for a frame, and supply RGB AVFrame colorspace metadata for FFmpeg8's buffer-source check. This workaround is not the compositor candidate. It changes capture behavior, so the recordings are not unmodified-client performance measurements.
+
+Protocol reference: https://wayland.app/protocols/wlr-screencopy-unstable-v1#zwlr_screencopy_frame_v1:event:buffer
+Source: https://github.com/cprussin/domicile/blob/69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d/platform/core/compositor/src/screencopy/wlr.rs
+Existing integration tests: https://github.com/cprussin/domicile/blob/69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d/platform/core/compositor/tests/screencopy.rs
+
+Full original logs remain privately retained. Included log copies redact filesystem paths. Files in this directory are prepared for review; this agent has not posted any issue or comment.

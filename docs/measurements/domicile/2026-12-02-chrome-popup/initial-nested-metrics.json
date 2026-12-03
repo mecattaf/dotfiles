@@ -1,0 +1,148 @@
+{
+  "scope": "Latest a7bd6e/checked1ceb synthetic private-profile Chrome157, Weston nested scale1",
+  "arrow_sequence": [
+    1,
+    2,
+    3,
+    2,
+    1,
+    2
+  ],
+  "settled_observations": [
+    {
+      "trial": "outside-popup",
+      "step": 1,
+      "expected_option": 1,
+      "visible_selected_option": 1,
+      "expected_row_visible": true,
+      "selected_blue_rail_y_inclusive": [
+        196,
+        235
+      ]
+    },
+    {
+      "trial": "outside-popup",
+      "step": 2,
+      "expected_option": 2,
+      "visible_selected_option": 2,
+      "expected_row_visible": true,
+      "selected_blue_rail_y_inclusive": [
+        236,
+        275
+      ]
+    },
+    {
+      "trial": "outside-popup",
+      "step": 3,
+      "expected_option": 3,
+      "visible_selected_option": 3,
+      "expected_row_visible": true,
+      "selected_blue_rail_y_inclusive": [
+        276,
+        315
+      ]
+    },
+    {
+      "trial": "outside-popup",
+      "step": 4,
+      "expected_option": 2,
+      "visible_selected_option": 2,
+      "expected_row_visible": true,
+      "selected_blue_rail_y_inclusive": [
+        236,
+        275
+      ]
+    },
+    {
+      "trial": "outside-popup",
+      "step": 5,
+      "expected_option": 1,
+      "visible_selected_option": 1,
+      "expected_row_visible": true,
+      "selected_blue_rail_y_inclusive": [
+        196,
+        235
+      ]
+    },
+    {
+      "trial": "outside-popup",
+      "step": 6,
+      "expected_option": 2,
+      "visible_selected_option": 2,
+      "expected_row_visible": true,
+      "selected_blue_rail_y_inclusive": [
+        236,
+        275
+      ]
+    },
+    {
+      "trial": "over-popup-row",
+      "step": 1,
+      "expected_option": 1,
+      "visible_selected_option": null,
+      "expected_row_visible": false,
+      "selected_blue_rail_y_inclusive": null
+    },
+    {
+      "trial": "over-popup-row",
+      "step": 2,
+      "expected_option": 2,
+      "visible_selected_option": null,
+      "expected_row_visible": false,
+      "selected_blue_rail_y_inclusive": null
+    },
+    {
+      "trial": "over-popup-row",
+      "step": 3,
+      "expected_option": 3,
+      "visible_selected_option": null,
+      "expected_row_visible": false,
+      "selected_blue_rail_y_inclusive": null
+    },
+    {
+      "trial": "over-popup-row",
+      "step": 4,
+      "expected_option": 2,
+      "visible_selected_option": null,
+      "expected_row_visible": false,
+      "selected_blue_rail_y_inclusive": null
+    },
+    {
+      "trial": "over-popup-row",
+      "step": 5,
+      "expected_option": 1,
+      "visible_selected_option": null,
+      "expected_row_visible": false,
+      "selected_blue_rail_y_inclusive": null
+    },
+    {
+      "trial": "over-popup-row",
+      "step": 6,
+      "expected_option": 2,
+      "visible_selected_option": null,
+      "expected_row_visible": false,
+      "selected_blue_rail_y_inclusive": null
+    }
+  ],
+  "enter_receipts": {
+    "outside-popup": [
+      "https://example.test/reddit/option2"
+    ],
+    "over-popup-row": [
+      "https://example.test/reddit/option2"
+    ]
+  },
+  "visual_observations": [
+    "Outside-pointer trial: all six settled highlights track the expected1,2,3,2,1,2 sequence;40px selection rails.",
+    "Over-row trial: popup already visually absent in initial query screenshot, and absent throughout arrows; omnibox text nevertheless follows1,2,3,2,1,2 and Enter reaches option2.",
+    "Subsequent two resize cycles also have no visible popup after pointer returned outside; cannot attribute absence solely to hovering.",
+    "No short-row compression established in the visible outside trial; absent-popup later samples cannot qualify popup compression."
+  ],
+  "causal_limits": [
+    "Fixed order: second trial follows Enter/navigation to a blocked synthetic hostname; no image before pointer relocation.",
+    "CLI pointer without explicit action emits only PointTo, no click. Arrow receipts show no per-arrow refocus.",
+    "Missing private fontconfig file produces fallback-font diagnostics; not exact physical font/HiDPI reproduction.",
+    "Existing logs do not establish native popup role, configure serial, popup visibility flag or child-frame lifecycle; root cause unresolved.",
+    "Positive related rendering/visibility symptom, not proven exact same visible-popup missing-highlight defect or regression."
+  ]
+}

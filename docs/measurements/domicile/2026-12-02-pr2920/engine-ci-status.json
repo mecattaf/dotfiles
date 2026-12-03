@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-12-02T18:13:16.440937+00:00",
+  "source_head": "1eb16ae432d137d30be50f35a68f852c6bde7097",
+  "merge_sha": "3c6a3c97672c910d4acee0f962f1884aad72d1c8",
+  "head_check_runs": 0,
+  "head_actions_runs": 0,
+  "merge_actions_runs": 0,
+  "matching_series_checked_release": 404,
+  "matching_series_official_release": 404,
+  "old_checked_release_control": 200
+}

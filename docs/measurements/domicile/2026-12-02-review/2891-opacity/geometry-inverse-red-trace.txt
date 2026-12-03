@@ -1,0 +1,2 @@
+SUBMIT surface=1 crop=0,0,100,100 opaque=0
+SUBMIT surface=1 crop=10,10,80,80 opaque=0

@@ -1,0 +1,144 @@
+diff --git a/platform/core/compositor/src/held_frames.rs b/platform/core/compositor/src/held_frames.rs
+index 7e4c9b0..5a2553b 100644
+--- a/platform/core/compositor/src/held_frames.rs
++++ b/platform/core/compositor/src/held_frames.rs
+@@ -70,7 +70,12 @@ impl<C> HeldFrames<C> {
+         match self.hidden.entry(window.to_string()) {
+             Entry::Occupied(_) => false,
+             Entry::Vacant(vacant) => {
+-                vacant.insert(Vec::new());
++                let held = self
++                    .dark
++                    .as_mut()
++                    .and_then(|dark| dark.remove(window))
++                    .unwrap_or_default();
++                vacant.insert(held);
+                 !self.cast.contains(window)
+             }
+         }
+@@ -78,10 +83,12 @@ impl<C> HeldFrames<C> {
+ 
+     /// The page draws `window` again: the callbacks held for it, or `None`
+     /// when it held none: it was not hidden, or a cast shows it.
++    /// A dark desktop keeps its callbacks until a screen lights.
+     pub fn show(&mut self, window: &str) -> Option<Vec<C>> {
+         self.hidden
+             .remove(window)
+             .filter(|_| !self.cast.contains(window))
++            .map(|held| self.hold_if_dark(window, held))
+     }
+ 
+     pub fn is_hidden(&self, window: &str) -> bool {
+@@ -111,9 +118,26 @@ impl<C> HeldFrames<C> {
+     }
+ 
+     /// The page draws every window again, as after a new page's hello: each
+-    /// hidden window and its held callbacks.
++    /// hidden window and its held callbacks, unless the desktop stays dark.
+     pub fn show_all(&mut self) -> Vec<(String, Vec<C>)> {
+-        self.hidden.drain().collect()
++        std::mem::take(&mut self.hidden)
++            .into_iter()
++            .map(|(window, held)| {
++                let held = self.hold_if_dark(&window, held);
++                (window, held)
++            })
++            .collect()
++    }
++
++    /// Keeps a shown window's callbacks while the desktop is dark.
++    fn hold_if_dark(&mut self, window: &str, held: Vec<C>) -> Vec<C> {
++        match self.dark.as_mut() {
++            Some(dark) => {
++                dark.entry(window.to_owned()).or_default().extend(held);
++                Vec::new()
++            }
++            None => held,
++        }
+     }
+ 
+     /// The callbacks a commit by `window`, or by a popup or subsurface of it, may
+@@ -195,8 +219,11 @@ impl<C> HeldFrames<C> {
+         let released = windows
+             .difference(&self.cast)
+             .filter_map(|window| {
+-                let held = self.hidden.get_mut(window)?;
+-                Some((window.clone(), std::mem::take(held)))
++                let mut held = self.hidden.get_mut(window).map(std::mem::take);
++                if let Some(dark) = self.dark.as_mut().and_then(|dark| dark.remove(window)) {
++                    held.get_or_insert_with(Vec::new).extend(dark);
++                }
++                held.map(|held| (window.clone(), held))
+             })
+             .collect();
+         let held = self
+@@ -450,3 +477,69 @@ mod tests {
+         assert!(held.cast(HashSet::new()).held.is_empty());
+     }
+ }
++
++#[cfg(test)]
++mod performance_review_regressions {
++    use super::*;
++
++    #[test]
++    fn starting_a_cast_in_the_dark_releases_its_pending_callbacks() {
++        let mut held = HeldFrames::new();
++        held.set_dark(true);
++        assert!(held.pass("term", vec![1u32]).is_empty());
++        let recast = held.cast(HashSet::from(["term".to_string()]));
++        assert_eq!(recast.released, vec![("term".to_string(), vec![1])]);
++        assert!(held.trickle().unwrap().is_empty(), "released once");
++    }
++
++    #[test]
++    fn a_window_hidden_during_dark_stays_held_on_wake() {
++        let mut held = HeldFrames::new();
++        held.set_dark(true);
++        assert!(held.pass("term", vec![1u32]).is_empty());
++        held.hide("term");
++        assert!(held.pass("term", vec![2]).is_empty());
++        assert!(held.set_dark(false).is_empty(), "window is still hidden");
++        assert_eq!(held.show("term"), Some(vec![1, 2]));
++    }
++}
++
++#[cfg(test)]
++mod visibility_in_the_dark_regressions {
++    use super::*;
++
++    #[test]
++    fn showing_a_hidden_window_in_the_dark_keeps_its_callbacks_held() {
++        let mut held = HeldFrames::new();
++        held.hide("term");
++        held.pass("term", vec![1u32]);
++        held.set_dark(true);
++        assert_eq!(held.show("term"), Some(vec![]), "shown, but still dark");
++        assert!(!held.is_hidden("term"));
++        assert_eq!(held.set_dark(false), vec![1]);
++    }
++
++    #[test]
++    fn showing_all_windows_in_the_dark_keeps_their_callbacks_held() {
++        let mut held = HeldFrames::new();
++        held.hide("term");
++        held.pass("term", vec![1u32]);
++        held.set_dark(true);
++        assert_eq!(held.show_all(), vec![("term".to_string(), vec![])]);
++        assert!(!held.is_hidden("term"));
++        assert_eq!(held.set_dark(false), vec![1]);
++    }
++
++    #[test]
++    fn a_cast_started_after_a_window_hides_in_the_dark_drains_both_commits() {
++        let mut held = HeldFrames::new();
++        held.set_dark(true);
++        held.pass("term", vec![1u32]);
++        held.hide("term");
++        held.pass("term", vec![2]);
++        let recast = held.cast(HashSet::from(["term".to_string()]));
++        assert_eq!(recast.released, vec![("term".to_string(), vec![1, 2])]);
++        assert!(held.trickle().unwrap().is_empty());
++        assert!(held.set_dark(false).is_empty());
++    }
++}

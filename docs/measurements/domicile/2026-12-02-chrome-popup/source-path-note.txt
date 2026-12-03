@@ -1,0 +1,37 @@
+Latest upstream synthetic Chrome popup: validated observations and source lead
+
+Provenance: Domicile main a7bd6e7092fd1a7ad32a59d31f80a4881042e234; selected checked engine1ceb647b0beda0ed2c956786c12e3b8772438b99, matching seriesd9eba9eb0cf3a2f32f5f936fe8eccea079a9e488cc221cf1243c78d2ed3391b0 (series guard passed). Chrome157.0.8103.78, new generated-only profile, isolated nested scale1 desktop, normal system fonts. No production patch or personal-profile input was used.
+
+All104 original evidence-file byte counts and SHA256 hashes were independently verified. The adjacent JSON contains only derived DOM dimensions/selection metrics, pseudonymous surface roles, relative protocol timing and source hashes. Original native IDs, process IDs, serials, URLs, text and absolute timestamps are omitted.
+
+Chrome's popup DOM remains visible through the query edits: four rows/170px content height → two rows/90px → four rows/170px. The selected index is0 during editing, then updates1→2→1 under arrows in both pointer crossover directions. DOM is sampled after each image, so it is not an atomic pixel/DOM observation.
+
+Protocol establishes a desynchronized wl_subsurface beneath the native browser, with no xdg_popup creation and no viewport set_destination. It stays mapped throughout the initial edit distortion; its first null-buffer attachment/role destruction occurs later, at relative7.44194s during the close/reopen sequence.
+
+Relative to initial child-role creation:
+- +0.049673s:1236×89 buffer, no viewport source.
+- +0.228116s:1236×768 pooled buffer, source1236×258.
+- +1.150468s:1236×258 buffer, source unset.
+- +1.200874s:same1236×258 backing extent, source1236×178.
+- +1.817440s:source unset, full1236×258.
+
+These total child heights correspond to DOM heights170/90 plus88 pixels of browser framing/shadow. A stale target258 with source178 would enlarge by1.44944; target178 with source258 would compress by0.689922. This matches the kind of distortion recorded, but the actual engine destination box/crop was not instrumented.
+
+Source path on exact main:
+1. Commit reads the current double-buffered viewport, builds Mapping, and updates LastBuffer before publishing the child: surface_commit.rs268–355. Viewport::from uses Smithay state.size(), so source-only viewport extents determine logical size; LastBuffer.logical_size uses that mapping.
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/surface_commit.rs#L268
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/viewport.rs#L27
+2. After publishing, show_the_subsurfaces updates a desynchronized child's parent rectangle from LastBuffer.logical_size, sends children and redraws the parent.
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/surface_commit.rs#L541
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/subsurfaces.rs#L71
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/subsurfaces.rs#L216
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/engine_session.rs#L1032
+3. Engine SubmitNow samples crop UV into its selected shown.size box. Parent AppendChildren/EmbeddedIn subsequently requests the child's new embedding size; OnSurfaceEmbedded queues the new box/configure asynchronously.
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/engine/src/components/domicile/engine/domicile_engine.cc#L375
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/engine/src/components/domicile/engine/domicile_engine.cc#L475
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/engine/src/components/domicile/engine/domicile_engine.cc#L270
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/engine/src/components/domicile/engine/domicile_engine.cc#L515
+4. Compositor engine_pump flushes WAITING frames on configure, then skips toplevel configure handling for subsurfaces. A frame already shown at an old box is not explicitly remapped here. This is a narrow ordering/size-consistency investigation target; an actual engine-box trace or deterministic compositor/engine reproduction is still needed.
+https://github.com/cprussin/domicile/blob/a7bd6e7092fd1a7ad32a59d31f80a4881042e234/platform/core/compositor/src/engine_pump.rs#L151
+
+Do not present the earlier xdg_popup pending/current-state candidate patch as the fix: the proven native role in this run is wl_subsurface. No fix is claimed or deployed. Keyboard/DOM selection is functioning in these samples; the observed regional scaling/cropping/popup visibility is the reporting target.

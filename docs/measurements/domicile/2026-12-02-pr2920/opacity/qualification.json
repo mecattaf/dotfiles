@@ -1,0 +1,29 @@
+{
+  "source_head": "1eb16ae432d137d30be50f35a68f852c6bde7097",
+  "production_changes_applied": false,
+  "fixture_changed_files": [
+    "test/client/src/window.rs"
+  ],
+  "production_surface_commit_sha256": "a2469864f2011e70d4b4bc73c886ea6eaf6717d0f1103829aaf924dcd58e5a9b",
+  "compositor_binary_sha256": "bc6307e7d30e7709c7d8d982a30fae5fc2aa34643f796fe3b003534d82415ea1",
+  "abi_recorder_sha256": "88da0b50b399979cac09cae3475fb1b0c6f81a07468104f2c6b5774370077c6d",
+  "geometry_exit_code": 0,
+  "geometry_inverse_exit_code": 0,
+  "runtime_isolation": "installed runtime-test on Strix; software compositor; temporary HOME/runtime/cache; only owned children terminated",
+  "engine_series": "a862bcd4f7e5ea0647dccabb3fe5a07edd57eed93d47861507f9d2aa552331d6",
+  "checked_engine_pin": {
+    "identity": "d9eba9eb0cf3a2f32f5f936fe8eccea079a9e488cc221cf1243c78d2ed3391b0",
+    "commit": "1ceb647b0beda0ed2c956786c12e3b8772438b99",
+    "url": "https://github.com/cprussin/domicile-builds/releases/download/engine-sd9eba9eb0cf3/domicile-engine-sd9eba9eb0cf3-linux-x64.tar.zst",
+    "hash": "sha256-Fk4phIfuAMtm1ssKNLzPGPA+OaXF6FpHbWeFOcGtzRI="
+  },
+  "official_engine_pin": {
+    "identity": "d45f23979f045a0a714cf1adf75b84fcacbdc36bc32ad7dd30966465c9018309",
+    "commit": "3838b3952586c35f45dcd042f90bbca7ae873fc9",
+    "url": "https://github.com/cprussin/domicile-builds/releases/download/engine-official-sd45f23979f04/domicile-engine-sd45f23979f04-linux-x64.tar.zst",
+    "hash": "sha256-nWXk8H9js63cfFmnlXpW0p7CcKzHkTZGrohDZ+h34Og="
+  },
+  "package_selects": "checked",
+  "checked_matches_source_series": false,
+  "scope": "Real Wayland client/server and production compositor-to-engine C ABI submission order. Recorder substitutes for Chromium. No GPU pixels, performance or power qualification."
+}

@@ -1,0 +1,35 @@
+{
+  "source_commit": "69f8aa8c7636cf70618ec5fdc1101c4ec274ec3d",
+  "test_environment": "Strix compute host, runtime-test private runtime/PID/IPC namespaces, private D-Bus without activation directories, software headless, one synthetic320x240 output at2x",
+  "probe": {
+    "advertised_manager_version": 3,
+    "bound_version": 3,
+    "output_count": 1,
+    "shm_buffer_events": 2,
+    "dmabuf_events": 0,
+    "buffer_done": true,
+    "failed": false,
+    "copy_requests": 0,
+    "pixels_requested": false,
+    "offers": [
+      {
+        "format": 1,
+        "width": 640,
+        "height": 480,
+        "stride": 2560
+      },
+      {
+        "format": 0,
+        "width": 640,
+        "height": 480,
+        "stride": 2560
+      }
+    ],
+    "assert_exactly_one_shm_offer": false
+  },
+  "expected_shm_buffer_events": 1,
+  "observed_probe_exit": 1,
+  "harness_error": null,
+  "measurement": "Protocol events only, before any copy request; no pixel buffers allocated or user desktop accessed",
+  "candidate_validation": "Same blackbox on built compositor-only candidate passes with exactly1SHM offer; see candidate-green-events.json"
+}

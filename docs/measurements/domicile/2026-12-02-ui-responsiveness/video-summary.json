@@ -1,0 +1,81 @@
+{
+  "videos": [
+    {
+      "condition": "fullmotion-fixed",
+      "file": "domicile-upper-fullmotion-fixed.mp4",
+      "sha256": "6d878bbed2b69e73c581e168aa812a543b0ea6e3f518524edf4a0dc78ec1fad6",
+      "bytes": 1976181,
+      "media_duration_seconds": 10.25,
+      "decoded_frames": 615,
+      "container_samples": 616,
+      "nominal_fps": "60/1",
+      "decoded_pts_step_ms": [
+        16.666,
+        16.667
+      ],
+      "codec": "h264",
+      "dimensions": [
+        1440,
+        900
+      ],
+      "audio_streams": 0,
+      "recorder_wall_seconds": 10.61048940103501,
+      "full_decode_passed_on_Strix": true,
+      "owned_overview_frame_reviewed": true,
+      "chat6_restored": true
+    },
+    {
+      "condition": "reducedmotion-fixed",
+      "file": "domicile-upper-reducedmotion-fixed.mp4",
+      "sha256": "46544ead2743d5808136a6de0218ba1ddc73a795d68485d5c660b27f6803f04f",
+      "bytes": 1223587,
+      "media_duration_seconds": 10.45,
+      "decoded_frames": 627,
+      "container_samples": 628,
+      "nominal_fps": "60/1",
+      "decoded_pts_step_ms": [
+        16.666,
+        16.667
+      ],
+      "codec": "h264",
+      "dimensions": [
+        1440,
+        900
+      ],
+      "audio_streams": 0,
+      "recorder_wall_seconds": 10.614680327940732,
+      "full_decode_passed_on_Strix": true,
+      "owned_overview_frame_reviewed": true,
+      "chat6_restored": true
+    }
+  ],
+  "capture_scope": "Only owned static Kitty fixtures on the upper internal 1440x900 output. External display and existing chat excluded. No audio.",
+  "ui_sequence": "Two cycles overview show/hide, workspace5/4; no key/text injection or window moves. Same scene/actor/recorder for both conditions.",
+  "preference_gates_from_parent": {
+    "fullmotion": "reduced_motion absent/false; shader_effects present;0overrides",
+    "reducedmotion": "reduced_motion present/true; shader_effects absent;2overrides; verified17:40:36UTC"
+  },
+  "qualifications": [
+    "Videos are qualitative recordings of this Domicile configuration, not compositor FPS proof or input-latency measurements.",
+    "The fps=60 filter produces constant-rate output from capture timestamps; regular encoded PTS does not establish regular native presentation.",
+    "Software scaling/encoding, metadata ownership checks and the capture client add observer overhead.",
+    "Reduced condition changed both reduced_motion and effects/windows, so the pair does not isolate a single option.",
+    "No Niri/Sway comparison video was captured by this agent.",
+    "Geometry tracking found captured full-motion native width plateaus/jumps; this does not distinguish on-screen rendering from capture-path omission and is not published as0ms UI transitions."
+  ],
+  "recorder": {
+    "fleet_nixpkgs": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
+    "version": "0.6.0",
+    "patch": "recorder-workaround/recorder-only.patch",
+    "build_expression": "recorder-workaround/default.nix",
+    "workaround": "Accept first SHM buffer offer per frame; mark SHM AVFrames RGB for FFmpeg8 buffer-source metadata. Built only onStrix after465GB /nix check. Closure copied throughNAS; no host activation/profile install or Domicile change."
+  },
+  "failure_evidence": "Unmodified recorder received repeated SHM offers, issued repeated copies and got already_used, then FFmpeg metadata error. Primary wlr XML says SHM buffer event is sent once.",
+  "cleanup": {
+    "only_owned_fixtures_quit_via_FIFO": true,
+    "owned_Kitty_processes_remaining": 0,
+    "exact_existing_chat6_preflight_passed": true,
+    "diagnostic_overlay_off": true
+  },
+  "public_post_by_this_agent": false
+}
