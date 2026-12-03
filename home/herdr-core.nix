@@ -11,8 +11,9 @@
 # /run/user/<uid>/herdr-core/default.sock. This file installs the package
 # (`hc`, `herdr-core`) on every host, from the shared llm-agents input (it moved
 # here from the retired home/herdr.nix with Herdr v1), and adds, on the brain
-# only, the two things a declared core needs: its config file and the unit that
-# decides WHEN and WITH WHICH ENVIRONMENT the core starts.
+# and on the seat, a config file and a unit that starts the core with a clean
+# environment. The seat core relays native hc connections to the NAS; programs
+# and their persistence remain on the NAS.
 # ../modules/herdr-core.nix adds kitty's terminfo on the same host. Runbook:
 # docs/herdr-core.md.
 #
@@ -72,21 +73,32 @@
 # shadows that binary for every caller).
 let
   link = config.lib.rawDotfiles.link; # home/raw-dotfiles-guard.nix
+  isBrain = osConfig.myFleet.has "brain";
+  isSeat = osConfig.myFleet.has "seat";
 in
 {
-  # Every configured host carries the client and the binary; only the brain
-  # runs a declared core.
+  # Every host carries the binary. The brain owns terminals, and the seat
+  # runs a declared client relay; compute hosts have no declared core.
   config = lib.mkMerge [
     { home.packages = [ pkgs.llm-agents.herdr-core ]; }
-    (lib.mkIf (osConfig.myFleet.has "brain") {
+    (lib.mkIf isBrain {
       # RAW single-file symlink into the checkout, like Herdr v1's config.toml was:
       # ~/.config/herdr-core/ itself stays a real directory (templates/, and
       # hand-made files such as pulse-client.conf, live next to it).
       xdg.configFile."herdr-core/config.toml".source = link "dot_config/herdr-core/config.toml";
+    })
+    (lib.mkIf isSeat {
+      xdg.configFile."herdr-core/config.toml".source = link "dot_config/herdr-core/client.toml";
+    })
 
+    (lib.mkIf (isBrain || isSeat) {
       systemd.user.services.hc-core = {
         Unit = {
-          Description = "hc core for this machine (default session)";
+          Description =
+            if isBrain then
+              "hc core for this machine (default session)"
+            else
+              "hc client relay (default session)";
           # sd-switch: once active, a switch never re-runs it (see SWITCH above).
           X-SwitchMethod = "keep-old";
         };
@@ -126,6 +138,20 @@ in
             "HC_SOCKET"
             "HC_TERMINAL_ID"
             "HC_TERMINAL_SOCKET"
+          ]
+          ++ lib.optionals isSeat [
+            "ANTHROPIC_API_KEY"
+            "OPENAI_API_KEY"
+            "HERDR_ENV"
+            "HERDR_SESSION"
+            "HERDR_WORKSPACE_ID"
+            "HERDR_PANE_ID"
+            "HERDR_SOCKET_PATH"
+            "KITTY_PID"
+            "KITTY_WINDOW_ID"
+            "KITTY_LISTEN_ON"
+            "TERM_PROGRAM"
+            "TERM_PROGRAM_VERSION"
           ];
           ExecStart = "${pkgs.llm-agents.herdr-core}/bin/herdr-core server start";
         };
