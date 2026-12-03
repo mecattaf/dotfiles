@@ -26,25 +26,43 @@ function navidrome-scan --description "Trigger a Navidrome library rescan and wa
     # (10.42.0.1, through the tailnet subnet route when roaming).
     set -l url $NAVIDROME_URL
     test -n "$url"; or set url http://nas:4533
-    set -l auth "u=$user&p=$pass&v=1.16.1&c=navidrome-scan&f=json"
+    set -l request --silent --show-error --fail-with-body --max-time 120 --get \
+        --data-urlencode "u=$user" --data-urlencode "p=$pass" \
+        --data-urlencode v=1.16.1 --data-urlencode c=navidrome-scan --data-urlencode f=json
 
     # First contact wakes the sleeping NAS service (socket-activated); the HDD may
     # also have to spin up, so allow a generous timeout here.
     echo "Requesting"(test $full = true; and echo " full"; or echo " quick")" scan on $url ..."
-    curl -s -m 120 "$url/rest/startScan?$auth&fullScan=$full" >/dev/null; or begin
+    set -l json (curl $request --data-urlencode "fullScan=$full" "$url/rest/startScan"); or begin
         echo "navidrome-scan: could not reach Navidrome at $url" >&2
+        return 1
+    end
+    # Subsonic reports API errors in JSON even when HTTP succeeds.
+    printf '%s\n' "$json" | jq -e '."subsonic-response".status == "ok"' >/dev/null; or begin
+        echo "navidrome-scan: Navidrome did not accept the scan request" >&2
         return 1
     end
 
     while true
-        set -l json (curl -s -m 120 "$url/rest/getScanStatus?$auth")
-        set -l scanning (echo $json | string match -rq '"scanning":true'; and echo yes; or echo no)
-        set -l count (echo $json | string replace -rf '.*"count":([0-9]+).*' '$1')
-        if test "$scanning" = no
-            echo "Scan complete — $count tracks indexed."
+        set json (curl $request "$url/rest/getScanStatus"); or begin
+            echo "navidrome-scan: could not retrieve scan status from $url" >&2
+            return 1
+        end
+        set -l scan_status (printf '%s\n' "$json" | jq -er '
+            ."subsonic-response" | select(.status == "ok") | .scanStatus
+            | select((.scanning | type) == "boolean" and (.count | type) == "number")
+            | select(.count >= 0 and .count == (.count | floor))
+            | select(.scanning or (.error // "") == "")
+            | .scanning, .count
+        '); or begin
+            echo "navidrome-scan: Navidrome returned invalid or failed scan status" >&2
+            return 1
+        end
+        if test "$scan_status[1]" = false
+            echo "Scan complete — $scan_status[2] tracks indexed."
             return 0
         end
-        echo -n "  scanning... $count tracks so far\r"
+        echo -n "  scanning... $scan_status[2] tracks so far\r"
         sleep 5
     end
 end
