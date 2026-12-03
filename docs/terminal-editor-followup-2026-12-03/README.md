@@ -15,6 +15,7 @@ SSH keys, user recordings or live harness transcripts are included.
 | [Hyperlinks and scrollback](hyperlink-review.md) | Native preview/opener route, remote file identity, OSC133 and cwd |
 | [Implementation review](simplification-independent-review.md) | Independent source review of the fish/Atuin/Huion commit |
 | [Native image-paste gap](native-image-paste-gap.md) | Existing SSH upload versus native hc put, with size/lifetime differences |
+| [Combined qualification](combined-native-qualification.md) | Reconciled native transport/editor source and complete client build |
 
 `receipts/` contains JSON measurements and synthetic terminal bytes/results.
 `probes/` preserves the exact experimental scripts, including assumptions and
@@ -51,6 +52,9 @@ journal references remain read-only original references. Prior transport and
 SSH/network audit reports are included to keep the optimization distinct from
 the still-unproven onset of the reported regression.
 
-The implementation build/check qualification applies to commit `42dc12f7`.
-Subsequent commits add documentation and evidence only. PR818, PR826 and PR829
-have not been combined and qualified as one managed fleet deployment.
+The isolated implementation build/check qualification applies to commit
+`42dc12f7`; subsequent commits in PR829 add documentation and evidence only.
+A separate candidate at `429af797` reconciles PR818, PR826 and PR829 and passes
+the complete client build plus selected checks. It is not an activated fleet
+deployment or end-to-end desktop UX qualification. Its report records the
+necessary conflict/test resolution and retained initial failure.

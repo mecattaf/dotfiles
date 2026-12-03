@@ -314,11 +314,16 @@ transport change, live editor/core restart or forced shell reinitialization
 was performed. Apart from explicitly requested Huion administration, the client
 was left out of the experiments.
 
-These are separate qualifications. PR829's complete client build does not
-include the combined changes from PR826 and PR818; the native Nvim probes
-deliberately exclude the full managed plugin/GUI path. Reconcile and build that
-combined candidate before activation. In particular, adopt the qualified NAS
-`hc-station connect` helper before changing the seat launcher that calls it.
+The final integration check also built a separately preserved combined source
+candidate from PR829, PR826 and PR818. It exposed four old/new transport
+conflicts and obsolete outer-SSH tests; the resolution retains PR826's native
+transport and its complete test suite. The combined full client system and
+hc-station, nas-agent-host and fleet-roles checks now pass on Strix. See the
+[combined qualification](terminal-editor-followup-2026-12-03/combined-native-qualification.md)
+and its exact source branch/JSON receipt. This does not merge any feature PR
+or qualify the managed desktop interaction. The old editor overlay still needs
+the selected separate OS-window presentation. In particular, adopt the qualified
+NAS `hc-station connect` helper before changing the seat launcher that calls it.
 Keep the original transport PR's live-core adoption safeguards intact.
 
 Other first-pass leads remain deferred: fish's upstream foreign-env/Babelfish
