@@ -62,7 +62,8 @@ pkgs.testers.runNixOSTest {
             mkdir -p /srv/ps4-test-root/{etc,sbin,nix/store,nix/var/nix/profiles,var,tmp,root}
             touch /srv/ps4-test-root/etc/NIXOS
             ln -s ${clientSystem} /srv/ps4-test-root/nix/var/nix/profiles/system
-            ln -s /nix/var/nix/profiles/system/init /srv/ps4-test-root/sbin/init
+            printf '#!%s\nexec %s/init\n' ${pkgs.runtimeShell} ${clientSystem} > /srv/ps4-test-root/sbin/init
+            chmod 755 /srv/ps4-test-root/sbin/init
             cp ${registration}/registration /srv/ps4-test-root/nix-path-registration
             while IFS= read -r storePath; do
               cp -a --reflink=auto "$storePath" /srv/ps4-test-root/nix/store/
