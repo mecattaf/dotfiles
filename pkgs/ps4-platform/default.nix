@@ -209,11 +209,16 @@ let
   # A separate diagnostic artifact: never changes the default loader or boot
   # bundles. Timing is suspected from a CUH-1003A / FW 13.52 Klog capture;
   # this candidate has no physical boot acceptance yet.
+  # diag2 bounds the contiguous allocation retry: the pinned loader spun
+  # forever when no free run fit an 18 MB kernel (Klog attempt 05).
   diagnosticLoader = loader.overrideAttrs (old: {
     pname = "ps4-linux-loader-arm-diagnostic";
-    version = "${old.version}-diag1";
+    version = "${old.version}-diag2";
     __intentionallyOverridingVersion = true;
-    patches = (old.patches or [ ]) ++ [ ./loader-arm-before-shutdown.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./loader-arm-before-shutdown.patch
+      ./loader-bounded-contig-alloc.patch
+    ];
   });
   initScript =
     if networkRoot.enable then
