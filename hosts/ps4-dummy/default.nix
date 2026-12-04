@@ -19,6 +19,7 @@ in
       type = lib.types.enum [
         "baikal"
         "universal"
+        "universal-aeolia-phy"
       ];
       default = "baikal";
       description = "Explicit source-pinned southbridge kernel candidate; selected during the attended hardware audit.";

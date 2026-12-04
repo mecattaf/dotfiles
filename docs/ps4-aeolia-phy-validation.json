@@ -1,0 +1,67 @@
+{
+  "format": "PS4-AEOLIA-PHY-CANDIDATE-1",
+  "recorded_at_utc": "2026-12-04T12:52:42.664244+00:00",
+  "scope": "original 2013 PS4; optional Aeolia experiment only",
+  "base_dotfiles_commit": "326941685e1fb58938da82341ca357afdb8fc2a7",
+  "upstream_linux_commit": "a2de78ee6ed8bf8cd99d177c74865a6e8c3cb6ea",
+  "psx_commit": "886e35141787c26c2eb5df0558109d3ac35d38ad",
+  "psx_series_count": 176,
+  "donor_commit": "20a5b195d3637a07fe2fa272d9c46178c8bb4010",
+  "donor_url": "https://github.com/kamdog6414/jupi/blob/20a5b195d3637a07fe2fa272d9c46178c8bb4010/releases/jupi-1.0-20261124/kernel/patches/0001-sky2-aeolia-poll-phy.patch",
+  "donor_patch_sha256": "3a47c4a8a27862bd9d3aa0ed118c9917ec964085c7c4d8286f8baeb43d281e51",
+  "ported_patch_sha256": "449a0b52930afa5497fd14fb7af304e56fe23a4bc431ba7006fb2a36281bf935",
+  "port_change": "from_timer context updated to native timer_container_of; donor behavior unchanged",
+  "polling_default": false,
+  "boot_args_enable_polling": false,
+  "runtime_gate": [
+    "aeolia_poll_phy",
+    "Sony Aeolia GbE PCI identity",
+    "single port",
+    "SKY2_HW_USE_AEOLIA_MSI"
+  ],
+  "existing_0045_irq_mask_rearm_retained": true,
+  "compile_check": {
+    "status": "passed",
+    "execution_host": "strix-coordinator",
+    "runtime_isolated": true,
+    "target": "drivers/net/ethernet/marvell/sky2.o",
+    "nix_output": "/nix/store/zcxqfgiz04q0yc88qznsmv8yi633163h-linux-psx-ps4-dummy-universal-aeolia-phy-driver-check-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
+    "sha256": {
+      "sky2.o": "700922d0f7384048f707585a8d28916b07f066f11eedf918362a6a4468cffe8b",
+      "sky2.c": "52650ae468c61d2dcc1183c8d09d00a280cb3dd13f048d4db5b8502818b82a83",
+      "sky2.h": "6a255894c2d8994f4431ef318140e6f2f254f6e2e8b64575c16fcb5be67b8922",
+      "config": "5427bec904e05a02ea8a711c358cb620a5e0c8171e57212f47ca025e21e103bd"
+    },
+    "independently_reconstructed_sources_match": true,
+    "parameter_object_value": 0,
+    "parameter_type": "bool"
+  },
+  "full_kernel": {
+    "status": "passed",
+    "nix_output": "/nix/store/m5ljm88qc1djgvw1fwsl9bq0ijci6kda-linux-psx-ps4-dummy-universal-aeolia-phy-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
+    "release": "7.2.11-psx-ps4-dummy-universal3-aeolia-phy1"
+  },
+  "integrated_image": {
+    "status": "not built yet"
+  },
+  "generic_usb_root_vm": {
+    "status": "not run yet",
+    "proves_ethernet": false
+  },
+  "default_identities": {
+    "defaultKernel": "/nix/store/gjw87h1vqb1kjwyg6p8xqz8a000kqh7d-linux-psx-ps4-dummy-7.2.11-psx-ps4-dummy3.drv",
+    "optionalBoot": "/nix/store/cbvifvr6h8dqvwcibmik84ic8ijj6s3h-ps4-nixos-universal-aeolia-phy-boot-files",
+    "optionalImage": "/nix/store/3avg6ydz7gr0iibsnlj4ikfn4pifj451-ps4-dummy-nixos.img",
+    "optionalKernel": "/nix/store/m5ljm88qc1djgvw1fwsl9bq0ijci6kda-linux-psx-ps4-dummy-universal-aeolia-phy-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
+    "universalBoot": "/nix/store/rndh7wwqkh37fyhp2zdlxb23j7pqjv8x-ps4-nixos-universal-boot-files",
+    "universalImage": "/nix/store/7zj48mp2d2w2m1s02bhcs3pq53lvcrjl-ps4-dummy-nixos.img",
+    "universalKernel": "/nix/store/wvpq2a5sr9cjnncahl8yfh6fl9dbaq42-linux-psx-ps4-dummy-universal-7.2.11-psx-ps4-dummy-universal3.drv"
+  },
+  "baseline_universal_image_before_variant": "/nix/store/n0i08c0qhk2r17pdp7i5hsk59v96r230-ps4-dummy-nixos.img",
+  "baseline_image_caveat": "Source lastModified is embedded by existing fleet-revision.nix; root/image identity can change while default kernel and boot bundle stay exact.",
+  "physical_console_contact": false,
+  "hardware_qualified": false,
+  "activated": false,
+  "internal_orbis_written": false,
+  "build_warnings": "Retained in logs: upstream patch whitespace, existing MediaTek Wi-Fi compiler warnings, original install fixup patchelf wrong ELF type for kernel modules."
+}
