@@ -1,0 +1,80 @@
+--- a/linux/main-aio.c
++++ b/linux/main-aio.c
+@@ -428 +428,13 @@
+-    // Launch reboot watchdog thread, then Linux loader
++    // Arm kexec first. A time-based reboot started before this syscall can
++    // race GPU setup, firmware extraction and kernel allocation. Never start
++    // shutdown after a failed preparation call.
++    log_msg("BONAIRE-DIAG: preparing kexec; shutdown is not scheduled");
++    int load_result = kexec_load(kernel, kernel_size, initrd, initrd_size,
++                                 cmdline, pack_kexec_args(vram_mb, fw_ver, sb_val));
++    if (load_result != 0) {
++        log_msg("BONAIRE-DIAG: kexec preparation failed; shutdown cancelled");
++        alert("Linux preparation failed. Shutdown was not started. Read Klog.");
++        return 1;
++    }
++    log_msg("BONAIRE-DIAG: kexec is armed; scheduling the original reboot thread");
++
+@@ -443,3 +455,5 @@
+-    thr_new(&thr, sizeof(thr));
+-    kexec_load(kernel, kernel_size, initrd, initrd_size, cmdline,
+-               pack_kexec_args(vram_mb, fw_ver, sb_val));
++    if (thr_new(&thr, sizeof(thr)) != 0) {
++        log_msg("BONAIRE-DIAG: kexec armed, but reboot thread could not start");
++        alert("Linux is armed, but automatic shutdown failed. Read Klog.");
++        return 1;
++    }
+--- a/linux/ps4-kexec-common/kexec.c
++++ b/linux/ps4-kexec-common/kexec.c
+@@ -150,0 +151 @@
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_pstate(3)\n");
+@@ -151,0 +153,2 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_pstate(3)\n");
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(0, 800)\n");
+@@ -152,0 +156,2 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(0, 800)\n");
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(1, 673)\n");
+@@ -153,0 +159,2 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(1, 673)\n");
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(2, 609)\n");
+@@ -154,0 +162,2 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(2, 609)\n");
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(4, 800)\n");
+@@ -155,0 +165,2 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(4, 800)\n");
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(5, 711)\n");
+@@ -156,0 +168,2 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(5, 711)\n");
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(6, 711)\n");
+@@ -158 +171,3 @@
+-
++        kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(6, 711)\n");
++
++        kern.printf("BONAIRE-DIAG: BEGIN kern.set_cu_power_gate(0x12)\n");
+@@ -159,0 +175 @@
++        kern.printf("BONAIRE-DIAG: END kern.set_cu_power_gate(0x12)\n");
+@@ -161,0 +178 @@
++    kern.printf("BONAIRE-DIAG: BEGIN kern.set_pstate(3)\n");
+@@ -162,0 +180,2 @@
++    kern.printf("BONAIRE-DIAG: END kern.set_pstate(3)\n");
++    kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(0, 800)\n");
+@@ -163,0 +183,2 @@
++    kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(0, 800)\n");
++    kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(3, 800)\n");
+@@ -164,0 +186,2 @@
++    kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(3, 800)\n");
++    kern.printf("BONAIRE-DIAG: BEGIN kern.set_gpu_freq(7, 673)\n");
+@@ -165,0 +189,2 @@
++    kern.printf("BONAIRE-DIAG: END kern.set_gpu_freq(7, 673)\n");
++    kern.printf("BONAIRE-DIAG: BEGIN kern.update_vddnp(0x12)\n");
+@@ -167 +192,3 @@
+-
++    kern.printf("BONAIRE-DIAG: END kern.update_vddnp(0x12)\n");
++
++    kern.printf("BONAIRE-DIAG: copying kernel image\n");
+@@ -180,0 +208 @@
++    kern.printf("BONAIRE-DIAG: extracting firmware and copying initramfs\n");
+@@ -213,0 +242 @@
++    kern.printf("BONAIRE-DIAG: copying command line\n");
+@@ -251,0 +281 @@
++    kern.printf("BONAIRE-DIAG: installing shutdown hook\n");
