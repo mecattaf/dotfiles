@@ -106,7 +106,7 @@ def disk_record(device, expected_serial, expected_bytes, image_bytes):
     if not stat.S_ISBLK(resolved.stat().st_mode):
         raise ValueError("Selected USB path is not a block device")
     record = json.loads(subprocess.check_output(
-        ["lsblk", "--bytes", "--json", "--paths", "--output",
+        ["lsblk", "--bytes", "--json", "--tree", "--paths", "--output",
          "PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,MOUNTPOINTS,MAJ:MIN,LOG-SEC", str(resolved)],
         text=True))
     if len(record.get("blockdevices", [])) != 1:
