@@ -92,6 +92,7 @@ pkgs.testers.runNixOSTest {
       boot.initrd.kernelModules = [
         "virtio_net"
         "nfs"
+        "nfsv3"
       ];
       boot.initrd.extraFiles = {
         "/bin".source = staticBin;
