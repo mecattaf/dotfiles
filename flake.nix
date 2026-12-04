@@ -177,11 +177,11 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Latest upstream main with its matching published engine (2026-12-02).
+    # Latest upstream main with its matching published engine (2026-12-04).
     # The upstream flake selects the matching SDK and prebuilt engine
     # together. Moving this pin changes the engine: it takes effect only in a
     # fresh physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/a7bd6e7092fd1a7ad32a59d31f80a4881042e234";
+    domicile.url = "github:cprussin/domicile/f99eb92d2c2a5df6acded7e00bcadff21009292f";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
