@@ -2847,15 +2847,23 @@
           assert strix.systemd.timers ? tripwire-coredump;
           assert strix.systemd.timers ? tripwire-user-unit-failure;
           assert strix.systemd.timers ? failure-marker-reconcile;
-          # ── NPU decommission, 2026-08-29 (fleet-7.2) ──────────────────────
-          # These used to assert the NPU stack was PRESENT. The house style for
-          # a removal is to flip them negative rather than delete them, so the
-          # absence is locked in and a silent re-enable is a build failure.
-          assert !strix.hardware.amd-npu.enable;
-          assert !strix.hardware.amd-npu.enableNPU;
-
-          assert nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams;
-          assert !(nixpkgs.lib.elem "amd_iommu=on" strix.boot.kernelParams);
+          # Tom, 2026-12-04: coordinator-only Hy-Memory NPU comparison.
+          # Keep the native device plumbing and the manual runtime boundary
+          # explicit. The dormant worker retains the decommissioned state.
+          assert strix.hardware.amd-npu.enable;
+          assert strix.hardware.amd-npu.enableNPU;
+          assert !strix.hardware.amd-npu.enableFastFlowLM;
+          assert !strix.hardware.amd-npu.enableLemonade;
+          assert nixpkgs.lib.elem "amdxdna" strix.boot.kernelModules;
+          assert !(nixpkgs.lib.elem "amdxdna" strix.boot.blacklistedKernelModules);
+          assert nixpkgs.lib.elem "amd_iommu=on" strix.boot.kernelParams;
+          assert !(nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams);
+          assert !self.nixosConfigurations.strix-worker.config.hardware.amd-npu.enable;
+          assert !self.nixosConfigurations.strix-worker.config.hardware.amd-npu.enableNPU;
+          assert nixpkgs.lib.elem "amd_iommu=off"
+            self.nixosConfigurations.strix-worker.config.boot.kernelParams;
+          assert nixpkgs.lib.elem "amdxdna"
+            self.nixosConfigurations.strix-worker.config.boot.blacklistedKernelModules;
 
           # #244 checklist: sp5100_tco must stay armed through the reboot
           # transition, which is exactly when a wedged box needs it.
@@ -2870,8 +2878,8 @@
           # `assert !{strix,worker}.services.npu-llm.enable` stood here
           # until 2026-08-31 (#270): with modules/npu-llm.nix deleted the
           # option no longer evaluates, and the absence asserts below are the
-          # ones that still bite (they guard the upstream nix-amd-ai module,
-          # which keeps shipping fastflowlm/flm machinery we must not enable).
+          # ones that still bite: this comparison enables native hardware
+          # plumbing, without reviving the retired FLM service plane.
           # The ad-hoc FLM manifest was a product of services.npu-llm; with the
           # module gone the etc entry must not exist at all.
           assert !(strix.environment.etc ? "local-models/fastflowlm.json");

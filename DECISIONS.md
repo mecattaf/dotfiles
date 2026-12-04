@@ -1,5 +1,16 @@
 # DECISIONS
 
+2026-12-04 Tom requests a Hy-Memory comparison with FastFlowLM's NPU Q4
+implementation, after native Gufo BF16 works. This is the narrow exception to
+the earlier NPU retirement. Codex's implementation plan prepares coordinator
+native `hardware.amd-npu` plumbing and translated IOMMU mode, leaving the
+dormant worker disabled and the utility route on Gufo. The module's pinned
+FastFlowLM 0.9.45 is too old for Hy-Memory, so the prepared configuration keeps
+that package and Lemonade disabled and uses an isolated 1.0.14 portable XRT
+runtime. This patch has not been deployed. The pending host reboot decision,
+GPU qualification and rollback plan are described in
+`docs/local-ai/hy-memory-npu-baseline.md`.
+
 2026-11-25 Codex is pinned at 0.169.0 while the rest of llm-agents keeps
 rolling. The pin is a second, fixed llm-agents input (`llm-agents-codex`, the
 revision that last shipped 0.169.0); the overlay takes `codex` from it. It is

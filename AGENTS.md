@@ -1,3 +1,10 @@
+**Hy-Memory NPU comparison (Tom, 2026-12-04).** The explicit comparison
+request permits preparing the coordinator's native XDNA2 plumbing and an
+isolated FastFlowLM 1.0.14 experiment. This is the narrow exception to the
+NPU retirement below. The prepared configuration is coordinator-only and
+has not been activated. The implementation and current coordination plan
+are recorded in `docs/local-ai/hy-memory-npu-baseline.md`.
+
 **Model keep sets (Tom, 2026-11-25).** The NAS Library keeps Qwen3.8
 Flash-Next GGUF and MiniMax H3, plus the originals of what strix-coordinator
 borrows. strix-coordinator keeps Flash-Next, D3-Ultra, Qwen-Image, VibeVoice

@@ -9,7 +9,7 @@
   imports = [
     # Framework Desktop / Ryzen AI Max 300 series (gfx1151). Pulls amd cpu+gpu+ssd tuning.
     inputs.nixos-hardware.nixosModules.framework-desktop-amd-ai-max-300-series
-    # Hardware definitions only; the NPU remains disabled below.
+    # Hardware definitions; the coordinator opts into the NPU explicitly.
     inputs.nix-amd-ai.nixosModules.default
     # Accelerated inference/tooling packages from nix-strix-halo plus the one
     # noamsto-only GPU backend.
@@ -48,10 +48,12 @@
       };
     };
 
-    boot.blacklistedKernelModules = [ "amdxdna" ];
+    boot.blacklistedKernelModules = lib.optionals (!config.hardware.amd-npu.enableNPU) [
+      "amdxdna"
+    ];
     hardware.amd-npu = {
-      enable = false;
-      enableNPU = false;
+      enable = lib.mkDefault false;
+      enableNPU = lib.mkDefault false;
       enableFastFlowLM = false;
       enableLemonade = false;
       enableROCm = false;
@@ -114,7 +116,9 @@
 
     boot.kernelParams = [
       "amdgpu.gttsize=126976"
-      "amd_iommu=off"
+      # XDNA userspace requires a PASID/SVA domain. The dormant worker keeps
+      # its decommissioned configuration; only an explicit NPU host opts in.
+      (if config.hardware.amd-npu.enableNPU then "amd_iommu=on" else "amd_iommu=off")
       "ttm.pages_limit=33554432"
       "watchdog.stop_on_reboot=0"
     ];

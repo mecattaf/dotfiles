@@ -40,6 +40,16 @@
   myNasClient.useRemoteStorage = true;
 
   services.utilityModel.enable = true;
+  # Tom, 2026-12-04: prepare the Hy-Memory NPU comparison. This prepared
+  # configuration has not been applied; current kernel parameters differ.
+  # The pinned module supplies amdxdna, XRT discovery, udev and PAM memlock.
+  # Its FLM 0.9.45 predates Hy-Memory, so the verified 1.0.14 runtime remains
+  # an isolated manual experiment, with no server or runtime model download.
+  hardware.amd-npu = {
+    enable = true;
+    enableNPU = true;
+    enableImageGen = false;
+  };
   # The one embedding route behind llama-swap, loaded on demand and swapped
   # like every other route (Tom, 2026-11-10). Coordinator only.
   services.gufo-embedding.enable = true;
