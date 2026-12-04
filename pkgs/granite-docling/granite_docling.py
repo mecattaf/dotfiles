@@ -303,7 +303,7 @@ class FirstToken:
         return torch.zeros(input_ids.shape[0], dtype=torch.bool, device=input_ids.device)
 
 
-def prepare(processor, images, prompt: str, device, fine_route: bool | None):
+def prepare(processor, images, prompt: str, device):
     import torch
 
     conversations = [
@@ -314,15 +314,11 @@ def prepare(processor, images, prompt: str, device, fine_route: bool | None):
         processor.apply_chat_template(c, add_generation_prompt=True, tokenize=False)
         for c in conversations
     ]
-    kwargs = {}
-    if fine_route is not None:
-        kwargs["fine_route"] = fine_route
     inputs = processor(
         images=[[image] for image in images],
         text=texts,
         return_tensors="pt",
         padding=True,
-        **kwargs,
     )
     return inputs.to(device, dtype=torch.bfloat16)
 
@@ -401,13 +397,13 @@ def location_token_ids(tokenizer):
     return np.array(sorted(i for t, i in vocab.items() if LOCATION_TOKEN.match(t)), dtype=np.int64)
 
 
-def generate_batch(processor, model, images, prompt, max_new_tokens, fine_route, controller=None, drop_ids=None):
+def generate_batch(processor, model, images, prompt, max_new_tokens, controller=None, drop_ids=None):
     import torch
     from transformers import StoppingCriteriaList
 
     device = model.device
     t0 = time.perf_counter()
-    inputs = prepare(processor, images, prompt, device, fine_route)
+    inputs = prepare(processor, images, prompt, device)
     if torch.cuda.is_available():
         torch.cuda.synchronize()
     t_prepared = time.perf_counter()
@@ -1085,22 +1081,9 @@ def cmd_convert(args: argparse.Namespace) -> int:
     sd_notify("READY=1")
 
     render = Renderer(args.dpi)
-    route_mode = args.fine_route
     engine = f"transformers {env['transformers']}, torch {env['torch']}, {env['device']}"
 
-    def route_for(image) -> bool | None:
-        has_router = getattr(holder.model.model, "density_router", None) is not None
-        if route_mode == "on":
-            return True
-        if route_mode == "off" or not has_router:
-            return None if route_mode == "auto" else False
-        inputs = prepare(holder.processor, [image], args.prompt, holder.model.device, False)
-        with torch.inference_mode():
-            return bool(
-                holder.model.model.predict_fine_route(inputs["pixel_values"], inputs["pixel_attention_mask"])[0]
-            )
-
-    def commit(job: dict, image, result: dict, timing: dict, route) -> None:
+    def commit(job: dict, image, result: dict, timing: dict) -> None:
         """Write one finished page: derived files first, the .dclg master last."""
         folder = out / job["sha256"]
         folder.mkdir(parents=True, exist_ok=True)
@@ -1124,7 +1107,6 @@ def cmd_convert(args: argparse.Namespace) -> int:
             "model_revision": identity.get("revision"),
             "runtime": runtime_identity(),
             "prompt": args.prompt,
-            "fine_route": route,
             "batch_configured": args.batch,
             **{k: v for k, v in result.items() if k != "text"},
             **timing,
@@ -1211,33 +1193,27 @@ def cmd_convert(args: argparse.Namespace) -> int:
                 attempts.end()
                 continue
             render_seconds = round(time.perf_counter() - t_render, 4)
-            routes = [route_for(image) for image in images]
-            groups: dict = {}
-            for job, image, route in zip(ready, images, routes):
-                groups.setdefault(route, []).append((job, image))
             requeue: list[dict] = []
             controller.batch_running = True
-            for route, members in groups.items():
-                if controller.abort.is_set():
-                    requeue += [job for job, _ in members]
-                    continue
+            if controller.abort.is_set():
+                requeue += ready
+            else:
                 results, timing = generate_batch(
                     holder.processor,
                     holder.model,
-                    [image for _, image in members],
+                    images,
                     args.prompt,
                     args.max_new_tokens,
-                    route,
                     controller,
                     holder.drop_ids,
                 )
                 timing["isolated"] = len(chunk) == 1 and attempts.count(chunk[0]) > 0
                 timing["render_seconds"] = render_seconds
-                for (job, image), result in zip(members, results):
+                for job, image, result in zip(ready, images, results):
                     if result["finish"] == "aborted":
                         requeue.append(job)
                     else:
-                        commit(job, image, result, timing, route)
+                        commit(job, image, result, timing)
             controller.batch_running = False
             attempts.end()
             consecutive_errors = 0
@@ -1331,12 +1307,6 @@ def main(argv: list[str] | None = None) -> int:
     convert.add_argument("--batch", type=int, default=1, help="pages per generate call")
     convert.add_argument("--max-new-tokens", type=int, default=16384)
     convert.add_argument("--attn", default="sdpa", help="attention implementation (sdpa, eager)")
-    convert.add_argument(
-        "--fine-route",
-        choices=["auto", "on", "off"],
-        default="auto",
-        help="500M density router: auto asks the router per page (the 2B has none)",
-    )
     convert.add_argument("--force", action="store_true", help="redo pages that already have a .dclg or a .fail.json")
     convert.add_argument("--retry-failed", action="store_true", help="redo pages with a recorded failure")
     convert.add_argument("--max-attempts", type=int, default=2, help="abnormal batch ends before a page is a recorded failure")

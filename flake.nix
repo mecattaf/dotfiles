@@ -2764,9 +2764,8 @@
               "qwen-k2so-midway-b"
               "qwen3-tts-tokenizer-f32"
               "qwen3-embedding-8b-q8-gguf"
-              # The DocLang trial's page models (Tom, 2026-12-03), coordinator only.
+              # The DocLang trial's 2B page model (Tom, 2026-12-04), coordinator only.
               "granite-docling-v2-2b-bf16"
-              "granite-docling-v2-500m-bf16"
             ];
           assert
             nixpkgs.lib.sort builtins.lessThan strixWorker.services.local-models.artifacts
@@ -2775,7 +2774,6 @@
                 "d3-ultra-bf16"
                 "qwen3-embedding-8b-q8-gguf"
                 "granite-docling-v2-2b-bf16"
-                "granite-docling-v2-500m-bf16"
               ] strix.services.local-models.artifacts
             );
           # The catalogue is the kept estate after Tom's 2026-09-16 ruling,
@@ -2787,13 +2785,12 @@
           # Plus Gufo's collection (lib/gufo-models.json), as gufo-org/gufo
           # v0.22.0 plus Q8; the ds4 V4.1 rows were retired on 2026-11-08
           # and the empty lib/ds4-models.json was removed on 2026-11-13.
-          # The two Granite Docling V2 rows (lib/document-models.json) joined
-          # on 2026-12-03 for the DocLang academic OCR trial.
+          # Granite Docling V2 2B (lib/document-models.json) joined on
+          # 2026-12-03 for the DocLang trial; the 500M left on 2026-12-04.
           assert
             builtins.attrNames localModelCatalog.artifacts == [
               "d3-ultra-bf16"
               "granite-docling-v2-2b-bf16"
-              "granite-docling-v2-500m-bf16"
               "minimax-h3-fl2va"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"

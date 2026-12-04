@@ -59,7 +59,6 @@
   # route; declaring the loan keeps them out of the prune set.
   services.local-models.artifacts = [
     "granite-docling-v2-2b-bf16"
-    "granite-docling-v2-500m-bf16"
   ];
   # Compute holds no operator credentials. Existing state is retired separately
   # after NAS session continuity and the sealed backup have been verified.

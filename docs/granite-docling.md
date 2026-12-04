@@ -9,17 +9,18 @@ output. Outputs stay in staging until Tom rules on DocLang.
 
 ## Weights: the regular route
 
-The catalog rows are in `lib/document-models.json`:
+The catalog row is in `lib/document-models.json`:
 
 - `granite-docling-v2-2b-bf16` at revision `1a542535d21bf6cc423f9b0fa96e94641b65217a`
-- `granite-docling-v2-500m-bf16` at revision `54ee27705cf09546fe711a6641a30fc65db52bf9`
 
-Each row is a Transformers snapshot without the README images. Small-file hashes
+It is a Transformers snapshot without the README images. Small-file hashes
 were checked against Hugging Face's git blob ids. The `model.safetensors` and
 `tokenizer.json` oids are the LFS sha256.
 
-Both rows are in the strix-coordinator wanted set (`hosts/strix-coordinator/default.nix`),
-so a switch to this branch keeps them out of `local-models-prune`.
+The 2B is in the strix-coordinator wanted set (`hosts/strix-coordinator/default.nix`),
+so a switch to this branch keeps it out of `local-models-prune`.
+Tom removed the 500M from scope on 2026-12-04; it has no acquisition row or
+runtime option. Existing weights and benchmark evidence are retained.
 
 Acquisition and loan, as run on 2026-12-03, needed no switch:
 
@@ -28,7 +29,7 @@ Acquisition and loan, as run on 2026-12-03, needed no switch:
 nix eval --json --impure --expr 'let lib = (builtins.getFlake "nixpkgs").lib;
   catalog = import ./lib/local-models.nix { inherit lib; };
   ms = import ./lib/model-store.nix { inherit catalog lib; };
-  in ms.manifestFor [ "granite-docling-v2-2b-bf16" "granite-docling-v2-500m-bf16" ]' > manifest.json
+  in ms.manifestFor [ "granite-docling-v2-2b-bf16" ]' > manifest.json
 LIBRARY_FETCH_MANIFEST=$PWD/manifest.json library-fetch      # sha256-verified, never deletes
 
 # strix-coordinator: the same manifest, borrowed into /var/lib/local-models
@@ -36,8 +37,8 @@ sudo env LOCAL_MODELS_MANIFEST=/var/tmp/granite-docling/borrow-manifest.json loc
 sudo env LOCAL_MODELS_MANIFEST=/var/tmp/granite-docling/borrow-manifest.json local-models-borrow --yes
 ```
 
-Until strix-coordinator is switched to a configuration that wants these ids,
-the borrow audit prints `AUDIT would prune` for the two directories. This is
+Until strix-coordinator is switched to a configuration that wants this id,
+the borrow audit prints `AUDIT would prune` for its directory. This is
 expected. Nothing runs prune on its own.
 
 ## Runtime: Transformers on the gfx1151 ROCm torch
@@ -103,8 +104,7 @@ ssh strix-coordinator nix-env -p ~/.local/state/nix/profiles/granite-docling --s
 systemd-run --user --unit=granite-docling-<name> --collect -p MemoryMax=24G \
   ~/.local/state/nix/profiles/granite-docling/bin/granite-docling convert \
   --jobs /var/tmp/granite-docling/runs/<name>/jobs.tsv \
-  --out /var/tmp/granite-docling/runs/<name>/granite-docling-v2-2b [--batch 8] \
-  [--model /var/lib/local-models/granite-docling-v2-500m-bf16]
+  --out /var/tmp/granite-docling/runs/<name>/granite-docling-v2-2b [--batch 8]
 journalctl --user -fu granite-docling-<name>      # progress
 systemctl --user stop granite-docling-<name>      # stop; a rerun skips finished pages
 ```
@@ -129,6 +129,7 @@ about 34 GB free. The 2B peaks at 4.7 GiB at batch 1 and 8.4 GiB at batch 8.
 These are single runs on 3 to 8 pages of one APA paper and one ocr-bench page,
 so they are speed evidence, not a quality benchmark. The runs are staged in
 `/mnt/nas/documents/academic/drain-runs/strix/compute/granite-docling-install-smoke-20261203/`.
+The 500M measurements below are historical; that model is no longer in scope.
 
 | Model, batch | s/page | Decode tok/s per page | Valid DocLang |
 |---|---:|---:|---:|
