@@ -206,6 +206,15 @@ let
       platforms = [ "x86_64-linux" ];
     };
   };
+  # A separate diagnostic artifact: never changes the default loader or boot
+  # bundles. Timing is suspected from a CUH-1003A / FW 13.52 Klog capture;
+  # this candidate has no physical boot acceptance yet.
+  diagnosticLoader = loader.overrideAttrs (old: {
+    pname = "ps4-linux-loader-arm-diagnostic";
+    version = "${old.version}-diag1";
+    __intentionallyOverridingVersion = true;
+    patches = (old.patches or [ ]) ++ [ ./loader-arm-before-shutdown.patch ];
+  });
   initScript =
     if networkRoot.enable then
       writeText "ps4-nfs-init" (
@@ -372,6 +381,7 @@ assert lib.assertMsg (
     universalKernel
     referenceKernel
     loader
+    diagnosticLoader
     initramfs
     bootFiles
     baikalBootFiles
