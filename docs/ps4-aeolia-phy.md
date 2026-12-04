@@ -3,7 +3,8 @@
 This is a separate, disabled-by-default contingency for an original 2013 PS4
 whose Aeolia Ethernet PHY interrupts prevent reliable wired operation. It is
 not a hardware-qualified fix. The ordinary universal kernel and boot bundle
-retain their existing derivations; ordinary host configurations do not select this kernel.
+retain their existing derivations. Ordinary host configurations do not select
+this kernel.
 No activation, USB writing, firmware update or console reboot is performed.
 
 ## Exact source and behavior
@@ -59,14 +60,33 @@ The second target builds a complete kernel and matching modules with release
 containing that same module tree. Never replace only `bzImage` on an existing
 USB installation or combine it with the original universal module directory.
 The extra kernel release prevents silent mixing; it does not create a matched
-USB root by itself. The third target builds that separate integrated image with the same explicit
+USB root by itself. The third target builds that separate integrated image
+with the same explicit
 `universal-aeolia-phy` selection throughout. Its boot arguments still leave
 PHY polling off.
 
-The initial source/compile evidence is in
+The source, compile and image evidence is in
 [`ps4-aeolia-phy-validation.json`](ps4-aeolia-phy-validation.json). Full-kernel
 and integrated-image status must be read from that receipt; an evaluated
 package output is not proof of a successful build.
+
+The complete candidate image built from source checkpoint
+`9676b73a6030fdb54f0e715fb26930a2a6643e3f` is 9,920,577,536 bytes, with
+SHA256 `3799e9a504d3fc1bcd43cf95c426d7544b0647ffc36553c36d75841870b95554`.
+Reproduce this reviewed image from that exact checkpoint:
+
+```sh
+nix build github:mecattaf/dotfiles/9676b73a6030fdb54f0e715fb26930a2a6643e3f#ps4-dummy-aeolia-phy-usb-image --no-link --print-out-paths
+```
+
+The later receipt commit changes source metadata; building its head can
+produce another image identity even though the kernel and boot bundle match.
+
+The generic USB-root VM passed in 19 seconds, including the candidate release's
+module tree, normal multi-user services and private user-runtime test. Its
+[raw receipt](ps4-aeolia-phy-vm-receipt.json) proves no Ethernet device behavior.
+The [complete boot set checksums](ps4-aeolia-phy-boot-SHA256SUMS) identify the
+kernel, initramfs, loader payloads, arguments and recovery profile.
 
 ## Attended device qualification
 
@@ -78,10 +98,11 @@ alone does not select a driver workaround. Record `uname -r`, `lspci -nnk`,
 and `/proc/interrupts`. Use the same cable and BE550 Ethernet port for every
 comparison.
 
-Once an integrated candidate image exists, boot it first with the option
-absent. Verify its exact kernel release, matching modules and
-`/sys/module/sky2/parameters/aeolia_poll_phy` reporting `N`. A subsequent
-attended boot can add only `sky2.aeolia_poll_phy=1`; require the parameter to
+Boot the integrated candidate first with the option absent. Verify its exact kernel release, matching modules and
+`/sys/module/sky2/parameters/aeolia_poll_phy` reporting `N`. Only if the
+baseline shows a PHY IRQ storm and the hardware gate matches,
+prepare a separately identified opt-in copy for a subsequent attended boot.
+Add only `sky2.aeolia_poll_phy=1`; require the parameter to
 report `Y` and verify the Aeolia/MSI/one-port conditions. The parameter value
 alone does not prove that the hardware gate matched.
 
@@ -92,6 +113,17 @@ and interface down/up, then confirm carrier, address and SSH recover without
 a reboot. Capture errors, dropped packets and interrupt counts before and
 after each test. Extend to sustained bidirectional transfers only after these
 steps pass; monitor the console's thermal state during longer work.
+
+Keep the complete candidate kernel, module/root tree and initramfs together
+for this comparison. After editing a separate copy's `PS4BOOT/bootargs.txt`,
+check the loader argument line remains at most 511 bytes, regenerate that
+copy's complete boot-file `SHA256SUMS`, and record its new bootargs hash.
+If exporting a new image file, record that full image's new SHA256 too. The
+published default-off image hash no longer identifies that edited copy.
+The existing recovery directory keeps its own off-by-default arguments.
+Requalify the opt-in copy from attended cold boot through idle IRQ samples,
+link flaps and reconnects before any headless move. This is the next physical
+A1 evidence; a build or generic VM result does not admit it automatically.
 
 An IRQ storm, wedged link, timeout, kernel warning or failure to recover keeps
 the console in attended testing. Save its logs and return to the preserved

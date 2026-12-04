@@ -1,6 +1,6 @@
 {
   "format": "PS4-AEOLIA-PHY-CANDIDATE-1",
-  "recorded_at_utc": "2026-12-04T12:52:42.664244+00:00",
+  "recorded_at_utc": "2026-12-04T12:58:13.898168+00:00",
   "scope": "original 2013 PS4; optional Aeolia experiment only",
   "base_dotfiles_commit": "326941685e1fb58938da82341ca357afdb8fc2a7",
   "upstream_linux_commit": "a2de78ee6ed8bf8cd99d177c74865a6e8c3cb6ea",
@@ -39,14 +39,64 @@
   "full_kernel": {
     "status": "passed",
     "nix_output": "/nix/store/m5ljm88qc1djgvw1fwsl9bq0ijci6kda-linux-psx-ps4-dummy-universal-aeolia-phy-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
-    "release": "7.2.11-psx-ps4-dummy-universal3-aeolia-phy1"
+    "release": "7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
+    "sha256": {
+      "bzImage": "8f520201f4e57b36723142f70d40b80a4dca3d60e3bc2a04b2b5a4b5ad966670",
+      "config": "5427bec904e05a02ea8a711c358cb620a5e0c8171e57212f47ca025e21e103bd",
+      "System.map": "6c72d5681c6c109b12a847e3df422312f5643d98fd5408942b11e25001a0db1e"
+    }
   },
   "integrated_image": {
-    "status": "not built yet"
+    "status": "passed",
+    "target": "ps4-dummy-aeolia-phy-usb-image",
+    "inspection": {
+      "action": "plan",
+      "image": "/nix/store/7fm1pf70b01isxjqvbi3djkw1bjd20d1-ps4-dummy-nixos.img/sd-image/ps4-dummy-nixos.img",
+      "bytes": 9920577536,
+      "sha256": "3799e9a504d3fc1bcd43cf95c426d7544b0647ffc36553c36d75841870b95554",
+      "partitions": [
+        {
+          "number": 1,
+          "type": 11,
+          "start": 8388608,
+          "bytes": 536870912
+        },
+        {
+          "number": 2,
+          "type": 131,
+          "start": 545259520,
+          "bytes": 9375318016
+        }
+      ],
+      "labels": [
+        "PS4BOOT",
+        "ps4-nixos"
+      ],
+      "internal_orbis": "untouched",
+      "grow_on_boot": false
+    },
+    "kernel_variant": "universal-aeolia-phy",
+    "kernel_and_modules_release": "7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
+    "root_system": "/nix/store/wja2w3z3807j37v862ci3z0mhfxvdj73-nixos-system-ps4-dummy-sd-card-26.11.20260723.e2587ca",
+    "boot_bundle": "/nix/store/cbvifvr6h8dqvwcibmik84ic8ijj6s3h-ps4-nixos-universal-aeolia-phy-boot-files",
+    "boot_sha256sums": "ps4-aeolia-phy-boot-SHA256SUMS",
+    "bootargs": "root=LABEL=ps4-nixos rootfstype=btrfs rootwait rw pci=nocrs intremap=off amdgpu.dc=0 amdgpu.cik_support=1 radeon.cik_support=0 ttm.pages_limit=1900544 libata.force=disable firmware_class.path=/run/ps4-firmware systemd.gpt_auto=0 console=tty0"
   },
   "generic_usb_root_vm": {
-    "status": "not run yet",
-    "proves_ethernet": false
+    "status": "passed",
+    "elapsed_seconds": 19.027,
+    "receipt": "ps4-aeolia-phy-vm-receipt.json",
+    "serial_sha256": "2d196d2426c43516aa4a80350cc1d3590b537c4c46e61d97cc525448c3e88379",
+    "proves_ethernet": false,
+    "proves_gpu": false,
+    "nic_present": false,
+    "root_and_module_release_match": true,
+    "immutable_backing_image": true,
+    "synthetic_firmware_overlay_only": true,
+    "cpu_avx2_avx512_masked": true,
+    "failed_units_checked": true,
+    "tailscale_unenrolled": true,
+    "runtime_isolation_passed": true
   },
   "default_identities": {
     "defaultKernel": "/nix/store/gjw87h1vqb1kjwyg6p8xqz8a000kqh7d-linux-psx-ps4-dummy-7.2.11-psx-ps4-dummy3.drv",
@@ -58,10 +108,54 @@
     "universalKernel": "/nix/store/wvpq2a5sr9cjnncahl8yfh6fl9dbaq42-linux-psx-ps4-dummy-universal-7.2.11-psx-ps4-dummy-universal3.drv"
   },
   "baseline_universal_image_before_variant": "/nix/store/n0i08c0qhk2r17pdp7i5hsk59v96r230-ps4-dummy-nixos.img",
-  "baseline_image_caveat": "Source lastModified is embedded by existing fleet-revision.nix; root/image identity can change while default kernel and boot bundle stay exact.",
+  "baseline_image_caveat": "Existing fleet-revision.nix embeds source revision and lastModified. Baseline path-snapshot image changed from n0i08c0q to 7zj48mp2; pinned checkpoint baseline evaluates to w0y150dn. No default kernel or boot-bundle identity changed, and the original built 9q6ckci2 image was not modified.",
   "physical_console_contact": false,
   "hardware_qualified": false,
   "activated": false,
   "internal_orbis_written": false,
-  "build_warnings": "Retained in logs: upstream patch whitespace, existing MediaTek Wi-Fi compiler warnings, original install fixup patchelf wrong ELF type for kernel modules."
+  "build_warnings": "Retained in logs: upstream patch whitespace, existing MediaTek Wi-Fi compiler warnings, original install fixup patchelf wrong ELF type for kernel modules.",
+  "build_source_commit": "9676b73a6030fdb54f0e715fb26930a2a6643e3f",
+  "build_source_url": "github:mecattaf/dotfiles/9676b73a6030fdb54f0e715fb26930a2a6643e3f",
+  "output_nar_identities": {
+    "/nix/store/7fm1pf70b01isxjqvbi3djkw1bjd20d1-ps4-dummy-nixos.img": {
+      "narHash": "sha256-p/ZNIbv+OuqWlRQXGA/mcX8KqZ1KyMzhVL0aCvfOh2w=",
+      "narSize": 9920578688,
+      "deriver": "/nix/store/b4igsj11sp9fbnq69aj5vg1d7dznxr5n-ps4-dummy-nixos.img.drv"
+    },
+    "/nix/store/9bd0i6a1czqy0hkbhyn47hl92f1rhv1k-ps4-nixos-initramfs": {
+      "narHash": "sha256-mkaRdg1J/8YzhXJXcEtmi4PvAKlErpJ6WkR3KU96wuY=",
+      "narSize": 1377312,
+      "deriver": "/nix/store/dagh84ahs12fhqin81jxyvw87sf97vm2-ps4-nixos-initramfs.drv"
+    },
+    "/nix/store/cbvifvr6h8dqvwcibmik84ic8ijj6s3h-ps4-nixos-universal-aeolia-phy-boot-files": {
+      "narHash": "sha256-TSPJmFiSKLBMdMlNVikVTVdOQIW47WfAXFstpQ6ywBY=",
+      "narSize": 28117992,
+      "deriver": "/nix/store/4ncqvabiyk7x71jn8mf9i4xfj7kvlf1x-ps4-nixos-universal-aeolia-phy-boot-files.drv"
+    },
+    "/nix/store/m5ljm88qc1djgvw1fwsl9bq0ijci6kda-linux-psx-ps4-dummy-universal-aeolia-phy-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1": {
+      "narHash": "sha256-KOAkIz9kkwHbh95lgTmoJ94gpdVFxqMB8TFlLlxwWRU=",
+      "narSize": 81379192,
+      "deriver": "/nix/store/1gghl8fvzfh3k1zhvygq9iqx196wmzl1-linux-psx-ps4-dummy-universal-aeolia-phy-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1.drv"
+    }
+  },
+  "pinned_checkpoint_identities": {
+    "defaultKernel": "/nix/store/4d4akj68lpjc09h5x7qlzbi4y3szxpik-linux-psx-ps4-dummy-7.2.11-psx-ps4-dummy3",
+    "initramfs": "/nix/store/9bd0i6a1czqy0hkbhyn47hl92f1rhv1k-ps4-nixos-initramfs",
+    "loader": "/nix/store/2icw2s7cz4bzs1w2kvyrhbqbyl9pvg56-ps4-linux-loader-25.3-de22b91",
+    "optionalBoot": "/nix/store/cbvifvr6h8dqvwcibmik84ic8ijj6s3h-ps4-nixos-universal-aeolia-phy-boot-files",
+    "optionalImage": "/nix/store/7fm1pf70b01isxjqvbi3djkw1bjd20d1-ps4-dummy-nixos.img",
+    "optionalKernel": "/nix/store/m5ljm88qc1djgvw1fwsl9bq0ijci6kda-linux-psx-ps4-dummy-universal-aeolia-phy-7.2.11-psx-ps4-dummy-universal3-aeolia-phy1",
+    "universalBoot": "/nix/store/rndh7wwqkh37fyhp2zdlxb23j7pqjv8x-ps4-nixos-universal-boot-files",
+    "universalImage": "/nix/store/w0y150dnsabkqas657lpgc57vdqx88ka-ps4-dummy-nixos.img",
+    "universalKernel": "/nix/store/n7n05fhf8r7cy87sdd5wq61f4xza3brm-linux-psx-ps4-dummy-universal-7.2.11-psx-ps4-dummy-universal3"
+  },
+  "preserved_original_universal_image": "/nix/store/9q6ckci2rgxm8dlvqx7jy94yhcvmd3n8-ps4-dummy-nixos.img",
+  "default_kernel_and_boot_derivations_unchanged": true,
+  "physical_next_evidence": [
+    "attended original-console cold boot with exact complete candidate set and option absent",
+    "measured idle IRQ counters showing whether a PHY storm exists",
+    "Aeolia/MSI/one-port gate inspection before considering opt-in",
+    "separately hashed bootargs opt-in copy only if justified",
+    "link flap, interface down/up, reconnect and NAS SSH recovery before closet admission"
+  ]
 }
