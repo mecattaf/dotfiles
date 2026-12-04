@@ -884,5 +884,367 @@
         }
       ]
     }
+  },
+  "hy-memory-30b-a3b-bf16": {
+    "kind": "model",
+    "maker": "Tencent",
+    "quantization": "BF16",
+    "notes": "Original Hy-Memory 30B-A3B BF16 snapshot, revived by Tom on 2026-12-04 for the native Gufo community extension. Coordinator working copy only; the catalog and keep set do not select a production route. Includes the original license, model card, tokenizer and chat template.",
+    "source": {
+      "hfUrl": "https://huggingface.co/tencent/Hy-Memory-30B-A3B",
+      "revision": "64a460a94d5498b7316fb02395c72d01c47a7347",
+      "layout": "snapshot",
+      "primary": "config.json",
+      "files": [
+        {
+          "path": "LICENSE",
+          "bytes": 9676,
+          "oid": "a3927ec9759fe47b8b1895ce05b2fa2ee5ec09efd8edbc02267957789241583c",
+          "hash": "sha256-o5J+yXWf5HuLGJXOBbL6LuXsCe/Y7bwCJnlXeJJBWDw="
+        },
+        {
+          "path": "README.md",
+          "bytes": 9184,
+          "oid": "71d069f780c6f31fc551be75cba25709d8f80421a1fa1dac5b488b7d4d0648c0",
+          "hash": "sha256-cdBp94DG8x/FUb51y6JXCdj4BCGh+h2sW0iLfU0GSMA="
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 11258,
+          "oid": "8759492d33deb19b2f58855f62d3e431276da89d698b2800d1e353fbb12d5320",
+          "hash": "sha256-h1lJLTPesZsvWIVfYtPkMSdtqJ1piygA0eNT+7EtUyA="
+        },
+        {
+          "path": "config.json",
+          "bytes": 1953,
+          "oid": "3d549a8cfc66128f761c8d6108bd2bcdbb8e57555f2d1b259544a5902511b04a",
+          "hash": "sha256-PVSajPxmEo92HI1hCL0rzbuOV1VfLRsllUSlkCURsEo="
+        },
+        {
+          "path": "model-00000-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "9b519abdcb9349b9a6e67dd718e2a523216c4033e39c6821386e0700f0528781",
+          "hash": "sha256-m1GavcuTSbmm5n3XGOKlIyFsQDPjnGghOG4HAPBSh4E="
+        },
+        {
+          "path": "model-00001-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "3876137ff2e79d5ad1f8284abe10cda0bc8460ec2050a4cec5eaae27e7446b23",
+          "hash": "sha256-OHYTf/LnnVrR+ChKvhDNoLyEYOwgUKTOxequJ+dEayM="
+        },
+        {
+          "path": "model-00002-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "c531849711898d90a27ae4cf2ff5423c247f5872bc5bdd86178de795776f7447",
+          "hash": "sha256-xTGElxGJjZCieuTPL/VCPCR/WHK8W92GF43nlXdvdEc="
+        },
+        {
+          "path": "model-00003-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "7a1354a7b7f6c5d233746438679bc8bf1e714402f4298b25776ffc04363ac677",
+          "hash": "sha256-ehNUp7f2xdIzdGQ4Z5vIvx5xRAL0KYsld2/8BDY6xnc="
+        },
+        {
+          "path": "model-00004-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "da8778f1b109ee11e7bd5858244d33ee94222f777baf6b83f80c274a35deecf3",
+          "hash": "sha256-2od48bEJ7hHnvVhYJE0z7pQiL3d7r2uD+AwnSjXe7PM="
+        },
+        {
+          "path": "model-00005-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "8e7e8eb2d29124a56b66db0eb2f1c21c4c8143c2d78527904deb3b033f1b150f",
+          "hash": "sha256-jn6OstKRJKVrZtsOsvHCHEyBQ8LXhSeQTes7Az8bFQ8="
+        },
+        {
+          "path": "model-00006-of-00051.safetensors",
+          "bytes": 1046479272,
+          "oid": "391ae683ed790feb739ba930d8d0d781f604d4d4984adf5ff195fd4a1d22cfba",
+          "hash": "sha256-ORrmg+15D+tzm6kw2NDXgfYE1NSYSt9f8ZX9Sh0iz7o="
+        },
+        {
+          "path": "model-00007-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "559d92b8b05a95c7cd932bf8d110cb4bce8ea98c89bcd7ad010eb0848d45535c",
+          "hash": "sha256-VZ2SuLBalcfNkyv40RDLS86OqYyJvNetAQ6whI1FU1w="
+        },
+        {
+          "path": "model-00008-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "551b059f762d16e48df89052e30f420456d06f3b21fd3792696c6d70a0e19e88",
+          "hash": "sha256-VRsFn3YtFuSN+JBS4w9CBFbQbzsh/TeSaWxtcKDhnog="
+        },
+        {
+          "path": "model-00009-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "ed427abb252460e623ae5c7fa0ba6bd512f060d8eeb2f279f1da53a6e011d90b",
+          "hash": "sha256-7UJ6uyUkYOYjrlx/oLpr1RLwYNjusvJ58dpTpuAR2Qs="
+        },
+        {
+          "path": "model-00010-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "1ce1277e8fef264da89d9a1900e89b32111390e7cc9cfd66667881ef575d7820",
+          "hash": "sha256-HOEnfo/vJk2onZoZAOibMhETkOfMnP1mZniB71ddeCA="
+        },
+        {
+          "path": "model-00011-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "b4ea4b71d701a672be3b174b069bc8c4ac4178b38f5d7c46de02ea50e4b7e681",
+          "hash": "sha256-tOpLcdcBpnK+OxdLBpvIxKxBeLOPXXxG3gLqUOS35oE="
+        },
+        {
+          "path": "model-00012-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "5c2db052d9cb8389647a93df3e34f2100d2857ab44725c263ff90846c8de3fd5",
+          "hash": "sha256-XC2wUtnLg4lkepPfPjTyEA0oV6tEclwmP/kIRsjeP9U="
+        },
+        {
+          "path": "model-00013-of-00051.safetensors",
+          "bytes": 166681504,
+          "oid": "b4239a2a0dcbcfd83042691d52c140fa18638fc711adbc40afbc53a5ff59d835",
+          "hash": "sha256-tCOaKg3Lz9gwQmkdUsFA+hhjj8cRrbxAr7xTpf9Z2DU="
+        },
+        {
+          "path": "model-00014-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "c2d6158c99ba7f0e2b93ebed82999c66b94d7989465c1738449bf86a8241f073",
+          "hash": "sha256-wtYVjJm6fw4rk+vtgpmcZrlNeYlGXBc4RJv4aoJB8HM="
+        },
+        {
+          "path": "model-00015-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "77e88a036d7c5c9a9ab2280421e59454cfdf3071de63f2f1e265de3076d50c41",
+          "hash": "sha256-d+iKA218XJqasigEIeWUVM/fMHHeY/Lx4mXeMHbVDEE="
+        },
+        {
+          "path": "model-00016-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "5f22ea727f0c142fb9c14a6616300551bdec790f37cd638bb9bc4c363ed2f72e",
+          "hash": "sha256-XyLqcn8MFC+5wUpmFjAFUb3seQ83zWOLubxMNj7S9y4="
+        },
+        {
+          "path": "model-00017-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "c2e99214b1d21602e3d35fa36239102d9d8ee0d8c66469f15d08de31800f6e87",
+          "hash": "sha256-wumSFLHSFgLj01+jYjkQLZ2O4NjGZGnxXQjeMYAPboc="
+        },
+        {
+          "path": "model-00018-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "8d7319fb24fd0500190bd13db7e6a7d3806a50354dbab6d061eec921e6b72953",
+          "hash": "sha256-jXMZ+yT9BQAZC9E9t+an04BqUDVNurbQYe7JIea3KVM="
+        },
+        {
+          "path": "model-00019-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "8703815253fdcb98c63acff89ff5320de86297aaeda55a9c69cdbcf8b67f24b3",
+          "hash": "sha256-hwOBUlP9y5jGOs/4n/UyDehil6rtpVqcac28+LZ/JLM="
+        },
+        {
+          "path": "model-00020-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "38369076f8239ff583dc8603839202be4a654d6979f2fdf620788098a82d3ba9",
+          "hash": "sha256-ODaQdvgjn/WD3IYDg5ICvkplTWl58v32IHiAmKgtO6k="
+        },
+        {
+          "path": "model-00021-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "f1203e5662ababe75014b3cd436a4b60c1bd78f3c069ae8e7d6e6499f364cc22",
+          "hash": "sha256-8SA+VmKrq+dQFLPNQ2pLYMG9ePPAaa6OfW5kmfNkzCI="
+        },
+        {
+          "path": "model-00022-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "0e3885c0efa7b4a7add0a56cd86847eb7348c534b943288c3f4513dd1e1e3795",
+          "hash": "sha256-DjiFwO+ntKet0KVs2GhH63NIxTS5QyiMP0UT3R4eN5U="
+        },
+        {
+          "path": "model-00023-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "13a8ff80b5aaa1be3aae48ef65a0074d1765dec062b8881bbf025a48872c186b",
+          "hash": "sha256-E6j/gLWqob46rkjvZaAHTRdl3sBiuIgbvwJaSIcsGGs="
+        },
+        {
+          "path": "model-00024-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "0e479bdc65efc0cdc66e1c9338c363c1cf59eff30721e7ee3fc8095a22c65763",
+          "hash": "sha256-Dkeb3GXvwM3GbhyTOMNjwc9Z7/MHIefuP8gJWiLGV2M="
+        },
+        {
+          "path": "model-00025-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "92894a641f85742cb8b856bff189979878e89fdf619ec2f7df6c82dc64872f44",
+          "hash": "sha256-kolKZB+FdCy4uFa/8YmXmHjon99hnsL332yC3GSHL0Q="
+        },
+        {
+          "path": "model-00026-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "556d594a1ebd5c0d326f289adad1e28af41c3daa75aa8a50baa02173450f04df",
+          "hash": "sha256-VW1ZSh69XA0ybyia2tHiivQcPap1qopQuqAhc0UPBN8="
+        },
+        {
+          "path": "model-00027-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "d7201fa721d9689d6509da242e071dcfc254078271d4920863e1d355e9d82836",
+          "hash": "sha256-1yAfpyHZaJ1lCdokLgcdz8JUB4Jx1JIIY+HTVenYKDY="
+        },
+        {
+          "path": "model-00028-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "8f77c80bda930ae8a901e32b7e578febf3a6f89cf52ed8b62a36a248f7fc91b8",
+          "hash": "sha256-j3fIC9qTCuipAeMrfleP6/Om+Jz1Lti2KjaiSPf8kbg="
+        },
+        {
+          "path": "model-00029-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "ae0162641ce081e6b9b3e7aa10d0e1052137e1519c3cef255ba4e96937210ab5",
+          "hash": "sha256-rgFiZBzggea5s+eqENDhBSE34VGcPO8lW6TpaTchCrU="
+        },
+        {
+          "path": "model-00030-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "1df13739b710d42d54a2d14f82e9712cb7c05c025fd23c71c7c2a73f8161cf89",
+          "hash": "sha256-HfE3ObcQ1C1UotFPgulxLLfAXAJf0jxxx8KnP4Fhz4k="
+        },
+        {
+          "path": "model-00031-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "7ee177c94989130327c06f53df00ec8a9a4be1a503977e920b1b59bfcdcf7b63",
+          "hash": "sha256-fuF3yUmJEwMnwG9T3wDsippL4aUDl36SCxtZv83Pe2M="
+        },
+        {
+          "path": "model-00032-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "ee167118ced711b71f95d7d9c0d23f801ac1485b4292e2574bfc1f797c8f2173",
+          "hash": "sha256-7hZxGM7XEbcfldfZwNI/gBrBSFtCkuJXS/wfeXyPIXM="
+        },
+        {
+          "path": "model-00033-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "58666c53d97eb161cf46793d87e21bf745fee24c851059766eff86693b71f894",
+          "hash": "sha256-WGZsU9l+sWHPRnk9h+Ib90X+4kyFEFl2bv+GaTtx+JQ="
+        },
+        {
+          "path": "model-00034-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "1915c9e4e089533901d16e0abde2f357bc251f55c1841c4326d38bdd465c1b74",
+          "hash": "sha256-GRXJ5OCJUzkB0W4KveLzV7wlH1XBhBxDJtOL3UZcG3Q="
+        },
+        {
+          "path": "model-00035-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "1f3971268e06843eca99c0cde0421dc60acc6da50c37e6fdbb4ddeb186b338db",
+          "hash": "sha256-HzlxJo4GhD7KmcDN4EIdxgrMbaUMN+b9u03esYazONs="
+        },
+        {
+          "path": "model-00036-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "a7f0f3656f1e48d9d22acf54e00dc1c067e9c607128c17c663b1be53e0c3ae6d",
+          "hash": "sha256-p/DzZW8eSNnSKs9U4A3BwGfpxgcSjBfGY7G+U+DDrm0="
+        },
+        {
+          "path": "model-00037-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "5039a5b2b00a64f630d39c07b8444cb6d07fa158f36918700a898374e468246b",
+          "hash": "sha256-UDmlsrAKZPYw05wHuERMttB/oVjzaRhwComDdORoJGs="
+        },
+        {
+          "path": "model-00038-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "2b420532a29591006f59eccb06307e09cac36368c4490fbeca5f49de6a463052",
+          "hash": "sha256-K0IFMqKVkQBvWezLBjB+CcrDY2jESQ++yl9J3mpGMFI="
+        },
+        {
+          "path": "model-00039-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "fcf1ff65f2413611cd7c7bd20ec2a4f091a903677509f64b3e9c8566868228f5",
+          "hash": "sha256-/PH/ZfJBNhHNfHvSDsKk8JGpA2d1CfZLPpyFZoaCKPU="
+        },
+        {
+          "path": "model-00040-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "7bdeb8e0ac480414d95eb39c0a24c5204270e02c08e1204d88a98fd668239b6d",
+          "hash": "sha256-e9644KxIBBTZXrOcCiTFIEJw4CwI4SBNiKmP1mgjm20="
+        },
+        {
+          "path": "model-00041-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "38698f7da86c571b2e7af41a963d2a19913ca7828878fd5dbc4941ed5b295f8a",
+          "hash": "sha256-OGmPfahsVxsuevQalj0qGZE8p4KIeP1dvElB7VspX4o="
+        },
+        {
+          "path": "model-00042-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "eecef5ef4fdded410c9c0a6bb38ae819ecf45e514e1c7af32f106fec0cee6c6b",
+          "hash": "sha256-7s7170/d7UEMnAprs4roGez0XlFOHHrzLxBv7AzubGs="
+        },
+        {
+          "path": "model-00043-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "460a865e576b211f32b8470ea02dc968bc782e6a28106239116cefae3c756898",
+          "hash": "sha256-RgqGXldrIR8yuEcOoC3JaLx4LmooEGI5EWzvrjx1aJg="
+        },
+        {
+          "path": "model-00044-of-00051.safetensors",
+          "bytes": 1208006264,
+          "oid": "f4238dc376c42944184e9c631ffe1c9dd13019d8c83d09ec6d22751ad97656d6",
+          "hash": "sha256-9CONw3bEKUQYTpxjH/4cndEwGdjIPQnsbSJ1Gtl2VtY="
+        },
+        {
+          "path": "model-00045-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "421159cd1e439436d84c529c20a200f7221dbd153511ccc02665605188ffd3f8",
+          "hash": "sha256-QhFZzR5DlDbYTFKcIKIA9yIdvRU1EczAJmVgUYj/0/g="
+        },
+        {
+          "path": "model-00046-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "83ac8fdd0e514ded8ac4bb93fdc79e4d862a3b384b97c268cd6fa51e022e6809",
+          "hash": "sha256-g6yP3Q5RTe2KxLuT/ceeTYYqOzhLl8JozW+lHgIuaAk="
+        },
+        {
+          "path": "model-00047-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "ae9b8183f0796859451549b07611fe4fb0235feff5bf92e6f3bd5878467fe40b",
+          "hash": "sha256-rpuBg/B5aFlFFUmwdhH+T7AjX+/1v5Lm871YeEZ/5As="
+        },
+        {
+          "path": "model-00048-of-00051.safetensors",
+          "bytes": 1208006648,
+          "oid": "01fb3c1b812f709bc665277cd9fb653ccef9abdc185f684af2e28084176aca96",
+          "hash": "sha256-Afs8G4EvcJvGZSd82ftlPM75q9wYX2hK8uKAhBdqypY="
+        },
+        {
+          "path": "model-00049-of-00051.safetensors",
+          "bytes": 1073758856,
+          "oid": "50bb9a5f5316139008028a04352cdd9e36cd89371e33bfc9fb003082b33dee9a",
+          "hash": "sha256-ULuaX1MWE5AIAooENSzdnjbNiTceM7/J+wAwgrM97po="
+        },
+        {
+          "path": "model-00050-of-00051.safetensors",
+          "bytes": 1068515872,
+          "oid": "d3d1940cbd358b97c058b59fbece6dee72089cd52348fc5c9a75c8b2c7e16f3b",
+          "hash": "sha256-09GUDL01i5fAWLWfvs5t7nIInNUjSPxcmnXIssfhbzs="
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 1607405,
+          "oid": "b5d3d09f494368a71210291f1e40a625963c0c794324b3a536f22a929a091e41",
+          "hash": "sha256-tdPQn0lDaKcSECkfHkCmJZY8DHlDJLOlNvIqkpoJHkE="
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 9527108,
+          "oid": "ad96ef9f641b79bb63807bea87cecf1dd0534325b463dad44cccbb3d0c571db7",
+          "hash": "sha256-rZbvn2QbebtjgHvqh87PHdBTQyW0Y9rUTMy7PQxXHbc="
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 295,
+          "oid": "eb5b3c220423c254911058959222600c621bd41d9c8383a02d00db6405d5420d",
+          "hash": "sha256-61s8IgQjwlSREFiVkiJgDGIb1B2cg4OgLQDbZAXVQg0="
+        }
+      ]
+    }
   }
 }
