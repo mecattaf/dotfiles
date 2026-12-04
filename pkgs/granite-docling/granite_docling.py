@@ -881,6 +881,63 @@ class ModelHolder:
         log("weights unloaded: GPU yielded")
 
 
+def page_meta(receipt: dict, master_text: str) -> dict:
+    """Provenance front matter of a page's readable rendering."""
+    return {
+        "pdf_sha256": receipt["sha256"],
+        "page": receipt["page"],
+        "source_pdf": receipt["source"],
+        "master": f"{receipt['page']:06d}.dclg",
+        "master_sha256": sha256_bytes(master_text.encode("utf-8")),
+        "doclang_valid": (receipt.get("validation") or {}).get("valid"),
+        "model": receipt.get("model"),
+        "model_revision": receipt.get("model_revision"),
+        "runtime": receipt.get("runtime"),
+        "engine": receipt.get("engine"),
+        "prompt": receipt.get("prompt"),
+        "dpi": receipt.get("dpi"),
+        "batch": receipt.get("batch"),
+        "generated_at": receipt.get("at"),
+        "rendering": f"doclang_md (granite-docling {VERSION}); the .dclg master is authoritative",
+    }
+
+
+def cmd_rerender(args: argparse.Namespace) -> int:
+    """Re-derive every committed page's .md from its .dclg master and receipt
+    (after a renderer change; no GPU, safe beside a running convert)."""
+    import doclang_md
+
+    out = Path(args.out).resolve()
+    engines = {}
+    for run in out.glob("run-*.json"):
+        try:
+            env = json.loads(run.read_text())["environment"]
+            engines[run.stem[4:]] = f"transformers {env['transformers']}, torch {env['torch']}, {env['device']}"
+        except (OSError, ValueError, KeyError):
+            continue
+    latest: dict = {}
+    with (out / "receipts.jsonl").open(encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                receipt = json.loads(line)
+            except ValueError:
+                continue
+            if receipt.get("error") or "page" not in receipt or "sha256" not in receipt:
+                continue
+            latest[(receipt["sha256"], receipt["page"])] = receipt
+    count = 0
+    for (sha, page), receipt in latest.items():
+        dclg = out / sha / f"{page:06d}.dclg"
+        if not dclg.exists():
+            continue
+        receipt.setdefault("engine", engines.get(receipt.get("run")))
+        text = dclg.read_text(encoding="utf-8")
+        atomic_write(dclg.with_suffix(".md"), doclang_md.to_markdown(text, page_meta(receipt, text)))
+        count += 1
+    print(json.dumps({"rerendered": count, "out": str(out)}))
+    return 0
+
+
 def page_key(job: dict) -> str:
     return f"{job['sha256']}:{job['page']}"
 
@@ -1029,6 +1086,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
 
     render = Renderer(args.dpi)
     route_mode = args.fine_route
+    engine = f"transformers {env['transformers']}, torch {env['torch']}, {env['device']}"
 
     def route_for(image) -> bool | None:
         has_router = getattr(holder.model.model, "density_router", None) is not None
@@ -1089,23 +1147,8 @@ def cmd_convert(args: argparse.Namespace) -> int:
         if not args.no_validate:
             receipt["validation"] = validate_file(tmp)
         valid = receipt.get("validation", {}).get("valid")
-        meta = {
-            "pdf_sha256": job["sha256"],
-            "page": job["page"],
-            "source_pdf": job["path"],
-            "master": dclg.name,
-            "master_sha256": sha256_bytes(result["text"].encode("utf-8")),
-            "doclang_valid": valid,
-            "model": identity.get("id"),
-            "model_revision": identity.get("revision"),
-            "runtime": runtime_identity(),
-            "engine": f"transformers {env['transformers']}, torch {env['torch']}, {env['device']}",
-            "prompt": args.prompt,
-            "dpi": args.dpi,
-            "batch": timing["batch"],
-            "generated_at": receipt["at"],
-            "rendering": f"doclang_md (granite-docling {VERSION}); the .dclg master is authoritative",
-        }
+        receipt["engine"] = engine
+        meta = page_meta(receipt, result["text"])
         if not args.no_export:
             receipt["export"] = export(result["text"], stem, meta)
         os.replace(tmp, dclg)
@@ -1147,6 +1190,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
                 chunk.append(job)
         del queue[: len(chunk)]
         controller.batch_info = {"started": now_iso(), "pages": [[j["sha256"][:12], j["page"]] for j in chunk]}
+        controller.write_status()
         attempts.begin(chunk)
         try:
             images, ready = [], []
@@ -1323,6 +1367,10 @@ def main(argv: list[str] | None = None) -> int:
     derive.add_argument("files", nargs="+")
     derive.add_argument("--out", help="directory for the derived files (default: beside each .dclg)")
     derive.set_defaults(func=cmd_export)
+
+    rerender = sub.add_parser("rerender", help="re-derive .md (with provenance) for every committed page of a convert --out")
+    rerender.add_argument("--out", required=True)
+    rerender.set_defaults(func=cmd_rerender)
 
     args = parser.parse_args(argv)
     if getattr(args, "batch", 1) < 1:

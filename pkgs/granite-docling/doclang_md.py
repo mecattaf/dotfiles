@@ -218,12 +218,21 @@ def render_list(node: Node, indent: str = "") -> str:
     lines = []
     for number, (mark, parts, sub) in enumerate(items, 1):
         text = squash(inline(parts))
-        bullet = f"{number}." if ordered else "-"
-        lead = f"{mark} " if mark else ""
-        if text or lead:
-            lines.append(f"{indent}{bullet} {lead}{text}".rstrip())
+        if mark and re.fullmatch(r"\d{1,3}[.)]", mark):
+            head = mark[:-1] + "."  # the printed number is the Markdown number
+        elif mark and mark in BULLETS:
+            head = "-"
+        elif mark:
+            head = f"- {mark}"
+        else:
+            head = f"{number}." if ordered else "-"
+        if text or mark:
+            lines.append(f"{indent}{head} {text}".rstrip())
         lines += sub
     return "\n".join(lines)
+
+
+BULLETS = {"•", "-", "–", "—", "*", "·", "○", "●", "■", "□", "▪", "◦", "‣", "➢", "►", "✓"}
 
 
 def render_picture(node: Node) -> list[str]:
@@ -244,8 +253,8 @@ def render_picture(node: Node) -> list[str]:
             text = squash(inline(child.children))
             if text:
                 inner.append(text)
-    if inner:
-        out.append("\n".join(f"> {line}" for line in inner))
+    if inner:  # text printed inside the figure (axis labels, boxes), on one line
+        out.append("> text in figure: " + " · ".join(inner))
     return out
 
 

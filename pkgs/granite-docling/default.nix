@@ -216,6 +216,8 @@ stdenvNoCC.mkDerivation {
     for want in ('page: 3', '<!-- page_header: J. Test -->', '## Results', 'A $x^2$ term.',
                  'Table 1. T', '| a |  |', '| 1\\|2 | 3 |', '1. one', '2. two', 'unclosed'):
         assert want in md, (want, md)
+    marked = doclang_md.to_markdown('<doclang><list><ldiv/><marker>1.</marker>first<ldiv/><marker>(b)</marker>second</list></doclang>')
+    assert "1. first" in marked and "1. 1." not in marked and "- (b) second" in marked, marked
     # Loop guard: exact repetition is caught, ordinary varied output is not.
     import numpy as np
     guard = granite_docling.DecodeGuard(0, 0, None, np.array([7]), window=64)
