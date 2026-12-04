@@ -240,8 +240,11 @@
   # flake's overlay list installs, not be replaced by it.
   nixpkgs.overlays = lib.mkAfter [
     (_final: prev: {
-      google-chrome = prev.google-chrome.override {
-        commandLineArgs = "--enable-features=WaylandWindowDecorations,AcceleratedVideoEncoder";
+      # Google's latest 160 is Beta; retain the client launchers and VA-API flags.
+      google-chrome = prev.callPackage ../../pkgs/google-chrome-beta.nix {
+        google-chrome = prev.google-chrome.override {
+          commandLineArgs = "--enable-features=WaylandWindowDecorations,AcceleratedVideoEncoder";
+        };
       };
     })
   ];
