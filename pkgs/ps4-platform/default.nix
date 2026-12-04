@@ -167,7 +167,14 @@ let
     };
   };
   universalKernel = callPackage ./universal.nix { };
-  kernel = if kernelVariant == "baikal" then baikalKernel else universalKernel;
+  universalAeoliaPhyKernel = (callPackage ./aeolia-phy.nix { }).kernel;
+  kernel =
+    if kernelVariant == "baikal" then
+      baikalKernel
+    else if kernelVariant == "universal" then
+      universalKernel
+    else
+      universalAeoliaPhyKernel;
   loader = stdenv.mkDerivation {
     pname = "ps4-linux-loader";
     version = "25.3-de22b91";
@@ -300,6 +307,11 @@ let
                       series_patches = 176;
                       native_mts_autoload_adaptation = "e6e799c9d82618f1c92abfaa801cb49613feb4d4f4f033bdd79e5d5f3a0ee9b3";
                       hardware_boot_qualified = false;
+                    }
+                    // lib.optionalAttrs (profile == "universal-aeolia-phy") {
+                      aeolia_phy_donor_commit = "20a5b195d3637a07fe2fa272d9c46178c8bb4010";
+                      aeolia_phy_patch_sha256 = "449a0b52930afa5497fd14fb7af304e56fe23a4bc431ba7006fb2a36281bf935";
+                      aeolia_phy_polling_default = false;
                     };
               }
             )
@@ -310,12 +322,14 @@ let
       '';
   bootFiles = makeBootFiles kernelVariant kernel;
   universalBootFiles = makeBootFiles "universal" universalKernel;
+  universalAeoliaPhyBootFiles = makeBootFiles "universal-aeolia-phy" universalAeoliaPhyKernel;
   baikalBootFiles = makeBootFiles "baikal" baikalKernel;
 in
 assert lib.assertMsg (builtins.elem kernelVariant [
   "baikal"
   "universal"
-]) "PS4 kernelVariant must be baikal or universal";
+  "universal-aeolia-phy"
+]) "PS4 kernelVariant must be baikal, universal or universal-aeolia-phy";
 assert lib.assertMsg (
   builtins.match "[A-Za-z0-9_-]+" rootLabel != null
 ) "PS4 root label must contain only letters, digits, underscore and hyphen";
@@ -335,12 +349,14 @@ assert lib.assertMsg (
     kernel
     baikalKernel
     universalKernel
+    universalAeoliaPhyKernel
     referenceKernel
     loader
     initramfs
     bootFiles
     baikalBootFiles
     universalBootFiles
+    universalAeoliaPhyBootFiles
     runtimeArchive
     commandLine
     ;
