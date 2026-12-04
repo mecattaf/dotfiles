@@ -77,9 +77,9 @@ assert !(pkgs.lib.hasInfix " -hf" embCfg.command);
 # The extension's provider is compiled in: only that form carries the
 # metadata mkGufoServe validates the embedding modality against.
 assert builtins.elem "qwen3-embedding" (map (p: p.id) embCfg.package.extensionMetadata.providers);
-# Engine isolation: the fleet engine is untouched and the embedding engine is
+# Engine isolation: the fleet uses the official release; the embedding engine is
 # reached only through its launcher.
-assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.default;
+assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 assert embCfg.package != c.services.gufo.package;
 assert !(builtins.elem embCfg.package c.environment.systemPackages);
 # The worker has no embedding route and no loan.
