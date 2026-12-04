@@ -1,0 +1,63 @@
+{ lib, pkgs, ... }:
+# The NAS side of the original-2013 PS4 (CUH-1003A, FW 13.52) running NixOS
+# over NFS. On 2026-12-04 the console first booted Linux with these pieces
+# created by hand at runtime (exportfs -i, nft add rule, a python server in a
+# shell). A NAS reboot or a firewall reload would have dropped the running
+# console's root filesystem, so they are declared here.
+#
+# Boot chain, for orientation: PlayStation OS -> WebKitty page served below ->
+# GoldHEN -> ps4-linux-loader (diag2) -> feeRnt 6.15.4 kernel, which mounts
+# the root below itself (root=/dev/nfs, ip=10.42.0.201) with NFSv3 over TCP
+# on fixed ports 2049/20048 and nolock, so rpcbind/lockd stay closed.
+let
+  lan = "enp1s0";
+  nas = "10.42.0.1";
+  ps4Linux = "10.42.0.201";
+  rootPath = "/var/lib/ps4-roots/cuh1003a-20261204";
+
+  # The page that loads GoldHEN from the PS4 browser at every relaunch.
+  # Pinned to the revision used for the first successful boot; served as
+  # static files exactly as cloned.
+  webkitty = pkgs.fetchFromGitHub {
+    owner = "ArabPixel";
+    repo = "WebKitty";
+    rev = "21b24736b22f926310776c2e1880b790f5716799";
+    hash = "sha256-stFMO7UD+BSxTWsoiLIqf1OaemAQywgWTIUdvs67ZAw=";
+  };
+in
+{
+  # NFSv3 for the kernel's own nfsroot client. fsid=74 is the value the
+  # running console mounted with; changing it would stale its root handle.
+  # no_root_squash: this is the console's whole root filesystem.
+  services.nfs.server.exports = ''
+    ${rootPath} ${ps4Linux}(rw,sync,no_subtree_check,no_root_squash,fsid=74)
+  '';
+
+  networking.firewall.extraInputRules = ''
+    iifname "${lan}" ip saddr ${ps4Linux} ip daddr ${nas} tcp dport { 2049, 20048 } accept comment "PS4 NixOS NFSv3 root"
+    iifname "${lan}" ip saddr 10.42.0.0/24 ip daddr ${nas} tcp dport 8000 accept comment "PS4 GoldHEN page (WebKitty)"
+  '';
+
+  systemd.services.ps4-goldhen-page = {
+    description = "WebKitty GoldHEN page for PS4 relaunches (LAN only)";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
+    serviceConfig = {
+      # Bound to the LAN address only. NetworkManager can report online
+      # before the static address exists (see storage.nix), so keep
+      # retrying instead of failing once at boot.
+      ExecStart = "${lib.getExe pkgs.python3} -I -m http.server 8000 --bind ${nas} --directory ${webkitty}";
+      Restart = "always";
+      RestartSec = 5;
+      DynamicUser = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      RestrictAddressFamilies = [ "AF_INET" ];
+      CapabilityBoundingSet = "";
+    };
+  };
+}
