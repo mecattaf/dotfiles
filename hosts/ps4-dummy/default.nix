@@ -12,6 +12,7 @@ in
   imports = [
     inputs.home-manager.nixosModules.home-manager
     ./hardware.nix
+    ./netroot.nix
   ];
 
   options.myPs4 = {
@@ -140,8 +141,9 @@ in
         host = "ps4-dummy";
         lineage = "linux-psx";
         inherit (cfg) kernelVariant;
-        rootLabel = "ps4-nixos";
-        bootLabel = "PS4BOOT";
+        rootLabel = if cfg.networkRoot.enable then null else "ps4-nixos";
+        rootTransport = if cfg.networkRoot.enable then "nfs3" else "usb";
+        bootLabel = if cfg.networkRoot.enable then null else "PS4BOOT";
         gpuCompilerTarget = "bonaire/gfx704";
         kernelRelease = config.system.build.ps4BootFiles.kernel.kernelRelease;
         inherit (cfg) gpuBackingLimitMiB;

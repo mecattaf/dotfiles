@@ -25,6 +25,9 @@
   gpuBackingLimitMiB ? 7424,
   vramMiB ? 128,
   kernelVariant ? "baikal",
+  networkRoot ? {
+    enable = false;
+  },
 }:
 let
   release = "7.2.11-psx-ps4-dummy3";
@@ -203,6 +206,22 @@ let
       platforms = [ "x86_64-linux" ];
     };
   };
+  initScript =
+    if networkRoot.enable then
+      writeText "ps4-nfs-init" (
+        lib.replaceStrings [ "@interface@" "@address@" "@gateway@" "@server@" "@exportPath@" ] (map
+          lib.escapeShellArg
+          [
+            networkRoot.interface
+            networkRoot.address
+            networkRoot.gateway
+            networkRoot.server
+            networkRoot.exportPath
+          ]
+        ) (builtins.readFile ./init-nfs)
+      )
+    else
+      ./init;
   initramfs =
     runCommand "ps4-nixos-initramfs"
       {
@@ -210,7 +229,7 @@ let
           cpio
           gzip
         ];
-        passthru = { inherit rootLabel; };
+        passthru = { inherit rootLabel initScript; };
       }
       ''
         mkdir -p root/bin root/sbin root/proc root/sys root/dev root/run root/newroot root/lib/firmware
@@ -218,7 +237,7 @@ let
         for applet in $(root/bin/busybox --list); do
           ln -s busybox "root/bin/$applet" || true
         done
-        cp ${./init} root/init
+        cp ${initScript} root/init
         mkdir -p root/licenses
         cp ${./LICENSE.omarchy-psx} root/licenses/omarchy-psx-MIT
         chmod 0755 root/init
@@ -227,22 +246,36 @@ let
         mkdir -p "$out"
         (cd root; find . -print0 | LC_ALL=C sort -z | cpio --null -o --format=newc --owner=0:0 --reproducible | gzip -n -9) > "$out/initramfs.cpio.gz"
       '';
-  commandLine = lib.concatStringsSep " " [
-    "root=LABEL=${rootLabel}"
-    "rootfstype=btrfs"
-    "rootwait"
-    "rw"
-    "pci=nocrs"
-    "intremap=off"
-    "amdgpu.dc=0"
-    "amdgpu.cik_support=1"
-    "radeon.cik_support=0"
-    "ttm.pages_limit=${toString (gpuBackingLimitMiB * 256)}"
-    "libata.force=disable"
-    "firmware_class.path=/run/ps4-firmware"
-    "systemd.gpt_auto=0"
-    "console=tty0"
-  ];
+  commandLine = lib.concatStringsSep " " (
+    (
+      if networkRoot.enable then
+        [
+          "root=/dev/nfs"
+          "rootfstype=nfs"
+          "ip=off"
+          "net.ifnames=0"
+        ]
+      else
+        [
+          "root=LABEL=${rootLabel}"
+          "rootfstype=btrfs"
+          "rootwait"
+        ]
+    )
+    ++ [
+      "rw"
+      "pci=nocrs"
+      "intremap=off"
+      "amdgpu.dc=0"
+      "amdgpu.cik_support=1"
+      "radeon.cik_support=0"
+      "ttm.pages_limit=${toString (gpuBackingLimitMiB * 256)}"
+      "libata.force=disable"
+      "firmware_class.path=/run/ps4-firmware"
+      "systemd.gpt_auto=0"
+      "console=tty0"
+    ]
+  );
   makeBootFiles =
     profile: selectedKernel:
     runCommand "ps4-nixos-${profile}-boot-files"
@@ -279,6 +312,8 @@ let
               (builtins.fromJSON (builtins.readFile ./provenance.json))
               // {
                 selected_profile = profile;
+                root_transport = if networkRoot.enable then "nfs3" else "usb";
+                network_root = if networkRoot.enable then networkRoot else null;
                 candidate_release = selectedKernel.kernelRelease;
                 hardware_scope = selectedKernel.hardwareScope;
                 gpu = (builtins.fromJSON (builtins.readFile ./provenance.json)).gpu // {
