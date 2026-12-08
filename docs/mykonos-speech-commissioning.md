@@ -27,9 +27,9 @@ The client opens a dedicated kitty window attaching to that pane's persistent
 Herdr terminal. No Niri brightness or display-power action is used. This direct
 terminal attachment is intentionally simpler than the full Herdr sidebar UI.
 
-The `/speak` source is in `home/dot_claude/skills/speak/SKILL.md`. New speech
-sessions already receive its file-drop contract in their appended prompt; the
-global Home Manager Claude skill tree is not switched yet. The daemon watches
+The `/speak` skill is no longer in this repository (skills left dotfiles on
+2026-12-08 and are managed outside it). New speech sessions already receive its
+file-drop contract in their appended prompt. The daemon watches
 `~/Speech/intake`, holds work during 00:00–06:00 local time, renders Markdown
 without an LLM and synthesizes using the accepted single K2SO reference. Files
 and playback receipts stay under `~/Speech`. Failed/uncertain playback is never

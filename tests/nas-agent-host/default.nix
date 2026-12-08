@@ -218,7 +218,10 @@ assert builtins.all (r: !(builtins.elem registry.strix-coordinator.hostKey r.pub
 # writable roots and their entries to whoever manages them.
 pkgs.runCommand "nas-agent-host" { files = h.home-files; } ''
   for root in .claude/skills .claude-work/skills .agents/skills .codex/skills; do
-    test ! -e "$files/$root" && test ! -L "$files/$root"
+    if [ -e "$files/$root" ] || [ -L "$files/$root" ]; then
+      echo "skill root in the NAS generation: $root" >&2
+      exit 1
+    fi
   done
   touch "$out"
 ''

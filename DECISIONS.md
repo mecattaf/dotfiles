@@ -1,5 +1,13 @@
 # DECISIONS
 
+2026-12-08 OpenCode is held at 1.19.6 while the rest of `llm-agents` rolls.
+The hold is a second, fixed llm-agents input (`llm-agents-opencode`, revision
+d70dfebd) and one overlay line in `flake.nix`. OpenCode 2.x removed `--pure`,
+`models --verbose --refresh` and `acp --cwd`, which the `zen` launcher calls.
+This is an implementation hold, not a ruling by Tom. End it by porting `zen`
+and `tests/zen-worker` to 2.x against a real Zen account, then delete the input
+and the overlay line (`docs/zen-worker.md`).
+
 2026-12-08 The Codex pin is removed; Codex comes from `llm-agents` like the
 other agent tools. This supersedes the 2026-11-25 entry below. The pin kept
 the then-active nightly fleet update from moving Codex (Tom, 2026-11-23: keep

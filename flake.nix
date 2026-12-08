@@ -2944,7 +2944,12 @@
                 builtins.attrValues self.nixosConfigurations
               )
             );
-          assert !self.nixosConfigurations.ps4-dummy.config.boot.kernel.enable;
+          # Only the PS4 host is outside the hold. A PC host that turned
+          # boot.kernel.enable off would otherwise skip both kernel checks.
+          assert
+            builtins.filter (name: !self.nixosConfigurations.${name}.config.boot.kernel.enable) (
+              builtins.attrNames self.nixosConfigurations
+            ) == [ "ps4-dummy" ];
           # The kernel is held (Tom, 2026-12-08): every PC host builds exactly
           # the kernel derivation of the nixpkgs-kernel input, Linux 7.3.4, and
           # no fleet candidate may re-resolve that input. A kernel that reaches

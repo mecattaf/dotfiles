@@ -14,9 +14,10 @@ Other windows retain their normal bindings.
 
 Codex 0.169.0, Claude Code 2.1.331 and OpenCode 1.19.6 recognized pasted image
 paths as attachments when this was measured (3 December 2026). The 8 December
-llm-agents lock moves them to Codex 0.174.0, Claude Code 2.1.339 and OpenCode
-2.4.6; path recognition was not re-measured at those versions. The common
-transport is independent of their harness.
+llm-agents lock moves Codex to 0.174.0 and Claude Code to 2.1.339; path
+recognition was not re-measured at those versions. OpenCode stays at 1.19.6
+(held, see `docs/zen-worker.md`). The common transport is independent of their
+harness.
 DSH's installed headless runner has no interactive image-paste handler; it
 requires structured attachment input separately.
 

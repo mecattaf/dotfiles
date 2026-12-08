@@ -27,7 +27,9 @@ packaging lag. No cloud LLM is needed; optional judgment may use local Gufo.
 The file is a declared interface; no scanner consumer is installed by this
 change. Never interpret absent evidence as current.
 
-Refreshing `llm-agents` covers its selected installed catalog packages.
+Refreshing `llm-agents` covers its selected installed catalog packages, except
+OpenCode: the fixed input `llm-agents-opencode` holds it at 1.19.6
+(`docs/zen-worker.md`).
 Refreshing `nixpkgs-fresh` advances uv, fish and Tailscale on every host
 (overlay leaves since 2026-12-08) and the packaging under the client's Chrome.
 It does not advance kitty's source recipe or the Chrome Stable pin in
