@@ -16,7 +16,7 @@
 > **What survived, until 2026-12-08.** The `harvest` verb and `ai_memory.py`
 > stayed, invoked on demand by the `drain` skill and covered by MEM-3's probe.
 > On 2026-12-08 the drain was retired fully with the skills: the skill, the
-> engine, its config, its tests and both probes are gone from this repository.
+> engine, its tests and both probes are gone from this repository.
 >
 > **The guard.** `flake.nix` now carries `checks.no-claude-code-hooks`, which
 > fails if any hook block returns to `home/dot_claude/settings.json` or if

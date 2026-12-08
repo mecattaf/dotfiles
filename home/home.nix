@@ -95,6 +95,7 @@ in
     ./agency.nix
     ./communications.nix
     ./factory-floor.nix
+    ./ai-memory.nix
     ./dsh.nix
     ./downloads-mirror.nix
     ./clipboard-history.nix

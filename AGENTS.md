@@ -61,8 +61,10 @@ declares anything at or under `~/.claude/skills`, `~/.claude-work/skills`,
 `~/.agents/skills` or `~/.codex/skills` (`tests/fleet-roles` checks every
 host); a switch leaves whatever is there to that external manager. Code a
 package or check needs stays here beside its user: the print renderer is in
-`pkgs/paper-render/scripts/`. `/drain` is retired fully, with its engine,
-config and checks (Tom: "dnt do anything wrt "drain", that is retired fully").
+`pkgs/paper-render/scripts/`. `/drain` is retired fully: its skill, engine and
+engine tests are gone (Tom: "dnt do anything wrt "drain", that is retired
+fully"). `home/ai-memory.nix` remains as host configuration until Tom rules on
+it.
 `~/today` carries no brief file (the stale brief was retired on 2026-10-13), and
 there is no third seat (Tom, 2026-09-22: "no more cc3"). Logins are hand
 `/login`s, never a delivered secret (the old claude-credentials seed was removed

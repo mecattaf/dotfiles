@@ -1628,6 +1628,40 @@
           touch "$out"
         '';
 
+        # Evaluation-time only since 2026-12-08: the drain engine and its unit
+        # tests left with the retired drain. home/ai-memory.nix, which these
+        # assertions pin, is a drain-era leftover kept until Tom rules on it.
+        ai-memory =
+          let
+            homeConfig = agentProbe.home-manager.users.tom;
+            clientHome = self.nixosConfigurations.client.config.home-manager.users.tom;
+            expectedJournal = "/home/tom/notes/journal";
+          in
+          assert homeConfig.programs.ai-memory.journalDir == expectedJournal;
+          assert homeConfig.home.activation ? aiMemoryJournal;
+          assert builtins.all (
+            p:
+            let
+              name = nixpkgs.lib.getName p;
+            in
+            name != "qmd"
+            && (
+              name != "llm-agents-selected" || builtins.all (agent: nixpkgs.lib.getName agent != "qmd") p.paths
+            )
+          ) homeConfig.home.packages;
+          assert !(nixpkgs.lib.hasInfix "qmd" homeConfig.home.activation.aiMemoryJournal.data);
+          # Brain only: on the client it recreated ~/mecattaf/notes/journal.
+          assert !(clientHome.home.activation ? aiMemoryJournal);
+          assert !(clientHome.xdg.configFile ? "ai-memory/config.json");
+          assert
+            (builtins.fromJSON homeConfig.xdg.configFile."ai-memory/config.json".text) == {
+              schema = 1;
+              journal_dir = expectedJournal;
+            };
+          pkgs.runCommand "ai-memory" { } ''
+            touch "$out"
+          '';
+
         # NO Claude Code hook is declared, and none is delivered. The MEM-2
         # SessionEnd harvest hook (dotfiles#339) was removed 2026-09-23: the
         # session process WAITS for a SessionEnd hook, and the runs that
