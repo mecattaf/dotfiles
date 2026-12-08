@@ -9,8 +9,11 @@
 let
   cfg = config.services.clipboardHistory;
   isBrain = osConfig.myFleet.has "brain";
-  # NAS's stable utility is 3.51.2. Both endpoints deliberately use the
-  # existing unstable pin's patched 3.53.3, independently of NAS userspace.
+  # NAS's stable nixpkgs carries an older SQLite (3.51.2 on 2026-12-08, below
+  # the 3.51.3 WAL-reset fix that pkgs/clipvault.nix asserts). Both endpoints
+  # deliberately use the unstable `nixpkgs` input's sqlite-rsync instead,
+  # independently of NAS userspace. The version is whatever that input pins
+  # (3.53.3 on 2026-12-08); read it from the lock, not from this comment.
   sqliteRsync = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.sqlite-rsync;
   directory = "${config.xdg.dataHome}/clipvault";
   database = "${directory}/history.db";
