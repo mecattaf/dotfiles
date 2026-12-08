@@ -13,17 +13,17 @@
 # handed to the rest of the host as the `unstablePkgs` module argument. Doing
 # it per-file would evaluate a second full nixpkgs for every consumer.
 #
-# freshPkgs (2026-08-29): same once-only rule for the nixpkgs-fresh input.
-# Sole NAS consumer today is ./kernel.nix: the NAS follows the same current
-# kernel series as the other hosts, independently of its stable userspace.
-# Anything else on this box that needs fresh must take this argument,
-# not re-import.
+# kernelPkgs (freshPkgs from 2026-08-29 until 2026-12-08): same once-only rule
+# for the held nixpkgs-kernel input. Its one consumer is ./kernel.nix: the NAS
+# follows the same kernel as the other hosts, independently of its stable
+# userspace. Nothing but a kernel selection may take this argument. Leaves
+# that should move with nixpkgs-fresh come through the flake's overlay list.
 {
   _module.args.unstablePkgs = import inputs.nixpkgs {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
-  _module.args.freshPkgs = import inputs.nixpkgs-fresh {
+  _module.args.kernelPkgs = import inputs.nixpkgs-kernel {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };

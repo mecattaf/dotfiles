@@ -7,27 +7,38 @@
 
     # nixpkgs-fresh — a second nixpkgs used ONLY to keep a handful of
     # fast-moving user packages (currently google-chrome and uv, see overlays
-    # list below) and the fleet's linuxPackages_7_3 kernel series current
-    # independent of the `nixpkgs` pin above. That pin is deliberately
-    # lagging — the exact-candidate fleet deploy keeps it as the only door
-    # Mesa/ROCm churn enters through, bumped manually. Browser point releases
-    # and kernel point fixes stay within the selected series, so they shouldn't
-    # have to wait on it.
+    # list below) current independent of the `nixpkgs` pin above. That pin is
+    # deliberately lagging — the exact-candidate fleet deploy keeps it as the
+    # only door Mesa/ROCm churn enters through, bumped manually. Leaf point
+    # releases shouldn't have to wait on it.
+    #
+    # It carried the kernel until 2026-12-08. The kernel now comes from
+    # nixpkgs-kernel below, so moving this input cannot move a kernel, an
+    # initrd or a module tree.
     #
     # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
     # gated by the same core Hydra jobs, minus the big-channel test set that
-    # had nixos-unstable sitting 4+ days behind while 7.2.2 (a kernel point
-    # fix the twins wanted) was already through. Everything this input feeds
-    # is either an upstream binary (chrome), a leaf tool (uv), or the
-    # versioned kernel attr whose whole doctrine is point-fix-only advance.
+    # had nixos-unstable sitting 4+ days behind. Everything this input feeds
+    # is an upstream binary (chrome) or a leaf package.
     #
     # The lock entry is the reviewed revision. Lock bumps land as reviewed PRs
     # and never deploy on their own (the nightly fleet update is disabled).
     # rollingInputOverrides remains available to explicit fleet candidates.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
+    # nixpkgs-kernel — the kernel package set of every host, held (Tom,
+    # 2026-12-08: release and kernel bumps wait while package leaves move).
+    # It is the nixpkgs-fresh revision all three hosts booted linuxPackages_7_3
+    # 7.3.4 from. hosts/client/default.nix, modules/strix.nix and
+    # hosts/nas/kernel.nix select the kernel from it and from nowhere else.
+    # The URL names a revision, so `nix flake update` cannot move it. Never add
+    # it to rollingInputOverrides. Moving it is a kernel change: edit this
+    # revision, the lock and the held revision in checks.flake-lock together,
+    # and take the result through a supervised reboot.
+    nixpkgs-kernel.url = "github:NixOS/nixpkgs/b8ce2154aa91238463c676b59f95d29c74c1f95d";
+
     # nixpkgs-stable — the NAS userspace base (issue #135 ruling).
-    # Its kernel follows the fleet's current series from nixpkgs-fresh
+    # Its kernel follows the fleet's current series from nixpkgs-kernel
     # (Tom, 2026-10-23, #584); ./hosts/nas/kernel.nix owns that exception.
     # Bump the stable userspace deliberately with
     # `nix flake update nixpkgs-stable`.
@@ -275,6 +286,8 @@
       # This is intentionally NOT the main nixpkgs input: kernel/Mesa remain behind
       # an explicit lock-file review. These inputs are isolated package catalogs or
       # accelerator flakes that carry their own nixpkgs/provider pins and caches.
+      # nixpkgs-kernel is never listed here: it is the held kernel
+      # (checks.fleet-connectivity asserts that).
       rollingInputOverrides = [
         {
           name = "nixpkgs-fresh";
@@ -671,8 +684,11 @@
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
         # A merge can produce duplicate keys that ordinary JSON readers hide.
+        # --held: the kernel input stays locked at the revision named here until
+        # a deliberate kernel change moves this line with the input URL.
         flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-          python3 ${./tests/flake-lock/check.py} ${./flake.lock}
+          python3 ${./tests/flake-lock/check.py} ${./flake.lock} \
+            --held nixpkgs-kernel=b8ce2154aa91238463c676b59f95d29c74c1f95d
           touch "$out"
         '';
         audio-controls = pkgs.runCommand "audio-controls" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -2535,6 +2551,7 @@
             nas = self.nixosConfigurations.nas.config;
 
             client = self.nixosConfigurations.client.config;
+            heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_3.kernel;
             meshRegistry = import ./modules/mesh-registry.nix;
             # `worker` is spelled by concatenation throughout this check for one
             # narrow reason that SURVIVES its reinstatement: the ripgrep sweep at
@@ -2888,6 +2905,15 @@
           assert builtins.all (
             host: nixpkgs.lib.versions.majorMinor host.config.boot.kernelPackages.kernel.version == "7.3"
           ) (builtins.attrValues self.nixosConfigurations);
+          # The kernel is held (Tom, 2026-12-08): every host builds exactly the
+          # kernel derivation of the nixpkgs-kernel input, Linux 7.3.4, and no
+          # fleet candidate may re-resolve that input. A kernel that reaches a
+          # host from nixpkgs-fresh or a base set fails here.
+          assert builtins.all (
+            host: host.config.boot.kernelPackages.kernel.drvPath == heldKernel.drvPath
+          ) (builtins.attrValues self.nixosConfigurations);
+          assert heldKernel.version == "7.3.4";
+          assert !(builtins.any (override: override.name == "nixpkgs-kernel") rollingInputOverrides);
 
           # `assert !{strix,worker}.services.npu-llm.enable` stood here
           # until 2026-08-31 (#270): with modules/npu-llm.nix deleted the
