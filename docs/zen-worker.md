@@ -5,6 +5,13 @@
 commands. It does not impersonate the native client or rotate keys on refusal.
 The older `dsh zen` fingerprint plugin is not this supported path.
 
+**Held at OpenCode 1.19.6 (2026-12-08).** `flake.nix` takes `opencode` from the
+fixed input `llm-agents-opencode` (llm-agents `d70dfebd`) while the rest of
+llm-agents rolls. OpenCode 2.4.6 has no `--pure`, no `models --verbose
+--refresh` and no `acp --cwd`, all of which `zen` calls. End the hold by
+porting `zen` and `tests/zen-worker` to 2.x against a real Zen account (needs
+Tom), then delete the input and the overlay line.
+
 ## ACP use (DSH adapter history)
 
 Until 2026-11-26 the Master profiles mounted the native-agent ACP adapter
