@@ -663,6 +663,7 @@
           ps4-universal-boot-files = ps4Platform.universalBootFiles;
           ps4-reference-kernel = ps4Platform.referenceKernel;
           ps4-loader = ps4Platform.loader;
+          ps4-loader-diagnostic = ps4Platform.diagnosticLoader;
           ps4-initramfs = ps4Platform.initramfs;
           ps4-boot-files = self.nixosConfigurations.ps4-dummy.config.system.build.ps4BootFiles;
           ps4-installer = pkgs.callPackage ./pkgs/ps4-installer { };
