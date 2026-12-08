@@ -68,7 +68,7 @@ trap cleanup EXIT
 echo "== core: $bin"
 hc server start >/dev/null
 status=$(hc server status --json)
-[ "$(field "$status" 'd["version"]')" = 0.1.22 ] || die "core version: $status"
+[ "$(field "$status" 'd["version"]')" = "${HC_SMOKE_EXPECT:-0.1.23}" ] || die "core version: $status"
 echo "   $(field "$status" '{k: d.get(k) for k in ("version", "installed_by", "live")}')"
 [ -S "$root/run/herdr-core/test.sock" ] || die "no socket at $root/run/herdr-core/test.sock"
 

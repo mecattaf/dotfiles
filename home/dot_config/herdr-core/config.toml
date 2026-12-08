@@ -1,16 +1,17 @@
 # ~/.config/herdr-core/config.toml: the hc core's config on the brain host (the
-# NAS), hc 0.1.22, one core per machine in the default session. Delivered by
+# NAS), hc 0.1.23, one core per machine in the default session. Delivered by
 # home/herdr-core.nix as a single-file out-of-store link into the checkout: keys
 # are read per use (spawn, detach, delivery, dial), not at core start, so an edit
 # here takes effect without a rebuild or a core restart.
 #
-# hc has exactly 11 keys (crates/herdr-core/src/config.rs at v0.1.22) and ignores
-# unknown ones silently, so a typo says nothing: keep this file to those keys.
+# hc has exactly 11 keys (crates/herdr-core/src/config.rs, the same at v0.1.22
+# and v0.1.23) and ignores unknown ones silently, so a typo says nothing: keep
+# this file to those keys.
 # tests/hc-core/default.nix fails on any other key and on `socket`.
 # Values come from the 21 Nov holder-eval fresh pass
 # (journal/2026/11/21/holder-eval/configs/hc-fresh/config.toml); MEASURED there
-# on 0.1.21, re-checked against the 0.1.22 source, and the config is exercised by
-# tests/hc-core/smoke.sh against a private 0.1.22 core.
+# on 0.1.21, re-checked against the 0.1.22 and 0.1.23 source, and the config is
+# exercised by tests/hc-core/smoke.sh against a private core (0.1.23 on 8 Dec).
 
 shell = ["/run/current-system/sw/bin/fish"]
 # What a terminal with no argv runs (every Mod+Enter station). Without this key
