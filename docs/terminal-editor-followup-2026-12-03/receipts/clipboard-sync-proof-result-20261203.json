@@ -1,0 +1,168 @@
+{
+  "host": "strix-coordinator",
+  "runtime_isolated": true,
+  "url": "https://github.com/sentriz/cliphist/releases/download/v0.7.0/v0.7.0-linux-amd64",
+  "binary_sha256": "d21ca6846bd25f7bd2dabb157912e2e07226db76be32885bc53d7f27db98d08a",
+  "version": "version\t0.7.0\nconfig-path\t/tmp/clipboard-sync-proof-20261203-_k62uc_n/isolated.conf\ndb-path\t/tmp/clipboard-sync-proof-20261203-_k62uc_n/state/history.db\nmax-dedupe-search\t100\nmax-items\t3\nmin-store-length\t0\npreview-width\t100",
+  "synthetic_only": true,
+  "all_assertions_passed": true,
+  "db_bytes": 8388608,
+  "db_mode": "0o644",
+  "parent_dir_mode": "0o700",
+  "native_sync_error": "usage:\n  $ /tmp/clipboard-sync-proof-20261203-_k62uc_n/cliphist <store|list|decode|delete|delete-query|wipe|version>\noptions:\n  -config-path (default /tmp/clipboard-sync-proof-20261203-_k62uc_n/config/cliphist/config)\n    overwrite config path to use instead of cli flags\n  -db-path (default /tmp/clipboard-sync-proof-20261203-_k62uc_n/cache/cliphist/db)\n    path to db\n  -max-dedupe-search (default 100)\n    maximum number of last items to look through when finding duplicates\n  -max-items (default 750)\n    maximum number of items to store\n  -min-store-length (default 0)\n    minimum number of characters to store\n  -preview-width (default 100)\n    maximum number of characters to preview",
+  "metrics": [
+    {
+      "case": "version",
+      "ms": 2.209,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 0
+    },
+    {
+      "case": "store-byte-exact-text",
+      "ms": 3.388,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 39,
+      "output_bytes": 0
+    },
+    {
+      "case": "decode-byte-exact-text",
+      "ms": 1.376,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 39
+    },
+    {
+      "case": "store-png",
+      "ms": 2.025,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 68,
+      "output_bytes": 0
+    },
+    {
+      "case": "decode-byte-exact-png",
+      "ms": 0.863,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 68
+    },
+    {
+      "case": "store-sensitive-skipped",
+      "ms": 0.774,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 17,
+      "output_bytes": 0
+    },
+    {
+      "case": "list-after-sensitive",
+      "ms": 0.853,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 69
+    },
+    {
+      "case": "store-repeat-text",
+      "ms": 1.255,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 39,
+      "output_bytes": 0
+    },
+    {
+      "case": "list-after-dedupe",
+      "ms": 0.901,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 69
+    },
+    {
+      "case": "store-three",
+      "ms": 1.334,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 15,
+      "output_bytes": 0
+    },
+    {
+      "case": "store-four",
+      "ms": 1.259,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 14,
+      "output_bytes": 0
+    },
+    {
+      "case": "list-item-cap",
+      "ms": 0.823,
+      "peak_rss_kib": 29908,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 71
+    },
+    {
+      "case": "decode-evicted-png",
+      "ms": 0.745,
+      "peak_rss_kib": 29908,
+      "rc": 1,
+      "input_bytes": 0,
+      "output_bytes": 0
+    },
+    {
+      "case": "store-4MiB",
+      "ms": 8.706,
+      "peak_rss_kib": 34004,
+      "rc": 0,
+      "input_bytes": 4194304,
+      "output_bytes": 0
+    },
+    {
+      "case": "list-4MiB-id",
+      "ms": 27.151,
+      "peak_rss_kib": 34004,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 141
+    },
+    {
+      "case": "decode-byte-exact-4MiB",
+      "ms": 2.556,
+      "peak_rss_kib": 34004,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 4194304
+    },
+    {
+      "case": "store-8MiB-silently-skipped",
+      "ms": 7.143,
+      "peak_rss_kib": 46292,
+      "rc": 0,
+      "input_bytes": 8388608,
+      "output_bytes": 0
+    },
+    {
+      "case": "list-after-oversized",
+      "ms": 30.469,
+      "peak_rss_kib": 46292,
+      "rc": 0,
+      "input_bytes": 0,
+      "output_bytes": 141
+    },
+    {
+      "case": "no-native-sync-command",
+      "ms": 0.913,
+      "peak_rss_kib": 46292,
+      "rc": 1,
+      "input_bytes": 0,
+      "output_bytes": 0
+    }
+  ],
+  "remote_workdir": "/tmp/clipboard-sync-proof-20261203-_k62uc_n"
+}

@@ -29,11 +29,8 @@
 #     transcript mirror, no paper timers. Every one of those
 #     is brain-role-gated in home/; the flake's home-profiles
 #     check asserts their absence here.
-#   * not a runner of anything, with ONE exception — ./huion.nix pulls the
-#     Huion Note X10's pages over Bluetooth on connect and pushes them to
-#     the configured NAS inbox (a udev-triggered capture and reactive push,
-#     a patched bluetoothd), because the radio is here
-#     (DECISIONS.md, 2026-09-13). Nothing else is added to this box for it.
+#   * Huion capture/upload is disabled (Tom, 2026-12-03). Its module remains
+#     available for a future deliberate requalification; no trigger or daemon.
 #   * not a server of anything — no wayvnc (no VNC in the fleet since the
 #     2026-09-11 headless flip: home/remote.nix and its Remmina viewer
 #     profile went with the strix's session), no atuin server, no
@@ -75,7 +72,7 @@
     ./lid.nix # the lid does nothing to logind; Domicile owns the backlights
     ./strix-reachability.nix
     ./trackpad.nix
-    ./huion.nix # the Huion Note X10 paper inbox: patched bluetoothd, hid-generic unbind
+    ./huion.nix # retained implementation; myHuion.enable defaults off
     ./wifi-ladder.nix # thomas-6ghz -> thomas-6ghz-direct -> Freebox and back (Tom, 2026-10-25)
     ./home-printing.nix # offer the NAS printer only on NAS-managed thomas-6ghz
     # No dedicated nixos-hardware module for the UX8406; compose the generics.

@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "root": "/tmp/clipvault-unpruned-c3h8a_85",
+  "store_options": [
+    "store",
+    "--max-entries",
+    "0",
+    "--max-entry-age",
+    "0s",
+    "--max-entry-length",
+    "33554432"
+  ],
+  "count_origin": 1006,
+  "ancient_row_retained": true,
+  "count_replica": 1006,
+  "integrity": "ok",
+  "elapsed_ms": 2926.693218993023,
+  "note": "Synthetic unique payloads only; repeated identical copies are deduplicated by nativeClipvault, not separate event records. No Wayland/NAS/WAN test."
+}

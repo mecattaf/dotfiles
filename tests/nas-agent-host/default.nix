@@ -18,7 +18,6 @@ let
   recipients = import ../../secrets.nix;
   registry = import ../../modules/mesh-registry.nix;
   toNas = [
-    "atuin-key"
     "ssh-user-key"
     "tom-password-hash"
     "gh-hosts"
@@ -108,24 +107,45 @@ assert
     2283
     4533
     8790
-    27321
     32400
   ];
 assert lib.hasInfix "10.42.0.16 tcp dport 22 accept" c.networking.firewall.extraInputRules;
-assert c.services.atuin.enable;
-assert h.programs.atuin.package.version == c.services.atuin.package.version;
+# Atuin retired completely from active fleet configuration (2026-12-03).
+# Existing history data is deliberately not deleted by activation.
+assert builtins.all
+  (
+    name:
+    let
+      cfg = self.nixosConfigurations.${name}.config;
+      home = cfg.home-manager.users.tom;
+    in
+    !cfg.services.atuin.enable
+    && !home.programs.atuin.enable
+    && !(cfg.age.secrets ? atuin-key)
+    && !(builtins.any (
+      p:
+      builtins.elem (lib.getName p) [
+        "atuin"
+        "atuin-server"
+        "starship"
+      ]
+    ) home.home.packages)
+    && !(lib.hasInfix "/.local/share/atuin/key" cfg.system.userActivationScripts.script)
+  )
+  [
+    "nas"
+    "client"
+    "strix-coordinator"
+    "strix-worker"
+  ];
+# Huion is dormant: the implementation remains, but no capture or upload
+# service, hardware trigger or patched Bluetooth package is activated.
+assert !self.nixosConfigurations.client.config.myHuion.enable;
+assert !(self.nixosConfigurations.client.config.systemd.services ? huion-sync);
+assert !(self.nixosConfigurations.client.config.systemd.services ? huion-push);
 assert
-  c.services.atuin.package.version == self.nixosConfigurations.strix-coordinator.pkgs.atuin.version;
-assert client.programs.atuin.settings.sync_address == "http://nas:27321";
-# T-55: the NAS serves the seats' Atuin sync, but its own home has no Atuin
-# client, no fish integration and no key seed (Atuin is on its way out).
-assert client.programs.atuin.enable;
-assert !h.programs.atuin.enable;
-assert !(builtins.any (p: lib.getName p == "atuin") h.home.packages);
-# userActivationScripts applies to one combined `script`, so match its text.
-assert !(lib.hasInfix "/.local/share/atuin/key" c.system.userActivationScripts.script);
-assert lib.hasInfix "/.local/share/atuin/key"
-  self.nixosConfigurations.client.config.system.userActivationScripts.script;
+  !(lib.hasInfix "huion-sync.service" self.nixosConfigurations.client.config.services.udev.extraRules);
+assert builtins.pathExists ../../hosts/client/huion.nix;
 assert !(c.systemd.user.services ? substrate-puller);
 assert !(c.systemd.user.services ? substrate-pusher);
 assert !(c.age.secrets ? substrate-floor-token);
@@ -186,7 +206,6 @@ assert builtins.all
   ];
 assert builtins.all (name: c.age.secrets ? ${name}) [
   "ssh-user-key"
-  "atuin-key"
   "tom-password-hash"
   "codex-auth"
 ];

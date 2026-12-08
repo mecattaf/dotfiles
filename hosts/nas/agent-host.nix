@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  unstablePkgs,
   ...
 }:
 let
@@ -10,20 +9,13 @@ in
 {
   imports = [
     ../../modules/agent-offload.nix
-    ../../modules/atuin.nix
   ];
-
-  # Preserve both Atuin database schemas across the home/server migration.
-  # Stable is 18.15.2; the existing strix server and client are 18.17.0.
-  # The home package pin stays for the version-match test; the NAS home itself
-  # leaves programs.atuin disabled (home/home.nix, T-55).
-  services.atuin.package = unstablePkgs.atuin;
 
   # Communications (home/communications.nix) listens on the tailnet address
   # only. Open its port on tailscale0 so the rest of the tailnet reaches it;
   # the input policy still drops it on every other interface.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = lib.optional communications.enable communications.port;
-  home-manager.users.tom.programs.atuin.package = unstablePkgs.atuin;
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts =
+    lib.optional communications.enable communications.port;
 
   # The router must stay reachable when an agent exhausts memory. Reserve
   # memory through the parent slice as well as at each essential service.

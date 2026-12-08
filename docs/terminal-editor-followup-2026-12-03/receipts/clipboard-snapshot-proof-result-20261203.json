@@ -1,0 +1,24 @@
+{
+  "host": "strix-coordinator",
+  "runtime_isolated": true,
+  "synthetic_only": true,
+  "all_assertions_passed": true,
+  "snapshot_sha256": "d8908d7564a7598cd5cbc9de234fdd9a67c4bafb11e2ee0b61a9782b045e461f",
+  "metrics": {
+    "snapshot_lock_ms": 3.701,
+    "snapshot_total_ms": 3.731,
+    "snapshot_bytes": 8388608,
+    "held_0.15s": {
+      "rc": 0,
+      "elapsed_ms": 160.418,
+      "expected_error": ""
+    },
+    "held_1.25s": {
+      "rc": 1,
+      "elapsed_ms": 1250.973,
+      "expected_error": "opening db: open db: timeout"
+    }
+  },
+  "remote_workdir": "/tmp/clipboard-snapshot-proof-20261203-7o0su1c4",
+  "scope": "filesystem read-lock/copy proof, not a deployed backup service or network test"
+}

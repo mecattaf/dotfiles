@@ -1240,7 +1240,7 @@
             ];
           in
           assert strixHome.home.username == "tom";
-          assert strixHome.programs.atuin.settings.auto_sync;
+          assert !strixHome.programs.atuin.enable;
           # Tally is gone (sunset 2026-09-30): no module, no option, no unit.
           assert !(strixHome.services ? tally);
           assert
@@ -1297,7 +1297,7 @@
             ) (nixpkgs.lib.splitString "\n" (builtins.readFile ./home/dot_config/kitty/kitty.conf)));
           # The worker keeps Home Manager (unlike the NAS, which stops at NixOS):
           # it is an ordinary interactive box that merely has nobody sitting at
-          # it, so the shell, atuin sync and the user timers are all real. What
+          # it, so the shell and user timers are real. What
           # it must NOT pick up are the things gated on being the strix —
           # voxtype, and since 2026-09-11 the graphical session itself (no
           # display output on that box: Tom's ruling). Herdr v1 is gone from
@@ -2675,7 +2675,6 @@
               2283
               4533
               8790
-              27321
               32400
             ];
           assert builtins.hasAttr "home-manager" self.nixosConfigurations.nas.options;
