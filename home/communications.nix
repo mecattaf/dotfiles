@@ -28,7 +28,7 @@ in
     };
 
     # The crm and mail wrappers (dot_local/bin) exec the CLIs through this GC
-    # root, like project; home.nix's binDir keeps them off non-brain hosts.
+    # root; home.nix's binDir keeps them off non-brain hosts.
     home.file.".local/state/agency/communications/cli".source = cfg.package;
   };
 }

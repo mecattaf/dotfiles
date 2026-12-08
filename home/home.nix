@@ -43,7 +43,7 @@ let
     "qt6ct"
   ];
 
-  # Non-brain hosts keep raw hot reload per file while omitting the three agent-only
+  # Non-brain hosts keep raw hot reload per file while omitting the two agent-only
   # wrappers on seat/compute profiles (#552). An unfiltered whole-dir link
   # cannot express that boundary.
   binNames = lib.filter (
@@ -52,7 +52,6 @@ let
     || !(builtins.elem name [
       "mail"
       "crm"
-      "project"
     ])
   ) (builtins.attrNames (builtins.readDir ./dot_local/bin));
   binDir = pkgs.linkFarm "dotfiles-bin" (
