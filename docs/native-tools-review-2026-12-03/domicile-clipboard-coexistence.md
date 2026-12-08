@@ -112,13 +112,13 @@ tests. It implements neither a Clipvault picker nor a Domicile layout change.
 
 ## Evidence and cleanup
 
-- [JSON receipt](receipts/domicile-clipboard-coexistence-results.json).
-- [Probe source](probes/domicile-clipboard-coexistence-probe.py).
-- [Native environment fixture](probes/domicile-clipboard-env.py).
-- [Controller stdout/stderr](receipts/domicile-clipboard-coexistence-probe.log).
-- [Full Domicile log](receipts/domicile-clipboard-coexistence-domicile.log).
-- [Watcher log](receipts/domicile-clipboard-coexistence-watch.log).
-- [Weston log](receipts/domicile-clipboard-coexistence-weston.log).
+- [JSON receipt](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/domicile-clipboard-coexistence-results.json).
+- [Probe source](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/domicile-clipboard-coexistence-probe.py).
+- [Native environment fixture](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/domicile-clipboard-env.py).
+- [Controller stdout/stderr](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/domicile-clipboard-coexistence-probe.log).
+- [Full Domicile log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/domicile-clipboard-coexistence-domicile.log).
+- [Watcher log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/domicile-clipboard-coexistence-watch.log).
+- [Weston log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/domicile-clipboard-coexistence-weston.log).
 
 The first runtime attempt passed. A later read-only process-inspection command
 had shell-quoting syntax wrong; it was rerun through fleet-exec's argv-preserving

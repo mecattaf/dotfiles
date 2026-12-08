@@ -1,5 +1,0 @@
-Filesystem      Size  Used Avail Use% Mounted on
-/dev/nvme0n1p2  915G  428G  441G  50% /nix
-this derivation will be built:
-  /nix/store/mzbaq3fnmyc72cknkhmr81blsn8qy2zr-flake-lock.drv
-building '/nix/store/mzbaq3fnmyc72cknkhmr81blsn8qy2zr-flake-lock.drv'...

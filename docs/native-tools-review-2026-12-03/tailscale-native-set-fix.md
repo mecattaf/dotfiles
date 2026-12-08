@@ -22,4 +22,4 @@ No running daemon, actual connection, activation, Zenbook, enrollment, or route 
 
 After push and author verification, the clean temporary NAS worktree and its Strix staging copy were removed. The branch and all review receipts remain available.
 
-Receipts: [validation JSON](receipts/tailscale-native-set-validation.json), [NAS 1.98.10 offline proof](receipts/tailscale-static-prefs-nas-1.98.10-strix.json), [client/coordinator 1.98.8 offline proof](receipts/tailscale-static-prefs-strix.json).
+Receipts: [validation JSON](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/tailscale-native-set-validation.json), [NAS 1.98.10 offline proof](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/tailscale-static-prefs-nas-1.98.10-strix.json), [client/coordinator 1.98.8 offline proof](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/tailscale-static-prefs-strix.json).

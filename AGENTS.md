@@ -94,8 +94,8 @@ dshd and the Master dsh profiles were retired on 2026-11-26; until
 heartbeat links records and wakes nothing. The floor stays free of
 clocks (Tom: "NO SCHEDULES EVER"). Substrate does not decide what is due (Tom,
 2026-11-10: `re: "substrate decides what's due" NO.`). Silent-hours
-releases (paper 06:05, speech 06:05) stay. Reactive triggers (a Huion
-scan drops → process when there is bandwidth) are fine. A midnight
+releases (paper 06:05, speech 06:05) stay. Reactive triggers (a scan
+lands in the paper inbox → process when there is bandwidth) are fine. A midnight
 script that moves jsonl files to the NAS is out.
 
 The one named exception is box upkeep, which is not agent work. These are the
@@ -141,8 +141,8 @@ never the rendered wrapper.
 `strix-worker` returns. Both are headless Ethernet compute hosts. The NAS is
 the canonical home and agent host: hc terminals, history, credentials and harnesses.
 `dsh` is the primary harness; pi was retired (2026-10-25). NAS retains routing, DNS,
-Tailscale and the Library. The Zenbook client is the physical seat, with Huion
-and Magic Trackpad; Domicile is the sole daily compositor. Sway, Niri, Vicinae, Mako and
+Tailscale and the Library. The Zenbook client is the physical seat, with the Magic
+Trackpad (the Huion tablet is disabled there since 2026-12-03: `myHuion.enable` is off); Domicile is the sole daily compositor. Sway, Niri, Vicinae, Mako and
 external desktop menus are retired; use the native Domicile APIs. strix-coordinator
 keeps its independent Tailscale fallback; use ordinary OpenSSH. Speech defaults to
 client; synthesis stays on compute. These are cutover targets, not a claim

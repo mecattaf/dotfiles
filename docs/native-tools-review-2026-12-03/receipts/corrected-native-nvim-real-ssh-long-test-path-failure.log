@@ -1,8 +1,0 @@
-ROOT=/tmp/nvim-corrected-lifecycle-okhi7s78
-DRAFT={"active": 1796309691842716160, "pid": 124, "buffers": [{"id": 1, "swap": "", "name": "", "modified": false, "lines": [""]}, {"id": 2, "swap": "/tmp/nvim-corrected-lifecycle-okhi7s78/remote-state/nvim-remote/swap/%tmp%nvim-corrected-lifecycle-okhi7s78%remote-cwd%file 'quoted' `literal`.txt.swp", "name": "/tmp/nvim-corrected-lifecycle-okhi7s78/remote-cwd/file 'quoted' `literal`.txt", "modified": true, "lines": ["ACKNOWLEDGED-REMOTE ORIGINAL"]}, {"id": 3, "swap": "/tmp/nvim-corrected-lifecycle-okhi7s78/remote-state/nvim-remote/swap/%tmp%nvim-corrected-lifecycle-okhi7s78%remote-cwd.swp", "name": "", "modified": true, "lines": ["UNNAMED-DRAFT"]}], "uis": 1}
-RESUMED={"active": 1796309692494708736, "pid": 124, "buffers": [{"id": 1, "swap": "", "name": "", "modified": false, "lines": [""]}, {"id": 2, "swap": "/tmp/nvim-corrected-lifecycle-okhi7s78/remote-state/nvim-remote/swap/%tmp%nvim-corrected-lifecycle-okhi7s78%remote-cwd%file 'quoted' `literal`.txt.swp", "name": "/tmp/nvim-corrected-lifecycle-okhi7s78/remote-cwd/file 'quoted' `literal`.txt", "modified": true, "lines": ["RESUMED-ACKNOWLEDGED-REMOTE ORIGINAL"]}, {"id": 3, "swap": "/tmp/nvim-corrected-lifecycle-okhi7s78/remote-state/nvim-remote/swap/%tmp%nvim-corrected-lifecycle-okhi7s78%remote-cwd.swp", "name": "", "modified": true, "lines": ["UNNAMED-DRAFT"]}], "uis": 1}
-Traceback (most recent call last):
-  File "/tmp/dotfiles-next-pass-20261203/corrected-native-nvim-real-ssh-probe.py", line 208, in <module>
-    assert len(controls)==1,controls
-           ^^^^^^^^^^^^^^^^
-AssertionError: []

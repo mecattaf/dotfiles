@@ -1,5 +1,10 @@
 # Native-tool audit evidence — 3 December 2026
 
+> The generated evidence (`receipts/`, `probes/`, `fixture-inputs/`, `SHA256SUMS.json`, `inventory.json`) is no longer in
+> the tree. It stays in Git history at commit
+> [3b6ff0a1](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03), and
+> the links below point there.
+
 Start with the [consolidated review](../native-tools-review-2026-12-03.md).
 This directory preserves source reviews and selected synthetic receipts from
 this research pass. It contains no production clipboard database, recording,
@@ -46,7 +51,7 @@ The probes retain their actual machine-specific store and staging paths:
 - Native Nvim lifecycle/hold probes use the exact Nvim `8cf5599` and Kitty 0.50
   closures and staged adapter/options files from PR818's earlier `8540e24c`
   snapshot. Those source inputs are already preserved under the preceding
-  [follow-up fixture inputs](../terminal-editor-followup-2026-12-03/fixture-inputs/).
+  [follow-up fixture inputs](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/terminal-editor-followup-2026-12-03/fixture-inputs).
   The newer in-hc clipboard-guard probe instead needs `options.lua` from
   [PR818 commit 6412ca34](https://github.com/mecattaf/dotfiles/commit/6412ca3466d4f484443ebb516125cd9e1ca3fe79)
   at `/tmp/native-nvim-hc-clipboard-20261203`. Its JSON records that exact delta.
@@ -83,7 +88,7 @@ original observations. The independent update-readiness review predates some
 follow-up commits; the consolidated review records the final disposition.
 The archived full-client build/evaluation at `4f879445` covers that exact
 combined source, not subsequent cherry-picks, current main or a NAS generation.
-The [complete candidate receipt](receipts/complete-native-candidate-qualification.json)
+The [complete candidate receipt](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/complete-native-candidate-qualification.json)
 identifies652ffaf9 and passing full client/NAS builds plus seven relevant checks,
 including the new clipboard source and strict lock-file guard. The earlier
 8604b5c5 receipt remains as an exact intermediate snapshot.
@@ -104,8 +109,7 @@ the CLI appendix and exact Kitty store-file links in the recovery appendix are
 not packaged here. The preceding consolidated report preserves the wider
 context; these temporary external paths are not portable download links.
 
-`inventory.json` lists the explicit selection. `SHA256SUMS.json` hashes every
-archived file except itself. The older `receipts/clipboard-proof-sha256.json`
-is the original producer manifest: its report hash predates the archive's
-link rewriting, and its basenames map to this directory's probes/receipts.
-Use this directory's manifest to verify the archived copies.
+The archive's `inventory.json` and `SHA256SUMS.json` (hashes of every archived
+file) are in that commit. The older `receipts/clipboard-proof-sha256.json` is the
+original producer manifest: its report hash predates the archive's link
+rewriting, and its basenames map to that commit's probes and receipts.

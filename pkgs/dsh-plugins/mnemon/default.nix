@@ -8,7 +8,7 @@
 # The published JS is already transpiled. Every registry tarball is fixed by
 # package-lock's integrity hash, including the independent Source/Strategy
 # packages. No npm/pnpm, install scripts or network access during activation.
-# Release v0.5.38 is upstream commit a4ad2d6955172b936ff9328f39cc5873c3ec9c55.
+# Release v0.5.63 is upstream commit 19cac86bbdcfc79ad998314850f4a8e8e7dc72ed.
 let
   lock = builtins.fromJSON (builtins.readFile ./package-lock.json);
   packages = builtins.removeAttrs lock.packages [ "" ];
@@ -25,7 +25,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "dsh-mnemon";
-  version = "0.5.38";
+  version = "0.5.63";
   dontUnpack = true;
   nativeBuildInputs = [ nodejs ];
   installPhase = ''
@@ -64,7 +64,7 @@ stdenvNoCC.mkDerivation {
       const require = createRequire(process.argv[1] + "/package.json");
       const m = require("./package.json");
       const semver = require("semver");
-      if (m.version !== "0.5.38") throw new Error("unexpected Mnemon version");
+      if (m.version !== "0.5.63") throw new Error("unexpected Mnemon version");
       const dsh = require("@deepseek-ai/dsh-app-boot/package.json");
       if (!semver.satisfies(dsh.version, m.engines.dsh, { includePrerelease: true }))
         throw new Error("Mnemon does not support this DSH");

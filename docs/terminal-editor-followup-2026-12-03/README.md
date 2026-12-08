@@ -1,5 +1,10 @@
 # Follow-up evidence, 3 December 2026
 
+> The generated evidence (`receipts/`, `probes/`, `fixture-inputs/`, `SHA256SUMS.json`) is no longer in
+> the tree. It stays in Git history at commit
+> [3b6ff0a1](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/terminal-editor-followup-2026-12-03), and
+> the links below point there.
+
 Start with the [consolidated findings](../terminal-editor-followup-2026-12-03.md).
 The requested additional research window began at 12:02:01 UTC. This directory
 archives the research and selected synthetic receipts; it is not deployed code

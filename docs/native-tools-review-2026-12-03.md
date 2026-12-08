@@ -36,7 +36,7 @@ successfully, and `nix flake check --no-build` evaluated all checks.
 This is not an end-to-end physical desktop test. The complete suite was not
 realized: earlier whole-suite failures in domicile-airpods-policy and dsh-mnemon
 were outside this scope; the named relevant checks were built.
-[Exact qualification receipt](native-tools-review-2026-12-03/receipts/complete-native-candidate-qualification.json).
+[Exact qualification receipt](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/complete-native-candidate-qualification.json).
 
 ### The typing question remains a field check
 
@@ -214,7 +214,7 @@ Earlier builds remain evidence for their exact snapshots; the corrected
 source has its own passing full client/NAS builds and native lifecycle receipt.
 The real Kitten/OpenSSH rerun retained the same remote editor PID and unsaved
 named/unnamed buffers through resets and local UI termination.
-[Corrected Nvim validation](native-tools-review-2026-12-03/receipts/corrected-native-nvim-validation.json).
+[Corrected Nvim validation](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/corrected-native-nvim-validation.json).
 A strict `flake-lock` check now rejects the old duplicate-key regression.
 The unrelated pending [PR825](https://github.com/mecattaf/dotfiles/pull/825)
 llm-agents/hc 0.1.23 input bump is not included in this qualification.
@@ -265,7 +265,7 @@ reverse NAS→client exec/file access. Do not invent a reverse desktop route fro
 that assumption.
 See [native capability audit](native-tools-review-2026-12-03/hc-native-usage.md),
 [independent native upload](native-tools-review-2026-12-03/independent-native-put.md)
-and [shared-line measurements](native-tools-review-2026-12-03/receipts/native-put-results.json).
+and [shared-line measurements](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/native-put-results.json).
 
 ## More dotfiles findings, with deliberate exceptions
 

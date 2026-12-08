@@ -6,10 +6,16 @@ reboot. That picker integration remains the separate desktop pass. No live
 clipboard is synchronized and NAS runs no clipboard daemon.
 
 The client captures through upstream `wl-paste --watch` and Clipvault 1.3.0.
-Clipvault is built from its released source against the pinned SQLite 3.53.3,
-not the older SQLite bundled in its upstream release binary. The NAS's stable
-SQLite utility is also older (3.51.2), so this module deliberately installs the
-already pinned unstable `sqlite-rsync` 3.53.3 on **both** endpoints.
+Clipvault is built from its released source against the SQLite of the client's
+package set (the unstable `nixpkgs` input), not the older SQLite bundled in its
+upstream release binary; `pkgs/clipvault.nix` asserts at least 3.51.3, the
+WAL-reset fix. The NAS's stable nixpkgs carries an older SQLite, so this module
+deliberately installs the unstable input's `sqlite-rsync` on **both** endpoints.
+The exact version is whatever that input pins, so this text does not name it.
+Evaluated on 2026-12-08: the client's `sqlite` and `sqlite-rsync` are both 3.53.3,
+the NAS's own `sqlite` is 3.51.2, and the `sqlite-rsync` in the NAS home profile
+is 3.53.3. Re-check with
+`nix eval --raw .#nixosConfigurations.<host>.pkgs.sqlite.version`.
 
 Update NAS first: it needs that executable in Tom's profile and the private
 replica directory. Then adopt the client source in a normal update. This is

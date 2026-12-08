@@ -127,8 +127,10 @@ assert builtins.all
       builtins.elem (lib.getName p) [
         "atuin"
         "atuin-server"
-        "starship"
       ]
+      # Starship stays installed, never initialised, on the brain host only:
+      # fish shells started before the retirement still call it (home/home.nix).
+      || (name != "nas" && lib.getName p == "starship")
     ) home.home.packages)
     && !(lib.hasInfix "/.local/share/atuin/key" cfg.system.userActivationScripts.script)
   )

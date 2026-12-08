@@ -23,8 +23,8 @@ Both runs used Strix, target-side `/home/tom/.local/bin/runtime-test`, private d
 
 | Runtime | Result | Receipt |
 |---|---|---|
-| Exact installed NAS Fish 4.7.1, executed on Strix | 8 tests / 17 fixture cases pass, 0.990s test time | [log](receipts/navidrome-scan-fixed-fish471.log) |
-| Strix Fish 4.8.1 | 8 tests / 17 fixture cases pass, 0.971s test time | [log](receipts/navidrome-scan-fixed-fish481.log) |
+| Exact installed NAS Fish 4.7.1, executed on Strix | 8 tests / 17 fixture cases pass, 0.990s test time | [log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/navidrome-scan-fixed-fish471.log) |
+| Strix Fish 4.8.1 | 8 tests / 17 fixture cases pass, 0.971s test time | [log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/navidrome-scan-fixed-fish481.log) |
 
 Cases cover full/quick completion, zero tracks, pretty running→complete polling, timeout and HTTP failure at either request, API failure at either request, invalid/empty JSON, missing/wrongly typed scan fields, invalid count and reported scanner error. Failure cases require a nonzero result and absence of success text; start failures must stop before status polling. Test times are fixture execution times, **not service latency measurements**.
 

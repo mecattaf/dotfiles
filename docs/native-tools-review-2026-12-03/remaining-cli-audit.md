@@ -40,9 +40,9 @@ Existing deliberate media guarantees remain intact. [media.nix](https://github.c
 
 Evidence:
 
-- [Exact standalone-function fixture](probes/probe-navidrome-scan.py).
-- [NAS Fish 4.7.1 results](receipts/navidrome-scan-nas-fish471-results.json), [log](receipts/navidrome-scan-nas-fish471.log).
-- [Strix Fish 4.8.1 results](receipts/navidrome-scan-contract-results.json), [log](receipts/navidrome-scan-contract.log).
+- [Exact standalone-function fixture](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/probe-navidrome-scan.py).
+- [NAS Fish 4.7.1 results](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/navidrome-scan-nas-fish471-results.json), [log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/navidrome-scan-nas-fish471.log).
+- [Strix Fish 4.8.1 results](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/navidrome-scan-contract-results.json), [log](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/navidrome-scan-contract.log).
 
 The full inspected standalone function was staged, with only its credential path replaced by a private dummy fixture. A private fake curl returned canned responses. The harness asserts the private bwrap PID namespace and absent live user-manager socket. It contacted no server, read no real secret, and triggered no scan. These are behavioral contract proofs, not service performance measurements.
 
@@ -74,7 +74,7 @@ The default capture host remains `strix` (`backend.py:115`; `cli.py:542,584`). [
 
 The README additionally still says `worker` is the default (`pkgs/music-acquire/README.md:23`), while the implementation says `strix`. A small configuration/docs alignment is sufficient; do not build a discovery layer. Keep acquisition/fingerprint/manifest evidence, and do not replace their distinct guarantees with a generic yt-dlp archive.
 
-The [pure-boundary fixture](probes/probe-music-capture-routing.py) imports the actual prepare method in an isolated Strix runtime, supplies missing private cookie paths, and records subprocess requests through a fake boundary. [Three cases passed](receipts/music-capture-routing-results.json): disabled capture still requests SSH; canonical hostname plus legacy alias requests SSH; canonical hostname plus canonical target requests local systemctl. No remote request, media operation, credentials, or service access occurred. This proves branch selection, not elapsed runtime cost.
+The [pure-boundary fixture](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/probe-music-capture-routing.py) imports the actual prepare method in an isolated Strix runtime, supplies missing private cookie paths, and records subprocess requests through a fake boundary. [Three cases passed](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/music-capture-routing-results.json): disabled capture still requests SSH; canonical hostname plus legacy alias requests SSH; canonical hostname plus canonical target requests local systemctl. No remote request, media operation, credentials, or service access occurred. This proves branch selection, not elapsed runtime cost.
 
 ## Coverage and deliberate non-findings
 
