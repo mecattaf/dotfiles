@@ -179,6 +179,23 @@ assert builtins.all (
   cfg: !(cfg.home-manager.users.tom.systemd.user.services ? communications)
 ) nonBrainConfigs;
 assert !(client.home.file ? ".local/state/agency/communications/cli");
+# The agency core (home/agency.nix): the command and its user unit on the
+# brain only, running the pinned package with no arguments.
+assert builtins.any (p: lib.getName p == "agency") h.home.packages;
+assert h.systemd.user.services ? agency-core;
+assert
+  lib.toList h.systemd.user.services.agency-core.Service.ExecStart == [
+    "${lib.findFirst (p: lib.getName p == "agency") null h.home.packages}/bin/agency"
+  ];
+assert h.systemd.user.services.agency-core.Install.WantedBy == [ "default.target" ];
+assert
+  h.systemd.user.services.agency-core.Service.UnsetEnvironment
+  == h.systemd.user.services.hc-core.Service.UnsetEnvironment;
+assert builtins.all (
+  cfg:
+  !(cfg.home-manager.users.tom.systemd.user.services ? agency-core)
+  && !(builtins.any (p: lib.getName p == "agency") cfg.home-manager.users.tom.home.packages)
+) nonBrainConfigs;
 # Skills left dotfiles (2026-12-08): the NAS declares nothing in its skill
 # roots and runs no activation step on them (tests/fleet-roles covers every
 # host's declarations).

@@ -113,6 +113,26 @@ Fish starts directly in its terminal PTY. The core already has Nix's PATH,
 and `fish/conf.d/hm-session-vars.fish` loads Home Manager values for every
 fish. `--login` and an additional login-shell wrapper are unnecessary here.
 
+## Ending idle stations: hc-reap
+
+Closing a Kitty window only detaches, so stations pile up. hc has no
+last-activity field and no idle reaping, so `hc-reap` (run on the NAS, by hand,
+nothing schedules it) reads the kernel's view: a terminal's pts keeps atime =
+last input and mtime = last output.
+
+```
+hc-reap                 # print the candidates, change nothing
+hc-reap --hours 72      # a different idle limit (default 24)
+hc-reap --kill          # kill, then rm, the candidates
+```
+
+A candidate is a live `ui=kitty` station that is not kept, not labelled
+`reap=never`, not the parent of a live terminal, not working or blocked, not a
+shell with a job in the foreground, and idle past the limit. Terminals without
+`ui=kitty` are never listed or touched. It never starts a core: it checks that
+the socket answers first and runs every hc call with a clean environment.
+`tests/hc-station/test_reap.py` covers it (part of `checks.hc-station`).
+
 ## Transport validation and rollout
 
 On 3 December 2026, an isolated Strix-to-NAS A/B/B/A test using hc 0.1.22 and
