@@ -575,6 +575,7 @@
           amdAi = inputs.nix-amd-ai.packages.${system};
           strixAi = inputs.nix-strix-halo.packages.${system};
           ps4Platform = pkgs.callPackage ./pkgs/ps4-platform { };
+          ps4AeoliaPhy = pkgs.callPackage ./pkgs/ps4-platform/aeolia-phy.nix { };
           ps4Image = self.nixosConfigurations.ps4-dummy.extendModules {
             modules = [
               (import ./pkgs/ps4-installer/image.nix { })
@@ -655,6 +656,10 @@
           ps4-mesa = self.nixosConfigurations.ps4-dummy.config.hardware.graphics.package;
           ps4-kernel = ps4Platform.kernel;
           ps4-universal-kernel = ps4Platform.universalKernel;
+          # Separate experiment; ordinary kernel/image outputs retain their selection.
+          ps4-universal-aeolia-phy-kernel = ps4AeoliaPhy.kernel;
+          ps4-aeolia-phy-compile-check = ps4AeoliaPhy.compileCheck;
+          ps4-universal-aeolia-phy-boot-files = ps4Platform.universalAeoliaPhyBootFiles;
           ps4-universal-boot-files = ps4Platform.universalBootFiles;
           ps4-reference-kernel = ps4Platform.referenceKernel;
           ps4-loader = ps4Platform.loader;
@@ -667,6 +672,10 @@
           ps4-dummy-universal-usb-image =
             (ps4Image.extendModules {
               modules = [ { myPs4.kernelVariant = "universal"; } ];
+            }).config.system.build.sdImage;
+          ps4-dummy-aeolia-phy-usb-image =
+            (ps4Image.extendModules {
+              modules = [ { myPs4.kernelVariant = "universal-aeolia-phy"; } ];
             }).config.system.build.sdImage;
           ps4-dummy-fleet-usb-image =
             (ps4Image.extendModules {
