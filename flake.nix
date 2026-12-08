@@ -1673,7 +1673,6 @@
               export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
               export AI_MEMORY_ENGINE=${./tools/ai_memory.py}
               export AI_MEMORY_ENQUEUE_CHECK=${./tools/enqueue-row-check.py}
-              export AI_MEMORY_DRAIN_SKILL=${./home/dot_claude/skills/drain/SKILL.md}
               export AI_MEMORY_UTILITY_OWNER=${./pkgs/utility-model/utility_model.py}
               mkdir -p "$HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
 
@@ -1691,7 +1690,8 @@
         # actually harvested took up to 57 s, so Claude Code aborted the hook
         # and reported "SessionEnd hook [...] failed: Hook cancelled" on every
         # close. Of its last 101 logged runs 54 were skips. The harvest verb is
-        # untouched and still reachable on demand through the `drain` skill.
+        # untouched (tools/ai_memory.py) and reached on demand through the
+        # `drain` skill, which lives outside dotfiles since 2026-12-08.
         #
         # This check is the GUARD on that removal, and it is deliberately
         # broader than the block it replaces: it fails if ANY hook comes back
@@ -1764,7 +1764,6 @@
               export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
               export PRINT_AUTO_SCRIPT=${./pkgs/paper-render/scripts/print-auto.py}
               export PRINT_PAPER_SCRIPT=${./pkgs/paper-render/scripts/print-paper.py}
-              export PRINT_PAPER_SKILL=${./home/dot_claude/skills/print/SKILL.md}
               export PRINT_SCRIPTS_README=${./pkgs/paper-render/scripts/README.md}
               # paper-daemon (#384) against stub lp/lpstat/ipptool/sudo: no paper.
               export PYTHONPATH=${./lib/python}

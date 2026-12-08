@@ -25,12 +25,6 @@ print_paper = importlib.util.module_from_spec(SCRIPT_SPEC)
 sys.modules["print_paper"] = print_paper
 SCRIPT_SPEC.loader.exec_module(print_paper)
 
-SKILL = Path(
-    os.environ.get(
-        "PRINT_PAPER_SKILL",
-        REPO_ROOT / "home/dot_claude/skills/print/SKILL.md",
-    )
-)
 README = Path(
     os.environ.get(
         "PRINT_SCRIPTS_README",
@@ -390,23 +384,9 @@ class CupsCommandTests(unittest.TestCase):
         self.assertIn("media=A4", self.submit("long-edge"))
 
 
-class SkillDocumentationTests(unittest.TestCase):
-    """/print is one file write (#384). The skill says where to drop and
-    where outcomes appear; rendering and submission are the daemon's."""
-
-    def test_skill_is_the_drop_contract_only(self) -> None:
-        text = SKILL.read_text(encoding="utf-8")
-        self.assertIn("utility-path paper", text)
-        self.assertIn("${paper_root}/intake/", text)
-        self.assertIn("target_pages", text)
-        self.assertIn("receipt.json", text)
-        for agent_side_cups in ("--print", "--submit-only", "print-auto.py ", "lp -d", "lpstat"):
-            self.assertNotIn(agent_side_cups, text)
-        # inbox/ is the Huion's (DECISIONS 2026-09-13), never a print drop:
-        # it may be named only as the thing this skill is not.
-        self.assertNotIn("${paper_root}/inbox/.<slug>", text)
-        self.assertNotIn("${paper_root}/inbox/<slug>", text)
-        self.assertIn("`${paper_root}/inbox/` is the Huion notepad's, not a print drop", text)
+class RendererDocumentationTests(unittest.TestCase):
+    """The manual renderer's README (pkgs/paper-render/scripts). The /print
+    skill's own text left dotfiles on 2026-12-08 and is not tested here."""
 
     def test_manual_renderer_documents_the_duplex_default(self) -> None:
         text = README.read_text(encoding="utf-8")

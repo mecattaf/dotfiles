@@ -45,7 +45,7 @@ keep the chosen stable series, never an RC, and keep the NPU disabled.
 logins belong on the NAS agent host: `cc` is `~/.claude` (the personal Claude Max login, config file
 `~/.claude.json`), `cc2` is `~/.claude-work` (the leger.run Claude Max login,
 config file `~/.claude-work/.claude.json`), selected only by `CLAUDE_CONFIG_DIR`
-in the fish launchers (`home/dot_config/fish/config.fish`). Both share skills and writable settings at
+in the fish launchers (`home/dot_config/fish/config.fish`). Both share writable settings at
 `~/.local/state/claude/settings.json`; no model or effort is pinned by Nix.
 The initializer preserves existing choices and never resets them on activation; login, history, sessions and trust are per seat, so a
 session id resumes only on the seat that created it (`claude-sessions` fans out
@@ -54,6 +54,14 @@ over the seats). `cc`, `cac`, `cc2` and `cac2` are plain shortcuts for
 directory and never call `journal-day` or cd into `~/today` (Tom, 2026-11-25).
 Claude never saves workspace trust for `$HOME`, so a launch from `~` asks for
 trust each time. No timer or generated brief is added.
+
+**Agent skills (2026-12-08).** Dotfiles ships no agent skills. Tom: "remove the
+skills from dotfiles - those will be managed externally moving fwd". No host
+declares anything at or under `~/.claude/skills`, `~/.claude-work/skills`,
+`~/.agents/skills` or `~/.codex/skills` (`tests/fleet-roles` checks every
+host); a switch leaves whatever is there to that external manager. Code a
+package or check needs stays here beside its user: the print renderer in
+`pkgs/paper-render/scripts/`, the drain engine in `tools/ai_memory.py`.
 `~/today` carries no brief file (the stale brief was retired on 2026-10-13), and
 there is no third seat (Tom, 2026-09-22: "no more cc3"). Logins are hand
 `/login`s, never a delivered secret (the old claude-credentials seed was removed
@@ -370,7 +378,7 @@ ASR are retired (2026-09-16). No service startup downloads models. Use the NAS
 manifests and explicit `local-models-borrow` transactions documented in
 `docs/speech-operations.md`.
 
-The shared `/speak` skill publishes visible Markdown files in `$(utility-path speech)/intake`;
+The `/speak` skill publishes visible Markdown files in `$(utility-path speech)/intake`;
 the daemon synthesizes and plays through a seat during 06:00–24:00, matching
 paper working hours, with a 06:05 release for anything held overnight.
 Publishing a queue file is not evidence it was heard: consult playback receipts.

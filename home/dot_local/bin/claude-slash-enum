@@ -23,8 +23,8 @@ Enumeration ladder (cheapest/most-complete first, per dotfiles issue research):
 
   3. Filesystem scan (free, offline, always run in addition to 1/2 to enrich
      + catch project-local commands): SKILL.md frontmatter under
-     $CLAUDE_CONFIG_DIR/skills and this repo's home/dot_claude/skills, plus
-     *.md under $CLAUDE_CONFIG_DIR/commands and ./.claude/commands (cwd).
+     $CLAUDE_CONFIG_DIR/skills, plus *.md under $CLAUDE_CONFIG_DIR/commands
+     and ./.claude/commands (cwd). Dotfiles ships no skills (2026-12-08).
 
 Results are merged (filesystem descriptions win on name collision — they are
 generally more current than whatever a deployed copy reports) and written
@@ -221,8 +221,8 @@ _FRONTMATTER_KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$")
 
 def parse_frontmatter(text):
     """Minimal YAML-frontmatter reader: plain `key: value` and folded/literal
-    block scalars (`key: >-`, `key: >`, `key: |-`, `key: |`) as used by this
-    repo's SKILL.md files. Not a general YAML parser — good enough for the
+    block scalars (`key: >-`, `key: >`, `key: |-`, `key: |`) as used by
+    SKILL.md files. Not a general YAML parser — good enough for the
     flat, hand-written frontmatter these files actually contain.
     """
     lines = text.splitlines()
@@ -307,23 +307,9 @@ def scan_command_dirs(dirs, kind):
     return out
 
 
-def repo_root_from_here():
-    """This script is deployed as an out-of-store whole-dir symlink straight
-    into the repo (home.nix: home.file.".local/bin".source = link
-    "dot_local/bin"), so its own resolved path IS the in-repo path both
-    in-repo and deployed — walk up from home/dot_local/bin to the repo root.
-    """
-    here = Path(__file__).resolve()
-    # here = <repo>/home/dot_local/bin/claude-slash-enum
-    return here.parent.parent.parent.parent
-
-
 def filesystem_scan(quiet):
     config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude"))
-    repo_root = repo_root_from_here()
-    repo_skills = repo_root / "home" / "dot_claude" / "skills"
-
-    skills = scan_skill_dirs([config_dir / "skills", repo_skills])
+    skills = scan_skill_dirs([config_dir / "skills"])
     commands = scan_command_dirs([config_dir / "commands"], "command")
     project_commands = scan_command_dirs([Path.cwd() / ".claude" / "commands"], "project-command")
 

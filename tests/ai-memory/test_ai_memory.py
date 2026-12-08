@@ -30,11 +30,6 @@ memory = importlib.util.module_from_spec(ENGINE_SPEC)
 sys.modules["ai_memory"] = memory
 ENGINE_SPEC.loader.exec_module(memory)
 
-SKILL_ROOT = REPO_ROOT / "home/dot_claude/skills"
-DRAIN_SKILL = Path(
-    os.environ.get("AI_MEMORY_DRAIN_SKILL", SKILL_ROOT / "drain/SKILL.md")
-)
-
 ENQUEUE_CHECK = Path(
     os.environ.get(
         "AI_MEMORY_ENQUEUE_CHECK",
@@ -193,49 +188,6 @@ class AdapterTests(unittest.TestCase):
         cleaned = memory.strip_injected_text(text)
         self.assertIn("Kept prose.", cleaned)
         self.assertNotIn("ai-memory:", cleaned)
-
-
-class SkillBoundaryTests(unittest.TestCase):
-    def test_drain_skill_invokes_the_drain_action(self) -> None:
-        drain = DRAIN_SKILL.read_text()
-
-        self.assertIn('ai_memory.py" drain', drain)
-
-    def test_the_written_rule_keeps_drain_manual_and_names_the_harvest_store(
-        self,
-    ) -> None:
-        # R-c21: the prohibition on automatic runs stays for the journal and is
-        # lifted for the separate harvest store. A session that reads only this
-        # file must be able to tell which verb a hook may call and where it
-        # writes — and must not be sent at branch (a)'s live state dir.
-        drain = DRAIN_SKILL.read_text()
-        self.assertIn("The user must request every drain", drain)
-        self.assertIn('ai_memory.py" harvest', drain)
-        self.assertIn("~/.local/state/tally-rewrite/harvest/<session_id>.md", drain)
-        self.assertIn("never to the journal", drain)
-        self.assertIn("unresolved_units", drain)
-        self.assertNotIn("~/.local/state/tally/harvest", drain)
-
-    def test_drain_skill_names_the_gpu_seam_the_distillation_runs_on(self) -> None:
-        drain = DRAIN_SKILL.read_text()
-        # A session reading only the frontmatter description must learn which
-        # engine answers — the local model server on the strix, reached through
-        # the utility-model wrapper — because the skills tree is hot-loaded
-        # through an out-of-store symlink and the body may never be read.
-        description = drain.split("---")[1]
-        self.assertIn("GPU utility model", description)
-        self.assertIn("local model server", description)
-        self.assertNotIn("Halogen", description)
-        self.assertNotIn("RETIRED", description)
-        # The body must name where the request goes, must not claim the path
-        # is gone, and must not send a session off to change a host's
-        # configuration and retry.
-        self.assertIn("local model server", drain)
-        self.assertIn("qwen3.8-flash-next", drain)
-        self.assertIn("http://strix-coordinator:8731", drain)
-        self.assertIn("fleet profile", drain)
-        self.assertNotIn("switch the strix configuration", drain)
-        self.assertNotIn("distillation path is retired", drain)
 
 
 class DrainTests(unittest.TestCase):
@@ -929,7 +881,7 @@ class HarvestEnqueueTests(unittest.TestCase):
         the off-by-two `parents[3]` survived: nothing exercised the fallback. The
         engine's own file is stood up in a synthetic tree whose repository root
         holds `tools/enqueue-row-check.py`, so the walk-up is what has to find
-        it — five levels up, the live checkout's own shape.
+        it — five levels up, the shape the engine had inside the drain skill.
         """
         tree = self.root / "checkout"
         scripts = tree / "home/dot_claude/skills/drain/scripts"
