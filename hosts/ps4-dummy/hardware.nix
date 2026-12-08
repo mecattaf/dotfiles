@@ -6,13 +6,19 @@
 }:
 let
   platform = pkgs.callPackage ../../pkgs/ps4-platform {
-    inherit (config.myPs4) gpuBackingLimitMiB kernelVariant;
+    inherit (config.myPs4) gpuBackingLimitMiB kernelVariant networkRoot;
     rootLabel = "ps4-nixos";
   };
 in
 {
+  assertions = [
+    {
+      assertion = !config.myPs4.networkRoot.enable || config.myPs4.kernelVariant == "universal";
+      message = "The original-PS4 NFS root candidate requires the reviewed universal kernel.";
+    }
+  ];
   # psX's payload provides the kernel and initramfs; its switch_root enters
-  # the real /sbin/init placed in the USB image. NixOS subsequently maintains
+  # the real /sbin/init placed in the Linux root. NixOS subsequently maintains
   # that bridge to /nix/var/nix/profiles/system/init on each activation.
   boot.kernel.enable = false;
   boot.initrd.enable = false;
@@ -32,7 +38,7 @@ in
 
   # Both labels are on the removable Linux medium. Nothing here describes or
   # formats the internal Sony partition table or its encrypted filesystems.
-  fileSystems."/" = {
+  fileSystems."/" = lib.mkIf (!config.myPs4.networkRoot.enable) {
     device = "/dev/disk/by-label/ps4-nixos";
     fsType = "btrfs";
     options = [
@@ -40,7 +46,7 @@ in
       "compress=zstd:1"
     ];
   };
-  fileSystems."/boot" = {
+  fileSystems."/boot" = lib.mkIf (!config.myPs4.networkRoot.enable) {
     device = "/dev/disk/by-label/PS4BOOT";
     fsType = "vfat";
     options = [

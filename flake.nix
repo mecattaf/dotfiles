@@ -719,6 +719,7 @@
           touch "$out"
         '';
         ps4-installer = import ./tests/ps4-installer { inherit pkgs; };
+        ps4-network-root = import ./tests/ps4-installer/netroot-vm.nix { inherit pkgs; };
         ps4-host = import ./tests/ps4-host { inherit pkgs self; };
         audio-controls = pkgs.runCommand "audio-controls" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           export PYTHONDONTWRITEBYTECODE=1

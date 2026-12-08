@@ -52,6 +52,7 @@ in
     # "real backups are physical redundancy, not a backup sitting on the
     # same device." The protection stack is snapshots + RAID 1 + LaCie.
     ./models.nix # the model Library: weights forever-collection + static cache
+    ./ps4-netroot.nix # original-2013 PS4: NFSv3 root, its firewall rules, GoldHEN page
     ../../modules/adguardhome.nix
     inputs.nixos-hardware.nixosModules.common-cpu-amd
     inputs.nixos-hardware.nixosModules.common-pc
