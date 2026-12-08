@@ -35,8 +35,8 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
     share=$out/share/paper-render
     install -Dm644 ${../paper-daemon/render-remote.py} $share/render-remote.py
-    install -Dm644 ${../../home/dot_claude/skills/print/scripts/print-auto.py} $share/scripts/print-auto.py
-    install -Dm644 ${../../home/dot_claude/skills/print/scripts/print-paper.py} $share/scripts/print-paper.py
+    install -Dm644 ${./scripts/print-auto.py} $share/scripts/print-auto.py
+    install -Dm644 ${./scripts/print-paper.py} $share/scripts/print-paper.py
     makeWrapper ${lib.getExe python3} $out/bin/paper-render \
       --add-flags "$share/render-remote.py --worker" \
       --set PAPER_PRINT_AUTO $share/scripts/print-auto.py \

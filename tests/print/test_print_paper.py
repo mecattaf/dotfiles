@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = Path(
     os.environ.get(
         "PRINT_PAPER_SCRIPT",
-        REPO_ROOT / "home/dot_claude/skills/print/scripts/print-paper.py",
+        REPO_ROOT / "pkgs/paper-render/scripts/print-paper.py",
     )
 )
 SCRIPT_SPEC = importlib.util.spec_from_file_location("print_paper", SCRIPT)
@@ -34,7 +34,7 @@ SKILL = Path(
 README = Path(
     os.environ.get(
         "PRINT_SCRIPTS_README",
-        REPO_ROOT / "home/dot_claude/skills/print/scripts/README.md",
+        REPO_ROOT / "pkgs/paper-render/scripts/README.md",
     )
 )
 

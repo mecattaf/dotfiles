@@ -1762,10 +1762,10 @@
               export HOME="$TMPDIR/home"
               export PYTHONDONTWRITEBYTECODE=1
               export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
-              export PRINT_AUTO_SCRIPT=${./home/dot_claude/skills/print/scripts/print-auto.py}
-              export PRINT_PAPER_SCRIPT=${./home/dot_claude/skills/print/scripts/print-paper.py}
+              export PRINT_AUTO_SCRIPT=${./pkgs/paper-render/scripts/print-auto.py}
+              export PRINT_PAPER_SCRIPT=${./pkgs/paper-render/scripts/print-paper.py}
               export PRINT_PAPER_SKILL=${./home/dot_claude/skills/print/SKILL.md}
-              export PRINT_SCRIPTS_README=${./home/dot_claude/skills/print/scripts/README.md}
+              export PRINT_SCRIPTS_README=${./pkgs/paper-render/scripts/README.md}
               # paper-daemon (#384) against stub lp/lpstat/ipptool/sudo: no paper.
               export PYTHONPATH=${./lib/python}
               export PAPER_DAEMON_SCRIPT=${./pkgs/paper-daemon/paper-daemon.py}
@@ -1793,9 +1793,9 @@
                 pkgs.poppler-utils
               ];
               FONTCONFIG_FILE = pkgs.paper-render.fonts;
-              PRINT_PAPER_SCRIPT = ./home/dot_claude/skills/print/scripts/print-paper.py;
+              PRINT_PAPER_SCRIPT = ./pkgs/paper-render/scripts/print-paper.py;
               # #673: print-auto finds print-paper beside itself.
-              PRINT_SCRIPTS_DIR = ./home/dot_claude/skills/print/scripts;
+              PRINT_SCRIPTS_DIR = ./pkgs/paper-render/scripts;
             }
             ''
               export HOME="$TMPDIR/home"
