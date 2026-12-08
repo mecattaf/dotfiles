@@ -712,6 +712,14 @@
         ]);
       };
 
+      # PS4 checks that compile a PS4 kernel. They are outside `checks` on
+      # purpose: `nix flake check` and the active-host qualification must not
+      # build one. Run on purpose: nix build .#ps4Checks.x86_64-linux.network-root
+      # (needs a builder with kvm and nixos-test).
+      ps4Checks.${system} = {
+        network-root = import ./tests/ps4-installer/netroot-vm.nix { inherit pkgs; };
+      };
+
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
         # A merge can produce duplicate keys that ordinary JSON readers hide.
@@ -720,7 +728,6 @@
           touch "$out"
         '';
         ps4-installer = import ./tests/ps4-installer { inherit pkgs; };
-        ps4-network-root = import ./tests/ps4-installer/netroot-vm.nix { inherit pkgs; };
         ps4-host = import ./tests/ps4-host { inherit pkgs self; };
         audio-controls = pkgs.runCommand "audio-controls" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           export PYTHONDONTWRITEBYTECODE=1
