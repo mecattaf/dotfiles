@@ -29,6 +29,9 @@ def _path() -> str:
 
 
 _KITTEN_PATH = _path()
+# Exact Kitty releases whose private drop/selection seams were reviewed. The
+# drop and copy gates still need a real drag and selection on the seat.
+_QUALIFIED_KITTY = frozenset({(0, 48, 0), (0, 50, 0), (0, 51, 1)})
 
 
 def _program() -> str:
@@ -166,14 +169,16 @@ def _drop_image_paths(drop: dict) -> list[str]:
 def arm_drops(boss, window, quiet=False) -> bool:
     """One instance method, exact supported runtime, no global monkey patch.
 
-    Kitty 0.48/0.50 have no public on_drop watcher. This narrow API adapter is
-    intentionally version-qualified; new Kitty versions need qualification.
+    Kitty 0.48/0.50/0.51 have no public on_drop watcher. This narrow API
+    adapter is intentionally version-qualified; new Kitty versions need
+    qualification. 0.51.1: Window.on_drop and Boss.on_drop's dispatch to it are
+    unchanged from 0.50.0 (source comparison, 8 Dec 2026).
     """
     from kitty.constants import version
     target = _target(window)
     if not _valid_target(target):
         return False
-    if tuple(version) not in {(0, 48, 0), (0, 50, 0)} or not callable(getattr(window, "on_drop", None)):
+    if tuple(version) not in _QUALIFIED_KITTY or not callable(getattr(window, "on_drop", None)):
         if not quiet:
             _notify(boss, window, "Image drop bridge unavailable", "This Kitty version has not been qualified; clipboard paste remains available.")
         return False
@@ -252,9 +257,13 @@ def apply_harness_event(boss, window, value: str) -> None:
 
 
 def arm_copy_feedback(boss, window) -> bool:
-    """Selection-complete callback only, native clipboard copy happens first."""
+    """Selection-complete callback only, native clipboard copy happens first.
+
+    0.51.1: screen.c still calls boss.set_primary_selection by name; its body
+    now delegates to Boss.copy_selected_text with the same copy_on_select rule.
+    """
     from kitty.constants import version
-    if tuple(version) not in {(0, 48, 0), (0, 50, 0)}:
+    if tuple(version) not in _QUALIFIED_KITTY:
         return False
     if not _valid_target(_target(window)):
         return False
