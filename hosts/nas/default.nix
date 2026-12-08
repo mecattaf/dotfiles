@@ -64,6 +64,16 @@ in
   ];
   myHeadless.enable = true;
 
+  # fish comes from nixpkgs-fresh on every host (flake overlay). Since 4.8 fish
+  # carries create_manpage_completions.py inside the binary. This host's
+  # nixos-26.05 programs.fish module still copies it from share/fish/tools
+  # (the unstable module asks `fish status get-file` instead), so with fish
+  # 4.8 or later its completion generator cannot build. Completions generated
+  # from man pages are off here; fish's own and each package's vendor
+  # completions are unaffected. Drop this line when the NAS base carries the
+  # newer module.
+  programs.fish.generateCompletions = false;
+
   # Maintenance scope, 2026-11-08: retain the currently deployed transport and
   # ordinary Neovim entry. Native Kitty/retained-editor adoption is a separate
   # attended session; the prepared modules remain available for that work.

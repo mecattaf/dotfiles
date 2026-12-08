@@ -127,14 +127,14 @@
         "client"
       ],
       "provider": {
-        "input": "host-base-nixpkgs",
+        "input": "nixpkgs-fresh",
         "channel": "latest-stable-release"
       },
       "versionAttributes": [
         "nixosConfigurations.{host}.pkgs.fish.version"
       ],
-      "updateMechanism": "Compare latest stable upstream with the candidate; update an explicit package provider without refreshing the whole base/kernel pin.",
-      "activationNotes": "Existing shells continue; fresh shells use the updated package. Current base pin may prevent a plain nixpkgs-fresh refresh advancing fish.",
+      "updateMechanism": "Refresh nixpkgs-fresh: fish is an overlay leaf on every host. Compare the packaged version with the latest stable upstream release.",
+      "activationNotes": "Existing shells continue; fresh shells use the updated package. On the NAS, completions generated from man pages are off while its nixos-26.05 fish module cannot build them for fish 4.8 or later.",
       "intentDates": [
         "2026-10-10"
       ]
@@ -166,13 +166,14 @@
         "client"
       ],
       "provider": {
+        "recipe": "pkgs/google-chrome-stable.nix",
         "input": "nixpkgs-fresh",
         "channel": "stable-package"
       },
       "versionAttributes": [
         "nixosConfigurations.client.pkgs.google-chrome.version"
       ],
-      "updateMechanism": "Refresh nixpkgs-fresh and verify the packaged stable Chrome version against upstream.",
+      "updateMechanism": "Take Version and SHA256 of the google-chrome-stable stanza in Google's apt index (dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages) and set them in the recipe; nixpkgs-fresh supplies only the packaging the recipe overrides. Never use the beta or unstable stanza.",
       "activationNotes": "Preserve the running browser and profile; new browser process adopts the update. Do not add Chrome to headless hosts.",
       "intentDates": [
         "2026-10-10",
@@ -188,14 +189,14 @@
         "client"
       ],
       "provider": {
-        "input": "host-base-nixpkgs",
+        "input": "nixpkgs-fresh",
         "channel": "latest-stable-release"
       },
       "versionAttributes": [
         "nixosConfigurations.{host}.pkgs.tailscale.version"
       ],
-      "updateMechanism": "Compare stable upstream and candidate versions; update an explicit package provider without broad base/kernel churn.",
-      "activationNotes": "Preserve active transport. Inspect actual tailscaled unit effects and report a specific unresolved blocker; do not silently omit this package.",
+      "updateMechanism": "Refresh nixpkgs-fresh: Tailscale is an overlay leaf on every host. Compare the packaged version with the latest stable upstream release.",
+      "activationNotes": "Preserve active transport. A changed package changes tailscaled.service, and the switch restarts tailscaled once on that host. Inspect actual tailscaled unit effects and report a specific unresolved blocker; do not silently omit this package.",
       "intentDates": [
         "2026-10-26",
         "2026-10-28"

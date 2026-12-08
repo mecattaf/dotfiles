@@ -6,11 +6,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # nixpkgs-fresh — a second nixpkgs used ONLY to keep a handful of
-    # fast-moving user packages (currently google-chrome and uv, see overlays
-    # list below) current independent of the `nixpkgs` pin above. That pin is
-    # deliberately lagging — the exact-candidate fleet deploy keeps it as the
-    # only door Mesa/ROCm churn enters through, bumped manually. Leaf point
-    # releases shouldn't have to wait on it.
+    # fast-moving user packages (currently google-chrome, uv, fish and
+    # tailscale, see overlays list below) current independent of the `nixpkgs`
+    # pin above. That pin is deliberately lagging — the exact-candidate fleet
+    # deploy keeps it as the only door Mesa/ROCm churn enters through, bumped
+    # manually. Leaf point releases shouldn't have to wait on it.
     #
     # It carried the kernel until 2026-12-08. The kernel now comes from
     # nixpkgs-kernel below, so moving this input cannot move a kernel, an
@@ -19,7 +19,8 @@
     # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
     # gated by the same core Hydra jobs, minus the big-channel test set that
     # had nixos-unstable sitting 4+ days behind. Everything this input feeds
-    # is an upstream binary (chrome) or a leaf package.
+    # is an upstream binary (chrome), a leaf tool (uv, fish), one daemon
+    # (tailscale) or a build tool borrowed by the Kitty recipe.
     #
     # The lock entry is the reviewed revision. Lock bumps land as reviewed PRs
     # and never deploy on their own (the nightly fleet update is disabled).
@@ -402,6 +403,18 @@
             # the deliberately-lagging main pin (which exists only to gate kernel/
             # Mesa churn — uv carries none of that risk).
             uv = fresh.uv;
+            # fish and Tailscale (2026-12-08): explicit leaves on every host,
+            # no longer each host's base set (fish 4.7.1 on the NAS and 4.8.1
+            # elsewhere, Tailscale 1.98 everywhere). As overlay entries, every
+            # reference resolves to the one package: the programs.fish and
+            # services.tailscale modules, agency-kitty's fish and
+            # fleet-transport-check's tailscale. A changed Tailscale package
+            # changes tailscaled.service, so the switch that brings it restarts
+            # tailscaled once on that host. The NAS's nixos-26.05 fish module
+            # needs the generateCompletions line in hosts/nas/default.nix for
+            # fish 4.8 or later.
+            fish = fresh.fish;
+            tailscale = fresh.tailscale;
           }
         )
       ];
