@@ -2922,9 +2922,9 @@
           # kernel derivation of the nixpkgs-kernel input, Linux 7.3.4, and no
           # fleet candidate may re-resolve that input. A kernel that reaches a
           # host from nixpkgs-fresh or a base set fails here.
-          assert builtins.all (
-            host: host.config.boot.kernelPackages.kernel.drvPath == heldKernel.drvPath
-          ) (builtins.attrValues self.nixosConfigurations);
+          assert builtins.all (host: host.config.boot.kernelPackages.kernel.drvPath == heldKernel.drvPath) (
+            builtins.attrValues self.nixosConfigurations
+          );
           assert heldKernel.version == "7.3.4";
           assert !(builtins.any (override: override.name == "nixpkgs-kernel") rollingInputOverrides);
 
