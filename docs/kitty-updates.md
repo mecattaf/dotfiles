@@ -45,5 +45,23 @@ Adoption remains a reviewed source change:
 The recipe file name carries no version, so a release bump edits only its
 literals. If it is ever renamed, update its overlay import in `flake.nix`, the
 `kitty` row of `lib/nightly-packages.json`,
-`pkgs/agency-kitty/source/integration/nix/review.nix` and this page together. Nothing in this repository watches Kitty releases or adds a
-timer or service for it.
+`pkgs/agency-kitty/source/integration/nix/review.nix` and this page together.
+Nothing in this repository watches Kitty releases or adds a timer or service
+for it.
+
+## 0.51.1 (8 December 2026)
+
+- The recipe inherits the host's own nixpkgs Kitty definition (0.48.0 on the
+  main pin, 0.47.0 on the NAS stable pin), not nixpkgs' 0.50+ one. Since
+  0.50.0 nixpkgs deletes `kitty_tests/child.py` in `preCheck`; this recipe
+  keeps it. At 0.51.1 that file grew a launch-wrapper test class. The full
+  upstream suite (796 Python, 718 Go tests, 9 skipped) passes in the Nix
+  sandbox on both bases, so no test is removed.
+- `kitty-memory-procfs-fallback.patch` exists so the six memory tests pass in
+  a sandbox without cgroupfs. Upstream's function is unchanged at 0.51.1 and
+  the patch applies with an offset; a build without it was not tried.
+- Go 1.26.11 and shader-slang 2026.21 come from `nixpkgs-fresh`; the main and
+  NAS stable pins still carry Go 1.26.5.
+- The agency-kitty drop/copy allowlist gained `(0, 51, 1)` after comparing the
+  private seams with 0.50.0. The real drag and selection checks at the seat
+  are still owed.
