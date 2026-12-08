@@ -177,33 +177,10 @@ assert builtins.all (
   cfg: !(cfg.home-manager.users.tom.systemd.user.services ? communications)
 ) nonBrainConfigs;
 assert !(client.home.file ? ".local/state/agency/communications/cli");
-assert builtins.all (name: h.home.file ? ${name}) [
-  ".claude/skills"
-  ".claude-work/skills"
-];
-# The retired dotfiles crm skill: its source is gone and activation removes
-# only its old checkout links from the frozen seat roots.
-assert !(builtins.pathExists ../../home/dot_claude/skills/crm);
-assert lib.hasInfix "/home/dot_claude/skills/crm" h.home.activation.retireCrmSkillLinks.data;
-# The seat skill roots stay frozen (hosts/nas/default.nix); the scheduled skill
-# is the one link added inside each, into the checkout like every raw dotfile.
-assert builtins.all (seat: !h.home.file."${seat}/skills".enable) [
-  ".agents"
-  ".claude"
-  ".claude-work"
-];
-assert builtins.all
-  (
-    seat:
-    h.home.file."${seat}/skills/scheduled".enable
-    &&
-      toString h.home.file."${seat}/skills/scheduled".source
-      == toString (h.lib.rawDotfiles.link "dot_claude/skills/scheduled")
-  )
-  [
-    ".claude"
-    ".claude-work"
-  ];
+# Skills left dotfiles (2026-12-08): the NAS declares nothing in its skill
+# roots and runs no activation step on them (tests/fleet-roles covers every
+# host's declarations).
+assert !(h.home.activation ? retireCrmSkillLinks);
 assert builtins.all (name: c.age.secrets ? ${name}) [
   "ssh-user-key"
   "tom-password-hash"
@@ -218,14 +195,11 @@ assert builtins.all (
 assert builtins.all (r: !(builtins.elem registry.strix-coordinator.hostKey r.publicKeys)) (
   builtins.attrValues (builtins.removeAttrs recipients [ "secrets/gufo-tp2-control-token.age" ])
 );
-# The generation itself: each seat root holds exactly the scheduled link,
-# which resolves into the checkout, and .agents/skills is not in it at all.
+# The generation itself: no skill root is in it, so a switch leaves the
+# writable roots and their entries to whoever manages them.
 pkgs.runCommand "nas-agent-host" { files = h.home-files; } ''
-  for seat in .claude .claude-work; do
-    test "$(ls -A "$files/$seat/skills")" = scheduled
-    hop=$(readlink "$files/$seat/skills/scheduled")
-    test "$(readlink "$hop")" = ${lib.escapeShellArg "${h.rawDotfiles.repoDir}/home/dot_claude/skills/scheduled"}
+  for root in .claude/skills .claude-work/skills .agents/skills .codex/skills; do
+    test ! -e "$files/$root" && test ! -L "$files/$root"
   done
-  test ! -e "$files/.agents/skills"
   touch "$out"
 ''
