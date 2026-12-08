@@ -9,12 +9,17 @@
 # - Each `export NAME="VALUE"` line becomes a global exported variable.
 #   $HOME and ${HOME} are expanded; a value with any other shell syntax is
 #   skipped, because only a shell can read it.
-# - PATH is skipped. Fish keeps the PATH its parent gave it; the file's
-#   ~/.nix-profile/bin prefix would put stale imperative tools first.
+# - The shell file's PATH is skipped; its ~/.nix-profile/bin prefix would put
+#   stale imperative tools first. Fish adds the declared local helpers itself.
 # - __HM_SESS_VARS_SOURCED guards it as it guards the shell file, so a
 #   session that already read the file (a login bash, a parent fish) keeps
 #   its values.
 # Pure fish, no fenv, no output: `fish -c` callers stay fast and clean.
+# hc/systemd shells need these helpers even when their parent has already
+# loaded the other session variables. Leave package order and universal variables
+# unchanged.
+fish_add_path --path "$HOME/.local/bin"
+
 function __hm_session_vars
     set -q __HM_SESS_VARS_SOURCED; and return
     for file in /etc/profiles/per-user/$USER/etc/profile.d/hm-session-vars.sh \

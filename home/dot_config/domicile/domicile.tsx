@@ -42,7 +42,9 @@ const keybindings = {
   ...kept,
   "Meta+Return": exec("domicile-apps", "terminal"),
   "Meta+Shift+Return": exec("domicile-apps", "rescue"),
-  // Control chords belong to the focused browser, terminal or editor.
+  // Keep Tom's global Chrome launchers alongside the Meta aliases.
+  "Control+n": exec("domicile-apps", "chrome"),
+  "Control+Shift+n": exec("domicile-apps", "chrome", "--incognito"),
   "Meta+n": exec("domicile-apps", "chrome"),
   "Meta+Control+n": exec("domicile-apps", "chrome", "--incognito"),
   "Meta+e": exec("domicile-apps", "files"),
