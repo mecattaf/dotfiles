@@ -18,7 +18,7 @@
 set -uo pipefail
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-ENGINE="$ROOT/home/dot_claude/skills/drain/scripts/ai_memory.py"
+ENGINE="$ROOT/tools/ai_memory.py"
 CHECK="$ROOT/tools/enqueue-row-check.py"
 TESTS="$ROOT/tests/ai-memory"
 LIVE="$HOME/.local/state/tally/events"

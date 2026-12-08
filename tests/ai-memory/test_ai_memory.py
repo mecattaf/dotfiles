@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ENGINE = Path(
     os.environ.get(
         "AI_MEMORY_ENGINE",
-        REPO_ROOT / "home/dot_claude/skills/drain/scripts/ai_memory.py",
+        REPO_ROOT / "tools/ai_memory.py",
     )
 )
 ENGINE_SPEC = importlib.util.spec_from_file_location("ai_memory", ENGINE)

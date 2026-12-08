@@ -44,7 +44,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_ENGINE = REPO / "home/dot_claude/skills/drain/scripts/ai_memory.py"
+DEFAULT_ENGINE = REPO / "tools/ai_memory.py"
 FIXTURES = REPO / "tests/ai-memory/fixtures"
 ROOT_ID = "11111111-1111-4111-8111-111111111111"
 CHILD_ID = "22222222-2222-4222-8222-222222222222"
