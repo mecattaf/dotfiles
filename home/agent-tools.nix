@@ -48,12 +48,16 @@ let
 in
 lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
   home.packages = [ llmAgentsSelected ];
-  # Claude Code skills + settings in the standard user config directory.
-  # Deployed as individual out-of-store symlinks — NOT a whole-dir link — so
-  # ~/.claude stays a real, writable directory that modules/secrets.nix can seed
-  # .credentials.json into (a whole-dir symlink would push the credential into the
-  # PUBLIC repo tree). Without this, a fresh box has zero skills/settings.
-  home.file.".claude/skills".source = link "dot_claude/skills";
+  # Claude Code rules in the standard user config directory, deployed as
+  # individual out-of-store symlinks — NOT a whole-dir link — so ~/.claude
+  # stays a real, writable directory that modules/secrets.nix can seed
+  # .credentials.json into (a whole-dir symlink would push the credential into
+  # the PUBLIC repo tree).
+  #
+  # No agent skills are delivered from here (Tom, 2026-12-08: "remove the
+  # skills from dotfiles - those will be managed externally moving fwd").
+  # ~/.claude/skills, ~/.claude-work/skills and ~/.agents/skills are not
+  # declared on any host; whatever is there belongs to that external manager.
   home.file.".claude/rules/runtime-tests.md".source = link "agent-runtime-rules.md";
   home.file.".claude/rules/ultracode-workflows.md".source = link "agent-workflow-rules.md";
   home.file.".codex/AGENTS.md".source = link "agent-runtime-rules.md";
@@ -62,8 +66,8 @@ lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
   # dotfiles#339) was removed 2026-09-23: it blocked session exit for up to 57 s
   # on the runs that actually harvested, and Claude Code reported the abort as
   # "SessionEnd hook [...] failed: Hook cancelled" on every close. Of its last
-  # 101 logged runs, 54 were skips. The harvest verb itself is unchanged and
-  # still reachable on demand through the `drain` skill.
+  # 101 logged runs, 54 were skips. The harvest verb and the drain were
+  # retired with the skills (2026-12-08).
   #
   # ~/.claude/hooks is deliberately left as a real, writable directory owned by
   # nobody: a hook that is not delivered from this repository can still live
@@ -71,8 +75,7 @@ lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
   # removed the same way, 2026-09-13).
 
   # Second Claude account (work): `cc2`/`cac2` in fish set CLAUDE_CONFIG_DIR to
-  # ~/.claude-work. Same skills + settings, separate .credentials.json/.claude.json.
-  home.file.".claude-work/skills".source = link "dot_claude/skills";
+  # ~/.claude-work. Same rules + settings, separate .credentials.json/.claude.json.
   home.file.".claude-work/rules/runtime-tests.md".source = link "agent-runtime-rules.md";
   home.file.".claude-work/rules/ultracode-workflows.md".source = link "agent-workflow-rules.md";
 
@@ -83,12 +86,6 @@ lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
     run ${pkgs.python3}/bin/python3 ${./claude-settings.py} \
       --home "$HOME" --template ${./dot_claude/settings.json}
   '';
-
-  # Same canonical skill tree, exposed to Codex and dsh (home/dsh.nix) through
-  # the vendor-neutral, always-trusted Agent-Skills directory (~/.agents/skills).
-  # Both read the same agentskills.io SKILL.md format (name/description
-  # frontmatter, symlinks followed), so ONE tree feeds every harness.
-  home.file.".agents/skills".source = link "dot_claude/skills";
 
   # OpenCode CLI config for the Zen free lane (docs/free-lanes.md, last
   # section): default and small model, sharing off, only the `opencode`

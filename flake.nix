@@ -1667,6 +1667,9 @@
           touch "$out"
         '';
 
+        # Evaluation-time only since 2026-12-08: the drain engine and its unit
+        # tests left with the retired drain. home/ai-memory.nix, which these
+        # assertions pin, is a drain-era leftover kept until Tom rules on it.
         ai-memory =
           let
             homeConfig = agentProbe.home-manager.users.tom;
@@ -1694,43 +1697,17 @@
               schema = 1;
               journal_dir = expectedJournal;
             };
-          pkgs.runCommand "ai-memory"
-            {
-              nativeBuildInputs = [
-                pkgs.jq
-                pkgs.python3
-              ];
-            }
-            ''
-              set -euo pipefail
-
-              export HOME="$TMPDIR/home"
-              export XDG_CACHE_HOME="$TMPDIR/cache"
-              export XDG_CONFIG_HOME="$TMPDIR/config"
-              export XDG_RUNTIME_DIR="$TMPDIR/runtime"
-              export PYTHONDONTWRITEBYTECODE=1
-              export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
-              export AI_MEMORY_ENGINE=${./home/dot_claude/skills/drain/scripts/ai_memory.py}
-              export AI_MEMORY_ENQUEUE_CHECK=${./tools/enqueue-row-check.py}
-              export AI_MEMORY_DRAIN_SKILL=${./home/dot_claude/skills/drain/SKILL.md}
-              export AI_MEMORY_UTILITY_OWNER=${./pkgs/utility-model/utility_model.py}
-              mkdir -p "$HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
-
-              python3 -m unittest discover \
-                -s ${./tests/ai-memory} \
-                -p 'test_*.py' \
-                -v
-
-              touch "$out"
-            '';
+          pkgs.runCommand "ai-memory" { } ''
+            touch "$out"
+          '';
 
         # NO Claude Code hook is declared, and none is delivered. The MEM-2
         # SessionEnd harvest hook (dotfiles#339) was removed 2026-09-23: the
         # session process WAITS for a SessionEnd hook, and the runs that
         # actually harvested took up to 57 s, so Claude Code aborted the hook
         # and reported "SessionEnd hook [...] failed: Hook cancelled" on every
-        # close. Of its last 101 logged runs 54 were skips. The harvest verb is
-        # untouched and still reachable on demand through the `drain` skill.
+        # close. Of its last 101 logged runs 54 were skips. The harvest verb
+        # and the drain behind it were retired with the skills (2026-12-08).
         #
         # This check is the GUARD on that removal, and it is deliberately
         # broader than the block it replaces: it fails if ANY hook comes back
@@ -1801,10 +1778,9 @@
               export HOME="$TMPDIR/home"
               export PYTHONDONTWRITEBYTECODE=1
               export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
-              export PRINT_AUTO_SCRIPT=${./home/dot_claude/skills/print/scripts/print-auto.py}
-              export PRINT_PAPER_SCRIPT=${./home/dot_claude/skills/print/scripts/print-paper.py}
-              export PRINT_PAPER_SKILL=${./home/dot_claude/skills/print/SKILL.md}
-              export PRINT_SCRIPTS_README=${./home/dot_claude/skills/print/scripts/README.md}
+              export PRINT_AUTO_SCRIPT=${./pkgs/paper-render/scripts/print-auto.py}
+              export PRINT_PAPER_SCRIPT=${./pkgs/paper-render/scripts/print-paper.py}
+              export PRINT_SCRIPTS_README=${./pkgs/paper-render/scripts/README.md}
               # paper-daemon (#384) against stub lp/lpstat/ipptool/sudo: no paper.
               export PYTHONPATH=${./lib/python}
               export PAPER_DAEMON_SCRIPT=${./pkgs/paper-daemon/paper-daemon.py}
@@ -1832,9 +1808,9 @@
                 pkgs.poppler-utils
               ];
               FONTCONFIG_FILE = pkgs.paper-render.fonts;
-              PRINT_PAPER_SCRIPT = ./home/dot_claude/skills/print/scripts/print-paper.py;
+              PRINT_PAPER_SCRIPT = ./pkgs/paper-render/scripts/print-paper.py;
               # #673: print-auto finds print-paper beside itself.
-              PRINT_SCRIPTS_DIR = ./home/dot_claude/skills/print/scripts;
+              PRINT_SCRIPTS_DIR = ./pkgs/paper-render/scripts;
             }
             ''
               export HOME="$TMPDIR/home"

@@ -1,7 +1,7 @@
 # Print renderer (manual use)
 
 Physical printing is not done from here. It is one drop into
-`${paper_root}/intake/` on **nas** (see `../SKILL.md`), and paper-daemon (`pkgs/paper-daemon`)
+`${paper_root}/intake/` on **nas** (the `/print` skill, kept outside dotfiles), and paper-daemon (`pkgs/paper-daemon`)
 is the only submitter: it sends Markdown to `paper-render` on compute, checks the queue,
 submits, and writes the receipt from the printer. These scripts are the
 renderer it uses, documented for the two things an agent may still do by

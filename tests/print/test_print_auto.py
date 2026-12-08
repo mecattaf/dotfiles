@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = Path(
     os.environ.get(
         "PRINT_AUTO_SCRIPT",
-        REPO_ROOT / "home/dot_claude/skills/print/scripts/print-auto.py",
+        REPO_ROOT / "pkgs/paper-render/scripts/print-auto.py",
     )
 )
 SCRIPT_SPEC = importlib.util.spec_from_file_location("print_auto", SCRIPT)

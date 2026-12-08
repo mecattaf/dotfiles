@@ -51,6 +51,23 @@ assert lib.all (
   !(lib.any (file: lib.hasPrefix ".pi/" file.target) (builtins.attrValues home.home.file))
   && !(lib.any (p: lib.getName p == "pi") home.home.packages)
 ) (builtins.attrNames configs);
+# Agent skills left dotfiles (Tom, 2026-12-08: "remove the skills from
+# dotfiles - those will be managed externally moving fwd"). No host declares
+# a file at or under a skill root.
+assert lib.all (
+  name:
+  let
+    home = configs.${name}.config.home-manager.users.tom;
+    skillRoots = [
+      ".claude/skills"
+      ".claude-work/skills"
+      ".agents/skills"
+      ".codex/skills"
+    ];
+    inRoot = target: lib.any (root: target == root || lib.hasPrefix "${root}/" target) skillRoots;
+  in
+  !(lib.any (file: file.enable && inRoot file.target) (builtins.attrValues home.home.file))
+) (builtins.attrNames configs);
 assert
   configs.nas.config.myFleet.roles == [
     "router"

@@ -111,8 +111,8 @@ request-scoped `utility-model` wrapper
 ([`../../modules/utility-model.nix`](../../modules/utility-model.nix),
 [`../../pkgs/utility-model/utility_model.py`](../../pkgs/utility-model/utility_model.py))
 forwards one chat-completions request to `http://strix-coordinator:8731` as
-`qwen3.8-flash-next` and returns the answer. `/drain` and `/print` call it
-with the same CLI flags as before. The wrapper owns no process and loads
+`qwen3.8-flash-next` and returns the answer. `/print` calls it with the same
+CLI flags as before (`/drain` was retired on 2026-12-08). The wrapper owns no process and loads
 nothing.
 
 ## dsh on the NAS

@@ -80,8 +80,8 @@ in
 
     # dsh reads $DSH_HOME/AGENTS.md, then ~/.agents/AGENTS.md. The ~/.agents
     # copy survives any DSH_HOME and gives dsh agents the same runtime-test
-    # rule Codex gets through ~/.codex/AGENTS.md (home/home.nix). Skills
-    # already reach dsh through ~/.agents/skills.
+    # rule Codex gets through ~/.codex/AGENTS.md (home/home.nix). Skills are
+    # not delivered from dotfiles (2026-12-08).
     home.file.".agents/AGENTS.md".source = link "agent-runtime-rules.md";
   };
 }

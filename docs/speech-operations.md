@@ -48,8 +48,8 @@ the mirror also copies deletions.
 
 ## Speech output
 
-The shared `/speak` skill asks the assistant to atomically publish Markdown in
-`${speech_root}/intake`. The daemon owns synthesis and playback. Hidden temporary names
+The `/speak` skill (kept outside dotfiles since 2026-12-08) asks the assistant
+to atomically publish Markdown in `${speech_root}/intake`. The daemon owns synthesis and playback. Hidden temporary names
 must become visible `.md` names when finalized. Working hours are 06:00–24:00,
 matching the paper workflow. Outside those hours jobs wait for the 06:05 release.
 Receipts, rather than an assistant's queue-write claim, establish whether

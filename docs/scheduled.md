@@ -214,7 +214,7 @@ reads the inbox.
 | Inbox, owned by the floor's Source | `.done/` (received), `.bad/` (refused, with `<name>.error`) |
 | Heartbeat state (`heartbeat.json`, `intake.json`, `.tick.lock`) | `~/.local/state/scheduled` (systemd `StateDirectory`) |
 | The floor | a systemd user unit named by `SCHEDULED_FLOOR_UNIT`, with its suffix (none tonight; `factory-floor.service` once its wake is on) |
-| The skill | `home/dot_claude/skills/scheduled/SKILL.md`, linked into both seats ([below](#the-skill)) |
+| The skill | `scheduled`, kept outside dotfiles since 2026-12-08 ([below](#the-skill)) |
 
 `<stateDir>` is `~/.agency/state/master`, written literally in
 `home/scheduled.nix`. It was the Master profile's dsh-superagent
@@ -392,13 +392,10 @@ Exit codes: 0 ok, 1 refused or a fault, 2 usage, 3 revision conflict.
 ## The skill
 
 Claude Code on either seat knows these rules through the `scheduled`
-skill, `home/dot_claude/skills/scheduled/SKILL.md`. On the NAS the seat
-skill directories `~/.claude/skills` and `~/.claude-work/skills` are
-writable directories that Home Manager does not own
-(`hosts/nas/default.nix`), so the skill is linked into each of them as
-one entry, `scheduled`, by the same file. Elsewhere the seats link the
-whole skill tree (`home/agent-tools.nix`). `tests/nas-agent-host`
-asserts both NAS links.
+skill. Skills left dotfiles on 2026-12-08 and are managed outside it, so
+this repository no longer holds the skill or links it into
+`~/.claude/skills` or `~/.claude-work/skills`. The `scheduled` command, its
+units and this document stay here.
 
 ## Journal queries
 
