@@ -5,8 +5,11 @@ let
   flake = builtins.getFlake "path:${toString dotfiles}";
   base = flake.nixosConfigurations.${target};
   pkgs = base.pkgs;
-  kittyPackage = if latestKitty && pkgs.kitty.version != "0.50.0"
-    then import (dotfiles + "/pkgs/kitty-0.50.nix") { inherit pkgs; }
+  # The flake overlay already selects the dotfiles recipe; latestKitty only
+  # matters for a target whose pkgs.kitty is not that recipe's version.
+  recipe = import (dotfiles + "/pkgs/kitty.nix") { inherit pkgs; };
+  kittyPackage = if latestKitty && pkgs.kitty.version != recipe.version
+    then recipe
     else pkgs.kitty;
   holderPackage = pkgs.callPackage ../../backend/zmx/source-build.nix { };
   package = pkgs.callPackage ../../default.nix { inherit holderPackage; kitty = kittyPackage; };

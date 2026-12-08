@@ -379,11 +379,11 @@
           # Native terminal consolidation: advance only Kitty, preserving the
           # host nixpkgs/Mesa/kernel pins. The recipe uses the prior package as
           # its build definition, avoiding an overlay self-reference.
-          kitty = import ./pkgs/kitty-0.50.nix {
+          kitty = import ./pkgs/kitty.nix {
             pkgs = _prev;
-            # Kitty 0.50 requests Go1.26.10. NAS's stable package definition
-            # still supplies 1.26.5; borrow only this build tool from the
-            # existing fresh input, keeping its runtime libraries on NAS's pin.
+            # Kitty 0.51.1 requests go1.26.11. The main and NAS stable package
+            # definitions still supply 1.26.5; borrow only this build tool from
+            # the existing fresh input, keeping runtime libraries on each pin.
             go = inputs.nixpkgs-fresh.legacyPackages.${system}.go_1_26;
             shaderSlang = inputs.nixpkgs-fresh.legacyPackages.${system}.shader-slang;
           };

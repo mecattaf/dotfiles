@@ -167,7 +167,7 @@ try:
  ui_runs=[json.loads(line) for line in (root/'ui-runs.jsonl').read_text().splitlines()]
  assert len(ui_runs)==1 and ui_runs[0]['case']=='ack',ui_runs
  logs['lost_ack']={'result':lost_result,'automatic_retry':False,'local_ui_runs':len(ui_runs)}
- logs['passed']=True;logs['scope']='private Xvfb/Kitty0.50/hc0.1.22; production NAS nvim-remote creates a separate OS window and returns after acknowledgement; local fish remains after mock editor exits; missing acknowledgement fails in10s without a duplicate; no live desktop or clipboard'
+ logs['passed']=True;logs['scope']='private Xvfb/Kitty/hc (exact versions in binary_versions); production NAS nvim-remote creates a separate OS window and returns after acknowledgement; local fish remains after mock editor exits; missing acknowledgement fails in10s without a duplicate; no live desktop or clipboard'
  logs['binary_versions']={'kitty':run([kitty,'--version']).strip(),'hc':run([hc,'--version']).strip()}
  logs['source_root']=str(args.source_root)
  (root/'results.json').write_text(json.dumps(logs,indent=2)+'\n')
