@@ -72,33 +72,47 @@
 # a template named like a binary under ~/.config/herdr-core/templates/ (it
 # shadows that binary for every caller).
 let
+  cfg = config.programs.herdrCore;
   link = config.lib.rawDotfiles.link; # home/raw-dotfiles-guard.nix
   isBrain = osConfig.myFleet.has "brain";
   isSeat = osConfig.myFleet.has "seat";
 in
 {
+  options.programs.herdrCore = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = isBrain || isSeat;
+      description = "Declare the fleet's clean-environment hc core unit and config; the binary is always installed.";
+    };
+    autoStart = lib.mkOption {
+      type = lib.types.bool;
+      default = isBrain || isSeat;
+      description = "Start the declared hc core at the user default target.";
+    };
+  };
   # Every host carries the binary. The brain owns terminals, and the seat
-  # runs a declared client relay; compute hosts have no declared core.
+  # runs a declared client relay; compute hosts have no declared core unless
+  # programs.herdrCore.enable is set (the optional ps4-dummy suite does that).
   config = lib.mkMerge [
     { home.packages = [ pkgs.llm-agents.herdr-core ]; }
-    (lib.mkIf isBrain {
+    (lib.mkIf (cfg.enable && !isSeat) {
       # RAW single-file symlink into the checkout, like Herdr v1's config.toml was:
       # ~/.config/herdr-core/ itself stays a real directory (templates/, and
       # hand-made files such as pulse-client.conf, live next to it).
       xdg.configFile."herdr-core/config.toml".source = link "dot_config/herdr-core/config.toml";
     })
-    (lib.mkIf isSeat {
+    (lib.mkIf (cfg.enable && isSeat) {
       xdg.configFile."herdr-core/config.toml".source = link "dot_config/herdr-core/client.toml";
     })
 
-    (lib.mkIf (isBrain || isSeat) {
+    (lib.mkIf cfg.enable {
       systemd.user.services.hc-core = {
         Unit = {
           Description =
-            if isBrain then
-              "hc core for this machine (default session)"
+            if isSeat then
+              "hc client relay (default session)"
             else
-              "hc client relay (default session)";
+              "hc core for this machine (default session)";
           # sd-switch: once active, a switch never re-runs it (see SWITCH above).
           X-SwitchMethod = "keep-old";
         };
@@ -157,7 +171,7 @@ in
         };
         # default.target, not graphical-session.target: under linger the core
         # comes up at boot with no login session.
-        Install.WantedBy = [ "default.target" ];
+        Install.WantedBy = lib.optional cfg.autoStart "default.target";
       };
     })
   ];
