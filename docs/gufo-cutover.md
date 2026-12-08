@@ -7,7 +7,8 @@ renderer/fonts closure, while NAS owns the print queue and receipts. The monthly
 evidence judge also calls `utility-model` directly and has no agent tools.
 DSH is the agent harness; these utility calls do not invoke it. The worker is
 dormant and receives no compute or inference work. The migration table below
-records the earlier provider cutover, including retired Pi/Tally interfaces;
+records the earlier provider cutover, including retired Pi/Tally interfaces
+and Substrate (its floor and catalog were retired on 2026-12-08);
 it is historical context, not the current harness configuration.
 
 Tom, 2026-10-23: "just read in previous output of yours also: halogen is OUT fullly as inference provider (moving to gufo-rdma) and as models (we use the gufo-specific ones)"

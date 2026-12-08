@@ -67,8 +67,9 @@ search/read it on demand. Original source files remain the authority.
 The profile allows intended memory tool writes while idle review, automatic
 capture, skill creation/editing/backtests and Git sync remain off. A long
 foreground DSH run can stay in a Herdr pane on NAS. There is no timer or new
-scheduler. Automated overnight dispatch still depends on a working Substrate
-NAS executor; installing this package does not establish that executor.
+scheduler. Installing this package sets up no automated overnight dispatch;
+scheduled agent work belongs to an agency's scheduled items
+(`docs/scheduled.md`).
 
 Do not run `mnemon setup`, `mnemon update`, or a plugin installer. Setup
 would imperatively alter other harnesses; updates belong to the Nix pins.

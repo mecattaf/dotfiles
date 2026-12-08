@@ -217,8 +217,8 @@ The retired model rows are absent from the active catalog and wanted sets.
 Their Strix leases were deleted with Tom's approval on 2026-10-23. Retained
 NAS Library copies under `/mnt/nas/models/weights/halogen-*` are historical
 bytes awaiting an explicit Library retirement, not active model definitions.
-`docs/gufo-cutover.md` records the coordinated Substrate/caller changes;
-mutable `models.toml` remains runtime data, never rewritten by activation.
+`docs/gufo-cutover.md` records the earlier coordinated provider changes
+(historical: Substrate, whose catalog it migrated, is retired).
 The RDMA engine/fleet-role rollout is separate from this declaration.
 
 **Demand loading (Tom, 2026-11-01).** Follow Gufo maintainer Federico's

@@ -112,9 +112,7 @@ command.
 Check the public `/v1/models` listing, send an explicit request naming the
 new deployment, and verify it disappears from `/running` after its idle TTL.
 Adding a row exposes the API route; clients with a separate allowlist (such
-as DSH's bounded model picker) still need to opt that model in there. The
-mutable Substrate `models.toml` remains runtime data and is not overwritten
-by this configuration.
+as DSH's bounded model picker) still need to opt that model in there.
 
 This configuration does not qualify dormant-worker or RDMA operation. Direct
 modality units conflict with llama-swap so they cannot compete

@@ -125,8 +125,8 @@ let
 
   # Profiles declared here rather than shipped by dsh. `zen` is the stock
   # headless tuple plus jiesou's OpenCode Zen free-model provider and the
-  # stderr log sink (`dsh zen "<task>"`). Substrate drives the stock
-  # `headless` profile, which never mounts any of them. The hand-run `herdr`
+  # stderr log sink (`dsh zen "<task>"`). The stock `headless` profile
+  # never mounts any of them. The hand-run `herdr`
   # profile (dsh-herdr, herdr-guard and jevcore on its mock) left with
   # Herdr v1; jevcore stays packaged in pkgs/dsh-plugins, selected by no
   # profile, until a real Jev route exists.

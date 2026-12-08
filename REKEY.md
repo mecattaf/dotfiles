@@ -12,7 +12,7 @@ host recipients are:
 | Ciphertext | Host recipients, in addition to admin |
 | --- | --- |
 | `ssh-user-key`, `tom-password-hash` | NAS and Zenbook |
-| `atticd-server-token`, `substrate-floor-token`, `substrate-link-token-strix` | NAS |
+| `atticd-server-token` | NAS |
 | `soundcloud-cookies`, `youtube-music-cookies`, `navidrome-credentials` | NAS |
 | `immich-api-key`, `printer-admin`, `gh-hosts`, `wrangler-config` | NAS |
 | `cloudflare-api-token`, `qwencloud-token`, `openrouter-token` | NAS |
@@ -80,9 +80,6 @@ to Gufo control. Hardware qualification and model staging remain required.
   overwrite a refreshed live credential.
 - Take a final capture with harness writers quiescent. Initial online database
   captures are preservation copies, not an atomic final handover.
-- Substrate is retired. Its two token ciphertexts are still declared in
-  `secrets.nix` as escrow only; they enable no runner and are delivered to no
-  unit.
 - Keep coordinator Chrome per Tom's latest instruction. Preserve its profiles
   and encrypted NAS/admin keyring recovery escrow before firmware changes. A
   board-bound TPM blob alone cannot recover after a fresh install or PCR change.

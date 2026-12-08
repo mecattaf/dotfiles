@@ -32,8 +32,6 @@ let
     "openrouter-token"
     "printer-admin"
     "atticd-server-token"
-    "substrate-floor-token"
-    "substrate-link-token-strix"
   ];
   helperNames = cfg: builtins.attrNames cfg.home.file.".local/bin".source.passthru.entries;
 in
