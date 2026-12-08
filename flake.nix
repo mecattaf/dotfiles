@@ -169,6 +169,14 @@
     # 2026-11-25): the llm-agents revision that last shipped it. Never add this
     # input to `rollingInputOverrides`.
     llm-agents-codex.url = "github:numtide/llm-agents.nix/db5b3ff7fca0005b0162c3c417fb98e369534e5c";
+    # OpenCode stays at 1.19.6 while the rest of llm-agents rolls (held
+    # 2026-12-08): the llm-agents revision locked then (d70dfebd). OpenCode 2.x
+    # removed `--pure`, `models --verbose --refresh` and `acp --cwd`, which
+    # home/dot_local/bin/zen needs. END THE HOLD when zen is ported to 2.x and
+    # checked against a real Zen account; then delete this input and the
+    # `opencode` line in the llm-agents overlay below. Never add this input to
+    # `rollingInputOverrides`.
+    llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
     # flake-utils — shared by git-ai and deploy-rs through `follows`. It used to
     # be reached as "tally/flake-utils"; the Tally inputs (tally, tally-b,
@@ -352,6 +360,8 @@
           llm-agents = inputs.llm-agents.packages.${system} // {
             # Pinned: see the llm-agents-codex input.
             inherit (inputs.llm-agents-codex.packages.${system}) codex;
+            # Held at 1.19.6: see the llm-agents-opencode input.
+            inherit (inputs.llm-agents-opencode.packages.${system}) opencode;
           };
           # Native terminal consolidation: advance only Kitty, preserving the
           # host nixpkgs/Mesa/kernel pins. The recipe uses the prior package as
