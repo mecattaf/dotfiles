@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy completed client downloads to this host; Substrate owns recurrence."""
+"""Copy completed client downloads to this host, on a client directory event or by hand."""
 
 import argparse
 from datetime import datetime, timezone

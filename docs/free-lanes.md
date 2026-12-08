@@ -239,7 +239,7 @@ the fingerprint gate, not quota: only a 429 recorded from `dsh zen` counts.
 `seats --only ledger` limits the output to these rows; `--only gemini`
 to one family. For the day-over-day index Tom asked for, append one line
 per row after each lane run, by hand or from any script, no timer here
-(Substrate owns schedules):
+(scheduled agent work belongs to an agency's scheduled items, `docs/scheduled.md`):
 
 ```
 seats --no-spend --jsonl --only ledger >> ~/today/ledger.jsonl

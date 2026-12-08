@@ -5,8 +5,8 @@
 # The dsh plugins selected for the hand-run profiles mnemon, zen and native
 # (pkgs/dsh, T-31/#676). Each is a plain package directory with a `dsh.bundle`
 # manifest; the dsh wrapper links them into $DSH_HOME/profiles/<name>/node_modules
-# and lists them in that profile's bundles. None is ever mounted in the stock headless profile that
-# substrate drives. checks.dsh-plugins, checks.dsh-mnemon and checks.dsh-zen
+# and lists them in that profile's bundles. None is ever mounted in the stock headless profile.
+# checks.dsh-plugins, checks.dsh-mnemon and checks.dsh-zen
 # boot the profiles.
 let
   dshModules = "${llm-agents.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules";

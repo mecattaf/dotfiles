@@ -406,19 +406,12 @@ def expand(value) -> Path | None:
     return Path(text)
 
 
-# The substrate factory archives every harness's session beside the job it
-# ran for (~/.local/state/substrate/transcripts/<run>/<job>/), so a directory
-# that holds one harness's archives also holds the others'. Those are another
-# seat's spend and are skipped by basename, never read.
-OTHER_HARNESS_PREFIXES = ("claude-", "codex-")
-
-
 def spend_roots(spec, default=None) -> list[Path]:
     """The directories a seat's `spend_root` names, keeping only those present.
 
     `spend_root` is one path or a list of them: the harness's live session
     store plus any archive of the same sessions kept elsewhere. A root that
-    does not exist is skipped without a word, so a box without the factory reports from the live store alone.
+    does not exist is skipped without a word.
     """
     value = spec.get("spend_root") or default
     values = value if isinstance(value, (list, tuple)) else [value]
@@ -431,12 +424,9 @@ def spend_roots(spec, default=None) -> list[Path]:
 
 
 def spend_files(roots):
-    """Every *.jsonl under the roots, minus other harnesses' archives."""
+    """Every *.jsonl under the roots."""
     for root in roots:
-        for path in root.rglob("*.jsonl"):
-            if path.name.startswith(OTHER_HARNESS_PREFIXES):
-                continue
-            yield path
+        yield from root.rglob("*.jsonl")
 
 
 def parse_ts(value):
