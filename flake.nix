@@ -753,7 +753,14 @@
       # (needs a builder with kvm and nixos-test).
       ps4Checks.${system} = {
         network-root = import ./tests/ps4-installer/netroot-vm.nix { inherit pkgs; };
-      };
+      }
+      # deploy-rs's two checks build the system of every node they are given,
+      # PS4 kernel included, so the PS4 node's copies are here, not in `checks`.
+      // nixpkgs.lib.mapAttrs' (name: nixpkgs.lib.nameValuePair "ps4-dummy-${name}") (
+        inputs.deploy-rs.lib.${system}.deployChecks (
+          self.deploy // { nodes = { inherit (self.deploy.nodes) ps4-dummy; }; }
+        )
+      );
 
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
@@ -3403,6 +3410,10 @@
             '';
 
       }
-      // inputs.deploy-rs.lib.${system}.deployChecks self.deploy;
+      # Every deploy node except ps4-dummy: its deploy checks are in ps4Checks,
+      # because they build its system and with it a PS4 kernel.
+      // inputs.deploy-rs.lib.${system}.deployChecks (
+        self.deploy // { nodes = removeAttrs self.deploy.nodes [ "ps4-dummy" ]; }
+      );
     };
 }
