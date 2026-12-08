@@ -60,8 +60,9 @@ skills from dotfiles - those will be managed externally moving fwd". No host
 declares anything at or under `~/.claude/skills`, `~/.claude-work/skills`,
 `~/.agents/skills` or `~/.codex/skills` (`tests/fleet-roles` checks every
 host); a switch leaves whatever is there to that external manager. Code a
-package or check needs stays here beside its user: the print renderer in
-`pkgs/paper-render/scripts/`, the drain engine in `tools/ai_memory.py`.
+package or check needs stays here beside its user: the print renderer is in
+`pkgs/paper-render/scripts/`. `/drain` is retired fully, with its engine,
+config and checks (Tom: "dnt do anything wrt "drain", that is retired fully").
 `~/today` carries no brief file (the stale brief was retired on 2026-10-13), and
 there is no third seat (Tom, 2026-09-22: "no more cc3"). Logins are hand
 `/login`s, never a delivered secret (the old claude-credentials seed was removed
@@ -270,8 +271,9 @@ back.
 **The `utility` slot forwards to the local text model.** The stable ID
 `utility` resolves to the compute host's demand-loaded Gufo Flash-Next model, and
 the request-scoped `utility-model` wrapper forwards a single
-chat-completions request to it over the wired LAN. `/drain` and `/print` dial
-that seam under the same name and with the same CLI flags as before. What must
+chat-completions request to it over the wired LAN. `/print` dials that seam
+under the same name and with the same CLI flags as before (`/drain` is
+retired). What must
 never come back is an NPU-backed utility deployment; the slot itself is live.
 
 **Speech decision (2026-09-14, latest correction).** Use Qwen3-TTS 1.7B

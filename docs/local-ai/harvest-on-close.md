@@ -13,10 +13,10 @@
 > `one cleaned user/assistant turn exceeds the declared utility context`. The
 > cost was paid on every session end; the benefit landed on fewer than half.
 >
-> **What survives.** The `harvest` verb and `ai_memory.py` are untouched, and
-> the `drain` skill still invokes them on demand. Only the automatic
-> close-triggered leg is gone. MEM-3's probe (`tools/mem-3-eval-probe.sh`)
-> still covers the verb.
+> **What survived, until 2026-12-08.** The `harvest` verb and `ai_memory.py`
+> stayed, invoked on demand by the `drain` skill and covered by MEM-3's probe.
+> On 2026-12-08 the drain was retired fully with the skills: the skill, the
+> engine, its config, its tests and both probes are gone from this repository.
 >
 > **The guard.** `flake.nix` now carries `checks.no-claude-code-hooks`, which
 > fails if any hook block returns to `home/dot_claude/settings.json` or if

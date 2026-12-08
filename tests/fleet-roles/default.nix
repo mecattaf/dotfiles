@@ -27,7 +27,6 @@ let
     && lib.all (name: name == "gufo-tp2-control-token") (builtins.attrNames cfg.age.secrets)
     && !(home.systemd.user.services ? herdr)
     && !(home.systemd.user.services ? paper-daemon)
-    && !(home.home.activation ? aiMemoryJournal)
     && !(home.home.activation ? claudeSettings)
     && !(home.home.file ? ".claude/skills")
     && !(cfg.systemd.user.services ? substrate-puller)
@@ -67,6 +66,17 @@ assert lib.all (
     inRoot = target: lib.any (root: target == root || lib.hasPrefix "${root}/" target) skillRoots;
   in
   !(lib.any (file: file.enable && inRoot file.target) (builtins.attrValues home.home.file))
+) (builtins.attrNames configs);
+# QMD was removed (AGENTS.md, DSH plugins). No host installs it, alone or
+# inside the curated llm-agents set. This guard lived in the ai-memory check
+# until the drain retired (2026-12-08).
+assert lib.all (
+  name:
+  lib.all (
+    p:
+    lib.getName p != "qmd"
+    && (lib.getName p != "llm-agents-selected" || lib.all (agent: lib.getName agent != "qmd") p.paths)
+  ) configs.${name}.config.home-manager.users.tom.home.packages
 ) (builtins.attrNames configs);
 assert
   configs.nas.config.myFleet.roles == [

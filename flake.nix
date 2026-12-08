@@ -1628,70 +1628,13 @@
           touch "$out"
         '';
 
-        ai-memory =
-          let
-            homeConfig = agentProbe.home-manager.users.tom;
-            clientHome = self.nixosConfigurations.client.config.home-manager.users.tom;
-            expectedJournal = "/home/tom/notes/journal";
-          in
-          assert homeConfig.programs.ai-memory.journalDir == expectedJournal;
-          assert homeConfig.home.activation ? aiMemoryJournal;
-          assert builtins.all (
-            p:
-            let
-              name = nixpkgs.lib.getName p;
-            in
-            name != "qmd"
-            && (
-              name != "llm-agents-selected" || builtins.all (agent: nixpkgs.lib.getName agent != "qmd") p.paths
-            )
-          ) homeConfig.home.packages;
-          assert !(nixpkgs.lib.hasInfix "qmd" homeConfig.home.activation.aiMemoryJournal.data);
-          # Brain only: on the client it recreated ~/mecattaf/notes/journal.
-          assert !(clientHome.home.activation ? aiMemoryJournal);
-          assert !(clientHome.xdg.configFile ? "ai-memory/config.json");
-          assert
-            (builtins.fromJSON homeConfig.xdg.configFile."ai-memory/config.json".text) == {
-              schema = 1;
-              journal_dir = expectedJournal;
-            };
-          pkgs.runCommand "ai-memory"
-            {
-              nativeBuildInputs = [
-                pkgs.jq
-                pkgs.python3
-              ];
-            }
-            ''
-              set -euo pipefail
-
-              export HOME="$TMPDIR/home"
-              export XDG_CACHE_HOME="$TMPDIR/cache"
-              export XDG_CONFIG_HOME="$TMPDIR/config"
-              export XDG_RUNTIME_DIR="$TMPDIR/runtime"
-              export PYTHONDONTWRITEBYTECODE=1
-              export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
-              export AI_MEMORY_ENGINE=${./tools/ai_memory.py}
-              export AI_MEMORY_ENQUEUE_CHECK=${./tools/enqueue-row-check.py}
-              export AI_MEMORY_UTILITY_OWNER=${./pkgs/utility-model/utility_model.py}
-              mkdir -p "$HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
-
-              python3 -m unittest discover \
-                -s ${./tests/ai-memory} \
-                -p 'test_*.py' \
-                -v
-
-              touch "$out"
-            '';
-
         # NO Claude Code hook is declared, and none is delivered. The MEM-2
         # SessionEnd harvest hook (dotfiles#339) was removed 2026-09-23: the
         # session process WAITS for a SessionEnd hook, and the runs that
         # actually harvested took up to 57 s, so Claude Code aborted the hook
         # and reported "SessionEnd hook [...] failed: Hook cancelled" on every
-        # close. Of its last 101 logged runs 54 were skips. The harvest verb is
-        # untouched (tools/ai_memory.py) and reached on demand through the
-        # `drain` skill, which lives outside dotfiles since 2026-12-08.
+        # close. Of its last 101 logged runs 54 were skips. The harvest verb
+        # and the drain behind it were retired with the skills (2026-12-08).
         #
         # This check is the GUARD on that removal, and it is deliberately
         # broader than the block it replaces: it fails if ANY hook comes back

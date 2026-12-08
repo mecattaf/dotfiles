@@ -66,8 +66,8 @@ lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
   # dotfiles#339) was removed 2026-09-23: it blocked session exit for up to 57 s
   # on the runs that actually harvested, and Claude Code reported the abort as
   # "SessionEnd hook [...] failed: Hook cancelled" on every close. Of its last
-  # 101 logged runs, 54 were skips. The harvest verb itself is unchanged
-  # (tools/ai_memory.py) and reached on demand through the `drain` skill.
+  # 101 logged runs, 54 were skips. The harvest verb and the drain were
+  # retired with the skills (2026-12-08).
   #
   # ~/.claude/hooks is deliberately left as a real, writable directory owned by
   # nobody: a hook that is not delivered from this repository can still live
