@@ -5,14 +5,26 @@ Domicile is the only physical desktop. `hosts/client/default.nix` imports
 returns to a console shell after exit. No Sway, Niri, Vicinae, Mako, Waybar,
 Kanshi, external launcher, clipboard daemon or gamma relay is installed.
 
-The client config is `home/dot_config/domicile/domicile.tsx`. It uses the
-bespoke Imagine shell from [agency-agency/imagine](https://github.com/agency-agency/imagine) through public Domicile
-capabilities. Its implementation, tests and provenance live in that repository;
-dotfiles pins the source and supplies shortcuts and device configuration.
-Domicile source, SDK and official
-engine are selected together by the upstream flake. The compositor has no local
-engine patches. The config and every relative production import are checked and
-bundled together before installation.
+The client config is `home/dot_config/domicile/domicile.tsx`. Since
+2 December 2026 (3591ca39) it runs upstream Manganese from the selected
+Domicile SDK, with the seat's shortcuts and device settings. The bespoke
+Imagine shell from [agency-agency/imagine](https://github.com/agency-agency/imagine) stays pinned in `flake.nix` but is
+not in the deployed import graph (the flake asserts that no
+`domicile/imagine` tree is deployed); two flake checks and the snapshot
+helper's config still read its source. The Imagine paragraphs below
+(tiling gaps, Meta+F/G split cycling, Noir borders, rail, window circles and
+panel colour temperatures) describe that shell, not the running Manganese
+desktop. Domicile source, SDK and engine are selected together by the
+upstream flake. The compositor has no local engine patches. The config and
+every relative production import are checked and bundled together before
+installation.
+
+The pin follows the head of upstream's `stable` branch, the newest main
+revision whose `platform/core/engine/engine-official.nix` and
+`engine-release.nix` carry the same `identity`, so `engine-pin.nix` selects
+the official (optimised) engine. An arbitrary main revision can select the
+checked DCHECK build instead, as `f99eb92d` did (engine `416a20e`). Before
+moving the pin, compare those two identities at the chosen revision.
 
 Domicile owns Finder/application launch, clipboard, notifications, screenshots,
 recording, native input settings and quick settings. Finder includes Quick
