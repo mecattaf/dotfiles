@@ -176,11 +176,9 @@
     # against stale deps and miss the numtide cache (substituter added in
     # modules/common.nix). home/agent-tools.nix installs an allowlist of it
     # (`keepFromLlmAgents`) via buildEnv.
+    # Codex comes from this input like every other agent tool (the 2026-11-25
+    # Codex pin was removed on 2026-12-08; see DECISIONS.md).
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Codex stays at 0.169.0 while the rest of llm-agents rolls (pinned
-    # 2026-11-25): the llm-agents revision that last shipped it. Never add this
-    # input to `rollingInputOverrides`.
-    llm-agents-codex.url = "github:numtide/llm-agents.nix/db5b3ff7fca0005b0162c3c417fb98e369534e5c";
     # OpenCode stays at 1.19.6 while the rest of llm-agents rolls (held
     # 2026-12-08): the llm-agents revision locked then (d70dfebd). OpenCode 2.x
     # removed `--pure`, `models --verbose --refresh` and `acp --cwd`, which
@@ -372,8 +370,6 @@
           # own nixpkgs — no second eval of ours). home/home.nix pulls an
           # allowlisted set out of this namespace. See the input comment above.
           llm-agents = inputs.llm-agents.packages.${system} // {
-            # Pinned: see the llm-agents-codex input.
-            inherit (inputs.llm-agents-codex.packages.${system}) codex;
             # Held at 1.19.6: see the llm-agents-opencode input.
             inherit (inputs.llm-agents-opencode.packages.${system}) opencode;
           };

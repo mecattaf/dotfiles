@@ -1,5 +1,15 @@
 # DECISIONS
 
+2026-12-08 The Codex pin is removed; Codex comes from `llm-agents` like the
+other agent tools. This supersedes the 2026-11-25 entry below. The pin kept
+the then-active nightly fleet update from moving Codex (Tom, 2026-11-23: keep
+Codex "at its current version (pin) as the newer updates are known to bring in
+defects"); no specific defect was named. The nightly update is disabled, and
+Tom's 2026-12-08 fleet handoff lists Codex among the packages to get current
+through their intended channels and calls its versions "observations, not
+targets or permanent pins". The `llm-agents-codex` input and its overlay
+override are gone; Codex moves with `nix flake update llm-agents`.
+
 2026-11-25 Codex is pinned at 0.169.0 while the rest of llm-agents keeps
 rolling. The pin is a second, fixed llm-agents input (`llm-agents-codex`, the
 revision that last shipped 0.169.0); the overlay takes `codex` from it. It is

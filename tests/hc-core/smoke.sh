@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/hc-core/smoke.sh: the repo's hc config and hc-restart-clean against a
-# private, throwaway core of the fleet's herdr-core (0.1.22).
+# private, throwaway core of the fleet's herdr-core (0.1.23).
 #
 #   ~/.local/bin/runtime-test -- bash tests/hc-core/smoke.sh       # prints SMOKE_OK
 #
@@ -16,7 +16,7 @@
 # Refuses to run outside runtime-test (pid 1 must be bwrap, no systemd/private and
 # no herdr-core/ in /run/user/<uid>): it must never reach a live core. Every
 # process it starts carries HOME=<root>; the exit trap kills those and removes
-# the root. Env knobs: HC_SMOKE_EXPECT (default 0.1.22).
+# the root. Env knobs: HC_SMOKE_EXPECT (default 0.1.23).
 set -euo pipefail
 
 die() {
@@ -35,7 +35,7 @@ config="$repo/home/dot_config/herdr-core/config.toml"
 helper="$repo/home/dot_local/bin/hc-restart-clean"
 hc="/etc/profiles/per-user/$user/bin/herdr-core"
 jq="/etc/profiles/per-user/$user/bin/jq"
-expect=${HC_SMOKE_EXPECT:-0.1.22}
+expect=${HC_SMOKE_EXPECT:-0.1.23}
 [ -x "$hc" ] || die "no fleet herdr-core at $hc"
 [ -x "$jq" ] || die "no jq at $jq"
 [ -r "$config" ] || die "missing $config"

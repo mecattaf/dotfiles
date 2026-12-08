@@ -68,7 +68,7 @@ trap cleanup EXIT
 echo "== core: $bin"
 hc server start >/dev/null
 status=$(hc server status --json)
-[ "$(field "$status" 'd["version"]')" = 0.1.22 ] || die "core version: $status"
+[ "$(field "$status" 'd["version"]')" = "${HC_SMOKE_EXPECT:-0.1.23}" ] || die "core version: $status"
 echo "   $(field "$status" '{k: d.get(k) for k in ("version", "installed_by", "live")}')"
 [ -S "$root/run/herdr-core/test.sock" ] || die "no socket at $root/run/herdr-core/test.sock"
 
@@ -106,7 +106,8 @@ echo "== unavailable hc: one line, then the plain shell"
 out=$(drive --timeout 15 -- env HC_SESSION=nosuch "$python" "$station" new --cwd "$root/home")
 text=$(field "$out" 'd["output"]')
 grep -q 'hc-station: hc unavailable (no core): plain fish, not persistent' <<<"$text" || die "no banner: $out"
-grep -q 'FALLBACK_FISH --login --interactive' <<<"$text" || die "no fallback shell: $out"
+# Plain `fish`, no --login (PR 826: fish reads Home Manager's variables itself).
+tr -d '\r' <<<"$text" | grep -Eqx 'FALLBACK_FISH ?' || die "no fallback shell: $out"
 echo "   banner and fallback shell seen"
 
 echo "== new to first output, five times (ms; DA1 answered at once, as Kitty does)"

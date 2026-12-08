@@ -27,7 +27,8 @@ VERSION = re.compile(r"[0-9]+(\.[0-9]+)*")
 SEAT = re.compile(r"[a-z0-9][a-z0-9_.-]{0,31}")
 ADDRESS = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 NAS_MACHINE = "nas"
-# machines.rs::pipe in the fleet's herdr-core v0.1.22. The custom transport is
+# machines.rs::pipe in the fleet's herdr-core v0.1.22, unchanged in v0.1.23
+# (re-captured from the 0.1.23 binary on 8 Dec 2026). The custom transport is
 # deliberately connection-only: an update/install or another session must
 # fail rather than silently do something different on the NAS.
 UPSTREAM_CONNECT = ('sh -c \'p=$(command -v herdr-core) || p=$HOME/.local/bin/herdr-core; '

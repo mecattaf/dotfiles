@@ -14,8 +14,8 @@ let
   unsetEnvironment = lib.toList svc.Service.UnsetEnvironment;
   homeOf = name: configurations.${name}.config.home-manager.users.tom;
   timersOf = name: builtins.attrNames ((homeOf name).systemd.user.timers or { });
-  # The repo's config, as hc reads it; hc 0.1.22 has exactly these 11 keys
-  # (crates/herdr-core/src/config.rs) and ignores unknown ones silently.
+  # The repo's config, as hc reads it; hc 0.1.22 and 0.1.23 have exactly these 11
+  # keys (crates/herdr-core/src/config.rs) and ignores unknown ones silently.
   toml = builtins.fromTOML (builtins.readFile ../../home/dot_config/herdr-core/config.toml);
   knownKeys = [
     "shell"

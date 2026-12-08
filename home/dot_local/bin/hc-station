@@ -185,7 +185,8 @@ def endpoint(env):
 
     A port of herdr-core 0.1.22 paths.rs Paths::from_env + platform/unix.rs
     endpoints: HC_SOCKET, else config `socket`, else <run>/herdr-core/<session>.sock
-    with run = XDG_RUNTIME_DIR or /run/user/<uid>, else the state dir.
+    with run = XDG_RUNTIME_DIR or /run/user/<uid>, else the state dir. These
+    rules are unchanged in 0.1.23.
     """
     session = (env.get("HC_SESSION") or "").strip() or "default"
     if session in (".", "..") or any(ord(c) < 32 or ord(c) == 127 or c in '/\\:*?"<>|' for c in session):
