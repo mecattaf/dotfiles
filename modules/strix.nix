@@ -106,8 +106,9 @@
       cores = 8;
     };
 
+    # The held kernel input (flake.nix, nixpkgs-kernel), never nixpkgs-fresh.
     boot.kernelPackages =
-      (import inputs.nixpkgs-fresh {
+      (import inputs.nixpkgs-kernel {
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfree = true;
       }).linuxPackages_7_3;

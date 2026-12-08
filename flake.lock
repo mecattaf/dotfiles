@@ -1043,6 +1043,22 @@
     },
     "nixpkgs-fresh": {
       "locked": {
+        "lastModified": 1796723397,
+        "narHash": "sha256-mzxyJJC0NEUPogj3pnNFUZPzjuHoqH8Ax4E8cIKOMUg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable-small",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-kernel": {
+      "locked": {
         "lastModified": 1794695590,
         "narHash": "sha256-A6bX2QkfIPvZxxF+cIhPJFfO3/ygrOZZ5yAz4jPszxM=",
         "owner": "NixOS",
@@ -1052,8 +1068,8 @@
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixos-unstable-small",
         "repo": "nixpkgs",
+        "rev": "b8ce2154aa91238463c676b59f95d29c74c1f95d",
         "type": "github"
       }
     },
@@ -1353,6 +1369,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_11",
         "nixpkgs-fresh": "nixpkgs-fresh",
+        "nixpkgs-kernel": "nixpkgs-kernel",
         "nixpkgs-stable": "nixpkgs-stable",
         "project-cli": "project-cli"
       }

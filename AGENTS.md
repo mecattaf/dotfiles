@@ -41,6 +41,17 @@ under ~/notes/references/technical/donnerkeule-retired-2026-11-08; do not
 delete its GitHub repository on Tom's behalf. Kernel 7.4 is future work;
 keep the chosen stable series, never an RC, and keep the NPU disabled.
 
+**Kernel hold (Tom, 2026-12-08).** NixOS release and kernel bumps wait while
+package leaves move. Every host selects its kernel from the flake input
+`nixpkgs-kernel`, pinned by revision at Linux 7.3.4 (`hosts/client/default.nix`,
+`modules/strix.nix`, `hosts/nas/kernel.nix`). `nixpkgs-fresh` carries package
+leaves only and may be refreshed without changing a kernel, initrd or module
+tree. Never add `nixpkgs-kernel` to `rollingInputOverrides`, and never point a
+kernel selection at another input. Moving it is a kernel change: it needs Tom
+and a supervised reboot. `checks.flake-lock` fails when the lock leaves the
+held revision; `checks.fleet-connectivity` fails when any host's kernel is not
+that input's kernel.
+
 **Claude seats (2026-09-22; fleet target updated 2026-10-23).** Two Claude Code
 logins belong on the NAS agent host: `cc` is `~/.claude` (the personal Claude Max login, config file
 `~/.claude.json`), `cc2` is `~/.claude-work` (the leger.run Claude Max login,

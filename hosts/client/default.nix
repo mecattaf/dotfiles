@@ -246,10 +246,10 @@
   ];
 
   # Linux 7.3 like the rest of the fleet (Tom, 2026-10-23), sourced exactly as
-  # modules/strix.nix and hosts/nas/kernel.nix do: the versioned attr moves only
-  # within 7.3.x and breaks eval loudly when the series ages out.
+  # modules/strix.nix and hosts/nas/kernel.nix do: from the held nixpkgs-kernel
+  # input (7.3.4 since 2026-12-08), never from nixpkgs-fresh, whose leaves move.
   boot.kernelPackages =
-    (import inputs.nixpkgs-fresh {
+    (import inputs.nixpkgs-kernel {
       inherit (pkgs.stdenv.hostPlatform) system;
       config.allowUnfree = true;
     }).linuxPackages_7_3;

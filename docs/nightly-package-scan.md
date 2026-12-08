@@ -25,8 +25,11 @@ The file is a declared interface; no scanner consumer is installed by this
 change. Never interpret absent evidence as current.
 
 Refreshing `llm-agents` covers its selected installed catalog packages.
-Refreshing `nixpkgs-fresh` alone does not advance kitty's source recipe or
-fish/Tailscale while they remain on host base pins. Those coverage gaps must
+Refreshing `nixpkgs-fresh` advances uv, fish and Tailscale on every host
+(overlay leaves since 2026-12-08) and the packaging under the client's Chrome.
+It does not advance kitty's source recipe or the Chrome Stable pin in
+`pkgs/google-chrome-stable.nix`, and it cannot move the kernel: every host's
+kernel comes from the separate held input `nixpkgs-kernel`. Coverage gaps must
 be reported and addressed explicitly. Incidental catalog/overlay leaves
 remain visible in closure review; they are not additional independently
 requested package families.
