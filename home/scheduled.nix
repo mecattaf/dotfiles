@@ -24,12 +24,12 @@ let
   # The systemd user unit a tick starts when records wait (pkgs/scheduled,
   # SCHEDULED_FLOOR_UNIT). null is the supported no-floor mode, chosen at
   # the 2026-11-26 dshd retirement: the tick links records and wakes nothing.
-  # home/factory-floor.nix decides it: services.factory-floor.floorUnit is
-  # "factory-floor.service" once heartbeatWake is on, and null until then.
-  # tests/scheduled-vm imports this file without home/factory-floor.nix,
-  # hence the `or null`; tests/factory-floor's flip assert holds the real
-  # wiring (heartbeatWake on puts SCHEDULED_FLOOR_UNIT in the Environment).
-  floorUnit = config.services.factory-floor.floorUnit or null;
+  # The standalone floor's unit (home/factory-floor.nix) was retired on
+  # 2026-12-08; its replacement is the Agency plugin, installed into the
+  # core and not declared here. Naming a unit (e.g. a oneshot that runs
+  # `agency floor.nudge`) is a later, deliberate change, and it also touches
+  # the timer allowlists in tests/scheduled and tests/hc-core.
+  floorUnit = null;
   floorDefault = lib.optionalString (
     floorUnit != null
   ) "--set-default SCHEDULED_FLOOR_UNIT ${lib.escapeShellArg floorUnit}";
@@ -118,42 +118,4 @@ lib.mkIf (osConfig.myFleet.has "brain") {
     };
     Install.WantedBy = [ "timers.target" ];
   };
-
-  # The factory floor's panel on the Zenbook's loopback (docs/scheduled.md).
-  # The port is the one the retired Master floor's dsh-web served on, kept
-  # literal for the new floor's loopback panel (2026-11-26). Treat
-  # the port as granting control equal to the owner's own shell: a floor
-  # panel that takes no token lets any local process on the Zenbook steer
-  # the floor through this forward. With nothing listening on the NAS the
-  # forward is inert.
-  # NAS-owned, like the live agency-web-client-tunnel; nothing of
-  # Scheduled runs on the Zenbook. No store path in this text, so an
-  # openssh bump never makes fleet-update hold a switch for it.
-  systemd.user.services.scheduled-panel-tunnel =
-    let
-      # The factory floor's loopback panel port.
-      webPort = "3082";
-    in
-    {
-      Unit = {
-        Description = "Factory floor panel: NAS loopback ${webPort} on the Zenbook";
-        After = [ "network-online.target" ];
-        StartLimitIntervalSec = 0;
-      };
-      Service = {
-        ExecStart = lib.concatStringsSep " " [
-          "/run/current-system/sw/bin/ssh -N -T -o BatchMode=yes"
-          "-o HostName=100.121.160.100 -o HostKeyAlias=client"
-          "-o ForwardAgent=no -o ControlMaster=no -o ControlPath=none"
-          "-o ExitOnForwardFailure=yes -o ServerAliveInterval=30"
-          "-o ServerAliveCountMax=3"
-          "-R 127.0.0.1:${webPort}:127.0.0.1:${webPort} client"
-        ];
-        # The Zenbook sleeps and roams: retry quietly, forever.
-        Restart = "always";
-        RestartSec = "30s";
-        UMask = "0077";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
 }

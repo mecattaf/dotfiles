@@ -8,8 +8,7 @@
 # that mode). A specialisation `next` changes only the service text.
 #
 # The floor is a stub user unit, floor-stub.service, declared and not
-# wanted by default.target (as home/factory-floor.nix declares the real
-# floor): while it runs, a loop drains the inbox every second with the stub
+# wanted by default.target (like a real floor unit would be): while it runs, a loop drains the inbox every second with the stub
 # Source, which moves each record to .done/ and fails the unit on a torn or
 # partial one. The heartbeat wakes it with `systemctl --user start
 # --no-block` (pkgs/scheduled, floor.mjs).

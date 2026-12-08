@@ -53,8 +53,8 @@ on the floor's default pair.
 - `scheduled ls`, `scheduled show ID`, `scheduled history ID [-n N]`.
   history lists what the floor received (done) or refused (bad, with
   the error).
-- The work itself is shown by the floor (the `agency` CLI, once
-  `factory-floor.service` runs). dshd and its `sa-…` units were retired on
+- The work itself is shown by the floor (the `agency` CLI, once the
+  floor plugin is installed in the Agency core). dshd and its `sa-…` units were retired on
   2026-11-26. A failed run is not retried; the next occurrence runs on its
   own.
 - Edits take effect at the next hourly pass. Say so.

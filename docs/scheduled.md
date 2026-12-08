@@ -25,10 +25,12 @@ heartbeat never:
 The floor itself stays free of clocks ("NO SCHEDULES EVER"): this
 heartbeat is the one clock, and it only links records and starts one
 unit. Workflow scripts start on the floor, never from an item. The floor
-meant for it is the factory floor (`factory-floor.service` from
-`home/factory-floor.nix`, the `agency` CLI). The Master superagent on
-dshd that this heartbeat woke until then (`dshd@floor`) was retired on
-2026-11-26, with dshd and the Master dsh profiles.
+meant for it is the factory-floor plugin of the Agency core, installed into
+the core with `agency install_bundle` and not declared here. The old
+standalone floor (`factory-floor.service`, `home/factory-floor.nix`) was
+retired on 2026-12-08; the Master superagent on dshd before it
+(`dshd@floor`) was retired on 2026-11-26, with dshd and the Master dsh
+profiles.
 
 ## From the seat: the first item
 
@@ -154,7 +156,7 @@ is skipped or repeated at a DST change.
 6. **The judgement and the work** are the floor's: its superagent
    assesses the Trigger, and accepts it as work in the agency folder or
    ignores it when the prompt itself says it no longer applies. See the
-   factory floor's own documentation (`docs/factory-floor.md`).
+   factory-floor plugin's own documentation.
 
 An edit to an item takes effect at the next hourly pass, never sooner.
 A record already written keeps the text it froze.
@@ -167,7 +169,7 @@ The work is the report: there is no report file and no result table.
 |---|---|
 | Did the floor get the record? | `scheduled history [ID]`: `done` or `bad` with the error |
 | Is the floor unit up, and why not | `systemctl --user status <unit>`; `journalctl --user -u <unit>` |
-| The decision and the work | the floor's own record: the `agency` CLI and the floor's panel (NAS loopback 3082, forwarded to the Zenbook by `scheduled-panel-tunnel`) |
+| The decision and the work | the floor's own record: the `agency` CLI (`agency floor.status`, `agency floor.show`, once the plugin is installed) |
 | A Claude worker's full session | `~/.claude-work/projects/<cwd slug>/<session>.jsonl`, the cc2 seat. The slug is the agency path with every `/` and `.` as `-`: `/home/me/work/acme` is `-home-me-work-acme` |
 
 ## Failure is passive
@@ -213,7 +215,7 @@ reads the inbox.
 | Inbox, written by the heartbeat and by `scheduled run` | `<stateDir>/inbox/scheduled/*.json`, through `.tmp/` |
 | Inbox, owned by the floor's Source | `.done/` (received), `.bad/` (refused, with `<name>.error`) |
 | Heartbeat state (`heartbeat.json`, `intake.json`, `.tick.lock`) | `~/.local/state/scheduled` (systemd `StateDirectory`) |
-| The floor | a systemd user unit named by `SCHEDULED_FLOOR_UNIT`, with its suffix (none tonight; `factory-floor.service` once its wake is on) |
+| The floor | a systemd user unit named by `SCHEDULED_FLOOR_UNIT`, with its suffix (none tonight; a oneshot that runs `agency floor.nudge` once one is declared) |
 | The skill | `home/dot_claude/skills/scheduled/SKILL.md`, linked into both seats ([below](#the-skill)) |
 
 `<stateDir>` is `~/.agency/state/master`, written literally in
@@ -278,9 +280,10 @@ the inbox path and the floor variable, and `checks.scheduled-vm` runs
 
 ## No floor configured
 
-This is the NAS's mode from 2026-11-26 until the factory floor's
-heartbeat wake is turned on (`home/factory-floor.nix`, `heartbeatWake`):
-`home/scheduled.nix` names no floor unit, so the service and the
+This is the NAS's mode from 2026-11-26 until a floor unit is declared
+(a later change; the standalone floor's `heartbeatWake` option went with
+`home/factory-floor.nix` on 2026-12-08):
+`home/scheduled.nix` sets `floorUnit = null` and names no floor unit, so the service and the
 installed command carry no `SCHEDULED_FLOOR_UNIT`.
 
 - A due tick links its record into the inbox, logs no `floor` line,
@@ -315,8 +318,8 @@ that generation still runs.
    - `switch-to-configuration dry-activate` on the NAS.
 2. Switch the NAS, attended. After the switch the timer runs, but
    `ConditionPathIsDirectory` skips every tick until `~/.agency` exists.
-3. Declare the floor unit (`home/factory-floor.nix`) and start it once
-   by hand. Its scheduled Source reads `<stateDir>/inbox/scheduled` only
+3. Declare the floor unit (none exists since the standalone floor was
+   retired) and start it once by hand. Its scheduled Source reads `<stateDir>/inbox/scheduled` only
    when its host config says so.
 4. Place the master items, every one with `"enabled": false`. Each is
    `~/.agency/scheduled/<item>.jsonc`, item v1 (`scheduled schema`); an
