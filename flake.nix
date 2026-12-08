@@ -73,7 +73,7 @@
     # agency: the core, its `agency` command and its plugin manager
     # (home/agency.nix). Pinned by rev like communications, and for the same
     # reason no nixpkgs.follows: its pnpm-deps hash is fixed against its own
-    # nixpkgs (Node 24.22.3, pnpm 11.27.0). It has no other input.
+    # nixpkgs (Node 24.22.3; pnpm_11 overridden to 11.28.5). It has no other input.
     agency.url = "git+https://github.com/agency-agency/agency?rev=010ac69a5e983346f4030fa21c99c44e3cf23f0d";
 
     # Per-device hardware quirks. No nixpkgs.follows — it's just module files.
