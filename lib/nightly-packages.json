@@ -279,7 +279,7 @@
       "versionAttributes": [
         "nixosConfigurations.client.config.programs.domicile.package.version"
       ],
-      "updateMechanism": "Update the explicit Domicile revision and lock together, keeping SDK and prebuilt engine matched.",
+      "updateMechanism": "Move the explicit Domicile revision to the head of upstream's stable branch and lock only the domicile node and its own inputs. At that revision engine-official.nix and engine-release.nix must carry the same identity, so the flake selects the official engine rather than the checked DCHECK build. The package version reads 0.0.0 at every revision; compare the locked revision and the domicile-engine store name instead.",
       "activationNotes": "Automatic flash is home-only. Preserve live desktop work; separately report installed and running compositor revisions.",
       "intentDates": [
         "2026-11-07",

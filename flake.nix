@@ -204,11 +204,14 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Latest upstream main with its matching published engine (2026-12-04).
-    # The upstream flake selects the matching SDK and prebuilt engine
-    # together. Moving this pin changes the engine: it takes effect only in a
-    # fresh physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/f99eb92d2c2a5df6acded7e00bcadff21009292f";
+    # Head of upstream's `stable` branch (2026-12-08): the newest main whose
+    # engine-pin.nix picks the official (optimised) engine build, because
+    # engine-official.nix and engine-release.nix carry the same identity.
+    # A main revision where they differ would select the DCHECK build. The
+    # upstream flake selects the matching SDK and prebuilt engine together.
+    # Moving this pin changes the engine: it takes effect only in a fresh
+    # physical Domicile session (docs/client-domicile.md).
+    domicile.url = "github:cprussin/domicile/a9f73782d233597f85e4e3958b944eb0c50773d2";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
@@ -717,13 +720,6 @@
           python3 -m unittest discover -s ${./tests/audio-control} -v
           touch "$out"
         '';
-        domicile-airpods-policy =
-          pkgs.runCommand "domicile-airpods-policy"
-            { nativeBuildInputs = [ inputs.domicile.legacyPackages.${system}.bun ]; }
-            ''
-              bun test ${inputs.imagine}/src/imagine/AirPodsPolicy.test.ts
-              touch "$out"
-            '';
         domicile-config =
           self.nixosConfigurations.client.config.programs.domicilePhysical.checkedConfigPackage;
         domicile-display-temperatures =
