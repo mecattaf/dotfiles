@@ -1,6 +1,7 @@
-Kitty uses the separately qualified source recipe `pkgs/kitty-0.50.nix`.
-Moving `nixpkgs-fresh` changes some build inputs but does not advance that
-recipe's literal version/tag/source hash/Go vendor hash.
+Kitty uses the separately qualified source recipe `pkgs/kitty.nix` (0.51.1
+since 8 December 2026; it was `pkgs/kitty-0.50.nix` before). Moving
+`nixpkgs-fresh` changes some build inputs but does not advance that recipe's
+literal version/tag/source hash/Go vendor hash.
 
 Watching `kovidgoyal/kitty` stable GitHub releases belongs to the master
 agency's fleet update protocol, outside this repository (the `update-check`
@@ -41,6 +42,8 @@ Adoption remains a reviewed source change:
    deployment. The release watch never authorizes activation or replacement of
    a running Kitty or retained NAS process.
 
-If the version-named recipe is renamed, update its overlay import and this
-page together. Nothing in this repository watches Kitty releases or adds a
+The recipe file name carries no version, so a release bump edits only its
+literals. If it is ever renamed, update its overlay import in `flake.nix`, the
+`kitty` row of `lib/nightly-packages.json`,
+`pkgs/agency-kitty/source/integration/nix/review.nix` and this page together. Nothing in this repository watches Kitty releases or adds a
 timer or service for it.

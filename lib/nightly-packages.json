@@ -142,10 +142,12 @@
     {
       "id": "kitty",
       "hosts": [
+        "nas",
+        "strix-coordinator",
         "client"
       ],
       "provider": {
-        "recipe": "pkgs/kitty-0.50.nix",
+        "recipe": "pkgs/kitty.nix",
         "repository": "kovidgoyal/kitty",
         "channel": "latest-stable-release"
       },
