@@ -243,8 +243,6 @@ class Observer:
         self.state["events"] = [row for row in self.state.get("events", []) if row.get("sourceId") != "agent.lifecycle"]
         self.futures = {}
         self.pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
-        self.publisher_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-        self.publisher_future = None
         self.subjects = {}
         self.new_process = True
         self.add_subject("fleet", "fleet", "Fleet")
@@ -714,13 +712,7 @@ class Observer:
         # persisted by this observer, never derive labels from source titles.
         for item in self.state.get("subjects", []):
             subjects.setdefault(item["id"], item)
-        # The outbound publisher may have committed a higher sequence before
-        # a local state restore. Never reuse a remotely committed sequence.
-        try:
-            remote = json.loads((self.directory / "publisher.json").read_text()).get("remoteSequence", 0)
-        except FileNotFoundError:
-            remote = 0
-        self.state["sequence"] = max(self.state["sequence"], remote) + 1
+        self.state["sequence"] += 1
         # Coalesced fast sources replace the corresponding broad cached fact;
         # one logical subject/source/key never appears twice in a snapshot.
         unique = {}
@@ -760,7 +752,6 @@ class Observer:
     def close(self):
         STOP.set()
         self.pool.shutdown(wait=True, cancel_futures=True)
-        self.publisher_pool.shutdown(wait=True, cancel_futures=True)
 
     def run(self, once=False):
         functions = {"hosts": self.hosts, "metrics": self.metrics, "seats": self.seats, "tails": self.tails}
@@ -786,9 +777,6 @@ class Observer:
                     self.prune_metadata()
                 if time.monotonic() >= next_publish:
                     self.publish()
-                    if self.config.get("publishUrl") and (self.publisher_future is None or self.publisher_future.done()):
-                        argv = [self.config["python"], str(ROOT / "publisher.py"), "--snapshot", str(self.directory / "public/status.json"), "--state-dir", str(self.directory), "--url", self.config["publishUrl"], "--token-file", self.config["publishTokenFile"]]
-                        self.publisher_future = self.publisher_pool.submit(self.acquire, "publisher", lambda: command(argv, timeout=30))
                     next_publish = time.monotonic() + 60
                 STOP.wait(2)
         finally:

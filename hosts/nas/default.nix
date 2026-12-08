@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   lib,
   pkgs,
@@ -146,12 +145,6 @@
   myNas.nixOnNvme.enable = true;
   myNas.homeDisk.enable = true;
   myNas.systemOffEmmc.enable = true; # O1 phase 2 (REBOOT-ONLY, see ./system-off-emmc.nix)
-
-  # Outbound public observations only; the scoped token cannot control the fleet.
-  services.fleet-status.observer = {
-    publishUrl = "https://fleet-status-publisher.thomasmecattaf.workers.dev";
-    publishTokenFile = config.age.secrets.fleet-status-publisher-token.path;
-  };
 
   # amdtop — the same telemetry TUI the strix runs (modules/strix-ai.nix).
   # This box is AMD on both halves: common-cpu-amd/kvm-amd, plus the radeonsi

@@ -133,7 +133,6 @@ let
           ]
       );
       laneMeter = "/home/tom/.local/state/seats/lane-usage.jsonl";
-      python = "${pkgs.python3}/bin/python3";
       intervals = {
         hosts = 300;
         metrics = 60;
@@ -175,7 +174,6 @@ let
           "/sys/bus/pci/devices/0000:c2:00.0"
         ];
       };
-      inherit (observer) publishUrl publishTokenFile;
     }
   );
 in
@@ -185,16 +183,6 @@ in
       type = lib.types.bool;
       default = isDashboard;
       description = "Keep one lightweight passive fleet observer on the agent host.";
-    };
-    publishUrl = lib.mkOption {
-      type = lib.types.str;
-      default = "";
-      description = "Optional HTTPS-only fixed public snapshot publisher origin.";
-    };
-    publishTokenFile = lib.mkOption {
-      type = lib.types.str;
-      default = "";
-      description = "NAS-only publisher credential file; no token value in Nix or argv.";
     };
   };
   config = {

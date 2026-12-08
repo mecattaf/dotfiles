@@ -24,12 +24,10 @@ class ObserverTests(unittest.TestCase):
         config = {"dshSessions": str(self.root / "sessions"), "laneMeter": str(self.root / "meter.jsonl"), "intervals": {"hosts": 300, "metrics": 60, "seats": 600, "tails": 10}}
         self.value = observer.Observer(config, self.root / "state")
         self.addCleanup(self.value.pool.shutdown, wait=True)
-        self.addCleanup(self.value.publisher_pool.shutdown, wait=True)
 
     def test_config_without_dsh_sources_reports_no_error_and_no_instances(self):
         value = observer.Observer({"laneMeter": str(self.root / "meter.jsonl"), "intervals": {"hosts": 300, "metrics": 60, "seats": 600, "tails": 10}}, self.root / "state2")
         self.addCleanup(value.pool.shutdown, wait=True)
-        self.addCleanup(value.publisher_pool.shutdown, wait=True)
         result = value.acquire("tails", value.tails)
         self.assertIsNone(result["error"])
         value.accept("tails", result)
@@ -49,7 +47,6 @@ class ObserverTests(unittest.TestCase):
         self.value.publish()
         again = observer.Observer(self.value.config, self.root / "state")
         self.addCleanup(again.pool.shutdown, wait=True)
-        self.addCleanup(again.publisher_pool.shutdown, wait=True)
         self.assertNotIn("instances", again.cache)
         snapshot = again.publish()
         self.assertEqual(snapshot["events"], [])
@@ -148,15 +145,6 @@ class ObserverTests(unittest.TestCase):
         public = json.dumps(snapshot)
         for secret in ["SECRET", "workspace-secret", "session-secret", "secret-custom-model", str(path)]:
             self.assertNotIn(secret, public)
-
-    def test_restored_state_advances_past_publisher_remote_sequence(self):
-        (self.root / "state/publisher.json").write_text('{"remoteSequence":42}')
-        value = self.value.publish()
-        self.assertEqual(value["publisher"]["sequence"], 43)
-        again = observer.Observer(self.value.config, self.root / "state")
-        self.addCleanup(again.pool.shutdown, wait=True)
-        self.addCleanup(again.publisher_pool.shutdown, wait=True)
-        self.assertEqual(again.publish()["publisher"]["sequence"], 44)
 
     def test_failed_source_retains_its_last_good_dated_value(self):
         row = observer.public_observation("host-nas", "host.pressure", "host.load1", 1.0)

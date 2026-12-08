@@ -21,7 +21,6 @@ class ObservationsCLI(unittest.TestCase):
         self.state = self.root / "state"
         value = Observer({"intervals": {"metrics": 60}}, self.state)
         self.addCleanup(value.pool.shutdown, wait=True)
-        self.addCleanup(value.publisher_pool.shutdown, wait=True)
         value.accept("metrics", {"error": None, "rows": [
             public_observation("host-nas", "host.pressure", "host.load1", 2.0,
                                at="2000-01-01T00:00:00Z", ttl=60),

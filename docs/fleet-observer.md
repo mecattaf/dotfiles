@@ -3,8 +3,9 @@
 `fleet-observer` extends the existing `fleet-status` package and module. One
 long-lived NAS user service observes existing owners and atomically retains
 `~/.local/state/fleet-status/public/status.json`. It serves no HTTP endpoint,
-starts no agents or models, and declares no timer. The public Cloudflare reader
-consumes a separately committed copy; a browser never triggers fleet work.
+starts no agents or models, and declares no timer. Nothing publishes it off
+the NAS: the Cloudflare status page that read a copy (status.mecattaf.dev) was
+retired on 2026-12-08.
 
 The snapshot is `fleet-observations/1`, from the reviewed Valet investigation.
 The schema and explicit public field/string contract ship beside the program
@@ -13,9 +14,8 @@ are listed in coverage; their absent values remain unknown.
 
 ## Backend access
 
-The collector, retained observation contract and CLI are the backend. A webpage
-is a separate consumer; neither collection nor local inspection depends on a
-web server or cloud publication.
+The collector, retained observation contract and CLI are the backend; neither
+collection nor local inspection depends on a web server.
 
 ```
 fleet-status --json
@@ -33,8 +33,7 @@ unknown on read without changing their original timestamps or the stored file.
 `--state-dir` selects an existing observer directory. A missing snapshot returns
 `snapshot-missing` and exit 1, rather than collecting implicitly or showing zeros.
 
-The CLI starts no observer, network request, model or publisher. The optional
-HTTPS publisher and any future webpage consume this same versioned contract.
+The CLI starts no observer, network request or model.
 This adds no hardware-history recorder and makes no claim of coverage before
 the existing observer enrolled each source.
 
@@ -92,13 +91,6 @@ with generic labels. The public projection excludes raw journals, local paths,
 titles, arguments, environment, provider account identities and credentials.
 
 `services.fleet-status.observer.enable` defaults on for the brain role only.
-Set `publishUrl` and `publishTokenFile` to enable the separate bounded HTTPS
-sender. The token remains in its NAS-only credential file. The sender performs
-conditional replacement of the one validated snapshot object and reconciles
-uncertain writes. Its remote sequence participates in the next local sequence,
-so restoring old local state cannot overwrite a newer publication. Worker
-receipt time determines connected/disconnected; source observation times remain
-separate. Local collection continues if public publication is unavailable.
 
 Inspect the new service with `systemctl --user status fleet-observer`; inspect
 the committed public JSON and source coverage before treating it as evidence.
