@@ -3,8 +3,10 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
+import stat
 import struct
 import tempfile
 import unittest
@@ -75,6 +77,45 @@ class DiskGuards(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     USB.disk_record(Path(name), "USB-SERIAL-1", 100, 1)
                 query.assert_not_called()
+
+    def disk_query(self, value):
+        def query(command, **kwargs):
+            # lsblk emits a flat JSON list without NAME or explicit --tree.
+            # Match that observed behavior instead of always returning a tree.
+            if "--tree" in command:
+                devices = [value]
+            else:
+                devices = [{k: v for k, v in value.items() if k != "children"},
+                           *value.get("children", [])]
+            return json.dumps({"blockdevices": devices})
+        return query
+
+    def test_disk_record_requests_explicit_child_hierarchy(self):
+        record = node()
+        record["children"].append({"type": "part", "ro": False, "mountpoints": [None],
+                                   "maj:min": "8:18", "path": "/dev/sdb2"})
+        with patch.object(Path, "resolve", return_value=Path("/dev/sdb")), \
+                patch.object(Path, "stat", return_value=os.stat_result((stat.S_IFBLK,) + (0,) * 9)), \
+                patch.object(Path, "is_dir", return_value=True), \
+                patch.object(Path, "iterdir", return_value=iter(())), \
+                patch.object(USB.subprocess, "check_output", side_effect=self.disk_query(record)) as query:
+            resolved, actual = USB.disk_record(Path("/dev/disk/by-id/usb-fixture"),
+                                               "USB-SERIAL-1", record["size"], MIB)
+        self.assertEqual(resolved, Path("/dev/sdb"))
+        self.assertEqual(actual, record)
+        self.assertIn("--tree", query.call_args.args[0])
+        self.assertEqual(len(actual["children"]), 2)
+
+    def test_disk_record_hierarchy_still_rejects_mounted_child(self):
+        record = node()
+        record["children"][0]["mountpoints"] = ["/media/fixture"]
+        with patch.object(Path, "resolve", return_value=Path("/dev/sdb")), \
+                patch.object(Path, "stat", return_value=os.stat_result((stat.S_IFBLK,) + (0,) * 9)), \
+                patch.object(USB.subprocess, "check_output", side_effect=self.disk_query(record)) as query:
+            with self.assertRaisesRegex(ValueError, "mounted"):
+                USB.disk_record(Path("/dev/disk/by-id/usb-fixture"),
+                                "USB-SERIAL-1", record["size"], MIB)
+        self.assertIn("--tree", query.call_args.args[0])
 
 
 class ImageGuards(unittest.TestCase):
