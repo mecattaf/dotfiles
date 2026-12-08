@@ -94,7 +94,6 @@ in
     ./agency-editor.nix
     ./agency.nix
     ./communications.nix
-    ./ai-memory.nix
     ./dsh.nix
     ./downloads-mirror.nix
     ./clipboard-history.nix

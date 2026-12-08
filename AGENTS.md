@@ -82,8 +82,8 @@ host); a switch leaves whatever is there to that external manager. Code a
 package or check needs stays here beside its user: the print renderer is in
 `pkgs/paper-render/scripts/`. `/drain` is retired fully: its skill, engine and
 engine tests are gone (Tom: "dnt do anything wrt "drain", that is retired
-fully"). `home/ai-memory.nix` remains as host configuration until Tom rules on
-it.
+fully"), and so is its host configuration `home/ai-memory.nix` (Tom,
+2026-12-08: "it is indeed a leftover , so we can remove it").
 `~/today` carries no brief file (the stale brief was retired on 2026-10-13), and
 there is no third seat (Tom, 2026-09-22: "no more cc3"). Logins are hand
 `/login`s, never a delivered secret (the old claude-credentials seed was removed
