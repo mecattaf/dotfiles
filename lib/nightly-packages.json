@@ -67,12 +67,71 @@
       "versionAttributes": [
         "nixosConfigurations.{host}.pkgs.llm-agents.codex.version"
       ],
-      "updateMechanism": "Refresh llm-agents, build and switch affected host configurations.",
+      "updateMechanism": "Refresh llm-agents, build and switch affected host configurations. Codex has no separate pin since 2026-12-08 (DECISIONS.md).",
       "activationNotes": "Preserve running sessions; verify the normal command path for fresh launches.",
       "intentDates": [
         "2026-10-10",
         "2026-10-26",
-        "2026-11-07"
+        "2026-11-07",
+        "2026-12-08"
+      ]
+    },
+    {
+      "id": "opencode",
+      "hosts": [
+        "nas",
+        "client"
+      ],
+      "provider": {
+        "input": "llm-agents",
+        "repository": "numtide/llm-agents.nix",
+        "channel": "catalog"
+      },
+      "versionAttributes": [
+        "nixosConfigurations.{host}.pkgs.llm-agents.opencode.version"
+      ],
+      "updateMechanism": "Refresh llm-agents. The zen wrapper (home/dot_local/bin/zen) is the only caller of the CLI, and home/agent-tools.nix links its opencode.json: a release that changes the CLI or the config schema needs zen ported, or OpenCode held, before switching.",
+      "activationNotes": "Headless client for the Zen free lane only; nobody sits in opencode. llm-agents moved it from 1.19.x to 2.x on 2026-12-04, a major CLI change.",
+      "intentDates": [
+        "2026-12-08"
+      ]
+    },
+    {
+      "id": "antigravity-cli",
+      "hosts": [
+        "nas"
+      ],
+      "provider": {
+        "input": "llm-agents",
+        "repository": "numtide/llm-agents.nix",
+        "channel": "catalog"
+      },
+      "versionAttributes": [
+        "nixosConfigurations.{host}.pkgs.llm-agents.antigravity-cli.version"
+      ],
+      "updateMechanism": "Refresh llm-agents, build and switch the NAS configuration; checks.antigravity-accounts runs the real CLI through the launchers.",
+      "activationNotes": "Reached only through the agy, agy2 and agy3 account launchers (home/antigravity-accounts.nix); each account keeps its own data directory. Running sessions keep their binary; fresh launches use the new one.",
+      "intentDates": [
+        "2026-12-08"
+      ]
+    },
+    {
+      "id": "claude-desktop",
+      "hosts": [
+        "client"
+      ],
+      "provider": {
+        "input": "llm-agents",
+        "repository": "numtide/llm-agents.nix",
+        "channel": "catalog"
+      },
+      "versionAttributes": [
+        "nixosConfigurations.{host}.pkgs.llm-agents.claude-desktop.version"
+      ],
+      "updateMechanism": "Refresh llm-agents, build and switch the client configuration.",
+      "activationNotes": "Installed by home/client-apps.nix; a flake assertion keeps it on the client only. A running app keeps its version until it is restarted. Its version numbering jumped from 6.x to 18.x in llm-agents on 2026-12-03.",
+      "intentDates": [
+        "2026-12-08"
       ]
     },
     {
@@ -88,8 +147,8 @@
       "versionAttributes": [
         "nixosConfigurations.{host}.pkgs.llm-agents.dsh.version"
       ],
-      "updateMechanism": "Refresh llm-agents and rebuild the existing DSH wrapper/release.",
-      "activationNotes": "Keep accounts, writable user state and running instances; report package and each daemon instance release separately.",
+      "updateMechanism": "Refresh llm-agents and rebuild the existing DSH wrapper.",
+      "activationNotes": "Profiles are hand-run only (dshd is retired); keep accounts and writable user state. pkgs/dsh-plugins and pkgs/scheduled take peer node_modules from llm-agents.dsh, so a new dsh store path rebuilds them: checks dsh-config, dsh-plugins, dsh-mnemon and dsh-zen gate a move.",
       "intentDates": [
         "2026-10-28",
         "2026-11-07",
@@ -97,27 +156,28 @@
       ]
     },
     {
-      "id": "herdr",
+      "id": "herdr-core",
       "hosts": [
         "nas",
         "strix-coordinator",
         "client"
       ],
       "provider": {
-        "input": "herdr",
-        "channel": "latest-stable-release",
-        "repository": "herdrdev/herdr"
+        "input": "llm-agents",
+        "repository": "numtide/llm-agents.nix",
+        "channel": "catalog",
+        "upstream": "herdrdev/herdr-core release tags"
       },
-      "versionAttributes": [],
-      "updateMechanism": "Resolve the upstream stable release and update the explicit input revision and lock together.",
-      "activationNotes": "Preserve the PTY-owning server and protocol compatibility. Package installation must not kill live sessions; report retained running server separately.",
+      "versionAttributes": [
+        "nixosConfigurations.{host}.pkgs.llm-agents.herdr-core.version"
+      ],
+      "updateMechanism": "Refresh llm-agents. Before switching, confirm that the first --via line the new hc builds is byte-identical to UPSTREAM_CONNECT in home/dot_local/bin/domicile-terminal, and that hc-station and the home/dot_config/herdr-core keys still hold for the release.",
+      "activationNotes": "hc-core.service (the NAS core and the client relay) is keep-old: a switch installs the package but never restarts a running core. The running NAS core moves only when a person runs hc-restart-clean outside any hc terminal; views attached on the NAS detach and are reattached. Report installed and running versions separately.",
       "intentDates": [
         "2026-10-10",
-        "2026-10-21"
-      ],
-      "inputVersionAttributes": {
-        "herdr": "packages.x86_64-linux.herdr.version"
-      }
+        "2026-10-21",
+        "2026-12-08"
+      ]
     },
     {
       "id": "fish",
@@ -166,18 +226,21 @@
         "client"
       ],
       "provider": {
-        "input": "nixpkgs-fresh",
-        "channel": "stable-package"
+        "recipe": "pkgs/google-chrome-stable.nix",
+        "wraps": "nixpkgs-fresh google-chrome, through the hosts/client/default.nix overlay",
+        "repository": "dl.google.com google-chrome-stable .deb",
+        "channel": "latest-stable-release"
       },
       "versionAttributes": [
         "nixosConfigurations.client.pkgs.google-chrome.version"
       ],
-      "updateMechanism": "Refresh nixpkgs-fresh and verify the packaged stable Chrome version against upstream.",
-      "activationNotes": "Preserve the running browser and profile; new browser process adopts the update. Do not add Chrome to headless hosts.",
+      "updateMechanism": "Bump version and .deb hash in pkgs/google-chrome-stable.nix to the latest Stable release. A nixpkgs-fresh refresh alone does not move it.",
+      "activationNotes": "Preserve the running browser and profile; new browser process adopts the update. Do not add Chrome to headless hosts. A user-profile google-chrome entry on the client can shadow the managed package: remove it only once the managed version is at least as new.",
       "intentDates": [
         "2026-10-10",
         "2026-10-26",
-        "2026-11-15"
+        "2026-11-15",
+        "2026-12-08"
       ]
     },
     {
