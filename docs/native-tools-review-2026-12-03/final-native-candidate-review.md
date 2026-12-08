@@ -1,7 +1,7 @@
 > Later qualification: the lock graph and operator docs identified here were
 > corrected in PR818; the combined source8604b5c5 built both full client and NAS
 > generations and passed native Nvim reruns. See the
-> [final qualification receipt](receipts/final-native-candidate-qualification.json).
+> [final qualification receipt](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/final-native-candidate-qualification.json).
 > This report retains the original reviewed snapshot and findings.
 
 # Final native candidate source review — 3 December 2026

@@ -147,7 +147,7 @@ native 0.13 autoread watchers are a concrete candidate to replace much of the
 custom directory watcher, with delete/recreate fallback retained deliberately.
 
 See [disconnect qualification](terminal-editor-followup-2026-12-03/nvim-disconnect.md)
-and [synthetic receipts](terminal-editor-followup-2026-12-03/receipts/).
+and [synthetic receipts](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/terminal-editor-followup-2026-12-03/receipts).
 
 ### Harness editing and warm views have different lifetimes
 

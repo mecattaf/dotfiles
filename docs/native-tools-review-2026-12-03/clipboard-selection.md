@@ -189,7 +189,7 @@ source fork was needed. [Supported build switch](https://github.com/rusqlite/rus
 The source build passed its 7 unit tests and 17 integration tests. The resulting
 binary was tested again; its DB header confirms writer version 3053003,
 SQLite 3.53.3. Recipe:
-[clipboard-clipvault-linked-sqlite-20261203.nix](probes/clipboard-clipvault-linked-sqlite-20261203.nix).
+[clipboard-clipvault-linked-sqlite-20261203.nix](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/clipboard-clipvault-linked-sqlite-20261203.nix).
 Output:
 `/nix/store/zngnbc1lzzbanbd0khyxqyk9x4mi5hy2-clipvault-linked-sqlite-proof-1.3.0/bin/clipvault`.
 

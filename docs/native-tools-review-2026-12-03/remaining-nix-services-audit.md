@@ -28,9 +28,9 @@ This proves applying these preferences does not need the NAS peer or an authenti
 
 Recommended change: rely on native `extraSetFlags` and native service ordering. If a future policy selects a nonempty exit-node name, reintroduce a guard specifically for that name. Keeping an independent timeout on the native command is reasonable. A currently healthy boot may incur almost no wait; the unnecessary cost appears during missing-peer/offline conditions and can reach the configured 120 seconds. It is not a continuous typing-path cost.
 
-Receipts: [JSON](receipts/tailscale-static-prefs-strix.json), [fixture](probes/tailscale-static-prefs-strix.py). The fixture was invoked through `fleet-exec … runtime-test -- bwrap --unshare-user --unshare-net … python3 -c …`. An earlier attempt to use `unshare --net` inside the wrapper was denied before any daemon started; nested bubblewrap succeeded and exposed an empty routing table.
+Receipts: [JSON](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/tailscale-static-prefs-strix.json), [fixture](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/tailscale-static-prefs-strix.py). The fixture was invoked through `fleet-exec … runtime-test -- bwrap --unshare-user --unshare-net … python3 -c …`. An earlier attempt to use `unshare --net` inside the wrapper was denied before any daemon started; nested bubblewrap succeeded and exposed an empty routing table.
 
-Follow-up exact-pin qualification: client/coordinator use 1.98.8; NAS uses stable 1.98.10. The latter was tested separately with the same private offline fixture and all three flag sets passed as well. See [1.98.10 receipt](receipts/tailscale-static-prefs-nas-1.98.10-strix.json). A source-only fix is now pushed on `fix/tailscale-native-set-20261203`; [branch/SHA/validation](tailscale-native-set-fix.md) records it. No activation occurred.
+Follow-up exact-pin qualification: client/coordinator use 1.98.8; NAS uses stable 1.98.10. The latter was tested separately with the same private offline fixture and all three flag sets passed as well. See [1.98.10 receipt](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/tailscale-static-prefs-nas-1.98.10-strix.json). A source-only fix is now pushed on `fix/tailscale-native-set-20261203`; [branch/SHA/validation](tailscale-native-set-fix.md) records it. No activation occurred.
 
 ### 2. Journal archive is role-gated away, with a second credential mismatch to resolve
 
@@ -67,7 +67,7 @@ This is a control-flow proof with no activation, not an end-to-end machine rollb
 
 Preserve the helper. Any renewed replacement proposal needs a disposable NixOS fixture with networking disabled, real fleet and invalid/remote NIX_PATH variants, and a private profile; verify resolution, daemon/cache failure behavior, boot entries, systemd invocation, and error propagation. Preserve numbered-generation and unprivileged listing interfaces. Native `list-generations` exists, but permissions/output parity is unqualified. The core profile-switch overlap is useful context, not a reason to weaken the existing recovery command.
 
-Receipts: [trace](receipts/native-rollback-call-trace-strix.txt), [fixture](probes/native-rollback-call-trace-strix.py). The printed “Done” line in that trace is from the mocked native dispatcher; no real generation changed.
+Receipts: [trace](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/native-rollback-call-trace-strix.txt), [fixture](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/probes/native-rollback-call-trace-strix.py). The printed “Done” line in that trace is from the mocked native dispatcher; no real generation changed.
 
 ### 4. Native asusd now owns the same threshold as a custom unit
 
@@ -115,4 +115,4 @@ The strongest immediately actionable change is removal of the Tailscale peer-map
 
 No latency figures are invented for these items. This lane measured command success and state transitions, and inspected configured upper bounds. It did not measure Zenbook typing, Wi-Fi/Tailscale RTT, compositor scheduling, or active terminal rendering, and therefore makes no causal typing claim.
 
-All successful evaluation results and versions are collected in [remaining-nix-eval-receipts.json](receipts/remaining-nix-eval-receipts.json). Concurrent cheap evaluations emitted ignored Nix eval-cache SQLite contention warnings but completed successfully. No `nix build` was issued.
+All successful evaluation results and versions are collected in [remaining-nix-eval-receipts.json](https://github.com/mecattaf/dotfiles/tree/3b6ff0a1/docs/native-tools-review-2026-12-03/receipts/remaining-nix-eval-receipts.json). Concurrent cheap evaluations emitted ignored Nix eval-cache SQLite contention warnings but completed successfully. No `nix build` was issued.
