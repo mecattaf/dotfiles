@@ -1,18 +1,20 @@
-# hc on the NAS
+# hc terminals on the NAS and the seat relay
 
 hc (`herdr-core`, github.com/herdrdev/herdr-core, Apache-2.0) is the terminal
 runtime that carries Tom's Mod+Enter stations and the floor's workers on the
-brain host. One core per machine, in the default session, listening at
-`/run/user/1000/herdr-core/default.sock`. Herdr v1 (`herdr.service`,
+brain host. The seat has a small local core that holds the native connection
+to the NAS; programs and their persistence remain on the NAS. Each core uses
+its machine's default session and local runtime socket. Herdr v1 (`herdr.service`,
 `home/herdr.nix`) is a separate program and is not changed by any of this.
 
 ## What is declared
 
 | Where | What | Hosts |
 |---|---|---|
-| `home/herdr.nix` | the `hc` and `herdr-core` package, `pkgs.llm-agents.herdr-core` | every host |
-| `home/herdr-core.nix` | `hc-core.service` and the `~/.config/herdr-core/config.toml` link | brain (NAS) |
-| `home/dot_config/herdr-core/config.toml` | the config: fish login shell, `notes = true`, `draft_wait = 60`, `headless = "120x40"`, no `socket` | brain |
+| `home/herdr-core.nix` | the `hc` and `herdr-core` package, `pkgs.llm-agents.herdr-core` | every host |
+| `home/herdr-core.nix` | clean-start `hc-core.service` and the config link | brain and seat |
+| `home/dot_config/herdr-core/config.toml` | plain fish, `notes = true`, `draft_wait = 60`, `headless = "120x40"`, no `socket` | brain |
+| `home/dot_config/herdr-core/client.toml` | relay config with `notes = false`, no `socket` | seat |
 | `modules/herdr-core.nix` | `kitty.terminfo` system-wide, so `xterm-kitty` resolves for every terminal | brain |
 | `home/dot_local/bin/hc-restart-clean` | restart the core from a clean environment after an upgrade | linked everywhere, meant for the NAS |
 | `tests/hc-core/` | eval asserts (`checks.hc-core`) and `smoke.sh` against a private core | |
@@ -29,10 +31,13 @@ respawns a crashed core after 3 s. The unit has no `Restart`, no `ExecStop`, no
 nothing. It is wanted by `default.target` (linger keeps it up with no login)
 and carries `X-SwitchMethod=keep-old`.
 
-The config file is a single-file raw link into `~/mecattaf/dotfiles`, like
-Herdr's: hc reads its keys per use, so an edit takes effect at the next spawn,
+The NAS config is a single-file raw link into `~/mecattaf/dotfiles`:
+hc reads its keys per use, so an edit takes effect at the next spawn,
 attach or note, with no rebuild and no restart. `~/.config/herdr-core/` stays a
-real directory.
+real directory. The seat's config and launchers come from its Nix generation;
+preparing a branch or building a system does not change the running seat.
+Machine registration happens on the first terminal launch, not during Nix
+activation, so activation does not need a connection to the NAS.
 
 ## Start, upgrade, stop
 
@@ -70,7 +75,7 @@ real directory.
   the live runtime: a core started there gives that session's variables and
   tokens to every terminal. A bare autostarting `hc` command where no core runs
   does the same.
-- No second core and no `HC_SESSION` outside tests. Tests use a private core
+- One default core per machine; no extra `HC_SESSION` outside tests. Tests use a private core
   under `~/.local/bin/runtime-test` (`tests/hc-core/smoke.sh`).
 - No template named like a binary in `~/.config/herdr-core/templates/` (it
   shadows that binary for every caller). Dotfiles installs none.
@@ -79,16 +84,55 @@ real directory.
 
 ## How Mod+Enter uses it
 
-Domicile's Mod+Enter on the Zenbook opens Kitty with `domicile-terminal`, which
-keeps today's ssh to the NAS and changes only the remote command: it runs
-`~/.local/bin/hc-station new`, which asks this core for a new terminal in `~`
-(`terminal.run`, labels `owner=tom ui=kitty seat=zenbook kind=shell`, Kitty's
-identity when `xterm-kitty` resolves) and becomes `herdr-core attach` on it.
-`ctrl+\` or closing the window detaches; the shell keeps running on the NAS;
-`exit` ends it. hc-station never autostarts a core: with no socket it starts
-`hc-core.service` once, and if hc is still unavailable it opens a plain fish
-with a one-line banner, so Tom always gets a terminal. (hc-station and
-domicile-terminal are their own files; see their headers.)
+Domicile's Mod+Enter opens Kitty with `domicile-terminal`. It connects to the
+declared local relay core, verifies or registers its `nas` machine, creates a
+NAS terminal through `terminal.run`, then runs local `herdr-core attach nas/tID`.
+The terminal keeps `owner=tom ui=kitty seat=zenbook kind=shell`, no parent or
+notifications, its remote working directory and Kitty's terminal identity.
+The NAS supplies `xterm-kitty` terminfo. Kitty's `hc_addr` user variable keeps
+the NAS-local id, so image paste continues to target the same NAS terminal.
+
+The machine connection uses `domicile-hc-via`: pinned ordinary OpenSSH with
+`-T`, then NAS `hc-station connect`. The latter checks the default core and
+uses the clean systemd start guard before executing pinned `herdr-core connect`.
+The helper only accepts the installed hc version's default-session connect
+request; it cannot install/update hc or silently select another core. Python
+handles startup only. Typed bytes travel through hc's native protocol.
+
+This still uses SSH authentication and encryption. It removes the SSH login
+PTY and remote interactive `hc attach`; a small local relay replaces that
+path. See upstream's [machine workflow](https://github.com/herdrdev/herdr-core/blob/v0.1.22/docs/machines.md).
+
+`ctrl+\` or closing Kitty detaches; the NAS program keeps running. To reopen
+an existing station, use `domicile-terminal --attach tID`. A failed creation
+or connection does not silently create another shell. `--plain` explicitly
+opens a nonpersistent NAS fish over interactive SSH; `--local` opens local
+fish, also available through Mod+Shift+Enter.
+
+Fish starts directly in its terminal PTY. The core already has Nix's PATH,
+and `fish/conf.d/hm-session-vars.fish` loads Home Manager values for every
+fish. `--login` and an additional login-shell wrapper are unnecessary here.
+
+## Transport validation and rollout
+
+On 3 December 2026, an isolated Strix-to-NAS A/B/B/A test using hc 0.1.22 and
+OpenSSH 10.4p1 measured 100 printable-key echoes per trial after warm-up:
+
+| Route | Echo p95 |
+|---|---:|
+| Interactive SSH PTY, remote `hc attach` | 20.5–21.5 ms |
+| Native hc machine connection, SSH without a remote PTY | 3.0–3.8 ms |
+
+Every reply carried a fresh trial nonce and sequence number to exclude
+attachment history replay. These are input-to-echo measurements on wired
+compute, not physical display latency or a claim that Wi-Fi stalls are fixed.
+The interactive path's SSH packet pacing was unchanged before and after the
+Domicile update; this improvement does not establish the regression's onset.
+
+The NAS `hc-station connect` helper must be available before enabling the
+new seat launcher. Build and rehearse the candidate in isolated runtimes on
+Strix. Deploy the seat only after Tom says its live terminals are safe to
+change; no restart of the NAS core is needed.
 
 ## What is retired
 

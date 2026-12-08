@@ -25,7 +25,9 @@ symlinked directories/files and pre-existing file names are refused. They
 follow fleet /tmp retention and are not deleted when the source window closes.
 Nothing is written under the source checkout or the notes journal.
 
-hc-station writes Kitty's hc_addr user variable before attaching. The helper
+The station launcher writes Kitty's hc_addr user variable before attaching,
+always using the NAS-local id even when the local hc client attaches through
+its `nas` machine. The helper
 checks the exact Kitty window and hc address again after the upload; it
 refuses to insert into a different attachment. It does not pick a window by
 focus or title after the asynchronous transfer.
@@ -35,8 +37,9 @@ focus or title after the asynchronous transfer.
 Herdr v1's laptop-side remote client read the local clipboard, sent the image
 to its server and bracket-pasted the staged path. The old projector explicitly
 warned that running that client on NAS through plain SSH lost this capability.
-The current hc route uses plain SSH to hc attach on NAS. hc forwards keyboard
-and terminal data but does not read the Zenbook's clipboard for the harness.
+The current hc route attaches locally through a native machine connection to
+the NAS. hc forwards keyboard and terminal data but does not read the
+Zenbook's clipboard for the harness.
 This helper restores that client-side step while retaining vanilla hc.
 
 Kitty's clipboard kitten also supports image reads across SSH, but Codex's
