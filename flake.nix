@@ -239,9 +239,9 @@
     # Its model collection is declared in lib/local-models.nix (#525).
     # One native binary,
     # no container (modules/gufo.nix). Pinned to the release the catalog matches
-    # and strix-coordinator runs (v0.39.0). No nixpkgs.follows: upstream
+    # and strix-coordinator runs (v0.41.0). No nixpkgs.follows: upstream
     # qualifies its build against its own nixpkgs pin and ROCm 10.1.
-    gufo.url = "github:gufo-org/gufo/ca42c1761cc900cd823961e58d9c02ee9bf86133";
+    gufo.url = "github:gufo-org/gufo/06aea4c2a05a199eb053e10a14ec6ee4b858673f";
 
     # gufo-embedding: Gufo v0.33.0 for the one on-demand embedding route
     # (modules/gufo-embedding.nix), built with the vendored Qwen3-Embedding-8B
@@ -2801,6 +2801,7 @@
             nixpkgs.lib.sort builtins.lessThan strix.services.local-models.artifacts
             == nixpkgs.lib.sort builtins.lessThan [
               "d3-ultra-bf16"
+              "hy-memory-30b-a3b-bf16"
               "qwen38-flash-next-gguf"
               "qwen3-asr-1.7b"
               "qwen3-tts-12hz-1.7b-base"
@@ -2816,6 +2817,7 @@
             == nixpkgs.lib.sort builtins.lessThan (
               nixpkgs.lib.subtractLists [
                 "d3-ultra-bf16"
+                "hy-memory-30b-a3b-bf16"
                 "qwen3-embedding-8b-q8-gguf"
               ] strix.services.local-models.artifacts
             );
@@ -2831,6 +2833,7 @@
           assert
             builtins.attrNames localModelCatalog.artifacts == [
               "d3-ultra-bf16"
+              "hy-memory-30b-a3b-bf16"
               "minimax-h3-fl2va"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"

@@ -1,3 +1,11 @@
+**Hy-Memory BF16 revival (Tom, 2026-12-04).** Tom explicitly revived the
+original `tencent/Hy-Memory-30B-A3B` BF16 checkpoint for the native Gufo
+community extension. Keep `hy-memory-30b-a3b-bf16` in the NAS Library and
+strix-coordinator's wanted set. This is a BF16-only exception to the
+Hy-Memory retirement below; the Q8 comparison artifact is not a permanent loan.
+Qwen remains the production text model; this keep-set entry adds no route,
+service, model load, activation or reboot. NPU work is separate.
+
 **Model keep sets (Tom, 2026-11-25).** The NAS Library keeps Qwen3.8
 Flash-Next GGUF and MiniMax H3, plus the originals of what strix-coordinator
 borrows. strix-coordinator keeps Flash-Next, D3-Ultra, Qwen-Image, VibeVoice
