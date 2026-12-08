@@ -157,13 +157,14 @@ assert
 assert builtins.all (name: !(builtins.elem name (helperNames client))) [
   "mail"
   "crm"
-  "project"
 ];
 assert builtins.all (name: !(builtins.elem name (helperNames compute.home-manager.users.tom))) [
   "mail"
   "crm"
-  "project"
 ];
+# The Projects CLI is retired (2026-12-08): no wrapper and no GC root.
+assert !(h.home.file ? ".local/state/agency/project/cli");
+assert !(builtins.pathExists ../../home/dot_local/bin/project);
 assert c.systemd.services."user@".overrideStrategy == "asDropin";
 assert !(client.home.file ? ".local/state/agency/crm/node");
 # Communications (home/communications.nix): the user unit and the CLI root
