@@ -1,3 +1,11 @@
+**Hy-Memory BF16 revival (Tom, 2026-12-04).** Tom explicitly revived the
+original `tencent/Hy-Memory-30B-A3B` BF16 checkpoint for the native Gufo
+community extension. Keep `hy-memory-30b-a3b-bf16` in the NAS Library and
+strix-coordinator's wanted set. This is a BF16-only exception to the
+Hy-Memory retirement below; the Q8 comparison artifact is not a permanent loan.
+Qwen remains the production text model; this keep-set entry adds no route,
+service, model load, activation or reboot. NPU work is separate.
+
 **Model keep sets (Tom, 2026-11-25).** The NAS Library keeps Qwen3.8
 Flash-Next GGUF and MiniMax H3, plus the originals of what strix-coordinator
 borrows. strix-coordinator keeps Flash-Next, D3-Ultra, Qwen-Image, VibeVoice
@@ -41,11 +49,23 @@ under ~/notes/references/technical/donnerkeule-retired-2026-11-08; do not
 delete its GitHub repository on Tom's behalf. Kernel 7.4 is future work;
 keep the chosen stable series, never an RC, and keep the NPU disabled.
 
+**Kernel hold (Tom, 2026-12-08).** NixOS release and kernel bumps wait while
+package leaves move. Every PC host selects its kernel from the flake input
+`nixpkgs-kernel`, pinned by revision at Linux 7.3.4 (`hosts/client/default.nix`,
+`modules/strix.nix`, `hosts/nas/kernel.nix`). `nixpkgs-fresh` carries package
+leaves only and may be refreshed without changing a kernel, initrd or module
+tree. Never add `nixpkgs-kernel` to `rollingInputOverrides`, and never point a
+kernel selection at another input. Moving it is a kernel change: it needs Tom
+and a supervised reboot. `checks.flake-lock` fails when the lock leaves the
+held revision; `checks.fleet-connectivity` fails when any PC host's kernel is
+not that input's kernel. `ps4-dummy` is the one exception: it sets
+`boot.kernel.enable = false` and boots its own pinned PS4 kernel.
+
 **Claude seats (2026-09-22; fleet target updated 2026-10-23).** Two Claude Code
 logins belong on the NAS agent host: `cc` is `~/.claude` (the personal Claude Max login, config file
 `~/.claude.json`), `cc2` is `~/.claude-work` (the leger.run Claude Max login,
 config file `~/.claude-work/.claude.json`), selected only by `CLAUDE_CONFIG_DIR`
-in the fish launchers (`home/dot_config/fish/config.fish`). Both share skills and writable settings at
+in the fish launchers (`home/dot_config/fish/config.fish`). Both share writable settings at
 `~/.local/state/claude/settings.json`; no model or effort is pinned by Nix.
 The initializer preserves existing choices and never resets them on activation; login, history, sessions and trust are per seat, so a
 session id resumes only on the seat that created it (`claude-sessions` fans out
@@ -54,6 +74,17 @@ over the seats). `cc`, `cac`, `cc2` and `cac2` are plain shortcuts for
 directory and never call `journal-day` or cd into `~/today` (Tom, 2026-11-25).
 Claude never saves workspace trust for `$HOME`, so a launch from `~` asks for
 trust each time. No timer or generated brief is added.
+
+**Agent skills (2026-12-08).** Dotfiles ships no agent skills. Tom: "remove the
+skills from dotfiles - those will be managed externally moving fwd". No host
+declares anything at or under `~/.claude/skills`, `~/.claude-work/skills`,
+`~/.agents/skills` or `~/.codex/skills` (`tests/fleet-roles` checks every
+host); a switch leaves whatever is there to that external manager. Code a
+package or check needs stays here beside its user: the print renderer is in
+`pkgs/paper-render/scripts/`. `/drain` is retired fully: its skill, engine and
+engine tests are gone (Tom: "dnt do anything wrt "drain", that is retired
+fully"), and so is its host configuration `home/ai-memory.nix` (Tom,
+2026-12-08: "it is indeed a leftover , so we can remove it").
 `~/today` carries no brief file (the stale brief was retired on 2026-10-13), and
 there is no third seat (Tom, 2026-09-22: "no more cc3"). Logins are hand
 `/login`s, never a delivered secret (the old claude-credentials seed was removed
@@ -78,13 +109,14 @@ the Scheduled heartbeat (D52). Tom, 2026-11-10: "one systemd timer
 cnfigured in the dotfiels, the rest are not timers at all." The
 heartbeat holds no schedule of its own: each hourly tick decodes the
 cron times in those files, hands due work to the floor and wakes it.
-dshd and the Master dsh profiles were retired on 2026-11-26; until
-`factory-floor.service` (`home/factory-floor.nix`) takes the wake, the
-heartbeat links records and wakes nothing. The floor stays free of
+dshd and the Master dsh profiles were retired on 2026-11-26, and the
+standalone factory floor's unit on 2026-12-08. The replacement floor is the
+Agency plugin, installed into the core and not declared here; until a floor
+unit is named, the heartbeat links records and wakes nothing. The floor stays free of
 clocks (Tom: "NO SCHEDULES EVER"). Substrate does not decide what is due (Tom,
 2026-11-10: `re: "substrate decides what's due" NO.`). Silent-hours
-releases (paper 06:05, speech 06:05) stay. Reactive triggers (a Huion
-scan drops → process when there is bandwidth) are fine. A midnight
+releases (paper 06:05, speech 06:05) stay. Reactive triggers (a scan
+lands in the paper inbox → process when there is bandwidth) are fine. A midnight
 script that moves jsonl files to the NAS is out.
 
 The one named exception is box upkeep, which is not agent work. These are the
@@ -115,8 +147,8 @@ has no timer and no `OnCalendar` (tests/closet-topology asserts both).
 **Updates (Tom, 2026-11-10 and 2026-11-12).** Fleet and CLI updates are
 protocols of the master agency under `~/.agency/protocols/`, outside this
 repository. This repository holds only the mechanism: the Scheduled heartbeat
-and CLI, the hc core unit (`home/herdr-core.nix`) and the factory-floor unit
-(`home/factory-floor.nix`). The nightly `update-check` program, its watch
+and CLI, the hc core unit (`home/herdr-core.nix`) and the Agency core unit
+(`home/agency.nix`). The nightly `update-check` program, its watch
 list and its rolling `update/<input>` PRs are retired.
 
 In any generated PR body or comment, imported release notes must stay in
@@ -130,8 +162,8 @@ never the rendered wrapper.
 `strix-worker` returns. Both are headless Ethernet compute hosts. The NAS is
 the canonical home and agent host: hc terminals, history, credentials and harnesses.
 `dsh` is the primary harness; pi was retired (2026-10-25). NAS retains routing, DNS,
-Tailscale and the Library. The Zenbook client is the physical seat, with Huion
-and Magic Trackpad; Domicile is the sole daily compositor. Sway, Niri, Vicinae, Mako and
+Tailscale and the Library. The Zenbook client is the physical seat, with the Magic
+Trackpad (the Huion tablet is disabled there since 2026-12-03: `myHuion.enable` is off); Domicile is the sole daily compositor. Sway, Niri, Vicinae, Mako and
 external desktop menus are retired; use the native Domicile APIs. strix-coordinator
 keeps its independent Tailscale fallback; use ordinary OpenSSH. Speech defaults to
 client; synthesis stays on compute. These are cutover targets, not a claim
@@ -262,8 +294,9 @@ back.
 **The `utility` slot forwards to the local text model.** The stable ID
 `utility` resolves to the compute host's demand-loaded Gufo Flash-Next model, and
 the request-scoped `utility-model` wrapper forwards a single
-chat-completions request to it over the wired LAN. `/drain` and `/print` dial
-that seam under the same name and with the same CLI flags as before. What must
+chat-completions request to it over the wired LAN. `/print` dials that seam
+under the same name and with the same CLI flags as before (`/drain` is
+retired). What must
 never come back is an NPU-backed utility deployment; the slot itself is live.
 
 **Speech decision (2026-09-14, latest correction).** Use Qwen3-TTS 1.7B
@@ -370,7 +403,7 @@ ASR are retired (2026-09-16). No service startup downloads models. Use the NAS
 manifests and explicit `local-models-borrow` transactions documented in
 `docs/speech-operations.md`.
 
-The shared `/speak` skill publishes visible Markdown files in `$(utility-path speech)/intake`;
+The `/speak` skill publishes visible Markdown files in `$(utility-path speech)/intake`;
 the daemon synthesizes and plays through a seat during 06:00–24:00, matching
 paper working hours, with a 06:05 release for anything held overnight.
 Publishing a queue file is not evidence it was heard: consult playback receipts.

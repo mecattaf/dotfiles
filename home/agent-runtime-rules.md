@@ -1,3 +1,22 @@
+# GitHub identity for Tom's repositories
+
+Tom, 2026-12-03: GitHub writes for his repositories, including
+`mecattaf/dotfiles`, must be authored by `mecattaf`. Before every write, run
+`gh api user --jq .login` and require that exact login. Use the authenticated
+`gh` CLI for the write. The connected GitHub app is linked to `rawa-care`;
+its write tools must not be used for Tom's repositories. Read-only access is
+separate. Do not switch global credentials or write through another account
+as a fallback. Verify the resulting issue/PR/comment author after writing.
+
+# Prefer native features and configuration
+
+Tom, 2026-12-03: prefer better configuration of the selected tools over
+reinventing features they already provide. Check the exact pinned version's
+documented behavior before adding wrappers, retry loops, session registries
+or background services. Keep thin glue only for a concrete missing contract,
+and preserve the guarantees that existing guards actually enforce. A native
+option is not equivalent merely because its name sounds similar.
+
 # Preserve live user sessions during tests
 
 For tests that source shell-script fragments, clean runtime directories, or

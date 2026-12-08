@@ -6,32 +6,53 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # nixpkgs-fresh — a second nixpkgs used ONLY to keep a handful of
-    # fast-moving user packages (currently google-chrome and uv, see overlays
-    # list below) and the fleet's linuxPackages_7_3 kernel series current
-    # independent of the `nixpkgs` pin above. That pin is deliberately
-    # lagging — the exact-candidate fleet deploy keeps it as the only door
-    # Mesa/ROCm churn enters through, bumped manually. Browser point releases
-    # and kernel point fixes stay within the selected series, so they shouldn't
-    # have to wait on it.
+    # fast-moving user packages (currently google-chrome, uv, fish and
+    # tailscale, see overlays list below) current independent of the `nixpkgs`
+    # pin above. That pin is deliberately lagging — the exact-candidate fleet
+    # deploy keeps it as the only door Mesa/ROCm churn enters through, bumped
+    # manually. Leaf point releases shouldn't have to wait on it.
+    #
+    # It carried the kernel until 2026-12-08. The kernel now comes from
+    # nixpkgs-kernel below, so moving this input cannot move a kernel, an
+    # initrd or a module tree.
     #
     # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
     # gated by the same core Hydra jobs, minus the big-channel test set that
-    # had nixos-unstable sitting 4+ days behind while 7.2.2 (a kernel point
-    # fix the twins wanted) was already through. Everything this input feeds
-    # is either an upstream binary (chrome), a leaf tool (uv), or the
-    # versioned kernel attr whose whole doctrine is point-fix-only advance.
+    # had nixos-unstable sitting 4+ days behind. Everything this input feeds
+    # is an upstream binary (chrome), a leaf tool (uv, fish), one daemon
+    # (tailscale) or a build tool borrowed by the Kitty recipe.
     #
     # The lock entry is the reviewed revision. Lock bumps land as reviewed PRs
     # and never deploy on their own (the nightly fleet update is disabled).
     # rollingInputOverrides remains available to explicit fleet candidates.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
+    # nixpkgs-kernel — the kernel package set of every host, held (Tom,
+    # 2026-12-08: release and kernel bumps wait while package leaves move).
+    # It is the nixpkgs-fresh revision all three hosts booted linuxPackages_7_3
+    # 7.3.4 from. hosts/client/default.nix, modules/strix.nix and
+    # hosts/nas/kernel.nix select the kernel from it and from nowhere else.
+    # The URL names a revision, so `nix flake update` cannot move it. Never add
+    # it to rollingInputOverrides. Moving it is a kernel change: edit this
+    # revision, the lock and the held revision in checks.flake-lock together,
+    # and take the result through a supervised reboot.
+    nixpkgs-kernel.url = "github:NixOS/nixpkgs/b8ce2154aa91238463c676b59f95d29c74c1f95d";
+
     # nixpkgs-stable — the NAS userspace base (issue #135 ruling).
-    # Its kernel follows the fleet's current series from nixpkgs-fresh
+    # Its kernel follows the fleet's current series from nixpkgs-kernel
     # (Tom, 2026-10-23, #584); ./hosts/nas/kernel.nix owns that exception.
     # Bump the stable userspace deliberately with
     # `nix flake update nixpkgs-stable`.
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
+
+    # Native :connect ssh:// and detachable UIs need Neovim 0.13. Keep the
+    # same source on the NAS and client, without moving either host's nixpkgs.
+    # Consume the nightly package with its own dependency pin: applying its
+    # overlay to the NAS's older tree-sitter can break its fixed-output hash.
+    neovim-nightly = {
+      url = "github:nix-community/neovim-nightly-overlay/13cb0050984b90b6bb61d9f88688dd9c86fb164d";
+      inputs.neovim-src.url = "github:neovim/neovim/8cf55994e9803afcf0739339cfbd365f2db8810d";
+    };
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -64,7 +85,7 @@
     # agency: the core, its `agency` command and its plugin manager
     # (home/agency.nix). Pinned by rev like communications, and for the same
     # reason no nixpkgs.follows: its pnpm-deps hash is fixed against its own
-    # nixpkgs (Node 24.22.3, pnpm 11.27.0). It has no other input.
+    # nixpkgs (Node 24.22.3; pnpm_11 overridden to 11.28.5). It has no other input.
     agency.url = "git+https://github.com/agency-agency/agency?rev=010ac69a5e983346f4030fa21c99c44e3cf23f0d";
 
     # Per-device hardware quirks. No nixpkgs.follows — it's just module files.
@@ -155,11 +176,17 @@
     # against stale deps and miss the numtide cache (substituter added in
     # modules/common.nix). home/agent-tools.nix installs an allowlist of it
     # (`keepFromLlmAgents`) via buildEnv.
+    # Codex comes from this input like every other agent tool (the 2026-11-25
+    # Codex pin was removed on 2026-12-08; see DECISIONS.md).
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Codex stays at 0.169.0 while the rest of llm-agents rolls (pinned
-    # 2026-11-25): the llm-agents revision that last shipped it. Never add this
-    # input to `rollingInputOverrides`.
-    llm-agents-codex.url = "github:numtide/llm-agents.nix/db5b3ff7fca0005b0162c3c417fb98e369534e5c";
+    # OpenCode stays at 1.19.6 while the rest of llm-agents rolls (held
+    # 2026-12-08): the llm-agents revision locked then (d70dfebd). OpenCode 2.x
+    # removed `--pure`, `models --verbose --refresh` and `acp --cwd`, which
+    # home/dot_local/bin/zen needs. END THE HOLD when zen is ported to 2.x and
+    # checked against a real Zen account; then delete this input and the
+    # `opencode` line in the llm-agents overlay below. Never add this input to
+    # `rollingInputOverrides`.
+    llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
     # flake-utils — shared by git-ai and deploy-rs through `follows`. It used to
     # be reached as "tally/flake-utils"; the Tally inputs (tally, tally-b,
@@ -177,11 +204,14 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Latest upstream main with its matching published engine (2026-12-04).
-    # The upstream flake selects the matching SDK and prebuilt engine
-    # together. Moving this pin changes the engine: it takes effect only in a
-    # fresh physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/f99eb92d2c2a5df6acded7e00bcadff21009292f";
+    # Head of upstream's `stable` branch (2026-12-08): the newest main whose
+    # engine-pin.nix picks the official (optimised) engine build, because
+    # engine-official.nix and engine-release.nix carry the same identity.
+    # A main revision where they differ would select the DCHECK build. The
+    # upstream flake selects the matching SDK and prebuilt engine together.
+    # Moving this pin changes the engine: it takes effect only in a fresh
+    # physical Domicile session (docs/client-domicile.md).
+    domicile.url = "github:cprussin/domicile/a9f73782d233597f85e4e3958b944eb0c50773d2";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
@@ -218,9 +248,9 @@
     # Its model collection is declared in lib/local-models.nix (#525).
     # One native binary,
     # no container (modules/gufo.nix). Pinned to the release the catalog matches
-    # and strix-coordinator runs (v0.39.0). No nixpkgs.follows: upstream
+    # and strix-coordinator runs (v0.41.0). No nixpkgs.follows: upstream
     # qualifies its build against its own nixpkgs pin and ROCm 10.1.
-    gufo.url = "github:gufo-org/gufo/ca42c1761cc900cd823961e58d9c02ee9bf86133";
+    gufo.url = "github:gufo-org/gufo/06aea4c2a05a199eb053e10a14ec6ee4b858673f";
 
     # gufo-embedding: Gufo v0.33.0 for the one on-demand embedding route
     # (modules/gufo-embedding.nix), built with the vendored Qwen3-Embedding-8B
@@ -266,6 +296,8 @@
       # This is intentionally NOT the main nixpkgs input: kernel/Mesa remain behind
       # an explicit lock-file review. These inputs are isolated package catalogs or
       # accelerator flakes that carry their own nixpkgs/provider pins and caches.
+      # nixpkgs-kernel is never listed here: it is the held kernel
+      # (checks.fleet-connectivity asserts that).
       rollingInputOverrides = [
         {
           name = "nixpkgs-fresh";
@@ -328,21 +360,30 @@
       overlays = [
         self.overlays.default
         (final: _prev: {
+          # home/nvim.nix keeps its existing Home Manager wrapper, plugins and
+          # tools; only the unwrapped editor comes from this shared leaf pin.
+          neovim-unwrapped = inputs.neovim-nightly.packages.${system}.default.overrideAttrs (_: {
+            # Upstream's package version is only the Git hash. Keep a semantic
+            # version for Home Manager and the existing minimum-version checks;
+            # this matches the nightly recipe's compiled version marker.
+            version = "0.13.0-nightly+${inputs.neovim-nightly.inputs.neovim-src.shortRev}";
+            src = inputs.neovim-nightly.inputs.neovim-src;
+          });
           # Whole llm-agents catalog under `pkgs.llm-agents.*` (prebuilt from its
           # own nixpkgs — no second eval of ours). home/home.nix pulls an
           # allowlisted set out of this namespace. See the input comment above.
           llm-agents = inputs.llm-agents.packages.${system} // {
-            # Pinned: see the llm-agents-codex input.
-            inherit (inputs.llm-agents-codex.packages.${system}) codex;
+            # Held at 1.19.6: see the llm-agents-opencode input.
+            inherit (inputs.llm-agents-opencode.packages.${system}) opencode;
           };
           # Native terminal consolidation: advance only Kitty, preserving the
           # host nixpkgs/Mesa/kernel pins. The recipe uses the prior package as
           # its build definition, avoiding an overlay self-reference.
-          kitty = import ./pkgs/kitty-0.50.nix {
+          kitty = import ./pkgs/kitty.nix {
             pkgs = _prev;
-            # Kitty 0.50 requests Go1.26.10. NAS's stable package definition
-            # still supplies 1.26.5; borrow only this build tool from the
-            # existing fresh input, keeping its runtime libraries on NAS's pin.
+            # Kitty 0.51.1 requests go1.26.11. The main and NAS stable package
+            # definitions still supply 1.26.5; borrow only this build tool from
+            # the existing fresh input, keeping runtime libraries on each pin.
             go = inputs.nixpkgs-fresh.legacyPackages.${system}.go_1_26;
             shaderSlang = inputs.nixpkgs-fresh.legacyPackages.${system}.shader-slang;
           };
@@ -371,6 +412,18 @@
             # the deliberately-lagging main pin (which exists only to gate kernel/
             # Mesa churn — uv carries none of that risk).
             uv = fresh.uv;
+            # fish and Tailscale (2026-12-08): explicit leaves on every host,
+            # no longer each host's base set (fish 4.7.1 on the NAS and 4.8.1
+            # elsewhere, Tailscale 1.98 everywhere). As overlay entries, every
+            # reference resolves to the one package: the programs.fish and
+            # services.tailscale modules, agency-kitty's fish and
+            # fleet-transport-check's tailscale. A changed Tailscale package
+            # changes tailscaled.service, so the switch that brings it restarts
+            # tailscaled once on that host. The NAS's nixos-26.05 fish module
+            # needs the generateCompletions line in hosts/nas/default.nix for
+            # fish 4.8 or later.
+            fish = fresh.fish;
+            tailscale = fresh.tailscale;
           }
         )
       ];
@@ -506,6 +559,11 @@
         # pin like the twins and keeps Home Manager, because it is the box Tom
         # sits at — Domicile, Kitty and Chrome are real here, nothing else is.
         client = mkHost { hostModule = ./hosts/client; };
+        # PS4 uses its external psX boot set and focused, credential-free home.
+        ps4-dummy = mkHost {
+          hostModule = ./hosts/ps4-dummy;
+          withHomeManager = false;
+        };
       };
 
       # deploy-rs owns HOW a selected generation reaches and activates on a node.
@@ -529,6 +587,7 @@
             [
               "client"
               "nas"
+              "ps4-dummy"
               "strix-coordinator"
               "strix-worker"
             ]
@@ -550,6 +609,13 @@
         let
           amdAi = inputs.nix-amd-ai.packages.${system};
           strixAi = inputs.nix-strix-halo.packages.${system};
+          ps4Platform = pkgs.callPackage ./pkgs/ps4-platform { };
+          ps4AeoliaPhy = pkgs.callPackage ./pkgs/ps4-platform/aeolia-phy.nix { };
+          ps4Image = self.nixosConfigurations.ps4-dummy.extendModules {
+            modules = [
+              (import ./pkgs/ps4-installer/image.nix { })
+            ];
+          };
         in
         {
           # Flake-level builds: the same derivations the hosts on the main
@@ -620,6 +686,37 @@
           };
           live-iso = strixAi.live-iso;
           nas-installer-iso = nasInstaller.config.system.build.isoImage;
+          # PS4 is not a PC UEFI target. These outputs share the pinned psX
+          # source, matched modules and external loader/initramfs contract.
+          ps4-mesa = self.nixosConfigurations.ps4-dummy.config.hardware.graphics.package;
+          ps4-kernel = ps4Platform.kernel;
+          ps4-universal-kernel = ps4Platform.universalKernel;
+          # Separate experiment; ordinary kernel/image outputs retain their selection.
+          ps4-universal-aeolia-phy-kernel = ps4AeoliaPhy.kernel;
+          ps4-aeolia-phy-compile-check = ps4AeoliaPhy.compileCheck;
+          ps4-universal-aeolia-phy-boot-files = ps4Platform.universalAeoliaPhyBootFiles;
+          ps4-universal-boot-files = ps4Platform.universalBootFiles;
+          ps4-reference-kernel = ps4Platform.referenceKernel;
+          ps4-loader = ps4Platform.loader;
+          ps4-loader-diagnostic = ps4Platform.diagnosticLoader;
+          ps4-initramfs = ps4Platform.initramfs;
+          ps4-boot-files = self.nixosConfigurations.ps4-dummy.config.system.build.ps4BootFiles;
+          ps4-installer = pkgs.callPackage ./pkgs/ps4-installer { };
+          ps4-host-check = pkgs.callPackage ./pkgs/ps4-host-check { };
+          ps4-memory-probe = pkgs.callPackage ./pkgs/ps4-memory-probe { };
+          ps4-dummy-usb-image = ps4Image.config.system.build.sdImage;
+          ps4-dummy-universal-usb-image =
+            (ps4Image.extendModules {
+              modules = [ { myPs4.kernelVariant = "universal"; } ];
+            }).config.system.build.sdImage;
+          ps4-dummy-aeolia-phy-usb-image =
+            (ps4Image.extendModules {
+              modules = [ { myPs4.kernelVariant = "universal-aeolia-phy"; } ];
+            }).config.system.build.sdImage;
+          ps4-dummy-fleet-usb-image =
+            (ps4Image.extendModules {
+              modules = [ { myPs4.fleetSuite.enable = true; } ];
+            }).config.system.build.sdImage;
           # Fresh worker install while its SSD is the coordinator's inactive
           # secondary. The generated script never mounts over the live /mnt.
           strix-worker-disko-offline =
@@ -650,8 +747,33 @@
         ]);
       };
 
+      # PS4 checks that compile a PS4 kernel. They are outside `checks` on
+      # purpose: `nix flake check` and the active-host qualification must not
+      # build one. Run on purpose: nix build .#ps4Checks.x86_64-linux.network-root
+      # (needs a builder with kvm and nixos-test).
+      ps4Checks.${system} = {
+        network-root = import ./tests/ps4-installer/netroot-vm.nix { inherit pkgs; };
+      }
+      # deploy-rs's two checks build the system of every node they are given,
+      # PS4 kernel included, so the PS4 node's copies are here, not in `checks`.
+      // nixpkgs.lib.mapAttrs' (name: nixpkgs.lib.nameValuePair "ps4-dummy-${name}") (
+        inputs.deploy-rs.lib.${system}.deployChecks (
+          self.deploy // { nodes = { inherit (self.deploy.nodes) ps4-dummy; }; }
+        )
+      );
+
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
+        # A merge can produce duplicate keys that ordinary JSON readers hide.
+        # --held: the kernel input stays locked at the revision named here until
+        # a deliberate kernel change moves this line with the input URL.
+        flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          python3 ${./tests/flake-lock/check.py} ${./flake.lock} \
+            --held nixpkgs-kernel=b8ce2154aa91238463c676b59f95d29c74c1f95d
+          touch "$out"
+        '';
+        ps4-installer = import ./tests/ps4-installer { inherit pkgs; };
+        ps4-host = import ./tests/ps4-host { inherit pkgs self; };
         audio-controls = pkgs.runCommand "audio-controls" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           export PYTHONDONTWRITEBYTECODE=1
           export AUDIO_ROUTE_SCRIPT=${./home/dot_local/bin/audio-route}
@@ -659,13 +781,6 @@
           python3 -m unittest discover -s ${./tests/audio-control} -v
           touch "$out"
         '';
-        domicile-airpods-policy =
-          pkgs.runCommand "domicile-airpods-policy"
-            { nativeBuildInputs = [ inputs.domicile.legacyPackages.${system}.bun ]; }
-            ''
-              bun test ${inputs.imagine}/src/imagine/AirPodsPolicy.test.ts
-              touch "$out"
-            '';
         domicile-config =
           self.nixosConfigurations.client.config.programs.domicilePhysical.checkedConfigPackage;
         domicile-display-temperatures =
@@ -1240,7 +1355,7 @@
             ];
           in
           assert strixHome.home.username == "tom";
-          assert strixHome.programs.atuin.settings.auto_sync;
+          assert !strixHome.programs.atuin.enable;
           # Tally is gone (sunset 2026-09-30): no module, no option, no unit.
           assert !(strixHome.services ? tally);
           assert
@@ -1297,7 +1412,7 @@
             ) (nixpkgs.lib.splitString "\n" (builtins.readFile ./home/dot_config/kitty/kitty.conf)));
           # The worker keeps Home Manager (unlike the NAS, which stops at NixOS):
           # it is an ordinary interactive box that merely has nobody sitting at
-          # it, so the shell, atuin sync and the user timers are all real. What
+          # it, so the shell and user timers are real. What
           # it must NOT pick up are the things gated on being the strix —
           # voxtype, and since 2026-09-11 the graphical session itself (no
           # display output on that box: Tom's ruling). Herdr v1 is gone from
@@ -1605,14 +1720,13 @@
           touch "$out"
         '';
 
-        ai-memory =
+        # Retrieval stays external: qmd is not installed on the agent host. This
+        # guard came from the ai-memory check; home/ai-memory.nix and the rest of
+        # that check left with the retired drain (Tom, 2026-12-08).
+        no-qmd =
           let
             homeConfig = agentProbe.home-manager.users.tom;
-            clientHome = self.nixosConfigurations.client.config.home-manager.users.tom;
-            expectedJournal = "/home/tom/notes/journal";
           in
-          assert homeConfig.programs.ai-memory.journalDir == expectedJournal;
-          assert homeConfig.home.activation ? aiMemoryJournal;
           assert builtins.all (
             p:
             let
@@ -1623,52 +1737,17 @@
               name != "llm-agents-selected" || builtins.all (agent: nixpkgs.lib.getName agent != "qmd") p.paths
             )
           ) homeConfig.home.packages;
-          assert !(nixpkgs.lib.hasInfix "qmd" homeConfig.home.activation.aiMemoryJournal.data);
-          # Brain only: on the client it recreated ~/mecattaf/notes/journal.
-          assert !(clientHome.home.activation ? aiMemoryJournal);
-          assert !(clientHome.xdg.configFile ? "ai-memory/config.json");
-          assert
-            (builtins.fromJSON homeConfig.xdg.configFile."ai-memory/config.json".text) == {
-              schema = 1;
-              journal_dir = expectedJournal;
-            };
-          pkgs.runCommand "ai-memory"
-            {
-              nativeBuildInputs = [
-                pkgs.jq
-                pkgs.python3
-              ];
-            }
-            ''
-              set -euo pipefail
-
-              export HOME="$TMPDIR/home"
-              export XDG_CACHE_HOME="$TMPDIR/cache"
-              export XDG_CONFIG_HOME="$TMPDIR/config"
-              export XDG_RUNTIME_DIR="$TMPDIR/runtime"
-              export PYTHONDONTWRITEBYTECODE=1
-              export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
-              export AI_MEMORY_ENGINE=${./home/dot_claude/skills/drain/scripts/ai_memory.py}
-              export AI_MEMORY_ENQUEUE_CHECK=${./tools/enqueue-row-check.py}
-              export AI_MEMORY_DRAIN_SKILL=${./home/dot_claude/skills/drain/SKILL.md}
-              export AI_MEMORY_UTILITY_OWNER=${./pkgs/utility-model/utility_model.py}
-              mkdir -p "$HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
-
-              python3 -m unittest discover \
-                -s ${./tests/ai-memory} \
-                -p 'test_*.py' \
-                -v
-
-              touch "$out"
-            '';
+          pkgs.runCommand "no-qmd" { } ''
+            touch "$out"
+          '';
 
         # NO Claude Code hook is declared, and none is delivered. The MEM-2
         # SessionEnd harvest hook (dotfiles#339) was removed 2026-09-23: the
         # session process WAITS for a SessionEnd hook, and the runs that
         # actually harvested took up to 57 s, so Claude Code aborted the hook
         # and reported "SessionEnd hook [...] failed: Hook cancelled" on every
-        # close. Of its last 101 logged runs 54 were skips. The harvest verb is
-        # untouched and still reachable on demand through the `drain` skill.
+        # close. Of its last 101 logged runs 54 were skips. The harvest verb
+        # and the drain behind it were retired with the skills (2026-12-08).
         #
         # This check is the GUARD on that removal, and it is deliberately
         # broader than the block it replaces: it fails if ANY hook comes back
@@ -1739,10 +1818,9 @@
               export HOME="$TMPDIR/home"
               export PYTHONDONTWRITEBYTECODE=1
               export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
-              export PRINT_AUTO_SCRIPT=${./home/dot_claude/skills/print/scripts/print-auto.py}
-              export PRINT_PAPER_SCRIPT=${./home/dot_claude/skills/print/scripts/print-paper.py}
-              export PRINT_PAPER_SKILL=${./home/dot_claude/skills/print/SKILL.md}
-              export PRINT_SCRIPTS_README=${./home/dot_claude/skills/print/scripts/README.md}
+              export PRINT_AUTO_SCRIPT=${./pkgs/paper-render/scripts/print-auto.py}
+              export PRINT_PAPER_SCRIPT=${./pkgs/paper-render/scripts/print-paper.py}
+              export PRINT_SCRIPTS_README=${./pkgs/paper-render/scripts/README.md}
               # paper-daemon (#384) against stub lp/lpstat/ipptool/sudo: no paper.
               export PYTHONPATH=${./lib/python}
               export PAPER_DAEMON_SCRIPT=${./pkgs/paper-daemon/paper-daemon.py}
@@ -1770,9 +1848,9 @@
                 pkgs.poppler-utils
               ];
               FONTCONFIG_FILE = pkgs.paper-render.fonts;
-              PRINT_PAPER_SCRIPT = ./home/dot_claude/skills/print/scripts/print-paper.py;
+              PRINT_PAPER_SCRIPT = ./pkgs/paper-render/scripts/print-paper.py;
               # #673: print-auto finds print-paper beside itself.
-              PRINT_SCRIPTS_DIR = ./home/dot_claude/skills/print/scripts;
+              PRINT_SCRIPTS_DIR = ./pkgs/paper-render/scripts;
             }
             ''
               export HOME="$TMPDIR/home"
@@ -1993,15 +2071,6 @@
               python3 -m unittest discover -s ${./tests/land} -p 'test_*.py' -v
               touch "$out"
             '';
-
-        # The factory floor's user unit (docs/factory-floor.md): eval asserts
-        # on the real NAS config (declared, not autostarted, heartbeat wake
-        # off; both flips through extendModules), then the store launcher
-        # against a fake checkout and a missing one.
-        factory-floor = import ./tests/factory-floor {
-          inherit pkgs;
-          configurations = self.nixosConfigurations;
-        };
 
         # Scheduled (AGENTS.md D52): eval asserts on the real NAS
         # config, then the package's own tests under its own Node.
@@ -2512,6 +2581,7 @@
             nas = self.nixosConfigurations.nas.config;
 
             client = self.nixosConfigurations.client.config;
+            heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_3.kernel;
             meshRegistry = import ./modules/mesh-registry.nix;
             # `worker` is spelled by concatenation throughout this check for one
             # narrow reason that SURVIVES its reinstatement: the ripgrep sweep at
@@ -2528,6 +2598,7 @@
             expectedHosts = [
               "client"
               "nas"
+              "ps4-dummy"
               "strix-coordinator"
               "strix-worker"
             ];
@@ -2675,7 +2746,6 @@
               2283
               4533
               8790
-              27321
               32400
             ];
           assert builtins.hasAttr "home-manager" self.nixosConfigurations.nas.options;
@@ -2749,6 +2819,7 @@
             nixpkgs.lib.sort builtins.lessThan strix.services.local-models.artifacts
             == nixpkgs.lib.sort builtins.lessThan [
               "d3-ultra-bf16"
+              "hy-memory-30b-a3b-bf16"
               "qwen38-flash-next-gguf"
               "qwen3-asr-1.7b"
               "qwen3-tts-12hz-1.7b-base"
@@ -2764,6 +2835,7 @@
             == nixpkgs.lib.sort builtins.lessThan (
               nixpkgs.lib.subtractLists [
                 "d3-ultra-bf16"
+                "hy-memory-30b-a3b-bf16"
                 "qwen3-embedding-8b-q8-gguf"
               ] strix.services.local-models.artifacts
             );
@@ -2779,6 +2851,7 @@
           assert
             builtins.attrNames localModelCatalog.artifacts == [
               "d3-ultra-bf16"
+              "hy-memory-30b-a3b-bf16"
               "minimax-h3-fl2va"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"
@@ -2861,11 +2934,33 @@
           # transition, which is exactly when a wedged box needs it.
           assert nixpkgs.lib.elem "watchdog.stop_on_reboot=0" strix.boot.kernelParams;
 
-          # Every host follows Linux 7.3, including the NAS's stable userspace.
+          # PC fleet hosts follow Linux 7.3, including the NAS's stable userspace.
+          # PS4 externally boots its pinned psX kernel, never this PC kernel.
           # Compare major.minor so point releases pass but 7.30 cannot match.
-          assert builtins.all (
-            host: nixpkgs.lib.versions.majorMinor host.config.boot.kernelPackages.kernel.version == "7.3"
-          ) (builtins.attrValues self.nixosConfigurations);
+          assert builtins.all
+            (host: nixpkgs.lib.versions.majorMinor host.config.boot.kernelPackages.kernel.version == "7.3")
+            (
+              builtins.filter (host: host.config.boot.kernel.enable) (
+                builtins.attrValues self.nixosConfigurations
+              )
+            );
+          # Only the PS4 host is outside the hold. A PC host that turned
+          # boot.kernel.enable off would otherwise skip both kernel checks.
+          assert
+            builtins.filter (name: !self.nixosConfigurations.${name}.config.boot.kernel.enable) (
+              builtins.attrNames self.nixosConfigurations
+            ) == [ "ps4-dummy" ];
+          # The kernel is held (Tom, 2026-12-08): every PC host builds exactly
+          # the kernel derivation of the nixpkgs-kernel input, Linux 7.3.4, and
+          # no fleet candidate may re-resolve that input. A kernel that reaches
+          # a host from nixpkgs-fresh or a base set fails here.
+          assert builtins.all (host: host.config.boot.kernelPackages.kernel.drvPath == heldKernel.drvPath) (
+            builtins.filter (host: host.config.boot.kernel.enable) (
+              builtins.attrValues self.nixosConfigurations
+            )
+          );
+          assert heldKernel.version == "7.3.4";
+          assert !(builtins.any (override: override.name == "nixpkgs-kernel") rollingInputOverrides);
 
           # `assert !{strix,worker}.services.npu-llm.enable` stood here
           # until 2026-08-31 (#270): with modules/npu-llm.nix deleted the
@@ -3320,6 +3415,10 @@
             '';
 
       }
-      // inputs.deploy-rs.lib.${system}.deployChecks self.deploy;
+      # Every deploy node except ps4-dummy: its deploy checks are in ps4Checks,
+      # because they build its system and with it a PS4 kernel.
+      // inputs.deploy-rs.lib.${system}.deployChecks (
+        self.deploy // { nodes = removeAttrs self.deploy.nodes [ "ps4-dummy" ]; }
+      );
     };
 }

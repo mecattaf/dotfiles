@@ -6,7 +6,6 @@ let
   units = hm.systemd.user;
   timer = units.timers.scheduled-heartbeat;
   tick = units.services.scheduled-heartbeat;
-  tunnel = units.services.scheduled-panel-tunnel;
   scheduled = configurations.nas.pkgs.scheduled;
   # The installed command: the package wrapped with the inbox (and a floor
   # unit, once one is named) as defaults (home/scheduled.nix), since no NAS
@@ -33,7 +32,7 @@ assert
     Persistent = true;
   };
 assert timer.Install.WantedBy == [ "timers.target" ];
-assert storeFree timer && storeFree tunnel;
+assert storeFree timer;
 assert tick.Service.Type == "oneshot";
 assert tick.Unit.X-RestartIfChanged == false;
 assert tick.Unit.StartLimitIntervalSec == 0;
@@ -61,9 +60,10 @@ assert tick.Service.Nice == 10;
 # Its own state is systemd's StateDirectory, never inside .agency/state.
 assert tick.Service.StateDirectory == "scheduled";
 assert tick.Service.StateDirectoryMode == "0700";
-# The tunnel forwards the factory floor's loopback panel port, a literal
-# since the Master web profile that owned it was retired.
-assert lib.hasInfix "-R 127.0.0.1:3082:127.0.0.1:3082 " (toString tunnel.Service.ExecStart);
+# The panel tunnel existed only for the retired standalone floor's loopback
+# panel (3082) and is gone, with the floor's own unit.
+assert !(units.services ? scheduled-panel-tunnel);
+assert !(units.services ? factory-floor);
 assert !(lib.any (e: lib.hasPrefix "SCHEDULED_STATE_DIR=" e) environment);
 assert !(lib.hasInfix "--state-dir" (toString tick.Service.ExecStart));
 assert !(tick ? Install);

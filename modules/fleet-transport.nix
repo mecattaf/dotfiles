@@ -14,11 +14,15 @@ let
   # do the recovery process"). strix-worker is not on the tailnet at all
   # ("worker's tailnet login: fine, and i was thinking let's not"); it is
   # reached over the house LAN.
-  hosts = [
+  supportedHosts = [
     "client"
     "nas"
     "strix-coordinator"
+    "ps4-dummy"
   ];
+  # A staged host is not yet a required online peer of the existing fleet.
+  # Include itself while building its first-boot enrollment policy.
+  hosts = lib.filter (name: config.myFleet.active name || name == host) supportedHosts;
   tailnetSuffix = "tail8dd1.ts.net";
   exitNode = "nas";
   # No host selects an exit node. The Zenbook's internet goes out through
@@ -65,70 +69,19 @@ let
       subnet = "10.42.0.0/24";
     }
   );
-  # Right after tailscaled starts (boot, or a switch that restarts it) the
-  # backend has no netmap yet. A `tailscale set` that names a peer then fails
-  # ('invalid value "nas" for --exit-node' rolled back the 2026-10-25 Zenbook
-  # deploy and failed every strix boot). No host names a peer now, but the set
-  # still runs against a backend that is up: wait, bounded, for BackendState
-  # Running with the NAS node in the map, then let the stock unit run
-  # `tailscale set`. A timeout or a node that needs a login only ends the wait:
-  # the set then runs and reports its own error, so nothing is hidden.
-  netmapWaitSeconds = 120;
-  netmapReady = pkgs.writeText "tailscaled-set-netmap-ready.jq" ''
-    .BackendState == "Running"
-    and ([.Self] + ((.Peer // {}) | [.[]])
-         | map(select(. != null and .DNSName == $want))
-         | length > 0)
-  '';
-  waitForNetmap = pkgs.writeShellApplication {
-    name = "tailscaled-set-wait-netmap";
-    runtimeInputs = [
-      config.services.tailscale.package
-      pkgs.coreutils
-      pkgs.jq
-    ];
-    text = ''
-      want=${lib.escapeShellArg "${exitNode}.${tailnetSuffix}."}
-      deadline=$((SECONDS + ${toString netmapWaitSeconds}))
-      parked=0
-      state=unknown
-      while :; do
-        status=$(timeout 10 tailscale status --json 2>/dev/null || true)
-        state=$(jq -r '.BackendState // "unknown"' <<<"$status" 2>/dev/null || echo unknown)
-        [ -n "$state" ] || state=unknown
-        if jq -e --arg want "$want" -f ${netmapReady} <<<"$status" >/dev/null 2>&1; then
-          echo "tailscaled-set: netmap ready (BackendState Running, $want visible) after $SECONDS s"
-          exit 0
-        fi
-        case "$state" in
-          NeedsLogin | NeedsMachineAuth | Stopped) parked=$((parked + 1)) ;;
-          *) parked=0 ;;
-        esac
-        if [ "$parked" -ge 5 ]; then
-          echo "tailscaled-set: BackendState $state (needs an operator); applying the preferences without a netmap" >&2
-          exit 0
-        fi
-        if [ "$SECONDS" -ge "$deadline" ]; then
-          echo "tailscaled-set: no usable netmap after ${toString netmapWaitSeconds} s (BackendState $state, $want not visible); applying the preferences anyway" >&2
-          exit 0
-        fi
-        sleep 2
-      done
-    '';
-  };
 in
 {
   options.myFleetTransport.enable = lib.mkOption {
     type = lib.types.bool;
-    default = builtins.elem host hosts;
-    description = "Official Tailscale fleet membership (client, nas, strix-coordinator); NAS exit and LAN routing. Enrollment and key expiry are managed in the admin console.";
+    default = builtins.elem host supportedHosts;
+    description = "Official Tailscale fleet membership (client, nas, strix-coordinator, ps4-dummy); NAS exit and LAN routing. Enrollment and key expiry are managed in the admin console.";
   };
 
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = builtins.elem host hosts && config.services.tailscale.enable;
-        message = "Fleet transport requires an enabled Tailscale daemon on one of the three tailnet hosts (client, nas, strix-coordinator); strix-worker stays off the tailnet (Tom, 2026-10-25).";
+        assertion = builtins.elem host supportedHosts && config.services.tailscale.enable;
+        message = "Fleet transport requires an enabled Tailscale daemon on a supported tailnet host (client, nas, strix-coordinator, ps4-dummy); strix-worker stays off the tailnet (Tom, 2026-10-25).";
       }
       {
         assertion = config.services.tailscale.authKeyFile == null;
@@ -153,13 +106,9 @@ in
       extraUpFlags = lib.mkForce preferences;
       extraSetFlags = lib.mkForce preferences;
     };
-    systemd.services.tailscaled-set = {
-      serviceConfig = {
-        ExecStartPre = [ (lib.getExe waitForNetmap) ];
-        # The wait is bounded by itself; this only caps a hung `tailscale set`.
-        TimeoutStartSec = "${toString (netmapWaitSeconds + 60)}s";
-      };
-    };
+    # Native tailscaled-set orders these static preferences after tailscaled.
+    # No flag selects a peer: clearing an exit node needs no NAS netmap, so a
+    # missing NAS must not delay applying the recovery node's own preferences.
     environment.etc."fleet/transport.json".source = policy;
     environment.systemPackages = [
       (pkgs.writeShellApplication {

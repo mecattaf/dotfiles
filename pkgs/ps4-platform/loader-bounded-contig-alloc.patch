@@ -1,0 +1,34 @@
+--- a/linux/ps4-kexec-common/kernel.c
++++ b/linux/ps4-kexec-common/kernel.c
+@@ -153,15 +153,26 @@
+ void *kernel_alloc_contig(size_t size)
+ {
+     // use kmem_alloc_contig instead of contigalloc to avoid messing with a malloc_type...
++    // Bounded: the pinned loader retried forever, so a console without a
++    // free contiguous run this large hung in the syscall with Orbis still
++    // running (CUH-1003A, FW 13.52, 18088960-byte kernel). Each call already
++    // reclaims pages internally; give up after a few calls so the caller's
++    // ENOMEM path reports the failure and no shutdown is started.
+     vm_offset_t ret = 0;
+-    while(!(ret = kern.kmem_alloc_contig(
++    int attempt;
++    for (attempt = 1; attempt <= 16; attempt++) {
++        ret = kern.kmem_alloc_contig(
+                  *kern.kernel_map, size, M_ZERO | M_WAITOK, (vm_paddr_t)0,
+-                 ~(vm_paddr_t)0, 1, 0, VM_MEMATTR_DEFAULT)));
++                 ~(vm_paddr_t)0, 1, 0, VM_MEMATTR_DEFAULT);
++        if (ret)
++            break;
++    }
+ 
+-    /*if (!ret) {
+-        kern.printf("Failed to allocate %zud bytes\n", size);
++    if (!ret) {
++        kern.printf("BONAIRE-DIAG: no contiguous run of %zu bytes after %d attempts\n",
++                    size, attempt - 1);
+         return NULL;
+-    }*/
++    }
+     return (void *)PA_TO_DM(kern.pmap_extract(kern.kernel_pmap_store, ret));
+ }
+ 

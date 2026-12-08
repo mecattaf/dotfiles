@@ -12,7 +12,6 @@
 
     ./nas-client.nix # /mnt/nas NFS view and the NAS reachability tripwire
     ./disk-floor.nix # disk floor tripwire and /tmp emptied at boot
-    ./atuin.nix # retained import; its brain role gate now disables the server
     ../client/audio.nix
     ../../modules/strix-compute.nix
     ../../modules/keyring-autounlock.nix
@@ -46,6 +45,10 @@
   # Models outside Tom's keep set are retired (Tom, 2026-11-25: "qwen flash
   # next remains ... all the rest including qwen38-27b are OUT"): no SuperROC
   # abliterated route, no Hy-Memory route, no 27B ARA route.
+  # Tom revived the original BF16 Hy-Memory checkpoint on 2026-12-04 for its
+  # native Gufo extension. Keep its explicit loan without adding a route or
+  # changing the production Qwen selection; borrowing remains an operator step.
+  services.local-models.artifacts = [ "hy-memory-30b-a3b-bf16" ];
   # The one selected D3 runtime is native vllm-srun, alongside Gufo behind
   # llama-swap. The BF16 snapshot uses the same NAS Library/explicit loan path.
   # Declaring its loan set starts no worker and moves no model bytes.

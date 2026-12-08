@@ -2,8 +2,8 @@
 
 The public endpoint remains `http://strix-coordinator:8731`. The standard
 NixOS llama-swap service owns it, while Gufo children listen on loopback
-ports assigned from 18731. No model is preloaded. Printing and drain keep
-their existing `utility-model` interface and wait for a cold load as needed.
+ports assigned from 18731. No model is preloaded. Printing keeps its existing
+`utility-model` interface and waits for a cold load as needed.
 
 This follows [Federico's configuration](https://github.com/fedeizzo/nix-dotfiles/blob/main/modules/services/ai-workflows/llama-swap/llama-swap.n.nix):
 Gufo's upstream `mkGufoServe` helper renders commands; text/image models have

@@ -1,0 +1,61 @@
+#!/bin/sh
+# Explicit NFS-root mode. The USB init script and its ancestry guards are
+# separate and unchanged. Linux never mounts an internal Orbis filesystem.
+export PATH=/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+ln -sfn /proc/self/fd /dev/fd
+ln -sfn /proc/self/fd/0 /dev/stdin
+ln -sfn /proc/self/fd/1 /dev/stdout
+ln -sfn /proc/self/fd/2 /dev/stderr
+exec </dev/console >/dev/console 2>&1
+mkdir -p /dev/pts /run /newroot
+mount -t devpts -o nosuid,noexec,mode=0620,ptmxmode=0666,gid=3 devpts /dev/pts
+mount -t tmpfs -o mode=0755,size=128m tmpfs /run
+
+fail() {
+  echo "PS4 NFS early boot stopped: $*"
+  echo "No internal partition has been mounted. Recovery shell on console."
+  exec setsid sh
+}
+
+root_spec=
+for argument in $(cat /proc/cmdline); do
+  case "$argument" in
+    root=*) root_spec=${argument#root=} ;;
+    time=*) date -s "@${argument#time=}" >/dev/null 2>&1 || true ;;
+  esac
+done
+[ "$root_spec" = /dev/nfs ] || fail "This initramfs requires explicit root=/dev/nfs"
+
+# Public network parameters are bound to this boot artifact. There is no
+# DHCP guessing, fallback export or mount of an internal block device.
+interface=@interface@
+address=@address@
+gateway=@gateway@
+server=@server@
+export_path=@exportPath@
+mdev -s
+ip link show dev "$interface" >/dev/null 2>&1 || fail "Wired interface is absent: $interface"
+ip link set dev "$interface" up || fail "Cannot enable wired interface"
+ip address add "$address" dev "$interface" || fail "Cannot configure static client address"
+ip route add default via "$gateway" dev "$interface" || fail "Cannot configure route"
+echo "PS4 network root: $server:$export_path via $interface ($address)"
+mount -t nfs -o vers=3,proto=tcp,mountproto=tcp,port=2049,mountport=20048,nolock,hard,noatime \
+  "$server:$export_path" /newroot || fail "Cannot mount the explicit NFS root"
+[ -x /newroot/sbin/init ] || fail "Root has no executable /sbin/init bridge"
+[ -e /newroot/etc/NIXOS ] || fail "NFS root lacks its NixOS marker"
+
+# Console firmware stays on RAM-backed /run, not on the NAS export. Preserve
+# only graphics/EDID firmware; never copy the loader's HDD key directory.
+mkdir -p /run/ps4-firmware
+[ -d /lib/firmware/amdgpu ] || fail "Loader did not append this console's AMDGPU firmware"
+cp -a /lib/firmware/amdgpu /run/ps4-firmware/
+if [ -d /lib/firmware/edid ]; then cp -a /lib/firmware/edid /run/ps4-firmware/; fi
+mkdir -p /newroot/run /newroot/dev /newroot/proc /newroot/sys
+mount --move /run /newroot/run || fail "Cannot preserve runtime firmware"
+mount --move /dev /newroot/dev || fail "Cannot move device tree"
+mount --move /proc /newroot/proc || fail "Cannot move proc"
+mount --move /sys /newroot/sys || fail "Cannot move sysfs"
+exec switch_root /newroot /sbin/init

@@ -3,7 +3,7 @@
 Issue: [#676](https://github.com/mecattaf/dotfiles/issues/676).
 
 `mnemon` is the pinned native Go/SQLite CLI (v0.2.13). `dsh mnemon` is a
-separate hand-run profile using the pinned dsh-mnemon bundle (v0.5.38) and
+separate hand-run profile using the pinned dsh-mnemon bundle (v0.5.63) and
 Gufo's `qwen3.8-flash-next` route. The existing `headless` and `herdr` profiles
 do not load Mnemon. Nothing installs hooks into Claude or Codex.
 

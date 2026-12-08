@@ -33,23 +33,28 @@ let
     client
     coordinator
   ];
+  ps4 = self.nixosConfigurations.ps4-dummy.config;
   members = [ nas ] ++ consumers;
   flags = c: c.services.tailscale.extraSetFlags;
   hasHerdrWebUi =
     c:
     c.systemd.services ? herdr-web-ui-serve
     || (c.home-manager.users.tom.systemd.user.services or { }) ? herdr-web-ui;
-  waitsForNetmap =
-    c:
-    builtins.any (lib.hasInfix "tailscaled-set-wait-netmap") (
-      lib.toList (c.systemd.services.tailscaled-set.serviceConfig.ExecStartPre or [ ])
-    );
   # Every compute host in service builds for the NAS; a dormant one does not.
   targets = lib.filter (name: nas.myFleet.active name) [
     "strix-coordinator"
     "strix-worker"
   ];
 in
+# The staged PS4 gets its own official identity without making it a mandatory
+# online peer of the existing fleet before attended enrollment.
+assert ps4.myFleetTransport.enable && ps4.services.tailscale.enable;
+assert builtins.elem "--hostname=ps4-dummy" (flags ps4);
+assert builtins.elem "--accept-routes=false" (flags ps4);
+assert builtins.elem "--accept-dns=false" (flags ps4);
+assert builtins.elem "--ssh=false" (flags ps4);
+assert builtins.elem "--exit-node=" (flags ps4);
+assert (import ../../modules/mesh-registry.nix).ps4-dummy.dormant;
 assert nas.myFleetTransport.enable;
 assert nas.services.tailscale.useRoutingFeatures == "server";
 assert builtins.elem "--advertise-exit-node" nas.services.tailscale.extraSetFlags;
@@ -87,11 +92,17 @@ assert !worker.services.tailscale.enable;
 assert !(worker.systemd.services ? tailscaled-set);
 assert !(worker.systemd.services ? tailscaled);
 assert !(worker.environment.etc ? "fleet/transport.json");
-# Every member's tailscaled-set waits (bounded) for a netmap with the NAS
-# before `tailscale set`, so the set never races tailscaled's start.
-assert builtins.all waitsForNetmap members;
+# Applying static preferences must not wait for another host or enrollment.
+# Native NixOS ordering supplies the local daemon before the oneshot runs.
 assert builtins.all (
-  c: c.systemd.services.tailscaled-set.serviceConfig.TimeoutStartSec == "180s"
+  c:
+  let
+    unit = c.systemd.services.tailscaled-set;
+  in
+  builtins.elem "tailscaled.service" unit.after
+  && builtins.elem "tailscaled.service" unit.wants
+  && unit.serviceConfig.Type == "oneshot"
+  && (unit.serviceConfig.ExecStartPre or [ ]) == [ ]
 ) members;
 assert builtins.all (
   c:

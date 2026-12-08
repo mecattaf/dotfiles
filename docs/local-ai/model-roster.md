@@ -85,7 +85,8 @@ left the fleet on 2026-09-30 (Tom; see `AGENTS.md`).
 Callers name the stable ID `utility` and never a concrete model. The
 `utility-model` wrapper forwards one chat-completions request to
 `http://strix-coordinator:8731` as `qwen3.8-flash-next` and returns the
-answer. `/drain` and `/print` are its callers; their flags are unchanged.
+answer. `/print` is its caller; its flags are unchanged (`/drain` was retired
+on 2026-12-08).
 
 ## Operating rules
 

@@ -15,7 +15,7 @@ so this wrapper only owns its bounded request.  It can still take minutes when
 it lands while the unit is still cold-loading, or on a long generation, so the
 default timeout below is generous on purpose.
 
-The ai-memory flake check imports this file by path as the module under test,
+The utility-model flake check imports this file by path as the module under test,
 independently of which hosts install the wrapper.
 """
 

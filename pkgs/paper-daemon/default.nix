@@ -17,9 +17,9 @@
 # impression. Units: home/paper.nix. Replaces pkgs/paper-intake, whose one
 # binary (paper-print-flush) trusted lp's exit code.
 #
-# The renderer is the print skill's own scripts, copied into this closure so a
-# deployed daemon renders with the generation it was built from, not with
-# whatever the live ~/.claude/skills checkout holds at 06:05.
+# The renderer is pkgs/paper-render/scripts (the print skill's scripts until
+# skills left dotfiles, 2026-12-08), copied into this closure so a deployed
+# daemon renders with the generation it was built from.
 #
 # NAS uses the packaged renderer on compute. Queue tools and sudo are explicit
 # dependencies, independent of the headless user manager's inherited PATH.
@@ -37,8 +37,8 @@ stdenvNoCC.mkDerivation {
     install -Dm644 ${./render-remote.py} $share/render-remote.py
     install -Dm644 ${./get-jobs.test} $share/get-jobs.test
     install -Dm644 ${./printer-state.test} $share/printer-state.test
-    install -Dm644 ${../../home/dot_claude/skills/print/scripts/print-auto.py} $share/scripts/print-auto.py
-    install -Dm644 ${../../home/dot_claude/skills/print/scripts/print-paper.py} $share/scripts/print-paper.py
+    install -Dm644 ${../paper-render/scripts/print-auto.py} $share/scripts/print-auto.py
+    install -Dm644 ${../paper-render/scripts/print-paper.py} $share/scripts/print-paper.py
 
     makeWrapper ${lib.getExe python3} $out/bin/paper-daemon \
       --add-flags $share/paper-daemon.py \

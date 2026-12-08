@@ -12,8 +12,12 @@ inserts the NAS path as a bracketed paste. It never sends Enter or submits a
 prompt. When no image is present, the original Ctrl+V reaches the program.
 Other windows retain their normal bindings.
 
-Codex 0.169.0, Claude Code 2.1.331 and OpenCode 1.19.6 recognize pasted image
-paths as attachments. The common transport is independent of their harness.
+Codex 0.169.0, Claude Code 2.1.331 and OpenCode 1.19.6 recognized pasted image
+paths as attachments when this was measured (3 December 2026). The 8 December
+llm-agents lock moves Codex to 0.174.0 and Claude Code to 2.1.339; path
+recognition was not re-measured at those versions. OpenCode stays at 1.19.6
+(held, see `docs/zen-worker.md`). The common transport is independent of their
+harness.
 DSH's installed headless runner has no interactive image-paste handler; it
 requires structured attachment input separately.
 
@@ -25,7 +29,9 @@ symlinked directories/files and pre-existing file names are refused. They
 follow fleet /tmp retention and are not deleted when the source window closes.
 Nothing is written under the source checkout or the notes journal.
 
-hc-station writes Kitty's hc_addr user variable before attaching. The helper
+The station launcher writes Kitty's hc_addr user variable before attaching,
+always using the NAS-local id even when the local hc client attaches through
+its `nas` machine. The helper
 checks the exact Kitty window and hc address again after the upload; it
 refuses to insert into a different attachment. It does not pick a window by
 focus or title after the asynchronous transfer.
@@ -35,8 +41,9 @@ focus or title after the asynchronous transfer.
 Herdr v1's laptop-side remote client read the local clipboard, sent the image
 to its server and bracket-pasted the staged path. The old projector explicitly
 warned that running that client on NAS through plain SSH lost this capability.
-The current hc route uses plain SSH to hc attach on NAS. hc forwards keyboard
-and terminal data but does not read the Zenbook's clipboard for the harness.
+The current hc route attaches locally through a native machine connection to
+the NAS. hc forwards keyboard and terminal data but does not read the
+Zenbook's clipboard for the harness.
 This helper restores that client-side step while retaining vanilla hc.
 
 Kitty's clipboard kitten also supports image reads across SSH, but Codex's

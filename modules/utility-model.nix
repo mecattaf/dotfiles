@@ -4,8 +4,8 @@
   pkgs,
   ...
 }:
-# The `utility-model` wrapper: the stable seam /drain and /print dial under the
-# model id `utility`. It forwards one chat-completions request to the fleet's
+# The `utility-model` wrapper: the stable seam /print dials under the model id
+# `utility` (/drain, its other caller, was retired on 2026-12-08). It forwards one chat-completions request to the fleet's
 # local model server and names the concrete served model upstream
 # (pkgs/utility-model/utility_model.py). It lives apart from the server module
 # so the engine behind the endpoint can change (#525) without

@@ -20,7 +20,7 @@
     # The on-demand embedding route on Gufo v0.33.0 (host-enabled).
     ./gufo-embedding.nix
     ./d3-decision.nix
-    # The utility-model seam (/drain, /print), independent of the engine.
+    # The utility-model seam (/print), independent of the engine.
     ./utility-model.nix
   ];
 
@@ -106,8 +106,9 @@
       cores = 8;
     };
 
+    # The held kernel input (flake.nix, nixpkgs-kernel), never nixpkgs-fresh.
     boot.kernelPackages =
-      (import inputs.nixpkgs-fresh {
+      (import inputs.nixpkgs-kernel {
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfree = true;
       }).linuxPackages_7_3;

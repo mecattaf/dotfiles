@@ -5,14 +5,26 @@ Domicile is the only physical desktop. `hosts/client/default.nix` imports
 returns to a console shell after exit. No Sway, Niri, Vicinae, Mako, Waybar,
 Kanshi, external launcher, clipboard daemon or gamma relay is installed.
 
-The client config is `home/dot_config/domicile/domicile.tsx`. It uses the
-bespoke Imagine shell from [agency-agency/imagine](https://github.com/agency-agency/imagine) through public Domicile
-capabilities. Its implementation, tests and provenance live in that repository;
-dotfiles pins the source and supplies shortcuts and device configuration.
-Domicile source, SDK and official
-engine are selected together by the upstream flake. The compositor has no local
-engine patches. The config and every relative production import are checked and
-bundled together before installation.
+The client config is `home/dot_config/domicile/domicile.tsx`. Since
+2 December 2026 (3591ca39) it runs upstream Manganese from the selected
+Domicile SDK, with the seat's shortcuts and device settings. The bespoke
+Imagine shell from [agency-agency/imagine](https://github.com/agency-agency/imagine) stays pinned in `flake.nix` but is
+not in the deployed import graph (the flake asserts that no
+`domicile/imagine` tree is deployed); two flake checks and the snapshot
+helper's config still read its source. The Imagine paragraphs below
+(tiling gaps, Meta+F/G split cycling, Noir borders, rail, window circles and
+panel colour temperatures) describe that shell, not the running Manganese
+desktop. Domicile source, SDK and engine are selected together by the
+upstream flake. The compositor has no local engine patches. The config and
+every relative production import are checked and bundled together before
+installation.
+
+The pin follows the head of upstream's `stable` branch, the newest main
+revision whose `platform/core/engine/engine-official.nix` and
+`engine-release.nix` carry the same `identity`, so `engine-pin.nix` selects
+the official (optimised) engine. An arbitrary main revision can select the
+checked DCHECK build instead, as `f99eb92d` did (engine `416a20e`). Before
+moving the pin, compare those two identities at the chosen revision.
 
 Domicile owns Finder/application launch, clipboard, notifications, screenshots,
 recording, native input settings and quick settings. Finder includes Quick
@@ -25,6 +37,36 @@ Meta+Return opens a fresh NAS terminal; Meta+Shift+Return opens a local recovery
 terminal. Meta+j/k switch outputs. The existing Imagine workspace, chat and
 terminal policy is retained. NAS continues to own Herdr and agent sessions.
 Client notification clients use the desktop's notification service.
+
+NAS Kitty windows follow the running program's title, so the Imagine shell and
+`domicile list-windows` can show which chat is open. Their application class
+stays `domicile-terminal`; window-to-session lookups use the native PID and
+Kitty's `hc_addr` user variable rather than matching a title.
+
+The terminal uses hc's native client machine association and relay. Its guarded
+`--via` command replaces itself with non-PTY SSH to NAS; the pinned host key,
+Tailnet destination, keepalives and clean-core guard remain. There is no outer
+interactive SSH attach. hc reconnects its machine line while retaining the
+NAS station and local viewer. See [the native route](herdr-core.md).
+`domicile-terminal --attach t25` restores a known station and never creates
+one or falls back to a plain shell. Mod+Return creates a new station. A lost
+client core or closed window is separate from machine-line reconnection;
+saving/reopening the desktop arrangement remains a Domicile concern. Simply
+replaying Mod+Return cannot restore a previous station's identity.
+
+Fish `vi` in that NAS shell opens native remote Neovim in a separate local
+Kitty OS window, with native hold returning to local fish if its UI exits.
+Use Nvim's native `:connect` to recover a retained editor; there is no editor
+retry loop. See [native editor lifetime and recovery](kitty-native-editors.md).
+The local UI bypasses hc's terminal model. Clipboard image attachment in
+Codex/Claude uses [the seat-side image path](hc-paste-image.md).
+
+Web links keep Kitty's `open_url_with default`; the client declares Chrome for
+HTTP/HTTPS. The fleet also supplies `BROWSER=desktop-web` and a desktop opener
+that chooses Chrome for web addresses. A future Domicile-browser default must
+update those desktop policy entries together; changing Kitty alone would
+leave the other openers selecting Chrome. File hyperlinks have separate Kitty
+remote-file handling and should not be treated as web-browser routing.
 
 Imagine uses plain tree tiling by default; the scrolling layout was retracted
 on 2026-11-19 ("i retract the scrolling window mgmt logic. prefer good old tiling.").
@@ -104,3 +146,80 @@ From a physical recovery console, use `domicile-recover status`,
 `domicile-recover check`, or `domicile-recover rescue`. Run `domicile` to enter
 the installed desktop. `domicile-console-trial` uses the checked immutable
 candidate without changing the installed system or kernel.
+
+## Repeating the fan and rendering measurements
+
+From the NAS, run a passive observation of the existing client desktop:
+
+```sh
+domicile-perf record --label two-codex --seconds 30
+domicile-perf latest
+domicile-perf latest --json
+domicile-perf compare /path/to/earlier-run.json
+```
+
+Runs are timestamped JSON files in `$XDG_STATE_HOME/domicile-perf` (normally
+`~/.local/state/domicile-perf` on NAS). `latest.json` points to the last successful
+run. A failed SSH connection, GPU restart or counter reset leaves it intact.
+`~/.local/state/domicile-perf/run` retains the latest successful runner, so
+`~/.local/state/domicile-perf/run latest` also works before the PATH command
+is installed. The exact sampler source is retained by its SHA256 beside each run.
+The JSON includes interval samples, means/ranges, actual running Domicile/engine
+provenance, session age, display modes/scales, shell path, window sizes, power
+profile, battery state and measurement CPU/read overhead. Endpoint snapshots also
+record active DRM plane formats, scanout modifiers, sizes and pitches from debugfs
+atomic state. Framebuffer IDs are omitted because ordinary page flips change them.
+A changed modifier is reported separately from workload or display changes.
+Missing or unreadable atomic state produces an explicit warning. This reads each
+card twice per observation, outside the counter-sampling interval. Window text, titles,
+URLs and process arguments are omitted. The source SHA256 identifies the sampler.
+The label describes what the caller observed; it does not certify a static screen.
+
+The SSH target defaults to `client`; `--host local` measures the local desktop.
+Both need passwordless `sudo -n` to read RAPL and DRM counters. The collector
+runs as root, but desktop CLI queries run as the desktop's user against the
+socket found in its compositor environment. It refuses ambiguous desktops.
+Nothing is installed on the target. There is no resident service or schedule.
+It reads the real desktop, so this diagnostic is deliberately outside
+`runtime-test`; it never starts a compositor, sources shell fragments, cleans
+runtime directories, changes the shell, or changes window placement. Fixture
+tests of the utility run under `runtime-test`.
+
+For a reproducible workload, run this in an otherwise quiet visible Kitty:
+
+```sh
+domicile-perf animate --hz 10 --seconds 60
+```
+
+It changes one terminal character ten times per second and exits. Measure from
+another agent or terminal with `record --label one-spinner-10hz --seconds 30`.
+Keep the measurement terminal static or hidden. A busy agent's progress indicator
+can itself cause redraws; keyboard idle time is not proof of a static screen.
+The fixture is a proposed repeatable workload, not a completed equivalence test
+against Codex's rendering behavior.
+
+Use the same display layout/scales, power profile, shell, terminal geometry,
+workload rate and warm-up for each comparison. Measure a fully static desktop,
+one animated terminal on an internal display, one on the 5K, then both displays.
+Allow the temperature to settle and repeat conditions in reverse order to check
+thermal history. `--delay 30` allows a one-shot settling interval before sampling.
+Do not stop live sessions to obtain a static baseline: wait until they finish.
+Each record is one labelled observation, not an automated pass/fail verdict.
+
+GPU percentages are render-engine activity from unique DRM clients of Domicile's
+Chromium GPU process, not total CPU or whole-GPU utilization. RAPL watts cover
+the processor package, not wall power or the monitor. Temperature and RPM are
+device-specific lagging outcomes; the software regression metrics should be
+matched-workload render activity, package power and eventually damage/frame cost.
+Missing sensors remain unavailable, never zero. A comparison of two different
+labels or layouts is diagnostic, not proof of a regression. This passive sampler
+does not record frame latency, damaged area or optical input-to-photon latency.
+Those require an owning-layer trace or a controlled upstream benchmark.
+
+Historical observations (project dotfiles T-156, Nov 14–22, 2026): the Nov 12
+build sustained 45–55% Domicile render activity and 11–13.5 W with fan noise.
+After the Nov 19 update, a truly static desktop reached 0%, 3.5–4 W and fan off;
+one animated 5K terminal measured 16–20%, about 7.5 W and fan cycling. On Nov 22,
+two active Codex terminals on separate displays measured about 31.7%, 10.24 W,
+61–63°C and 2900 RPM. These are different observed workloads, not a controlled
+version-by-version benchmark or proof of an uptime leak.

@@ -35,7 +35,6 @@ let
   # Whole-dir RAW config dirs, one per ~/.config/<name>.
   configDirs = [
     "fish"
-    "starship"
     "yt-dlp"
   ]
   ++ lib.optionals isSeat [
@@ -95,10 +94,9 @@ in
     ./agency-editor.nix
     ./agency.nix
     ./communications.nix
-    ./factory-floor.nix
-    ./ai-memory.nix
     ./dsh.nix
     ./downloads-mirror.nix
+    ./clipboard-history.nix
     ./harness-records.nix
     ./herdr-core.nix
     ./nvim.nix
@@ -218,33 +216,8 @@ in
     };
   };
 
-  # ---------------------------------------------------------------------------
-  # atuin — shell history for the seats, synced through the self-hosted server
-  # on the NAS (modules/atuin.nix, imported by hosts/nas/agent-host.nix). The
-  # package here replaces the old bare `atuin` entry in home.packages; fish's
-  # own init call + the Ctrl+E rebind stay in dot_config/fish/config.fish
-  # (enableFishIntegration = false avoids home-manager wiring a second one),
-  # behind its `type -q atuin` gate.
-  #
-  # Not on the NAS home (T-55, 2026-10-25). Atuin is on its way out, so the
-  # NAS home is the vanilla fish one: fish's own history, no atuin client,
-  # no key seed (modules/secrets.nix). The NAS keeps serving the seats' sync
-  # until Atuin is retired. Tom: "atuin is ok for now but i mentioned
-  # previously that atuin was on its way out."
-  #
-  # The encryption key itself is fleet state, not per-host state: it's minted
-  # once, delivered via agenix (secrets/atuin-key.age, common tier — see
-  # secrets.nix), and force-copied into ~/.local/share/atuin/key on every
-  # activation of a host whose home enables this client (modules/secrets.nix).
-  programs.atuin = {
-    enable = hostName != "nas";
-    enableFishIntegration = false;
-    settings = {
-      auto_sync = true;
-      # port must match services.atuin.port in modules/atuin.nix.
-      sync_address = "http://nas:27321";
-    };
-  };
+  # Atuin retired 2026-12-03. Fish keeps ordinary shell history; the old
+  # exported Atuin records remain in the NAS personal shell-history archive.
 
   # ---------------------------------------------------------------------------
   # The brain's linger keeps its user manager and hc terminals alive without
@@ -342,7 +315,6 @@ in
     [
       eza
       zoxide
-      starship
       fzf
       bat
       ripgrep
@@ -367,6 +339,13 @@ in
       music-acquire
       artifact-render
       artifact-deck
+      # Installed but not initialised (Starship retired 2026-12-03). Fish
+      # shells started before that change, in hc terminals that outlive a
+      # switch, source `starship init fish` and call this path at every
+      # prompt. Exit condition: drop it once no such shell is left, that is,
+      # `pgrep -af fish` on the NAS shows none started before the native-prompt
+      # switch (the 79 login shells of 2026-12-08 date from 26 Nov).
+      starship
     ]
     ++ lib.optionals isSeat [
       google-chrome

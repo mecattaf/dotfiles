@@ -1,0 +1,106 @@
+SSH and network configuration audit, 2026-12-03
+
+No Zenbook operations or configuration changes were performed. System
+generations were inspected on strix-coordinator; NAS Tailscale status was
+read passively. Source research used official OpenSSH/Tailscale documentation
+and exact version-tagged OpenSSH10.4p1 code through the GitHub connector.
+
+Main finding
+The reported same-Zenbook local Kitty smoothness makes the remote path the
+first place to isolate, without proving every compositor/Kitty interaction
+irrelevant. Our independent byte/PTY tests already reproduce a material delay
+without Domicile, while the actual NAS hc binary adds less than1ms locally.
+No changed static SSH/network setting explains why it began after the refresh.
+
+Configuration equivalence
+Old system6zbk65z70xax0glcm3a075gmanj4750f (verified in yesterday's
+pre-update baseline artifacts) versus currentyjkmbqs7zglmfwxrbdmlzzx08rp0s4qy:
+- User SSH config: same immutable6jnny8...-hm_.sshconfig;
+  SHA25638157de59ea99ddf687f526634f1c273d8874977f7e77c0edd64a43728feebbb.
+- Global SSH config: same immutable rgcfil...-etc-ssh-ssh_config;
+  SHA25644a71610eae5cf4c7f707a449fb1086d8ecb3c7141ac6a3cb4d5ebc7e4adfe40.
+- Both include the exact same systemd SSH proxy file, whose Host clauses apply
+  only to .host/unix/vsock/machine hosts, not NAS or its pinned IP.
+- Same OpenSSH10.4p1 executablecxkw..., kernel7.3.4 and kernel modules,
+  Tailscale1.98.8 executable/service, NetworkManager1.56.0 executable/service
+  and NetworkManager configuration.
+- home/ssh.nix source hashes are identical in old retained candidate, latest
+  candidate and canonical dotfiles checkout.
+
+Replaying the actual Kitty transport argv with each generated user config and
+the exact10.4p1 binary gives the same meaningful effective options:
+hostname100.65.85.114, usertom, port22, requestttyforce,
+compressionno, controlmasterfalse, clearallforwardingsyes,
+stricthostkeycheckingtrue, serveralivecountmax3, serveraliveinterval15,
+obscurekeystroketimingyes, forwardagentno, connecttimeout10, ipqosefcs0.
+No ProxyJump or ProxyCommand was selected; ControlPath is explicitly none.
+Raw paths, hashes and settings are in config-audit.json.
+
+Meaning of the settings
+- -tt requests a PTY required by the real hc attach; it is appropriate.
+- Pinned numeric Hostname avoids DNS in the data path. HostKeyAlias=nas keeps
+  the trusted NAS host identity; it does not introduce routing.
+- ControlMaster=no plus ControlPath=none prevents sharing an old master or
+  another channel's traffic; it affects setup, not an extra per-key round trip.
+- ClearAllForwardings=yes and ForwardAgent=no remove unrelated channels.
+- Compression=no is the upstream default and avoids compression work.
+- ConnectTimeout10 is connection setup only;15s keepalive/3 misses apply after
+  idle/no-reply time and are unrelated to millisecond per-key delays.
+- packet.c apply_qos() automatically enables TCP_NODELAY. A supposed generic
+  Nagle-disable tweak is not warranted by current source.
+- ObscureKeystrokeTiming=yes deliberately quantizes small interactive packets
+  around20ms. Controlled runs demonstrate its effect, but it was identical in
+  old and new configs and cannot alone explain the regression onset.
+
+IPQoS and Wi-Fi
+Exact installed10.4p1 readconf.c defaults to EF(interactive) andCS0(bulk).
+Official OpenSSH10.1 notes describe EF as chosen to improve wireless-media
+prioritization per RFC8325. It is an upstream default, not an obvious local
+misconfiguration. AP/driver-specific treatment remains possible, so a future
+targeted per-command IPQoS=none comparison could test it when the client is
+available; no such setting was changed here. The ordinary ICMP probes also
+showed synchronized~90ms stalls to AP/NAS/Strix, so an SSH-specific marking
+cannot explain all observed delay. We did not verify which inner DSCP markings
+the Tailscale outer UDP packets retain; do not assume EF reaches the AP intact.
+No matching maintainer-confirmed Linux+Intel6GHz+Tailscale1.98.8 issue was found
+in the bounded primary-source search. That is not proof of bug absence.
+
+Tailscale
+Passive NAS status currently reports the client peer active and DIRECT at
+10.42.0.16:41641. Its JSON Relay=par field is the home DERP region, not evidence
+that the active traffic is relayed; the normal status line explicitly says
+direct. Yesterday's client tailscale ping also showed direct LAN endpoint.
+Direct does not prove a healthy radio/driver path, but no current DERP detour
+was observed. DirectLAN and Tailnet byte echoes from root had essentially the
+same~63ms p95/~91msmaximum, strengthening the common WLAN path attribution.
+The fleet explicitly sets --ssh=false, so this is standard OpenSSH over the
+Tailscale network; issues in Tailscale's separate tailssh server are not direct
+matches. No forced relay, exit-node or proxy change was introduced in these
+compared system generations.
+
+Measurement caveat discovered in runtime lane
+The color/ACK fixture uses an extra forwarded TCP channel on the same SSH
+connection. OpenSSH10.4 channels.h classifies forwarded-* as bulk;
+clientloop.c1635-1640 sets connection interactive mode to !channel_has_bulk().
+packet.c2275-2278 requires interactive_mode for keystroke timing obfuscation.
+Thus an open ACK forwarding channel can disable the20ms cadence and switch
+the QoS class to bulk. The renderer old/new comparison remains meaningful with
+identical instrumentation, but its absolute ACK latency is not the normal
+single-channel Kitty transport latency. The separate normal-glyph control is
+needed and is owned by the runtime lane. No extra tests were duplicated here.
+
+Primary sources, read2026-12-03
+https://github.com/openssh/openssh-portable/blob/V_10_4_P1/ssh_config.5#L1511
+https://github.com/openssh/openssh-portable/blob/V_10_4_P1/clientloop.c#L574
+https://github.com/openssh/openssh-portable/blob/V_10_4_P1/clientloop.c#L1635
+https://github.com/openssh/openssh-portable/blob/V_10_4_P1/channels.h#L85
+https://github.com/openssh/openssh-portable/blob/V_10_4_P1/packet.c#L2275
+https://github.com/openssh/openssh-portable/blob/V_10_4_P1/readconf.c#L2991
+https://www.openssh.org/releasenotes.html (OpenSSH10.1 DSCP/IPQoS changes)
+https://tailscale.com/docs/reference/connection-types
+https://tailscale.com/docs/reference/ssh-over-tailscale
+https://tailscale.com/docs/features/tailscale-ssh
+https://www.rfc-editor.org/rfc/rfc8325.html
+
+Exact fetched OpenSSH source files are preserved alongside this report.
+No further processes were started by this audit beyond read-only commands.

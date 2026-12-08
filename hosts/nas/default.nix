@@ -5,10 +5,6 @@
   pkgs,
   ...
 }:
-let
-  # The checkout link every raw dotfile uses (home/raw-dotfiles-guard.nix).
-  scheduledSkill = config.home-manager.users.tom.lib.rawDotfiles.link "dot_claude/skills/scheduled";
-in
 {
   imports = [
     ./agent-host.nix
@@ -52,6 +48,7 @@ in
     # "real backups are physical redundancy, not a backup sitting on the
     # same device." The protection stack is snapshots + RAID 1 + LaCie.
     ./models.nix # the model Library: weights forever-collection + static cache
+    ./ps4-netroot.nix # original-2013 PS4: NFSv3 root, its firewall rules, GoldHEN page
     ../../modules/adguardhome.nix
     inputs.nixos-hardware.nixosModules.common-cpu-amd
     inputs.nixos-hardware.nixosModules.common-pc
@@ -64,6 +61,16 @@ in
   ];
   myHeadless.enable = true;
 
+  # fish comes from nixpkgs-fresh on every host (flake overlay). Since 4.8 fish
+  # carries create_manpage_completions.py inside the binary. This host's
+  # nixos-26.05 programs.fish module still copies it from share/fish/tools
+  # (the unstable module asks `fish status get-file` instead), so with fish
+  # 4.8 or later its completion generator cannot build. Completions generated
+  # from man pages are off here; fish's own and each package's vendor
+  # completions are unaffected. Drop this line when the NAS base carries the
+  # newer module.
+  programs.fish.generateCompletions = false;
+
   # Maintenance scope, 2026-11-08: retain the currently deployed transport and
   # ordinary Neovim entry. Native Kitty/retained-editor adoption is a separate
   # attended session; the prepared modules remain available for that work.
@@ -71,41 +78,10 @@ in
     agencyKitty.enable = false;
     agencyEditor.enable = false;
   };
-  # The live skill roots are writable directories. Keep them frozen for the
-  # separate DSH ownership work; activation must not back them up or replace
-  # them with the older whole-directory links.
-  home-manager.users.tom.home.file = {
-    ".agents/skills".enable = lib.mkForce false;
-    ".claude/skills".enable = lib.mkForce false;
-    ".claude-work/skills".enable = lib.mkForce false;
-    # The one skill added to the frozen seat roots: the scheduled skill
-    # (docs/scheduled.md), as one link per seat beside the entries already
-    # there. Nothing else in either root is linked, backed up or replaced.
-    ".claude/skills/scheduled".source = scheduledSkill;
-    ".claude-work/skills/scheduled".source = scheduledSkill;
-  };
-  # The dotfiles `crm` skill gave way to the per-agency communications skill
-  # (Communications build, acceptance L14). Its three hand-made links in the
-  # frozen seat roots would dangle once home/dot_claude/skills/crm is gone, so
-  # activation removes exactly those links: a symlink named crm whose target is
-  # that checkout path, and nothing else in the roots.
-  home-manager.users.tom.imports = [
-    (
-      { config, lib, ... }:
-      {
-        home.activation.retireCrmSkillLinks = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-          for seat in .claude .claude-work .agents; do
-            l="$HOME/$seat/skills/crm"
-            if [ -L "$l" ] && [ "$(readlink "$l")" = ${
-              lib.escapeShellArg "${config.rawDotfiles.repoDir}/home/dot_claude/skills/crm"
-            } ]; then
-              run rm $VERBOSE_ARG "$l"
-            fi
-          done
-        '';
-      }
-    )
-  ];
+  # The skill roots (~/.claude/skills, ~/.claude-work/skills, ~/.agents/skills)
+  # are writable directories Home Manager does not own. Dotfiles declares
+  # nothing in them (skills are managed outside dotfiles since 2026-12-08);
+  # their entries are left as they are.
 
   # Central credentials move here with the brain role. Ciphertexts must be
   # rekeyed by Tom before deployment; see REKEY.md. No compute host receives them.
