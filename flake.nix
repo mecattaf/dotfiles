@@ -2028,7 +2028,6 @@
               export LOCAL_MODEL_ENDPOINT=${(import ./lib/local-model.nix).endpoint}
             export FLEET_STATUS_PY=${pkgs.fleet-status}/share/fleet-status/fleet_status.py
             export FLEET_STATUS_OBSERVER_PY=${pkgs.fleet-status}/share/fleet-status/observer.py
-            export FLEET_STATUS_PUBLISHER_PY=${pkgs.fleet-status}/share/fleet-status/publisher.py
             export FLEET_STATUS_OBSERVER_CONFIG=${
               agentProbe.environment.etc."fleet-status/observer.json".source
             }
