@@ -43,24 +43,6 @@ let
     "qt6ct"
   ];
 
-  # Non-brain hosts keep raw hot reload per file while omitting the two agent-only
-  # wrappers on seat/compute profiles (#552). An unfiltered whole-dir link
-  # cannot express that boundary.
-  binNames = lib.filter (
-    name:
-    isBrain
-    || !(builtins.elem name [
-      "mail"
-      "crm"
-    ])
-  ) (builtins.attrNames (builtins.readDir ./dot_local/bin));
-  binDir = pkgs.linkFarm "dotfiles-bin" (
-    map (name: {
-      inherit name;
-      path = link "dot_local/bin/${name}";
-    }) binNames
-  );
-
   # Python interpreter backing the maintained helper scripts.
   pythonForScripts = pkgs.python3.withPackages (
     ps:
@@ -88,7 +70,6 @@ in
     ./browser-trust.nix
     ./agent-tools.nix
     ./antigravity-accounts.nix
-    ./agent-helpers.nix
     ./agency-kitty.nix
     ./agency-editor.nix
     ./agency.nix
@@ -172,7 +153,7 @@ in
   };
 
   # bin/ scripts: whole-dir (the repo owns ~/.local/bin).
-  home.file.".local/bin".source = if isBrain then link "dot_local/bin" else binDir;
+  home.file.".local/bin".source = link "dot_local/bin";
 
   # icons for the PWA launchers (referenced by absolute path above).
   home.file.".local/share/icons/_repo" = lib.mkIf isSeat { source = link "dot_local/share/icons"; };
