@@ -219,16 +219,16 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1794904639,
-        "narHash": "sha256-EQW9E1TWIn1CkFl9g5blYuv7NInXYNIGUwiG/qHL4Ts=",
+        "lastModified": 1796805789,
+        "narHash": "sha256-ahrf2+IgrrwfazCfb5aGKPBbD+v8wVOffrtMmKk1+FY=",
         "ref": "refs/heads/main",
-        "rev": "6d6c0a9a631e54f386da3920ebc146d1f3068b02",
-        "revCount": 255,
+        "rev": "0bc8eff809f87d4d9086a9c1ad59723c677705e8",
+        "revCount": 258,
         "type": "git",
         "url": "https://github.com/agency-agency/communications"
       },
       "original": {
-        "rev": "6d6c0a9a631e54f386da3920ebc146d1f3068b02",
+        "rev": "0bc8eff809f87d4d9086a9c1ad59723c677705e8",
         "type": "git",
         "url": "https://github.com/agency-agency/communications"
       }

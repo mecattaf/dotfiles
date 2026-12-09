@@ -28,9 +28,5 @@ in
       enable = true;
       blobRoot = "${cfg.stateDir}/blobs";
     };
-
-    # The crm and mail wrappers (dot_local/bin) exec the CLIs through this GC
-    # root; home.nix's binDir keeps them off non-brain hosts.
-    home.file.".local/state/agency/communications/cli".source = cfg.package;
   };
 }

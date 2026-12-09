@@ -73,7 +73,7 @@
     # 2026-10-25). Its home-manager input only feeds its checks, so it follows
     # ours.
     communications = {
-      url = "git+https://github.com/agency-agency/communications?rev=6d6c0a9a631e54f386da3920ebc146d1f3068b02";
+      url = "git+https://github.com/agency-agency/communications?rev=0bc8eff809f87d4d9086a9c1ad59723c677705e8";
       inputs.home-manager.follows = "home-manager";
     };
 
@@ -2995,31 +2995,6 @@
           pkgs.runCommand "keyring-boot-runtime" { } ''
             touch "$out"
           '';
-
-        # The crm and mail wrappers default to the Communications service from
-        # the host-local cli.json, let an explicit environment win and keep the
-        # CLI's own config when cli.json is absent. Fixtures only.
-        communications-cli-wrappers =
-          pkgs.runCommand "communications-cli-wrappers"
-            {
-              nativeBuildInputs = [
-                pkgs.dash
-                pkgs.jq
-                pkgs.coreutils
-                pkgs.gnugrep
-              ];
-            }
-            ''
-              ${pkgs.shellcheck}/bin/shellcheck \
-                ${./home/dot_local/bin/crm} \
-                ${./home/dot_local/bin/mail} \
-                ${./tests/communications-cli/test.sh}
-              { echo '#!${pkgs.dash}/bin/dash'; tail -n +2 ${./home/dot_local/bin/crm}; } > "$TMPDIR/crm"
-              { echo '#!${pkgs.dash}/bin/dash'; tail -n +2 ${./home/dot_local/bin/mail}; } > "$TMPDIR/mail"
-              chmod +x "$TMPDIR/crm" "$TMPDIR/mail"
-              dash ${./tests/communications-cli/test.sh} "$TMPDIR/crm" "$TMPDIR/mail"
-              touch "$out"
-            '';
 
         # What survives of the old herdr-launchers check: the two shell
         # launchers it also linted. The Herdr v1 projector and its test left

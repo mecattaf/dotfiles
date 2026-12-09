@@ -33,7 +33,6 @@ let
     "printer-admin"
     "atticd-server-token"
   ];
-  helperNames = cfg: builtins.attrNames cfg.home.file.".local/bin".source.passthru.entries;
 in
 assert
   c.myFleet.roles == [
@@ -149,36 +148,33 @@ assert builtins.pathExists ../../hosts/client/huion.nix;
 assert !(c.systemd.user.services ? substrate-puller);
 assert !(c.systemd.user.services ? substrate-pusher);
 assert !(c.age.secrets ? substrate-floor-token);
-assert h.home.file ? ".local/state/agency/crm/node";
 assert
   toString h.home.file.".local/bin".source == toString (h.lib.rawDotfiles.link "dot_local/bin");
-assert builtins.all (name: !(builtins.elem name (helperNames client))) [
-  "mail"
-  "crm"
-];
-assert builtins.all (name: !(builtins.elem name (helperNames compute.home-manager.users.tom))) [
-  "mail"
-  "crm"
-];
+assert
+  toString client.home.file.".local/bin".source
+  == toString (client.lib.rawDotfiles.link "dot_local/bin");
+# The mail and crm CLIs are retired (2026-12-09; a communications cordis agency
+# plugin comes later): no wrappers, no CLI GC root, no old Node bundle roots.
+assert !(builtins.pathExists ../../home/dot_local/bin/mail);
+assert !(builtins.pathExists ../../home/dot_local/bin/crm);
+assert !(h.home.file ? ".local/state/agency/communications/cli");
+assert !(h.home.file ? ".local/state/agency/mail/node");
+assert !(h.home.file ? ".local/state/agency/crm/node");
 # The Projects CLI is retired (2026-12-08): no wrapper and no GC root.
 assert !(h.home.file ? ".local/state/agency/project/cli");
 assert !(builtins.pathExists ../../home/dot_local/bin/project);
 assert c.systemd.services."user@".overrideStrategy == "asDropin";
-assert !(client.home.file ? ".local/state/agency/crm/node");
-# Communications (home/communications.nix): the user unit and the CLI root
-# on the brain only, blobs on the SSD inside the communications agency (next
+# Communications (home/communications.nix): the user unit on the brain only, blobs on the SSD inside the communications agency (next
 # to its SQLite, not on the HDD), and no timer.
 assert h.services.communications.enable;
 assert h.services.communications.blobRoot == "/home/tom/agency/communications/.agency/state/blobs";
 assert h.services.communications.blobMount == null;
 assert h.systemd.user.services ? communications;
 assert !(h.systemd.user.timers ? communications);
-assert h.home.file ? ".local/state/agency/communications/cli";
 assert !(builtins.any (lib.hasInfix "/mnt/nas/communications") c.systemd.tmpfiles.rules);
 assert builtins.all (
   cfg: !(cfg.home-manager.users.tom.systemd.user.services ? communications)
 ) nonBrainConfigs;
-assert !(client.home.file ? ".local/state/agency/communications/cli");
 # The agency core (home/agency.nix): the command and its user unit on the
 # brain only, running the pinned package with no arguments.
 assert builtins.any (p: lib.getName p == "agency") h.home.packages;
