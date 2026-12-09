@@ -73,7 +73,7 @@
     # 2026-10-25). Its home-manager input only feeds its checks, so it follows
     # ours.
     communications = {
-      url = "git+https://github.com/agency-agency/communications?rev=6d6c0a9a631e54f386da3920ebc146d1f3068b02";
+      url = "git+https://github.com/agency-agency/communications?rev=0bc8eff809f87d4d9086a9c1ad59723c677705e8";
       inputs.home-manager.follows = "home-manager";
     };
 
