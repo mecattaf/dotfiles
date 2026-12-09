@@ -166,14 +166,15 @@ assert !(builtins.pathExists ../../home/dot_local/bin/project);
 assert c.systemd.services."user@".overrideStrategy == "asDropin";
 assert !(client.home.file ? ".local/state/agency/crm/node");
 # Communications (home/communications.nix): the user unit and the CLI root
-# on the brain only, blobs on the HDD subvolume the NAS declares, and no timer.
+# on the brain only, blobs on the SSD inside the communications agency (next
+# to its SQLite, not on the HDD), and no timer.
 assert h.services.communications.enable;
-assert h.services.communications.blobRoot == "/mnt/nas/communications";
-assert h.services.communications.blobMount == "/mnt/nas";
+assert h.services.communications.blobRoot == "/home/tom/agency/communications/.agency/state/blobs";
+assert h.services.communications.blobMount == null;
 assert h.systemd.user.services ? communications;
 assert !(h.systemd.user.timers ? communications);
 assert h.home.file ? ".local/state/agency/communications/cli";
-assert builtins.elem "v /mnt/nas/communications 0700 tom users -" c.systemd.tmpfiles.rules;
+assert !(builtins.any (lib.hasInfix "/mnt/nas/communications") c.systemd.tmpfiles.rules);
 assert builtins.all (
   cfg: !(cfg.home-manager.users.tom.systemd.user.services ? communications)
 ) nonBrainConfigs;
