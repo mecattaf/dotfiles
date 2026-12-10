@@ -210,7 +210,10 @@ assert
     }
   ];
 assert
-  map (option: option.name) speechPackage.extensionMetadata.options == [ "--vibevoice-noise-seed" ];
+  map (option: option.name) speechPackage.extensionMetadata.options == [
+    "--vibevoice-noise-seed"
+    "--nemotron-speaker-segments"
+  ];
 assert speechPackage.doInstallCheck;
 assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''
   speechPackage.installCheckPhase;

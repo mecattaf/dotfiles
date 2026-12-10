@@ -3,6 +3,7 @@
 #include <gufo/ext/audio.hpp>
 #include <gufo/ext/gguf_reader.hpp>
 #include <nemo_speech/asr.h>
+#include <nemo_speech/diar.h>
 
 #include <algorithm>
 #include <atomic>
@@ -125,7 +126,8 @@ struct DestroyResult {
 
 class Runner final : public ext::AsrRunner {
 public:
-  explicit Runner(nemo_speech_asr_recognizer* recognizer) : recognizer_(recognizer) {}
+  explicit Runner(nemo_speech_asr_recognizer* recognizer, bool callhome)
+      : recognizer_(recognizer), callhome_(callhome) {}
   std::string ModelId() const override { return "nemotron-3.5-transcribe"; }
   std::string BackendName() const override { return "nemo-sdk-vulkan"; }
   std::size_t MaximumNewTokens() const override { return 65536; }
@@ -286,6 +288,10 @@ public:
                                  word.speaker_slot < 0 ? std::nullopt
                                    : std::optional("slot:" + std::to_string(word.speaker_slot))});
       }
+      if (callhome_ && !PostprocessActivity(raw, duration, result, error))
+        return false;
+      if (CallState::Cancel(&state))
+        return Fail(error, "transcription cancelled");
       std::stable_sort(result->words.begin(), result->words.end(), [](const auto& a, const auto& b) {
         return a.start < b.start;
       });
@@ -300,7 +306,70 @@ public:
   }
 
 private:
+  static bool PostprocessActivity(const nemo_speech_asr_result* raw, double duration,
+                                  ext::TranscriptionResult* result, std::string* error) {
+    const auto frames = nemo_speech_asr_result_salm_activity_frames(raw);
+    const auto speakers = nemo_speech_asr_result_salm_activity_speakers(raw);
+    const auto period = nemo_speech_asr_result_salm_activity_frame_seconds(raw);
+    if (frames == 0 && result->segments.empty()) {
+      // An unavailable timestamp head must keep its full lexical evidence and
+      // partial status. There is no activity to reconstruct or postprocess.
+      if (!result->text.empty()) {
+        result->incomplete = true;
+        if (!result->timestamp_failure_reason)
+          result->timestamp_failure_reason = "native speaker activity probabilities unavailable";
+      }
+      return true;
+    }
+    if (frames <= 0 || speakers < 1 || speakers > 8 || !std::isfinite(period) ||
+        std::abs(period - 0.01) > 1e-8 ||
+        std::abs(static_cast<double>(frames) * period - duration) > 0.02)
+      return Fail(error, "native SDK returned invalid speaker activity probability geometry");
+    // At most one hour of 10 ms / eight-slot evidence; validate before any
+    // multiplication/allocation, including malformed SDK results.
+    const auto max_frames = static_cast<std::int64_t>(std::ceil(duration / 0.01)) + 2;
+    if (frames > max_frames)
+      return Fail(error, "native speaker activity probability buffer exceeds input duration");
+    const auto values = static_cast<std::size_t>(frames) * static_cast<std::size_t>(speakers);
+    std::vector<float> probabilities(values);
+    if (nemo_speech_asr_result_salm_activity_probs(raw, probabilities.data(), values) != NEMO_SPEECH_ASR_OK)
+      return Fail(error, "NeMo Speech SDK activity probabilities: " + Text(nemo_speech_asr_last_error()));
+    if (!std::all_of(probabilities.begin(), probabilities.end(), [](float value) {
+          return std::isfinite(value) && value >= 0 && value <= 1;
+        }))
+      return Fail(error, "native speaker activity probabilities must be finite values in [0,1]");
+    std::size_t count = 0;
+    if (nemo_speech_diar_postprocess_f32(probabilities.data(), values, frames, speakers, period,
+                                       nullptr, nullptr, 0, &count) != NEMO_SPEECH_ASR_OK)
+      return Fail(error, "NeMo Speech SDK speaker postprocessing: " + Text(nemo_speech_asr_last_error()));
+    if (count > values)
+      return Fail(error, "native speaker postprocessor returned an invalid segment count");
+    std::vector<nemo_speech_diar_segment> native(count);
+    const auto capacity = count;
+    if (nemo_speech_diar_postprocess_f32(probabilities.data(), values, frames, speakers, period,
+                                       nullptr, native.data(), capacity, &count) != NEMO_SPEECH_ASR_OK ||
+        count > capacity)
+      return Fail(error, "NeMo Speech SDK speaker postprocessing: " + Text(nemo_speech_asr_last_error()));
+    std::vector<ext::TranscriptionSegment> segments;
+    segments.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto& segment = native[i];
+      // The pinned CallHome policy adds 79 ms at the end; the encoder can
+      // include one final 10 ms frame. Clamp that native padding to the input.
+      if (!std::isfinite(segment.start_time) || !std::isfinite(segment.end_time) ||
+          segment.start_time < 0 || segment.end_time < segment.start_time ||
+          segment.end_time > duration + 0.1 || segment.speaker < 1 || segment.speaker > speakers)
+        return Fail(error, "native speaker postprocessor returned invalid bounds or slots");
+      const auto start = std::min(segment.start_time, duration);
+      const auto end = std::min(segment.end_time, duration);
+      if (start < end)
+        segments.push_back({start, end, {}, "slot:" + std::to_string(segment.speaker - 1)});
+    }
+    result->segments = std::move(segments);
+    return true;
+  }
   std::unique_ptr<nemo_speech_asr_recognizer, DestroyRecognizer> recognizer_;
+  bool callhome_;
 };
 }  // namespace
 
@@ -329,6 +398,16 @@ bool Resolve(std::string_view model_root, std::string* error) {
 
 std::unique_ptr<ext::AsrRunner> CreateRunner(const ext::AsrRunnerOptions& options,
                                            std::string* error) {
+  bool callhome = true;
+  if (const auto found = options.provider_options.find(kSpeakerSegmentsOption);
+      found != options.provider_options.end()) {
+    const auto* value = std::get_if<std::string>(&found->second);
+    if (value == nullptr || (*value != "native" && *value != "callhome")) {
+      Fail(error, "--nemotron-speaker-segments must be native or callhome");
+      return {};
+    }
+    callhome = *value == "callhome";
+  }
   // Default factories return structs by value, so the input `size` convention
   // alone cannot make different compiled SDK layouts binary compatible.
   if (nemo_speech_asr_sdk_abi_version() != NEMO_SPEECH_ASR_SDK_ABI_VERSION) {
@@ -367,6 +446,6 @@ std::unique_ptr<ext::AsrRunner> CreateRunner(const ext::AsrRunnerOptions& option
     Fail(error, "NeMo Speech SDK: " + Text(nemo_speech_asr_last_error()));
     return {};
   }
-  return std::make_unique<Runner>(handle);
+  return std::make_unique<Runner>(handle, callhome);
 }
 }  // namespace gufo::models::nemotron_transcribe

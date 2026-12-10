@@ -1,5 +1,8 @@
 #include "fake_sdk.hpp"
 #include <nemo_speech/asr.h>
+#include <nemo_speech/diar.h>
+#include <algorithm>
+#include <limits>
 
 struct nemo_speech_asr_recognizer {};
 struct nemo_speech_asr_result {};
@@ -65,7 +68,50 @@ bool nemo_speech_asr_result_salm_generation_complete(const nemo_speech_asr_resul
 int32_t nemo_speech_asr_result_salm_unaligned_words(const nemo_speech_asr_result*) { return fake_sdk::state.unaligned_words; }
 const char* nemo_speech_asr_result_salm_alignment_status(const nemo_speech_asr_result*) { return "aligned"; }
 const char* nemo_speech_asr_result_salm_failure_reason(const nemo_speech_asr_result*) { return ""; }
-size_t nemo_speech_asr_result_salm_segment_count(const nemo_speech_asr_result*) { return 2; }
+size_t nemo_speech_asr_result_salm_segment_count(const nemo_speech_asr_result*) {
+  return fake_sdk::state.no_activity ? 0 : 2;
+}
+int64_t nemo_speech_asr_result_salm_activity_frames(const nemo_speech_asr_result*) {
+  return fake_sdk::state.no_activity ? 0 : fake_sdk::state.posterior_frames;
+}
+int32_t nemo_speech_asr_result_salm_activity_speakers(const nemo_speech_asr_result*) {
+  return fake_sdk::state.posterior_speakers;
+}
+double nemo_speech_asr_result_salm_activity_frame_seconds(const nemo_speech_asr_result*) {
+  return fake_sdk::state.posterior_period;
+}
+nemo_speech_asr_status nemo_speech_asr_result_salm_activity_probs(
+    const nemo_speech_asr_result*, float* out, size_t capacity) {
+  ++fake_sdk::state.activity_calls;
+  if (fake_sdk::state.probabilities_fail || capacity != 800 || out == nullptr)
+    return NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT;
+  std::fill_n(out, capacity, .9f);
+  if (fake_sdk::state.invalid_probability)
+    out[0] = std::numeric_limits<float>::quiet_NaN();
+  return NEMO_SPEECH_ASR_OK;
+}
+nemo_speech_asr_status nemo_speech_diar_postprocess_f32(
+    const float* probabilities, size_t values, int64_t frames, int32_t speakers, double period,
+    const nemo_speech_diar_segmentation_config* cfg,
+    nemo_speech_diar_segment* out, size_t capacity, size_t* count) {
+  ++fake_sdk::state.postprocess_calls;
+  if (fake_sdk::state.postprocess_fail || !count || cfg != nullptr || !probabilities ||
+      probabilities[0] != .9f || values != 800 || frames != 100 || speakers != 8 || period != .01)
+    return NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT;
+  *count = fake_sdk::state.postprocess_oversize ? 801 : 2;
+  if (!out)
+    return NEMO_SPEECH_ASR_OK;
+  if (capacity < 2)
+    return NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT;
+  if (fake_sdk::state.postprocess_grow) {
+    *count = capacity + 1;
+    return NEMO_SPEECH_ASR_OK;
+  }
+  out[0] = {0, .65, 1};
+  out[1] = {.1, fake_sdk::state.postprocess_invalid_bounds ? 2 : 1.079,
+            fake_sdk::state.postprocess_invalid_slot ? 9 : 2};
+  return NEMO_SPEECH_ASR_OK;
+}
 bool nemo_speech_asr_result_salm_segment_at(const nemo_speech_asr_result*, size_t i,
                                            nemo_speech_asr_salm_segment* out) {
   if (i > 1) return false;

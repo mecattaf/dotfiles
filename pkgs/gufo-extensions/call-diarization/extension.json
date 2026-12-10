@@ -29,7 +29,7 @@
       "id": "vibevoice-asr",
       "capability": "speech_recognition",
       "keys": [
-        "hf:vibevoice_asr"
+        "safetensors:vibevoice_asr"
       ],
       "model_ids": [
         "vibevoice-asr"
@@ -95,11 +95,24 @@
         "vibevoice-asr"
       ],
       "help": "Seed for the original VibeVoice acoustic VAE sampling (default 0); sampling remains enabled."
+    },
+    {
+      "name": "--nemotron-speaker-segments",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "nemotron-transcribe"
+      ],
+      "help": "Native speaker activity postprocessing: callhome (default, NeMo hysteresis/padding) or native (original 0.5-threshold intervals). Words and speaker labels are unchanged."
     }
   ],
   "licenses": [
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE.transformers"
   ],
   "tests": [
     {
