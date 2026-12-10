@@ -7,7 +7,7 @@
 //       shapes, traversal in an index, and with PART_DIR a wrong tensor shape
 //       in a part directory) are refused. Writes small files under SCRATCH_DIR
 //       only. Without PART_DIR the part-directory case is left out.
-//   release ROOT
+//   release [ROOT]
 //       opens the D3-Ultra part of a REAX-1.4 release at ROOT (CPU only, no
 //       weight payload read) and checks it is a 100,000-token decision source.
 //       Exit status 77 (ctest: skipped) when ROOT is empty.
@@ -583,7 +583,8 @@ int main(int argc, char** argv) {
     const std::vector<std::string> args(argv + 1, argv + argc);
     if (args.size() == 2 && args[0] == "selftest") return SelfTest(args[1], {});
     if (args.size() == 3 && args[0] == "selftest") return SelfTest(args[1], args[2]);
-    if (args.size() == 2 && args[0] == "release") return Release(args[1]);
+    if (!args.empty() && args[0] == "release" && args.size() <= 2)
+      return Release(args.size() == 2 ? args[1] : std::string());
     if (args.size() >= 4 && args[0] == "tokens")
       return Tokens(args[1], args[2], std::vector<std::string>(args.begin() + 3, args.end()));
     if (args.size() >= 3 && args[0] == "tensors") {

@@ -19,7 +19,7 @@
 //       packed projections are decoded on the host with nv4_ct semantics
 //       ((E2M1 x E4M3FN) x (1 / weight_global_scale) in FP32, then BF16 RNE),
 //       which is what the dequantized GGUF (and O2's 410 hashes) hold.
-//   release ROOT
+//   release [ROOT]
 //       opens the Utopia and Karpo parts of a REAX-1.4 release at ROOT (CPU
 //       only, no weight payload read) and checks that each yields a decision
 //       source with weights, a tokenizer and a readout. Exit status 77 (ctest:
@@ -733,7 +733,8 @@ int main(int argc, char** argv) {
   try {
     const std::vector<std::string> args(argv + 1, argv + argc);
     if (args.size() == 1 && args[0] == "q8-selftest") return Q8SelfTest();
-    if (args.size() == 2 && args[0] == "release") return Release(args[1]);
+    if (!args.empty() && args[0] == "release" && args.size() <= 2)
+      return Release(args.size() == 2 ? args[1] : std::string());
     if (args.size() == 3 && args[0] == "vocab") return Vocab(args[1], args[2]);
     if (args.size() == 4 && args[0] == "sources") return Sources(args[1], args[2], args[3]);
     if (args.size() >= 4 && args[0] == "tokens")
