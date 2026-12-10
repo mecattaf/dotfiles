@@ -1044,6 +1044,10 @@
             '';
 
         gufo-demand = import ./tests/gufo-demand { inherit pkgs self inputs; };
+        reax-demand = import ./tests/reax-demand {
+          inherit pkgs self;
+          inherit (nixpkgs) lib;
+        };
 
         gufo-unit-policy =
           let
