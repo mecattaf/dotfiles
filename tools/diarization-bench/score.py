@@ -63,6 +63,21 @@ def score(reference, hypothesis):
         raise ValueError("complete output must account for the full input including silence")
     validate_rows(reference["segments"], duration)
     validate_rows(hypothesis["segments"], duration)
+    # Streaming can split a literal word between chunk text fragments. Keep
+    # the original activity rows for DER, but allow a separately evidenced
+    # concatenated text view for cpWER. Its bounds stay coarse, never words.
+    lexical_rows = hypothesis.get("transcription_segments")
+    if lexical_rows is not None:
+        if not isinstance(lexical_rows, list):
+            raise ValueError("transcription_segments must be a list")
+        if any(not isinstance(row, dict) or not all(key in row for key in ("start", "end", "speaker", "text"))
+               or isinstance(row["start"], bool) or isinstance(row["end"], bool) for row in lexical_rows):
+            raise ValueError("malformed transcription_segments row")
+        validate_rows(lexical_rows, duration)
+        if any(not isinstance(row.get("text"), str) for row in lexical_rows):
+            raise ValueError("transcription_segments requires literal text")
+        if hypothesis.get("transcription_timing_kind") != "chunk_bounds":
+            raise ValueError("transcription_segments requires chunk_bounds provenance")
     # CTC can emit a word at a single instant. Keep the native point rather
     # than inventing a duration; speech-activity intervals still must be nonempty.
     validate_rows(reference.get("words", []), duration, allow_point=True)
@@ -101,7 +116,7 @@ def score(reference, hypothesis):
         "word_metrics": None,
         "point_word_timestamps": sum(row["start"] == row["end"] for row in hypothesis.get("words", [])),
     }
-    text_rows = hypothesis.get("words") or hypothesis["segments"]
+    text_rows = hypothesis.get("words") or (lexical_rows if lexical_rows is not None else hypothesis["segments"])
     has_text = any(normalize_text(row.get("text", "")) for row in text_rows)
     # A partial/failed textual run with zero words has deletions, not a free pass.
     produces_text = hypothesis.get("produces_text", has_text)
@@ -111,6 +126,8 @@ def score(reference, hypothesis):
         cpwer = cp_word_error_rate(reference_words, hypothesis_text)
         result["word_metrics"] = {"cpwer": dataclasses.asdict(cpwer), "tcpwer": None,
                                   "text_normalization": reference["text_normalization"]}
+        if lexical_rows is not None and not hypothesis.get("words"):
+            result["word_metrics"]["transcription_source"] = "transcription_segments"
         word_timing_kind = hypothesis.get("word_timing_kind", hypothesis["timing_kind"])
         if hypothesis.get("words") and word_timing_kind in ("native", "forced_alignment"):
             tcpwer = time_constrained_minimum_permutation_word_error_rate(

@@ -12,8 +12,10 @@ import math
 import os
 import re
 import time
+from unittest.mock import patch
 
 from diarizer_common import arguments, capture, load_pcm, wait_for_audio
+from vibevoice_streaming_bench import chunk_rows, context_with_language, scoring_views
 
 
 MODEL = "microsoft/VibeVoice-ASR-Streaming-7B"
@@ -43,7 +45,8 @@ def run(args, result, emit):
     import json
     geometry = json.loads((args.model_dir / "preprocessor_config.json").read_text())
     expected = {"target_sample_rate": RATE, "speech_tok_compress_ratio": FRAME,
-                "chunk_frames": CHUNK_FRAMES, "lookahead_frames": LOOKAHEAD_FRAMES}
+                "chunk_frames": CHUNK_FRAMES, "lookahead_frames": LOOKAHEAD_FRAMES,
+                "normalize_audio": False}
     if {key: geometry.get(key) for key in expected} != expected:
         raise ValueError("checkpoint streaming geometry does not match the pinned baseline")
     started_load = time.monotonic()
@@ -51,7 +54,7 @@ def run(args, result, emit):
     if tokenizer.text_chunk_end_id != 151665:
         raise ValueError("wrong streaming tokenizer")
     model, loading = VibeVoiceASRForConditionalGeneration.from_pretrained(
-        str(args.model_dir), dtype=torch.bfloat16, attn_implementation="sdpa",
+        str(args.model_dir), dtype=torch.bfloat16, attn_implementation=args.attention,
         local_files_only=True, output_loading_info=True,
     )
     errors = {key: loading.get(key) for key in ("missing_keys", "mismatched_keys", "error_msgs") if loading.get(key)}
@@ -65,22 +68,27 @@ def run(args, result, emit):
     runtime = result["runtime"]
     runtime.update(audio_metadata, hf_revision=REVISION, source_revision=SOURCE_REVISION,
                    torch=torch.__version__, rocm=torch.version.hip, transformers=transformers.__version__,
-                   device=torch.cuda.get_device_name(device), dtype="bfloat16", attention="sdpa",
-                   load_seconds=time.monotonic() - started_load, seed=42,
+                   device=torch.cuda.get_device_name(device), dtype="bfloat16", attention=args.attention,
+                   load_seconds=time.monotonic() - started_load, seed=args.noise_seed,
                    unexpected_checkpoint_keys=len(loading.get("unexpected_keys", [])),
                    chunk_seconds=CHUNK / RATE, lookahead_seconds=LOOKAHEAD / RATE,
                    max_new_tokens_per_chunk=args.max_new_tokens, native_timestamps=False,
-                   session_chunks=args.session_chunks, session_resets=[])
-    torch.manual_seed(42)
+                   session_chunks=args.session_chunks, session_resets=[],
+                   effective_prompt_context=context_with_language(args.context, args.language),
+                   noise_protocol="fresh signed Gaussian scale per window; independent latent normal; runtime PRNG differs from native",
+                   raw_text_scope="visible concatenation; per-chunk original IDs/raw excluding unexposed stop are in raw events",
+                   normalized_audio=False, publication_qualified=False)
+    torch.manual_seed(args.noise_seed)
     torch.cuda.reset_peak_memory_stats(device)
     inference_started = time.monotonic()
     current_speaker = "unknown"
     compute_seconds = 0.0
     first_event = None
     text_fragments = []
+    chunks = []
     exhausted = False
     with torch.inference_mode():
-        state = model.init_streaming_state(tokenizer, context_info=args.context or None)
+        state = model.init_streaming_state(tokenizer, context_info=context_with_language(args.context, args.language) or None)
         torch.cuda.synchronize(device)
         runtime["prompt_seconds"] = time.monotonic() - inference_started
         # Input replay begins after prompt initialization, as for a ready model.
@@ -89,9 +97,9 @@ def run(args, result, emit):
             if args.session_chunks and index and index % args.session_chunks == 0:
                 # Preserve the deployed 102-chunk reset contract. A new
                 # anonymous identity space cannot be linked from ground truth.
-                torch.manual_seed(42)
+                torch.manual_seed(args.noise_seed)
                 reset_started = time.monotonic()
-                state = model.init_streaming_state(tokenizer, context_info=args.context or None)
+                state = model.init_streaming_state(tokenizer, context_info=context_with_language(args.context, args.language) or None)
                 torch.cuda.synchronize(device)
                 runtime["prompt_seconds"] += time.monotonic() - reset_started
                 runtime["session_resets"].append(index * CHUNK / RATE)
@@ -107,24 +115,35 @@ def run(args, result, emit):
             window[: len(samples)] = samples
             before = time.monotonic()
             features = model.encode_speech(torch.from_numpy(window).to(device).unsqueeze(0))
-            text, state = model.streaming_generate_step(
-                audio_features=features, streaming_state=state, tokenizer=tokenizer,
-                max_new_tokens=args.max_new_tokens, temperature=0.0,
-            )
+            emitted_ids = []
+            original_decode = tokenizer.decode
+            def observed_decode(ids, *positional, **keywords):
+                emitted_ids[:] = [int(value) for value in ids]
+                return original_decode(ids, *positional, **keywords)
+            with patch.object(tokenizer, "decode", observed_decode):
+                text, state = model.streaming_generate_step(
+                    audio_features=features, streaming_state=state, tokenizer=tokenizer,
+                    max_new_tokens=args.max_new_tokens, temperature=0.0,
+                )
             torch.cuda.synchronize(device)
             event_time = time.monotonic() - replay_started
             compute = time.monotonic() - before
             compute_seconds += compute
             if text.strip() and first_event is None:
                 first_event = event_time
-            token_count = len(tokenizer.encode(text, add_special_tokens=False))
+            token_count = len(emitted_ids)
             exhausted |= token_count >= args.max_new_tokens
             emit({"event": "chunk", "index": index, "text": text,
                   "input_start": start_sample / RATE, "input_end": end_sample / RATE,
                   "available_audio_until": available, "replay_event_seconds": event_time,
                   "compute_seconds": compute, "decoded_token_count": token_count,
+                  "generated_ids_excluding_stop": emitted_ids,
+                  "raw_excluding_stop": original_decode(emitted_ids, skip_special_tokens=False),
+                  "stop_token": None, "stop_evidence": "official helper does not expose selected terminal",
+                  "cached_tokens": int(state["past_key_values"].get_seq_length()),
                   "timing_kind": "chunk_bounds"})
             text_fragments.append(text)
+            chunks.append(dict(start=start_sample / RATE, end=end_sample / RATE, text=text))
             # A speaker tag may precede text in the next chunk: carry its model
             # identity forward, without renumbering or using physical tracks.
             cursor = 0
@@ -148,6 +167,9 @@ def run(args, result, emit):
                    peak_gpu_reserved_bytes=torch.cuda.max_memory_reserved(device),
                    output_budget_suspected=exhausted)
     result["raw_text"] = "".join(text_fragments)
+    if not args.session_chunks:
+        visible, native_rows = chunk_rows(chunks)
+        result.update(scoring_views(visible, native_rows, duration), visible_text=visible)
     result["status"] = "partial" if exhausted else "complete"
     result["limitations"] = ["No native timestamps: segment ranges are input chunk bounds and can lag speech.",
                               "Multiple speaker turns emitted together retain the same coarse chunk range."]
@@ -157,9 +179,16 @@ if __name__ == "__main__":
     parser = arguments(__doc__)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument("--context", default="")
+    parser.add_argument("--language", default="")
+    parser.add_argument("--attention", choices=("eager", "sdpa"), default="sdpa")
+    parser.add_argument("--noise-seed", type=int, default=42)
     parser.add_argument("--session-chunks", type=int, default=102,
                         help="Deployed reset interval; zero requests one unrestarted session (max8min)")
     options = parser.parse_args()
-    if options.session_chunks < 0 or options.max_new_tokens < 1:
+    if options.session_chunks < 0 or options.max_new_tokens < 1 or not 0 <= options.noise_seed < 2**64:
         parser.error("--session-chunks must be nonnegative and --max-new-tokens positive")
+    try:
+        context_with_language(options.context, options.language)
+    except ValueError as error:
+        parser.error(str(error))
     raise SystemExit(capture(options, MODEL, "chunk_bounds", run))

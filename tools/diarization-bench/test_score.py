@@ -86,6 +86,32 @@ class ScoringTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_rows([row(0.75, 0.75, "a")], 8)
 
+    def test_literal_streaming_word_view_changes_cpwer_without_changing_der(self):
+        ref = reference([row(0, 2, "A")], 2, [row(0, 2, "A", "hello")])
+        hyp = hypothesis([row(0, 1, "a", "hel"), row(1, 2, "a", "lo")], 2,
+                         timing_kind="chunk_bounds", produces_text=True)
+        original = score(ref, hyp)
+        hyp.update(transcription_segments=[row(0, 2, "a", "hello")],
+                   transcription_timing_kind="chunk_bounds")
+        joined = score(ref, hyp)
+        self.assertGreater(original["word_metrics"]["cpwer"]["error_rate"], 0)
+        self.assertEqual(joined["word_metrics"]["cpwer"]["error_rate"], 0)
+        self.assertEqual(original["protocols"], joined["protocols"])
+        self.assertIsNone(joined["word_metrics"]["tcpwer"])
+        self.assertEqual(hyp["segments"][0]["text"], "hel")
+
+    def test_reject_malformed_or_out_of_bounds_streaming_word_view(self):
+        ref = reference([row(0, 2, "A")], 2)
+        for rows, kind in [("hello", "chunk_bounds"),
+                           ([None], "chunk_bounds"),
+                           ([row(False, 2, "a", "hello")], "chunk_bounds"),
+                           ([row(0, 3, "a", "hello")], "chunk_bounds"),
+                           ([row(0, 2, "a", None)], "chunk_bounds"),
+                           ([row(0, 2, "a", "hello")], "native")]:
+            with self.subTest(rows=rows, kind=kind), self.assertRaises(ValueError):
+                score(ref, hypothesis([], 2, transcription_segments=rows,
+                                     transcription_timing_kind=kind))
+
 
 if __name__ == "__main__":
     unittest.main()
