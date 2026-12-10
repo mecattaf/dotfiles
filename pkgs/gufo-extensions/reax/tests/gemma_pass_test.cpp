@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // CPU check of the Gemma decision pass memory (no HIP): Engine::PassBytes
 // against an independent per-buffer sum, the decision layout's buffers, and
-// the MLP row chunks for every forward width up to 32,768 rows.
+// the MLP row chunks for every forward width up to 32,768 rows. Header-only
+// apart from the Gufo SDK headers; from the module directory:
+//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -Isrc -Isrc/gemma -Isrc/gemma/donor
+//     -I<gufo>/include -I<gufo> tests/gemma_pass_test.cpp -o gemma_pass_test
 #include "engine.hpp"
 #include <cstdint>
 #include <cstdio>
