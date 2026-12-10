@@ -31,6 +31,7 @@ HOST_NAMES = re.compile(
         _J(["fleet", "-exec"]), _J(["runtime", "-test"]), _J(["her", "dr"]), _J(["n", "as"]),
         _J(["t", "om"]), _J(["mecat", "taf"]), _J(["tho", "mas"]),
         _J(["dot", "files"]), _J(["rawa", "-care"])]) + r")\b", re.I)
+PUBLIC_OWNER = re.compile(r"github\.com/" + _J(["mecat", "taf"]) + r"/|@" + _J(["mecat", "taf"]) + r"\b")
 PROFILE_IDS = re.compile(
     r"reax14-(component|native)\w*|manifest:reax14\w*|component-(utopia|karpo|d3u)\S*"
     r"|(local|native)-(reference|ud-q8|d3-q8)\b|native-profile\.example")
@@ -110,7 +111,9 @@ def main():
                     add("CALL", rel, no, line)
                 if HOST_PATHS.search(line):
                     add("HOSTPATH", rel, no, line)
-                if not names_exempt and HOST_NAMES.search(line):
+                # the public owner appears in the README by design: the install URL and the maintainer line
+                shown = PUBLIC_OWNER.sub("", line) if rel == "README.md" else line
+                if not names_exempt and HOST_NAMES.search(shown):
                     add("HOSTNAME", rel, no, line)
                 if PROFILE_IDS.search(line):
                     add("PROFILEID", rel, no, line)
