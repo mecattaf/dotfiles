@@ -97,10 +97,26 @@ let
           services.gufo-nemotron-speech.microsoft.offline = {
             noiseMode = "sample";
             attentionMode = "eager";
+            useDraft = false;
           };
         }
       ];
     }).config.services.gufo-nemotron-speech.microsoft.offline;
+  draftArtifact = "vibevoice-asr-dflash2-bf16-reference";
+  draftSource = self.lib.localModelCatalog.artifacts.${draftArtifact}.source;
+  targetOnly =
+    (microsoftRoutes.extendModules {
+      modules = [ { services.gufo-nemotron-speech.microsoft.offline.useDraft = false; } ];
+    }).config;
+  targetOnlyModel = targetOnly.services.gufo.models.${microsoftOfflineId};
+  invalidDraft =
+    (microsoftRoutes.extendModules {
+      modules = [ { services.gufo-nemotron-speech.microsoft.offline.attentionMode = "eager"; } ];
+    }).config;
+  disabledDraft =
+    (baseline.extendModules {
+      modules = [ { services.gufo-nemotron-speech.microsoft.offline.attentionMode = "eager"; } ];
+    }).config;
   offlineSource = self.lib.localModelCatalog.artifacts."vibevoice-asr-hf-reference".source;
   streamingSource = self.lib.localModelCatalog.artifacts."vibevoice-asr-streaming-7b-bf16".source;
   snapshotCommand =
@@ -268,6 +284,41 @@ assert
   ) == 1;
 assert microsoftCfg.offline.revision != sampleCfg.revision;
 assert offlineModel.serve.vibevoiceAttentionMode == "aotriton";
+assert coordinator.options.services.gufo-nemotron-speech.microsoft.offline.useDraft.default;
+assert !(coordinator.options.services.gufo-nemotron-speech.microsoft.streaming ? useDraft);
+assert !(builtins.elem draftArtifact production.services.local-models.artifacts);
+assert offlineModel.extraArtifacts == [ draftArtifact ];
+assert
+  offlineModel.serve.vibevoiceDraft == "/var/lib/local-models/${draftArtifact}/model.safetensors";
+assert pkgs.lib.hasInfix
+  "--vibevoice-draft /var/lib/local-models/${draftArtifact}/model.safetensors"
+  (snapshotCommand offlineModel);
+assert !(streamingModel.serve ? vibevoiceDraft) && streamingModel.extraArtifacts == [ ];
+assert targetOnlyModel.extraArtifacts == [ ] && !(targetOnlyModel.serve ? vibevoiceDraft);
+assert !(builtins.elem draftArtifact targetOnly.services.local-models.requirements.gufo);
+assert !(builtins.elem draftArtifact targetOnly.services.local-models.artifacts);
+assert builtins.elem draftArtifact microsoft.services.local-models.requirements.gufo;
+assert
+  builtins.length (
+    builtins.filter (id: id == draftArtifact) microsoft.services.local-models.artifacts
+  ) == 1;
+assert builtins.any (
+  entry: !entry.assertion && pkgs.lib.hasInfix "DFlash2 requires" entry.message
+) invalidDraft.assertions;
+assert builtins.all (entry: entry.assertion) disabledDraft.assertions;
+assert draftSource.layout == "snapshot" && draftSource.primary == "model.safetensors";
+assert draftSource.hfUrl == "https://huggingface.co/Ar4ikov/VibeVoice-ASR-DFlash2-Drafter";
+assert
+  draftSource.revision == "795e2a5df698ecf54b99bd629aca50758d062be9"
+  && builtins.length draftSource.files == 3;
+assert pkgs.lib.hasInfix "|draft=${draftSource.hfUrl}@${draftSource.revision}"
+  microsoftCfg.offline.revision;
+assert pkgs.lib.hasInfix "|draft=none"
+  targetOnly.services.gufo-nemotron-speech.microsoft.offline.revision;
+assert pkgs.lib.hasInfix "|draft=none" microsoftCfg.streaming.revision;
+assert
+  microsoftCfg.offline.revision
+  != targetOnly.services.gufo-nemotron-speech.microsoft.offline.revision;
 assert pkgs.lib.hasInfix "--vibevoice-attention-mode aotriton" (snapshotCommand offlineModel);
 assert pkgs.lib.hasInfix "--vibevoice-noise-mode mean" (snapshotCommand offlineModel);
 assert pkgs.lib.hasInfix "|attention=eager:native-hip" sampleCfg.revision;
@@ -368,6 +419,7 @@ assert
     "--nemotron-speaker-segments"
     "--vibevoice-noise-mode"
     "--vibevoice-attention-mode"
+    "--vibevoice-draft"
   ];
 assert speechPackage.doInstallCheck;
 assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''

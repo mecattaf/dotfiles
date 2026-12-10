@@ -27,6 +27,9 @@ let
     context = 73728;
     maxRequestBytes = 536870912;
   };
+  microsoftDraftId = "vibevoice-asr-dflash2-bf16-reference";
+  microsoftDraft = modelStore.materialized.${microsoftDraftId};
+  microsoftDraftSource = catalog.artifacts.${microsoftDraftId}.source;
   microsoftProfiles = {
     offline = {
       artifact = "vibevoice-asr-hf-reference";
@@ -47,9 +50,13 @@ let
     in
     "${cfg.package}|${checkpoint.hfUrl}@${checkpoint.revision}|context=${toString mode.context}"
     + "|attention=${if name == "offline" then mode.attentionMode else "eager"}:native-hip"
-    + "|noise=${
-      if name == "offline" then mode.noiseMode else "sample"
-    }:seed=${toString mode.noiseSeed}";
+    + "|noise=${if name == "offline" then mode.noiseMode else "sample"}:seed=${toString mode.noiseSeed}"
+    + "|draft=${
+      if name == "offline" && mode.useDraft then
+        "${microsoftDraftSource.hfUrl}@${microsoftDraftSource.revision}"
+      else
+        "none"
+    }";
   microsoftOptions =
     name: defaults:
     {
@@ -72,6 +79,11 @@ let
       };
     }
     // lib.optionalAttrs (name == "offline") {
+      useDraft = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Use the compatible BF16 DFlash2 drafter with native full-vocabulary target verification; requires AOTriton. No draft is borrowed while the route is disabled.";
+      };
       attentionMode = lib.mkOption {
         type = lib.types.enum [
           "eager"
@@ -135,6 +147,13 @@ in
           assertion = !cfg.useForCalls || cfg.enable;
           message = "Gufo call transcription requires services.gufo-nemotron-speech.enable.";
         }
+        {
+          assertion =
+            !cfg.microsoft.offline.enable
+            || !cfg.microsoft.offline.useDraft
+            || cfg.microsoft.offline.attentionMode == "aotriton";
+          message = "Microsoft offline DFlash2 requires attentionMode = aotriton; disable useDraft for target-only comparison modes.";
+        }
       ]
       ++ lib.mapAttrsToList (name: _: {
         assertion = !cfg.microsoft.${name}.enable || cfg.enable;
@@ -160,6 +179,7 @@ in
         lib.nameValuePair profile.servedModelName {
           inherit (profile) artifact servedModelName;
           modality = "asr";
+          extraArtifacts = lib.optionals (name == "offline" && mode.useDraft) [ microsoftDraftId ];
           idleSeconds = 120;
           responseHeaderSeconds = 3600;
           serve = {
@@ -172,6 +192,9 @@ in
           }
           // lib.optionalAttrs (name == "offline") {
             vibevoiceNoiseMode = mode.noiseMode;
+          }
+          // lib.optionalAttrs (name == "offline" && mode.useDraft) {
+            vibevoiceDraft = microsoftDraft.primary;
           };
         }
       ) (lib.filterAttrs (name: _: cfg.microsoft.${name}.enable) microsoftProfiles);

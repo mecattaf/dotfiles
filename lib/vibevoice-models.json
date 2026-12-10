@@ -108,5 +108,37 @@
         }
       ]
     }
+  },
+  "vibevoice-asr-dflash2-bf16-reference": {
+    "kind": "draft",
+    "maker": "Ar4ikov",
+    "quantization": "BF16",
+    "notes": "Community DFlash2 drafter compatible with the original Microsoft VibeVoice-ASR-HF target. Native target verification and runtime/quality evidence are recorded separately. Used only by the optional offline route when useDraft is enabled.",
+    "source": {
+      "hfUrl": "https://huggingface.co/Ar4ikov/VibeVoice-ASR-DFlash2-Drafter",
+      "revision": "795e2a5df698ecf54b99bd629aca50758d062be9",
+      "layout": "snapshot",
+      "primary": "model.safetensors",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 6192,
+          "oid": "39435c8fe73f0c77ab124043539eea2673f8e00bfcf7416deea26a79b902293d",
+          "hash": "sha256-OUNcj+c/DHerEkBDU57qJnP44Av890Ft7qJqebkCKT0="
+        },
+        {
+          "path": "config.json",
+          "bytes": 979,
+          "oid": "63ef230a3eda7f156e2deaebc7623ef2e0be0cc80c2853b8aeda22b6ca0c72da",
+          "hash": "sha256-Y+8jCj7afxVuLerrx2I+8uC+DMgMKFO4rtoitsoMcto="
+        },
+        {
+          "path": "model.safetensors",
+          "bytes": 1662770416,
+          "oid": "68e8e7471c01ffae182a4578bb7f6abc246ae9293cc3b9d9b74c2cf368f9fbd9",
+          "hash": "sha256-aOjnRxwB/64YKkV4u39qvCRq6Sk8w7nZt0ws82j5+9k="
+        }
+      ]
+    }
   }
 }
