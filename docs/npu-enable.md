@@ -57,8 +57,8 @@ passes `--npu`, so no existing model moves to the NPU.
 - `amd_iommu=on` is no option of this kernel: `parse_amd_iommu_options`
   knows `off`, `force_enable`, `force_isolation`, `pgtbl_v1/v2`,
   `irtcachedis`, `nohugepages`, `v2_pgsizes_only`, `fullflush`, and prints
-  "Unknown option" for anything else. The 2026-07 setup that used it simply
-  ran the default. **[read in code]**
+  "Unknown option" for anything else. **[read in code]** (The 2026-07 NPU
+  setup also pinned `iommu.passthrough=0`, translated mode; commit 1c585f8e.)
 - Halogen's NPU docs: "`amd_iommu=off` ... turns the NPU off. `iommu=pt` keeps
   it." A TheRock#8709 reporter runs `iommu=pt` with the in-tree driver.
   **[declared]**
@@ -75,10 +75,10 @@ passes `--npu`, so no existing model moves to the NPU.
   `linux-firmware-20260622` (Gufo asks for 20260110 or newer).
   **[read on host]** **[evaluated]**
 - An unblacklisted in-tree `amdxdna` loads at boot by its PCI alias: it did so
-  on the worker's first 7.2 boot (commit e1bd623e). **[read in code]** (git
-  history) No `boot.kernelModules` entry is added, so a live switch does not
-  load it into a kernel that still has the IOMMU off. **[assumed]** (udev
-  loads modules on `add` events only)
+  on the worker's first 7.2 boot (commit e1bd623e's message). No
+  `boot.kernelModules` entry is added, so a live switch should not load it
+  into a kernel that still has the IOMMU off. **[assumed]** (udev loads
+  modules on `add` events only)
 - systemd 261's `50-udev-default.rules` makes accel nodes `GROUP="render",
   MODE="0666"`; llama-swap's dynamic user is in render and video, and its unit
   has no `PrivateDevices` or device policy. **[read on host]** **[evaluated]**
@@ -131,7 +131,7 @@ passes `--npu`, so no existing model moves to the NPU.
 ### What enabling may cost the GPU
 
 Halogen credits `amd_iommu=off` with 13-16% more GPU prefill. **[declared]**
-Nobody found measured `iommu=pt`. The GPU has an identity domain either way
+No measurement of `iommu=pt` on the GPU was found. The GPU has an identity domain either way
 (above), so the remaining differences are interrupt remapping and the
 IOMMU's presence in the path. **[assumed]** The before/after benchmark
 decides; nothing here claims a number.
@@ -150,7 +150,22 @@ decides; nothing here claims a number.
   command line), the initrd and `etc/modprobe.d/nixos.conf` (the blacklist),
   the extra udev rules, the new unit and command, and `nixos-version`; the
   kernel derivation is the held one. **[evaluated]**
-- `checks.fleet-connectivity` and the other flake checks: see section 7.
+- All 69 `checks.x86_64-linux` derivations evaluate (NAS, 2026-12-10, with
+  the Nix files of commit 8c83d133). **[evaluated]**
+- On strix, from a clone of commit 8c83d133, after the disk and memory checks:
+  the coordinator toplevel
+  `/nix/store/pl8l4zch…-nixos-system-strix-coordinator-26.11.20260723.e2587ca`
+  and `checks.fleet-connectivity`, `deadnix`, `nixos-only` built (39 small
+  derivations, nothing compiled; `writeShellApplication` ran shellcheck on
+  the clock script). **[built]** Its `kernel-params` read `amd_pstate=active
+  iommu=pt amdgpu.gttsize=126976 …`, its kernel is the running bzImage
+  (`linux-7.3.4`, same store path), `etc/modprobe.d/nixos.conf` blacklists
+  only `mt7925e`, and `nix store diff-closures /run/current-system` lists
+  only `strix-fabric-clock` and its unit as added. **[read on host]**
+- `strix-fabric-clock status` (read-only) finds `0000:c2:00.0`, reads
+  `auto`, and the level parser picks level 7 (2000 MHz). The clock moved
+  between 2000 and 1600 MHz on two reads under `auto` that afternoon.
+  **[read on host]** `hold` and `release` write sysfs and were not run.
 
 ## 4. The supervised reboot (Tom)
 
@@ -167,9 +182,10 @@ staged, rebooted, verified.
    and set `REV` to that commit.
 3. Decide about `main` first. The nightly fleet update switches whatever
    `main` holds. If this branch is not merged by then, the next nightly
-   switch stages `amd_iommu=off` again (it changes nothing the running kernel
-   sees until a reboot). Merge it right after a successful window, or pause
-   the nightly job for the window.
+   switch stages `amd_iommu=off` again for the next boot and removes the udev
+   rule and the clock unit from the running system (the running kernel keeps
+   its IOMMU setting until a reboot). Merge it right after a successful
+   window, or pause the nightly job for the window.
 
 ### 4.1 Build on strix
 
@@ -348,9 +364,14 @@ for run in 1 2 3; do
   sleep 120
   $RUN /run/current-system/sw/bin/llama-bench -m "$EMB" -ngl 999 -fa on \
     -p 512,2048 -n 128 -r 3 -o json > "$OUT/llama-$run.json" 2> "$OUT/llama-$run.err"
+  echo "after run $run, /dev/kfd users: $(sudo find /proc/[0-9]*/fd -lname /dev/kfd 2>/dev/null | cut -d/ -f3 | sort -u | tr '\n' ' ')" >> "$OUT/env.txt"
 done
 sudo systemctl start llama-swap.service
 ```
+
+A run during which another process opened the GPU (a demand unit outside
+llama-swap, such as speech or Immich ML) does not count: check the
+`after run` lines in `env.txt` and repeat it.
 
 Reading it: the medians of pp512, pp2048 and pp8192 (Gufo) and pp512/pp2048
 (llama.cpp) per arm, plus tg128. Before looking at B, take the spread of A's
@@ -384,8 +405,9 @@ this host, and the receipt goes into the branch (section 4.7).
 | Firmware, module, device, groups on strix | [read on host] |
 | Gufo's XRT and NPU designs in the deployed package | [read in code] [read on host] |
 | Branch evaluation (both strix hosts, `checks.fleet-connectivity`) | [evaluated] |
-| All flake checks evaluate | see the commit that records it |
-| Toplevel and check builds on strix | see the commit that records it |
+| All 69 flake checks evaluate | [evaluated] |
+| Toplevel, `fleet-connectivity`, `deadnix`, `nixos-only` | [built] on strix |
+| Clock script `status` and level parsing | [read on host]; `hold`/`release` not run |
 | IOMMU on, `amdxdna` bound, `/dev/accel/accel0`, XRT open | [to measure] at the reboot |
 | GPU prefill cost of `iommu=pt` and of the clock hold | [to measure], section 5 |
 | GPU+NPU concurrency on this host | [to measure] later, clock held |
