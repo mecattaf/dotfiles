@@ -4,7 +4,8 @@ set(GUFO_SOURCE_DIR "" CACHE PATH "Pinned Gufo SDK source checkout")
 if(NOT EXISTS "${GUFO_SOURCE_DIR}/include/gufo/ext/decision.hpp")
   message(FATAL_ERROR "GUFO_SOURCE_DIR must name Gufo's public source SDK")
 endif()
-add_library(reax_core STATIC src/core.cpp src/json_python.cpp src/profile.cpp)
+add_library(reax_core STATIC src/core.cpp src/json_python.cpp src/profile.cpp
+  src/release_layout.cpp)
 target_compile_features(reax_core PUBLIC cxx_std_20)
 target_include_directories(reax_core PUBLIC src "${GUFO_SOURCE_DIR}/include" "${GUFO_SOURCE_DIR}")
 target_compile_options(reax_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -27,6 +28,18 @@ target_link_libraries(reax_json_python_probe PRIVATE reax_core reax_json)
 enable_testing()
 add_test(NAME reax.core COMMAND reax_core_test)
 add_test(NAME reax.profile COMMAND reax_profile_test)
+
+# Development routes and diagnostics (src/dev; not part of the release).
+option(REAX_DEV "Build and test the REAX development routes" OFF)
+if(REAX_DEV)
+  add_library(reax_dev STATIC src/dev/profiles.cpp src/dev/trace_env.cpp
+    src/dev/component_runner.cpp)
+  target_link_libraries(reax_dev PUBLIC reax_core)
+  target_compile_options(reax_dev PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_executable(reax_dev_test src/dev/dev_test.cpp)
+  target_link_libraries(reax_dev_test PRIVATE reax_dev reax_json)
+  add_test(NAME reax.dev COMMAND reax_dev_test)
+endif()
 
 option(REAX_BUILD_METADATA_PROBES "Build CPU-only native artifact and sidecar guards" OFF)
 set(GUFO_CORE_LIBRARY "" CACHE FILEPATH "Built pinned Gufo core archive")

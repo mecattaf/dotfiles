@@ -1,7 +1,8 @@
 # Native Gufo decision extension. No model bytes or downloads in this build.
 gufo_extension_target(
   NAME gufo_reax
-  SOURCES src/core.cpp src/json_python.cpp src/profile.cpp src/extension.cpp
+  SOURCES src/core.cpp src/json_python.cpp src/profile.cpp src/release_layout.cpp
+    src/extension.cpp
   LINK_LIBRARIES gufo_ext_runtime
 )
 if(TARGET gufo_reax)
@@ -73,8 +74,9 @@ gufo_extension_hip_sources(gufo_reax_gemma_hip
 
 gufo_extension_target(
   NAME gufo_reax_hip
-  SOURCES src/provider.cpp
+  SOURCES src/provider.cpp src/pass_arena.cpp
   LINK_LIBRARIES gufo_reax gufo_reax_d3_hip gufo_reax_gemma_hip gufo_ext_runtime
+    gufo_ext_hip hip::host
 )
 # The SDK makes implementation links private. Each source target names its
 # own package include directory rather than relying on transitive includes.
@@ -85,19 +87,9 @@ foreach(_reax_target gufo_reax_d3 gufo_reax_d3_hip gufo_reax_gemma
       "${GUFO_EXTENSION_BUILD_ROOT}/src")
   endif()
 endforeach()
-# Gufo's module builder lets CMake choose its parallelism. Honor Nix's
-# declared build cores through Ninja's native compile pool as well; the
-# runCommand module derivation does not have a CMake setup hook.
-if(DEFINED ENV{NIX_BUILD_CORES} AND "$ENV{NIX_BUILD_CORES}" MATCHES "^[1-9][0-9]*$")
-  set_property(GLOBAL APPEND PROPERTY JOB_POOLS
-    "reax_compile=$ENV{NIX_BUILD_CORES}")
-  foreach(_reax_target gufo_reax gufo_reax_d3 gufo_reax_d3_hip gufo_reax_gemma
-                       gufo_reax_gemma_hip gufo_reax_hip)
-    if(TARGET ${_reax_target})
-      set_property(TARGET ${_reax_target} PROPERTY JOB_POOL_COMPILE reax_compile)
-    endif()
-  endforeach()
-endif()
+# The REAX development tree adds cmake/dev.cmake (diagnostic profiles, layer
+# traces, a Nix compile pool); the released extension has none of it.
+include("${GUFO_EXTENSION_BUILD_ROOT}/cmake/dev.cmake" OPTIONAL)
 install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE"
   "${GUFO_EXTENSION_BUILD_ROOT}/NOTICE"
   DESTINATION share/licenses/gufo/extensions/reax)

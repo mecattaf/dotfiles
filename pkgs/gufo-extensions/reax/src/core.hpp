@@ -5,19 +5,20 @@
 #include <gufo/ext/json.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "pass_allocator.hpp"
+#include "pass_arena.hpp"
+
 namespace reax {
 using Value = gufo::json::Value;
-
-// An explicit artifact policy; neither candidate is numerically qualified.
-enum class Precision { kReference16, kD3Q8Candidate, kUDQ8Candidate };
-std::string_view PrecisionName(Precision precision);
 
 struct Question {
   std::string id;
@@ -71,7 +72,7 @@ struct MemberPlan {
   // planned sequence's whole length; D3: every question's full state+question
   // row. Planners set it; runners report it in provenance.parts.
   std::size_t tokens = 0;
-  // Empty unless the runner traces this request (see TRACES.md). The member
+  // Empty unless a development diagnostic traces this request. The member
   // then writes raw float32 arrays and index.json into this directory.
   std::filesystem::path trace;
 };
@@ -79,10 +80,35 @@ class Member {
 public:
   virtual ~Member() = default;
   virtual std::string Name() const = 0;
+  // Refuses an input with std::invalid_argument (the member is then
+  // "unsupported" for this request: partial coverage). Every input whose pass
+  // PassBytes cannot size must be refused here.
   virtual std::unique_ptr<MemberPlan> Plan(const Value& request) = 0;
   virtual Value Run(const MemberPlan& plan) = 0;
-  // Component diagnostics for a member that keeps its engine for the process
-  // lifetime: {"capacity_tokens", "engine_loads"}; null for per-Run engines.
+
+  // Residency (CreateRunner). A member that keeps its weights on the device
+  // for the runner's lifetime overrides all four; the defaults describe a
+  // member that loads inside Run and takes no shared pass memory.
+  //
+  // Device bytes the member holds once loaded, known from metadata before
+  // Load(), so the runner can load the largest member first.
+  virtual std::uint64_t ResidentBytes() const { return 0; }
+  // Uploads the weights. Idempotent: once loaded, a call does nothing.
+  // Throws on failure.
+  virtual void Load() {}
+  // Device bytes Run(plan) takes from the PassAllocator: every Take rounded up
+  // to PassArena::kAlignment (PassArena::TakeBytes). 0 when it takes none.
+  virtual std::uint64_t PassBytes(const MemberPlan& plan) const {
+    (void)plan;
+    return 0;
+  }
+  // Where Run takes its pass memory. The runner sets it once, before Load().
+  // It resets the allocator after every member's Run, so Run takes its
+  // memory again on every call (see PassArena).
+  virtual void SetPassAllocator(PassAllocator* allocator) { (void)allocator; }
+
+  // Development diagnostics for a member that keeps its engine for the
+  // process lifetime; null otherwise.
   virtual Value Residency() const { return {}; }
 };
 struct WeightedMember {
@@ -90,29 +116,74 @@ struct WeightedMember {
   double weight;
 };
 
-// Actual Gufo public capability integration. It requires three concrete native
-// members; this package registers no provider until those scorers exist.
+// What a runner says about itself in every response. The provider picks it
+// for its route; the release identity comes from src/release_defaults.hpp.
+struct Ensemble {
+  std::string model_id;
+  // provenance.precision and provenance.arithmetic.
+  std::string precision;
+  std::string arithmetic;
+  // provenance.qualified: true only once the configuration passed its
+  // published-output acceptance.
+  bool qualified = false;
+  // provenance.settings, for example the release defaults; omitted if null.
+  Value settings;
+};
+
+// One planned member of one request.
+struct PlannedPart {
+  std::string name;
+  MemberPlan* plan;
+};
+// Per-request development diagnostics (src/dev). The release has none.
+class RequestDiagnostics {
+public:
+  virtual ~RequestDiagnostics() = default;
+  // After every member ran, before the response is returned.
+  virtual void Finish(const std::string& model, const std::string& precision,
+                      Value& provenance) = 0;
+};
+// Called for each admitted request after planning and before any member
+// runs; it may mark plans (MemberPlan::trace). It may return null.
+using DiagnosticsHook = std::function<std::unique_ptr<RequestDiagnostics>(
+    const Value& request, std::span<const Question> questions,
+    std::span<const PlannedPart> parts)>;
+
+// Admission keeps this much free beyond the largest pass of a request, and
+// beyond a member's weights at load.
+inline constexpr std::uint64_t kAdmissionMarginBytes = std::uint64_t{2} << 30;
+
+struct RunnerResources {
+  // The shared pass memory; the runner owns it and hands it to every member.
+  std::unique_ptr<PassArena> arena;
+  // Live memory for admission (QueryLiveMemory on the device).
+  std::function<LiveMemory()> memory;
+  // Development diagnostics only; empty in the release.
+  DiagnosticsHook diagnostics;
+};
+
+// The REAX-1.4 ensemble runner (Gufo's DecisionRunner). It requires the three
+// native members utopia, karpo and d3u with equal weights.
+//
+// Creation hands every member the arena, then loads all members, largest
+// ResidentBytes first, each after an admission check of its weights against
+// live memory. Any refusal or load failure fails creation.
+//
+// Decide plans every member (a planner's std::invalid_argument makes that
+// member unsupported: partial coverage), then admits the request: the largest
+// PassBytes among the planned members, rounded to the arena alignment, plus
+// kAdmissionMarginBytes must not exceed live memory. A refusal throws
+// std::runtime_error before any member runs: the whole request fails and never
+// returns a partial answer; the runner serves the next request. Members then
+// run one after another in the arena, which is reset (device synchronized)
+// after each. Provenance adds per-member plan/run milliseconds and pass
+// bytes, load milliseconds and resident bytes, and the admission readings.
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(
-    std::vector<WeightedMember> members,
-    Precision precision = Precision::kReference16);
+    std::vector<WeightedMember> members, Ensemble ensemble,
+    RunnerResources resources);
 
-// Diagnostic single-member runner (profile schema reax14-native-component-v1).
-// The member should be resident so `gufo decide --jsonl` uploads its weights
-// once. Responses mark provenance.component and are never qualified. Gufo
-// 0.41.0 `decide --jsonl` ends the session on any provider exception, so a
-// request this member's planner refuses (std::invalid_argument before Run) is
-// answered with an "error" object instead; Run failures still propagate.
-std::unique_ptr<gufo::ext::DecisionRunner> CreateComponentRunner(
-    std::unique_ptr<Member> member, Precision precision, bool q8_artifact);
-// reax14-component-<part>-reference or reax14-component-<part>-q8.
-std::string ComponentModelId(std::string_view part, bool q8_artifact);
-
-// Layer traces are explicit diagnostics: off unless REAX_TRACE_DIR is set,
-// and only for requests of at most kTraceQuestions questions whose member
-// plan has at most kTraceTokens official tokens.
-inline constexpr std::size_t kTraceQuestions = 4;
-inline constexpr std::size_t kTraceTokens = 4096;
-// Writes values as raw little-endian float32 (C order) to directory/file and
+// Raw little-endian float32 (C order) diagnostic arrays for members that
+// trace a plan (MemberPlan::trace): writes values to directory/file and
 // returns its index entry {"file", "dtype", "shape"}.
 Value WriteTraceArray(const std::filesystem::path& directory,
                       const std::string& file, std::span<const float> values,
