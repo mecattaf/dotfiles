@@ -22,3 +22,10 @@ These are source adaptations, not dependencies on private host C++ headers.
 
 Microsoft VibeVoice-ASR-HF checkpoint f22241c2062b3b25272bf117397e03d73381037a
 is MIT licensed. No model weights are distributed or downloaded by the build.
+
+Streaming session geometry, prompt and sampling follow Microsoft's MIT
+VibeVoice source at 1541f590c7099820f10ea012f48d2399282df69f and its separate
+Streaming-7B checkpoint at 60d858b518b4e19d404af3737f848fc185b30177.
+The streaming polyphase resampler adapts gufo-extensions/nemotron_asr,
+Copyright (c) 2026 mduka, MIT; its full license is in LICENSE.nemotron_asr.
+The full Gufo source license is retained in LICENSE.gufo.

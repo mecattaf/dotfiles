@@ -199,6 +199,7 @@ assert
   map (provider: provider.id) speechPackage.extensionMetadata.providers == [
     "nemotron-transcribe"
     "vibevoice-asr"
+    "vibevoice-asr-streaming"
   ];
 # Only the measured NVIDIA artifact has a model-install profile at this stage.
 assert !speechCallPackage.includePythonReference;

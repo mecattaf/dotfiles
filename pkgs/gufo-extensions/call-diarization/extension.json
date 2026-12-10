@@ -148,7 +148,9 @@
   "licenses": [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "LICENSE.transformers"
+    "LICENSE.transformers",
+    "LICENSE.gufo",
+    "LICENSE.nemotron_asr"
   ],
   "tests": [
     {
