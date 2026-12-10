@@ -43,6 +43,12 @@ enum class Nvfp4Plan : std::uint8_t {
   /// kRows256Tokens64 walking seven row tiles of a token tile in launch
   /// order (row tiles divisible by seven, else kRows256Tokens64).
   kRows256Tokens64Walk7,
+  /// 256 rows x 128 tokens in 512 threads, waves 8 x 2 (32 x 64 wave tiles,
+  /// two chains): the weight decode of kRows256Tokens64 serves twice the
+  /// tokens.
+  kRows256Tokens128,
+  /// kRows256Tokens128 walking seven row tiles (as above).
+  kRows256Tokens128Walk7,
   /// 256 rows x 64 tokens, waves 4 x 2 (64 x 32 wave tiles).
   kRows256Tokens64Waves4x2,
   /// kRows256Tokens64Waves4x2 walking seven row tiles (as above).

@@ -128,10 +128,22 @@ struct Uploader {
     return false;
   }
 
+  /// REAX L1's WeightSource marks a tensor whose bytes only Materialize()
+  /// produces with this shard (src/gemma/source.hpp kDerivedShard); its
+  /// `data` is an opaque identity, not readable bytes.
+  static constexpr std::uint32_t kDerivedShard = 0xFFFFFFFFU;
+
   /// Copies tensor `t`'s `size` bytes at t.data to `device`: through the
   /// stager by shard and offset when t.data lies in the mapped files (the
-  /// GGUF route, unchanged), else straight from host memory.
+  /// GGUF route, unchanged), else straight from host memory at t.data (a
+  /// caller's buffer). A derived tensor is refused: materialise it first.
   bool CopyTensor(const TensorRef& t, std::size_t size, void* device) {
+    if (t.shard == kDerivedShard) {
+      Fail(std::string(t.name) +
+           " is a derived tensor (shard 0xFFFFFFFF): materialise it before "
+           "upload");
+      return false;
+    }
     const bool copied =
         Mapped(t.data, size)
             ? stager.Copy(shard_base + t.shard, t.file_offset, size, device,
@@ -174,6 +186,12 @@ struct Uploader {
     for (const TensorRef* t : parts) {
       if (t->empty() || t->nv_scales == nullptr || t->cols != first.cols ||
           t->experts != 1) {
+        return d;
+      }
+      if (t->shard == kDerivedShard) {
+        Fail(std::string(t->name) +
+             ": NVFP4 tensors must be addressed (packed bytes and scales "
+             "readable), not derived");
         return d;
       }
       rows += t->rows;

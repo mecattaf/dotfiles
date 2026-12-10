@@ -231,10 +231,19 @@ constexpr PlanName kPlans[] = {
     {rocm::Nvfp4Plan::kRows128, "rows128", true},
     {rocm::Nvfp4Plan::kRows256Tokens64, "rows256_tokens64", true},
     {rocm::Nvfp4Plan::kRows256Tokens64Walk7, "rows256_tokens64_walk7", true},
+    {rocm::Nvfp4Plan::kRows256Tokens128, "rows256_tokens128_t512", true},
+    {rocm::Nvfp4Plan::kRows256Tokens128Walk7, "rows256_tokens128_t512_walk7", true},
     {rocm::Nvfp4Plan::kRows256Tokens64Waves4x2, "rows256_tokens64_waves4x2", true},
     {rocm::Nvfp4Plan::kRows256Tokens64Waves4x2Walk7, "rows256_tokens64_waves4x2_walk7", true},
     {rocm::Nvfp4Plan::kOneChainRows256, "one_chain_rows256", false},
     {rocm::Nvfp4Plan::kOneChainRows256Walk7, "one_chain_rows256_walk7", false},
+};
+constexpr PlanName kGeGluPlans[] = {
+    {rocm::Nvfp4Plan::kRows128, "rows128", true},
+    {rocm::Nvfp4Plan::kRows256Tokens64Walk7, "rows256_tokens64_walk7", true},
+    {rocm::Nvfp4Plan::kRows256Tokens128, "rows256_tokens128_t512", true},
+    {rocm::Nvfp4Plan::kRows256Tokens128Walk7, "rows256_tokens128_t512_walk7", true},
+    {rocm::Nvfp4Plan::kOneChainRows256, "one_chain_rows256", false},
 };
 
 // The executor's Q8_0 plan (executor.cpp HalfPlan).
@@ -431,7 +440,7 @@ int main(int argc, char** argv) {
           CHECK_HIP(hipMemcpy(ref_h.data(), d_ref_h, n_h * 2, hipMemcpyDeviceToHost));
           checks << ", \"geglu\": {";
           bool first_g = true;
-          for (const PlanName& p : {kPlans[0], kPlans[5]}) {
+          for (const PlanName& p : kGeGluPlans) {
             CHECK_HIP(hipMemset(d_out_h, 0xFF, n_h * 2));
             if (!rocm::Nvfp4F16GeGluGemm(d_packed, d_scale, d_rs, d_x, d_out_h, batch, t.rows, t.cols,
                                          nullptr, p.plan)) {
@@ -474,7 +483,7 @@ int main(int argc, char** argv) {
           benches << ", \"" << name << "\": {\"ms\": " << ms << ", \"tflops\": " << tflops(ms) << "}";
         };
         if (t.geglu) {
-          for (const PlanName& p : {kPlans[0], kPlans[5]}) {
+          for (const PlanName& p : kGeGluPlans) {
             entry((std::string("nvfp4_geglu_") + p.name).c_str(), TimeMs([&] {
                     (void)rocm::Nvfp4F16GeGluGemm(d_packed, d_scale, d_rs, d_x, d_out_h, batch, t.rows,
                                                   t.cols, nullptr, p.plan);

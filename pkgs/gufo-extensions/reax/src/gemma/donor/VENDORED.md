@@ -54,7 +54,9 @@ or binary16 weight copy.
   epilogue with `GemmaGeGluValue` and `GemmaHalfOf`) with its Q8_0 weight
   stage replaced by an NVFP4 stage, an FP32 per-row scale in both epilogues,
   and a template choice between one K16 chain (the Q8_0 path's order) and two
-  (the binary16 path's order).
+  (the binary16 path's order). Changed beyond that: blocks of 8 or 16 waves
+  (256 or 512 threads; the donor has 8), and a GeGLU row mapping for 32-row
+  wave tiles (16 gate + 16 up rows) besides the donor's 64-row one.
 - The decode is ported from Gufo 0.41.0
   (`06aea4c2a05a199eb053e10a14ec6ee4b858673f`)
   `src/models/inkling2/hip/fast.hip`: `nib4_to_half` (L3503-3512: E2M1
@@ -93,7 +95,10 @@ or binary16 weight copy.
     multiple of 32, non-positive or non-finite global scales and NaN scale
     bytes (0x7F, 0xFF, counted on the device after upload), and copies any
     tensor whose bytes lie outside the mapped files straight from host
-    memory (tensors inside them are staged by shard and offset as before).
+    memory at `data` (tensors inside them are staged by shard and offset as
+    before). A TensorRef with shard 0xFFFFFFFF (REAX L1's `kDerivedShard`:
+    `data` is an opaque identity, bytes only from `Materialize()`) is
+    refused rather than read.
   - `hip/executor.cpp` `Project()`: an NVFP4 tensor takes `Nvfp4F16Gemm` at
     every width, narrowing FP32 inputs to binary16 where no producer staged
     them (decode widths, a W8A8 prefill).

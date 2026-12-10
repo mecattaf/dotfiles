@@ -112,25 +112,26 @@ __device__ __forceinline__ __half Nvfp4HalfOf(float v) {
 
 /// DenseF16GEMMKernel with an NVFP4 weight stage: block = BM rows x BN
 /// tokens, BK 32-element K blocks per LDS stage, waves = WM row groups x WN
-/// token groups. Each (row, K block) unit loads 16 packed bytes and its two
+/// token groups (8 or 16 waves: 256 or 512 threads). Each (row, K block) unit loads 16 packed bytes and its two
 /// scale bytes and is decoded to binary16 once as it is committed to LDS.
 /// kTwoChains: per K block, products of elements 0-15 accumulate in one F32
 /// chain and 16-31 in another (UnquantizedF16Gemm's order), added at the
 /// end; otherwise one chain (DenseF16Gemm's Q8_0 order). kGeGlu: W is the
-/// fused [gate | up]; a wave's first two row tiles take gate rows and its
-/// last two the matching up rows, and the epilogue writes binary16 GeGLU
-/// rows of width m / 2 into `out_half`. row_scale multiplies every output
+/// fused [gate | up]; the first half of a wave's row tiles (one or two) take
+/// gate rows and the second half the matching up rows, and the epilogue
+/// writes binary16 GeGLU rows of width m / 2 into `out_half`. row_scale multiplies every output
 /// row's FP32 sum before it is stored (or enters GeGLU).
 template<int BM, int BN, int BK, int WM, int WN, int kRowGroup,
          bool kTwoChains, bool kGeGlu = false>
-__launch_bounds__(256) __global__
+__launch_bounds__(32 * WM * WN) __global__
     void Nvfp4F16GEMMKernel(const std::uint8_t* __restrict__ packed,
                             const std::uint8_t* __restrict__ scales,
                             const float* __restrict__ row_scale,
                             const __half* __restrict__ x, float* __restrict__ y,
                             std::size_t batch, std::size_t m, std::size_t k,
                             __half* __restrict__ out_half = nullptr) {
-  static_assert(WM * WN == 8, "256 threads is 8 waves");
+  constexpr int kT = 32 * WM * WN;
+  static_assert(kT == 256 || kT == 512, "8 or 16 waves");
   static_assert(BM % (16 * WM) == 0 && BN % (16 * WN) == 0);
   constexpr int kRowTiles = BM / 16;
   constexpr int kTokTiles = BN / 16;
@@ -138,11 +139,12 @@ __launch_bounds__(256) __global__
   constexpr int kWaveTokTiles = kTokTiles / WN;
   constexpr int kAUnits = BM * BK;
   constexpr int kBUnits = BN * BK;
-  constexpr int kAPer = (kAUnits + 255) / 256;
-  constexpr int kBPer = (kBUnits + 255) / 256;
+  constexpr int kAPer = (kAUnits + kT - 1) / kT;
+  constexpr int kBPer = (kBUnits + kT - 1) / kT;
 
   constexpr int kLdsChunks = BK * (BM + BN) * 4;
-  constexpr int kTransposeChunks = 8 * 16 * 36 * sizeof(float) / sizeof(uint4);
+  constexpr int kTransposeChunks =
+      WM * WN * 16 * 36 * sizeof(float) / sizeof(uint4);
   constexpr int kLdsStorage =
       kLdsChunks < kTransposeChunks ? kTransposeChunks : kLdsChunks;
   __shared__ __attribute__((aligned(16))) uint4 s_lds[kLdsStorage];
@@ -168,21 +170,25 @@ __launch_bounds__(256) __global__
   const int t_block = (within / kRowGroup) * BN;
   const auto token_of = [&](int local) { return t_block + local; };
 
-  // Thread tid stages row (p*256+tid)/BK and K block (p*256+tid)%BK; rows
-  // past m read the last row with zero scales.
+  // Thread tid stages row (p*kT+tid)/BK and K block (p*kT+tid)%BK; rows
+  // past m read the last row with zero scales. GeGLU: local row l of wave
+  // tile l / kWaveRows is gate row `out` in its first half, up row
+  // m / 2 + `out` in its second.
+  constexpr int kWaveRows = BM / WM;
+  constexpr int kHalfWave = kWaveRows / 2;
   const std::uint8_t* a_codes_ptr[kAPer];
   const std::uint8_t* a_scale_ptr[kAPer];
   bool a_live[kAPer];
 #pragma unroll
   for (int p = 0; p < kAPer; ++p) {
-    const int idx = (p * 256) + tid;
+    const int idx = (p * kT) + tid;
     const int r = r_block + idx / BK;
     a_live[p] = idx < kAUnits && r < m_i;
     int weight_row = r;
     if constexpr (kGeGlu) {
       const int l = r - r_block;
-      const int out = r_block / 2 + (l / 64) * 32 + l % 32;
-      weight_row = l % 64 < 32 ? out : out + m_i / 2;
+      const int out = r_block / 2 + (l / kWaveRows) * kHalfWave + l % kHalfWave;
+      weight_row = l % kWaveRows < kHalfWave ? out : out + m_i / 2;
       a_live[p] = idx < kAUnits && out < m_i / 2;
     }
     const auto row =
@@ -193,7 +199,7 @@ __launch_bounds__(256) __global__
   const __half* b_ptr[kBPer];
 #pragma unroll
   for (int p = 0; p < kBPer; ++p) {
-    const int idx = (p * 256) + tid;
+    const int idx = (p * kT) + tid;
     const int t = token_of(idx / BK);
     b_ptr[p] = idx < kBUnits && t < static_cast<int>(batch)
                    ? x + (static_cast<std::size_t>(t) * k)
@@ -206,7 +212,7 @@ __launch_bounds__(256) __global__
   const auto fetch_stage = [&](int kb0) {
 #pragma unroll
     for (int p = 0; p < kAPer; ++p) {
-      const int kb = kb0 + (((p * 256) + tid) % BK);
+      const int kb = kb0 + (((p * kT) + tid) % BK);
       const bool live = a_live[p] && kb < num_kb;
       const auto kb_live = static_cast<std::size_t>(live ? kb : (num_kb - 1));
       a_codes[p] =
@@ -217,7 +223,7 @@ __launch_bounds__(256) __global__
     }
 #pragma unroll
     for (int p = 0; p < kBPer; ++p) {
-      const int kb = kb0 + (((p * 256) + tid) % BK);
+      const int kb = kb0 + (((p * kT) + tid) % BK);
       if (b_ptr[p] != nullptr && kb < num_kb) {
         const auto* src = reinterpret_cast<const uint4*>(b_ptr[p] + (kb * 32));
 #pragma unroll
@@ -236,7 +242,7 @@ __launch_bounds__(256) __global__
   const auto commit_stage = [&]() {
 #pragma unroll
     for (int p = 0; p < kAPer; ++p) {
-      const int idx = (p * 256) + tid;
+      const int idx = (p * kT) + tid;
       if (idx >= kAUnits) {
         break;
       }
@@ -251,7 +257,7 @@ __launch_bounds__(256) __global__
     }
 #pragma unroll
     for (int p = 0; p < kBPer; ++p) {
-      const int idx = (p * 256) + tid;
+      const int idx = (p * kT) + tid;
       if (idx >= kBUnits) {
         break;
       }
@@ -339,23 +345,25 @@ __launch_bounds__(256) __global__
   // Element l of lane (sub_lane, half_id) in a 16 x 16 result tile is row
   // 2l + half_id, token sub_lane.
   if constexpr (kGeGlu) {
-    static_assert(BM / WM == 64);
-    static_assert(kWaveRowTiles == 4);
+    static_assert(kWaveRowTiles == 2 || kWaveRowTiles == 4);
+    constexpr int kGateTiles = kWaveRowTiles / 2;
+    constexpr int kOuts = 16 * kGateTiles;  // GeGLU outputs per wave
+    constexpr int kPerLane = kOuts / 2;     // binary16 stored per lane
     constexpr unsigned kStride = 36;
-    static_assert(8 * 16 * kStride * sizeof(float) <= sizeof(s_lds));
+    static_assert(WM * WN * 16 * kStride * sizeof(float) <= sizeof(s_lds));
     float* scratch = reinterpret_cast<float*>(s_lds) + wave_id * 16 * kStride;
     const std::size_t half_m = m / 2;
     const std::size_t r0 =
-        static_cast<std::size_t>(r_block / 2) + wave_row * 32;
+        static_cast<std::size_t>(r_block / 2) + wave_row * kOuts;
     if (r0 >= half_m) {
       return;
     }
-    // The segment scales of this wave's 32 outputs: gate rows r0.., up rows
+    // The segment scales of this wave's outputs: gate rows r0.., up rows
     // half_m + r0..
-    float sg[2][8];
-    float su[2][8];
+    float sg[kGateTiles][8];
+    float su[kGateTiles][8];
 #pragma unroll
-    for (int t = 0; t < 2; ++t) {
+    for (int t = 0; t < kGateTiles; ++t) {
 #pragma unroll
       for (int l = 0; l < 8; ++l) {
         const std::size_t o = r0 + 16 * t + 2 * l + half_id;
@@ -367,28 +375,32 @@ __launch_bounds__(256) __global__
     for (int j = 0; j < kWaveTokTiles; ++j) {
 #pragma unroll
       for (int l = 0; l < 8; ++l) {
-        scratch[sub_lane * kStride + 2 * l + half_id] = Nvfp4GeGluValue(
-            acc[0][j][l] * sg[0][l], acc[2][j][l] * su[0][l]);
-        scratch[sub_lane * kStride + 16 + 2 * l + half_id] = Nvfp4GeGluValue(
-            acc[1][j][l] * sg[1][l], acc[3][j][l] * su[1][l]);
+#pragma unroll
+        for (int t = 0; t < kGateTiles; ++t) {
+          scratch[sub_lane * kStride + 16 * t + 2 * l + half_id] =
+              Nvfp4GeGluValue(acc[t][j][l] * sg[t][l],
+                              acc[t + kGateTiles][j][l] * su[t][l]);
+        }
       }
       __builtin_amdgcn_wave_barrier();
       const int tok_l = lane_id >> 1;
-      const int col = (lane_id & 1) * 16;
+      const int col = (lane_id & 1) * kPerLane;
       const std::size_t tok = static_cast<std::size_t>(
           token_of(((wave_tok * kWaveTokTiles) + j) * 16 + tok_l));
       if (tok < batch) {
-        __half h[16];
+        __half h[kPerLane];
 #pragma unroll
-        for (int v = 0; v < 16; ++v) {
+        for (int v = 0; v < kPerLane; ++v) {
           h[v] = Nvfp4HalfOf(scratch[tok_l * kStride + col + v]);
         }
-        uint4 out_words[2];
+        uint4 out_words[kPerLane / 8];
         __builtin_memcpy(out_words, h, sizeof(out_words));
         auto* dst = reinterpret_cast<uint4*>(out_half + tok * half_m + r0 +
                                              static_cast<std::size_t>(col));
-        dst[0] = out_words[0];
-        dst[1] = out_words[1];
+#pragma unroll
+        for (int q = 0; q < kPerLane / 8; ++q) {
+          dst[q] = out_words[q];
+        }
       }
       __builtin_amdgcn_wave_barrier();
     }
@@ -396,7 +408,8 @@ __launch_bounds__(256) __global__
   }
 
   constexpr unsigned kOutputStride = 36;
-  static_assert(8 * 16 * kOutputStride * sizeof(float) <= sizeof(s_lds));
+  static_assert(WM * WN * 16 * kOutputStride * sizeof(float) <=
+                sizeof(s_lds));
   static_assert(kWaveRowTiles % 2 == 0, "the epilogue pairs row tiles");
   float* tile_scratch =
       reinterpret_cast<float*>(s_lds) + wave_id * 16 * kOutputStride;
@@ -511,7 +524,7 @@ void LaunchNvfp4(const void* packed, const void* scales, const float* row_scale,
                   static_cast<unsigned int>((m + BM - 1) / BM));
   hipLaunchKernelGGL(
       (Nvfp4F16GEMMKernel<BM, BN, BK, WM, WN, kRowGroup, kTwoChains>), grid,
-      dim3(kThreads), 0, stream, static_cast<const std::uint8_t*>(packed),
+      dim3(32 * WM * WN), 0, stream, static_cast<const std::uint8_t*>(packed),
       static_cast<const std::uint8_t*>(scales), row_scale, x, out, batch, m, k,
       nullptr);
 }
@@ -530,6 +543,17 @@ bool Nvfp4F16Gemm(const void* packed, const void* scales,
     plan = Nvfp4Plan::kRows128;
   }
   switch (plan) {
+    case Nvfp4Plan::kRows256Tokens128Walk7:
+      if (((m + 255) / 256) % 7 == 0) {
+        LaunchNvfp4<256, 128, 2, 8, 2, 7, true>(packed, scales, row_scale, x,
+                                                 out, batch, m, k, stream);
+        return true;
+      }
+      [[fallthrough]];
+    case Nvfp4Plan::kRows256Tokens128:
+      LaunchNvfp4<256, 128, 2, 8, 2, 1, true>(packed, scales, row_scale, x,
+                                               out, batch, m, k, stream);
+      return true;
     case Nvfp4Plan::kRows256Tokens64Walk7:
       if (((m + 255) / 256) % 7 == 0) {
         LaunchNvfp4<256, 64, 2, 8, 1, 7, true>(packed, scales, row_scale, x,
@@ -579,23 +603,42 @@ bool Nvfp4F16GeGluGemm(const void* packed, const void* scales,
       row_scale == nullptr) {
     return false;
   }
-  const unsigned token_tiles = static_cast<unsigned int>((batch + 127) / 128);
-  const auto launch = [&]<int BM, int BK, int WM, int WN, bool kTwo>() {
-    const dim3 grid(token_tiles,
+  const auto launch = [&]<int BM, int BN, int BK, int WM, int WN, int kWalk,
+                           bool kTwo>() {
+    const dim3 grid(static_cast<unsigned int>((batch + BN - 1) / BN),
                     static_cast<unsigned int>((m / 2 + BM / 2 - 1) / (BM / 2)));
-    hipLaunchKernelGGL((Nvfp4F16GEMMKernel<BM, 128, BK, WM, WN, 1, kTwo, true>),
-                       grid, dim3(kThreads), 0, stream,
-                       static_cast<const std::uint8_t*>(packed),
-                       static_cast<const std::uint8_t*>(scales), row_scale, x,
-                       nullptr, batch, m, k, out);
+    if (kWalk != 1 && grid.y % kWalk != 0) {
+      return false;
+    }
+    hipLaunchKernelGGL(
+        (Nvfp4F16GEMMKernel<BM, BN, BK, WM, WN, kWalk, kTwo, true>), grid,
+        dim3(32 * WM * WN), 0, stream,
+        static_cast<const std::uint8_t*>(packed),
+        static_cast<const std::uint8_t*>(scales), row_scale, x, nullptr, batch,
+        m, k, out);
+    return true;
   };
-  if (plan == Nvfp4Plan::kOneChainRows256 ||
-      plan == Nvfp4Plan::kOneChainRows256Walk7) {
-    launch.template operator()<256, 1, 4, 2, false>();
-  } else {
-    launch.template operator()<128, 2, 2, 4, true>();
+  switch (plan) {
+    case Nvfp4Plan::kOneChainRows256:
+    case Nvfp4Plan::kOneChainRows256Walk7:
+      return launch.template operator()<256, 128, 1, 4, 2, 1, false>();
+    case Nvfp4Plan::kRows256Tokens128Walk7:
+      if (launch.template operator()<256, 128, 2, 8, 2, 7, true>()) {
+        return true;
+      }
+      [[fallthrough]];
+    case Nvfp4Plan::kRows256Tokens128:
+      return launch.template operator()<256, 128, 2, 8, 2, 1, true>();
+    case Nvfp4Plan::kRows256Tokens64Walk7:
+      if (launch.template operator()<256, 64, 2, 8, 1, 7, true>()) {
+        return true;
+      }
+      [[fallthrough]];
+    case Nvfp4Plan::kRows256Tokens64:
+      return launch.template operator()<256, 64, 2, 8, 1, 1, true>();
+    default:
+      return launch.template operator()<128, 128, 2, 2, 4, 1, true>();
   }
-  return true;
 }
 
 bool Nvfp4DecodeHalf(const void* packed, const void* scales, __half* out,
