@@ -1,0 +1,14 @@
+The probability-mixture, coverage, answer and calibration contracts are ported
+from REAX Engine at 2cccfee650459a3f49fdf33cef1080ac12ac55f6, released with
+decisionmodels/REAX-1.4 at 5fe7ccea482bc7d63c65296eae1df5763ce04564.
+REAX Engine source licence: MIT, Copyright (c) 2026 productivity-boost.com
+Betriebs UG (haftungsbeschränkt) & Co. KG, Passau, Germany.
+The upstream LICENSE is retained under LICENSES/reax-engine.txt.
+
+Gemma attention semantics follow the documented equations in REAX Engine's
+karpo_contract.py / backends/karpo_gemma.py at that revision. They describe the
+MachinePulseAI karpo decision implementation (Apache-2.0). No donor GPU kernels
+are copied into this preparation package.
+
+Gufo public headers are linked from an external SDK source checkout at build
+time. Gufo is MIT, Copyright (c) 2026 gufo contributors.
