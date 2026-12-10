@@ -29,6 +29,17 @@ def parts(r, member):
     return ((r.get("response") or {}).get("provenance") or {}).get("part_probabilities", {}).get(member)
 
 
+def pick(answer):
+    """The mixed answer's decision: its choice (or choices). Probabilities and
+    continuous values (a noul answer's number) are not decisions; the part
+    probabilities' |dp| already covers them."""
+    if not isinstance(answer, dict):
+        return json.dumps(answer, sort_keys=True)
+    return json.dumps({k: v for k, v in answer.items()
+                       if k not in ("probabilities", "probability", "score", "scores") and not isinstance(v, float)},
+                      sort_keys=True)
+
+
 def tokens(r, member):
     return ((r.get("response") or {}).get("provenance") or {}).get("parts", {}).get(member, {}).get("tokens")
 
@@ -73,9 +84,14 @@ def main():
                     if max(mine[q], key=mine[q].get) != max(theirs[q], key=theirs[q].get):
                         f += 1
                 flips += f
+                aa = ((r.get("response") or {}).get("answers") or {})
+                ab = ((ref[rid].get("response") or {}).get("answers") or {})
                 row["vs_ref"] = {"bitwise": all(fa[k] == fb[k] for k in fa),
                                  "values_differing": sum(1 for k in fa if fa[k] != fb[k]),
+                                 "values": len(diff), "sum_abs": sum(diff),
                                  "max_abs": max(diff, default=0.0), "flips": f,
+                                 "answers": len(ab),
+                                 "answers_agree": sum(1 for q in ab if pick(aa.get(q)) == pick(ab[q])),
                                  "ref_wall_s": ref[rid]["wall_s"],
                                  "speedup_vs_ref_run": round(ref[rid]["wall_s"] / r["wall_s"], 3)}
         if rid in same:
@@ -97,6 +113,8 @@ def main():
         "values_compared": len(dps), "max_abs_dp": max(dps, default=None),
         "mean_abs_dp": statistics.mean(dps) if dps else None,
         "question_units": units, "argmax_flips": flips,
+        "mixed_answers": sum(x["vs_ref"]["answers"] for x in cmp_rows),
+        "mixed_answers_agree": sum(x["vs_ref"]["answers_agree"] for x in cmp_rows),
         "rows_4plus_questions_with_ref_timing": len(four),
         "speedup_vs_ref_run_4plus": {
             "median": statistics.median([x["vs_ref"]["speedup_vs_ref_run"] for x in four]) if four else None,

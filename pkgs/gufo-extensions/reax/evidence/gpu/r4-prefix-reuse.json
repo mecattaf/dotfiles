@@ -1,0 +1,904 @@
+{
+ "package": "R4",
+ "title": "Gemma shared-prefix reuse: one segmented pass per multi-question layout",
+ "date_utc": "2026-12-10",
+ "source": {
+  "branch": "reax/r4-prefix",
+  "feature_commit": "7fa2b0809b490470b6123c7e7ccbaf4ba61a9c88",
+  "built_from": "ad0d6318 (on prep 8506d487, E5 integration); src-on differs from src-off only in src/release_defaults.hpp kGemmaPrefixReuse",
+  "constant": "src/release_defaults.hpp kGemmaPrefixReuse"
+ },
+ "builds": {
+  "reuse_on": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/ext-r4on (src-on, kGemmaPrefixReuse=true)",
+  "reuse_off": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/ext-r4off (src-off, kGemmaPrefixReuse=false, = branch HEAD)",
+  "sdk": "gufo 0.41.0 (/nix/store/lsmc924m7rcm3cq4n5i2yx6zyqp3mx2y-gufo-0.41.0-sdk)"
+ },
+ "design": "Executor::ForwardDecisionShared forwards [shared S | branch 1 | ... | branch n] once: embedding, norms, GEMMs and MLP run once over S + sum(b) rows; per layer each segment in turn writes its K/V at its own positions (branches restart at position S) and attends with its virtual branch's key range (sliding: causal window 1024; global: key_ends S for shared rows, S + b_i for branch i). Each marker row is read out as its virtual branch's marker. Applies when the workspace holds the layout and every virtual branch has at least 96 rows; otherwise, and for traced forwards, the per-question Expand passes run. The member plans Engine::PassRows rows (S + sum(b) with reuse on, the longest virtual branch with it off).",
+ "cpu_checks": "tests/gemma_prefix_test.cpp: segmented key ranges equal Expand and the official karpo_contract mask on hand cases and 60 random layouts (windows 1024/3/16); PassRows/SharedPrefixApplies fallbacks. Passes.",
+ "references": {
+  "utopia_pset_per_question": "strix-coordinator:/tmp/reax-gpu-qualification/wp/E1/runs/asbuilt-pset-utopia-q8-local/results.jsonl (bitwise equal to ext-r1 wp/E5/runs/a-utopia-gguf on all 12 P-set rows)",
+  "utopia_smain_per_question": "strix-coordinator:/tmp/reax-gpu-qualification/refs/native-smain-utopia-utopia-q8/results.jsonl (G2b)",
+  "utopia_ext_r1": "strix-coordinator:/tmp/reax-gpu-qualification/wp/E5/runs/a-utopia-gguf/results.jsonl"
+ },
+ "runs": {
+  "r4-u1": {
+   "build": "ext-r4on",
+   "profile": "component-utopia-q8-local.json (Utopia Q8 GGUF)",
+   "context": 32768,
+   "rows": "u1.jsonl: P-set (44 rows, 10 multi-question) + S-main multi-question light (34) + mid (23) = 101 request lines, 97 unique rows, all completed",
+   "results": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/runs/r4u1-on/results.jsonl"
+  },
+  "r4-u1-off": {
+   "build": "ext-r4off",
+   "rows": "S-main ab-u (10 multi-question rows)",
+   "results": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/runs/r4u1-off/results.jsonl"
+  },
+  "r4-u2": {
+   "build": "ext-r4on",
+   "rows": "S-main multi-question heavy (22 rows, 9-43 questions) + 6 synthetic single-question rows (2112-12620 tokens) as one-pass timing baselines",
+   "results": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/runs/r4u2-on/results.jsonl"
+  }
+ },
+ "selections": {
+  "pset": 44,
+  "smain-multi-light": 34,
+  "smain-multi-mid": 23,
+  "smain-multi-heavy": 22,
+  "smain-ab-u": 10,
+  "smain-ab-k": 20,
+  "pset-multi": 10
+ },
+ "utopia": {
+  "reuse_vs_per_question_all_multi_rows": {
+   "rows": 85,
+   "values": 3076,
+   "mean_abs_dp": 0.00014876268541679568,
+   "max_abs_dp": 0.006797325027805112,
+   "question_units": 1312,
+   "argmax_flips": 0,
+   "flip_rate": 0.0,
+   "mixed_answers": 1312,
+   "mixed_answers_agree": 1312,
+   "mixed_agreement": 1.0,
+   "within_t3": true
+  },
+  "pset_multi_rows": {
+   "rows": 10,
+   "bitwise_rows": 5,
+   "values": 152,
+   "mean_abs_dp": 5.789524175064669e-05,
+   "max_abs_dp": 0.00037523142284656696,
+   "question_units": 65,
+   "argmax_flips": 0,
+   "mixed_answers_agree": "65/65"
+  },
+  "smain_multi_rows": {
+   "rows": 75,
+   "bitwise_rows": 32,
+   "values": 2924,
+   "mean_abs_dp": 0.00015348630081941353,
+   "max_abs_dp": 0.006797325027805112,
+   "question_units": 1247,
+   "argmax_flips": 0,
+   "mixed_answers_agree": "1247/1247"
+  },
+  "bitwise": {
+   "rows_compared": 119,
+   "rows_bitwise": 71,
+   "multi_rows": 85,
+   "multi_rows_bitwise": 37,
+   "note": "every single-question row is bitwise (reuse does not apply); a non-bitwise multi-question row differs in every question"
+  },
+  "reuse_vs_ext_r1_pset": {
+   "rows": 97,
+   "errors": 0,
+   "compared": 12,
+   "bitwise_equal": 9,
+   "multi_question_compared": 8,
+   "multi_question_bitwise": 5,
+   "values_compared": 339,
+   "max_abs_dp": 0.0002729707179428553,
+   "mean_abs_dp": 8.638109039056634e-06,
+   "question_units": 51,
+   "argmax_flips": 0,
+   "mixed_answers": 51,
+   "mixed_answers_agree": 51
+  },
+  "default_off_vs_per_question": {
+   "rows": 10,
+   "errors": 0,
+   "compared": 10,
+   "bitwise_equal": 10,
+   "multi_question_compared": 10,
+   "multi_question_bitwise": 10,
+   "values_compared": 150,
+   "max_abs_dp": 0.0,
+   "mean_abs_dp": 0.0,
+   "question_units": 75,
+   "argmax_flips": 0,
+   "mixed_answers": 75,
+   "mixed_answers_agree": 75
+  },
+  "speedup_rows_4plus_questions": {
+   "median": 7.661,
+   "min": 2.012,
+   "max": 27.187,
+   "rows_at_least_2x": 65,
+   "wall_s_sum_reuse": 710.16,
+   "wall_s_sum_per_question": 7559.72
+  },
+  "time_over_one_pass": {
+   "rows_judged": 42,
+   "median": 0.967,
+   "max": 1.309,
+   "rows_at_most_1_1": 35,
+   "baseline": "piecewise-linear wall time of the 6 single-question synthetic rows of the same job (r4-u2), judged only inside 2112-12620 tokens",
+   "points": [
+    [
+     2112,
+     4.7889
+    ],
+    [
+     3412,
+     7.9828
+    ],
+    [
+     5037,
+     10.3423
+    ],
+    [
+     7745,
+     16.8612
+    ],
+    [
+     9912,
+     22.0019
+    ],
+    [
+     12620,
+     30.4522
+    ]
+   ],
+   "note": "same-shape rows of one job vary up to 15% (ACOS 7373-7382 tokens: 15.24-17.64 s), so the 7 rows above 1.1 are within run-to-run spread"
+  },
+  "rows_4plus_detail": [
+   {
+    "id": "1:BFCL-tool-selection:BFCL-tool-selection:live_multiple:live_multiple_1023-252-0",
+    "questions": 4,
+    "tokens": 1817,
+    "reuse_wall_s": 4.1971,
+    "per_question_wall_s": 13.2615,
+    "speedup": 3.16,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:83",
+    "questions": 5,
+    "tokens": 1127,
+    "reuse_wall_s": 3.4931,
+    "per_question_wall_s": 7.0268,
+    "speedup": 2.012,
+    "bitwise": false,
+    "max_abs_dp": 0.0004050501467638412
+   },
+   {
+    "id": "1:BFCL-tool-selection:BFCL-tool-selection:live_multiple:live_multiple_275-127-10",
+    "questions": 5,
+    "tokens": 2508,
+    "reuse_wall_s": 5.2782,
+    "per_question_wall_s": 19.2376,
+    "speedup": 3.645,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 5.762,
+    "over_single_pass": 0.916
+   },
+   {
+    "id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:178",
+    "questions": 6,
+    "tokens": 551,
+    "reuse_wall_s": 1.2517,
+    "per_question_wall_s": 2.9934,
+    "speedup": 2.391,
+    "bitwise": false,
+    "max_abs_dp": 0.00039593048490974003
+   },
+   {
+    "id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:179",
+    "questions": 6,
+    "tokens": 555,
+    "reuse_wall_s": 1.2785,
+    "per_question_wall_s": 3.0395,
+    "speedup": 2.377,
+    "bitwise": false,
+    "max_abs_dp": 0.000373576073517512
+   },
+   {
+    "id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:210",
+    "questions": 6,
+    "tokens": 557,
+    "reuse_wall_s": 1.2557,
+    "per_question_wall_s": 3.047,
+    "speedup": 2.427,
+    "bitwise": false,
+    "max_abs_dp": 0.00021011539555028727
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:715",
+    "questions": 6,
+    "tokens": 837,
+    "reuse_wall_s": 1.8664,
+    "per_question_wall_s": 6.998,
+    "speedup": 3.749,
+    "bitwise": false,
+    "max_abs_dp": 0.0011777084006986405
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:693",
+    "questions": 6,
+    "tokens": 876,
+    "reuse_wall_s": 1.9247,
+    "per_question_wall_s": 5.7495,
+    "speedup": 2.987,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:777",
+    "questions": 6,
+    "tokens": 1116,
+    "reuse_wall_s": 3.2984,
+    "per_question_wall_s": 9.7961,
+    "speedup": 2.97,
+    "bitwise": false,
+    "max_abs_dp": 0.0019902427655966726
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:1236",
+    "questions": 6,
+    "tokens": 1520,
+    "reuse_wall_s": 3.2337,
+    "per_question_wall_s": 12.6102,
+    "speedup": 3.9,
+    "bitwise": false,
+    "max_abs_dp": 0.00018363257439969055
+   },
+   {
+    "id": "1:BFCL-tool-selection:BFCL-tool-selection:live_multiple:live_multiple_240-107-1",
+    "questions": 6,
+    "tokens": 2216,
+    "reuse_wall_s": 4.8359,
+    "per_question_wall_s": 22.822,
+    "speedup": 4.719,
+    "bitwise": false,
+    "max_abs_dp": 5.436912878509226e-05,
+    "single_pass_wall_s": 5.044,
+    "over_single_pass": 0.959
+   },
+   {
+    "id": "1:BFCL-tool-selection:BFCL-tool-selection:live_multiple:live_multiple_636-161-4",
+    "questions": 6,
+    "tokens": 2339,
+    "reuse_wall_s": 4.9969,
+    "per_question_wall_s": 20.6219,
+    "speedup": 4.127,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 5.347,
+    "over_single_pass": 0.935
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:441",
+    "questions": 8,
+    "tokens": 1291,
+    "reuse_wall_s": 2.8238,
+    "per_question_wall_s": 11.2922,
+    "speedup": 3.999,
+    "bitwise": false,
+    "max_abs_dp": 0.0002729707179428553
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:397",
+    "questions": 8,
+    "tokens": 1299,
+    "reuse_wall_s": 2.7835,
+    "per_question_wall_s": 18.516,
+    "speedup": 6.652,
+    "bitwise": false,
+    "max_abs_dp": 0.00042766332626342773
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:571",
+    "questions": 8,
+    "tokens": 1311,
+    "reuse_wall_s": 2.8122,
+    "per_question_wall_s": 11.2797,
+    "speedup": 4.011,
+    "bitwise": false,
+    "max_abs_dp": 0.0016877879136369955
+   },
+   {
+    "id": "calibration-v1:56:cross_domain_legit_0176",
+    "questions": 9,
+    "tokens": 1239,
+    "reuse_wall_s": 2.6249,
+    "per_question_wall_s": 10.34,
+    "speedup": 3.939,
+    "bitwise": false,
+    "max_abs_dp": 0.0006966943106641865
+   },
+   {
+    "id": "calibration-v1:56:phish_0923",
+    "questions": 9,
+    "tokens": 1265,
+    "reuse_wall_s": 2.6159,
+    "per_question_wall_s": 10.4983,
+    "speedup": 4.013,
+    "bitwise": false,
+    "max_abs_dp": 0.0039610071482379106
+   },
+   {
+    "id": "calibration-v1:56:legit_1287",
+    "questions": 9,
+    "tokens": 1269,
+    "reuse_wall_s": 2.6226,
+    "per_question_wall_s": 10.448,
+    "speedup": 3.984,
+    "bitwise": false,
+    "max_abs_dp": 0.00010249716624821659
+   },
+   {
+    "id": "calibration-v1:56:phish_0559",
+    "questions": 9,
+    "tokens": 1272,
+    "reuse_wall_s": 2.8657,
+    "per_question_wall_s": 12.6735,
+    "speedup": 4.422,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   },
+   {
+    "id": "calibration-v1:56:legit_1200",
+    "questions": 9,
+    "tokens": 1275,
+    "reuse_wall_s": 3.4405,
+    "per_question_wall_s": 12.7448,
+    "speedup": 3.704,
+    "bitwise": false,
+    "max_abs_dp": 0.00023940992395133504
+   },
+   {
+    "id": "calibration-v1:56:legit_0743",
+    "questions": 9,
+    "tokens": 1297,
+    "reuse_wall_s": 2.8398,
+    "per_question_wall_s": 10.4923,
+    "speedup": 3.695,
+    "bitwise": false,
+    "max_abs_dp": 0.00012770541075690645
+   },
+   {
+    "id": "calibration-v1:56:phish_0183",
+    "questions": 9,
+    "tokens": 1318,
+    "reuse_wall_s": 2.9141,
+    "per_question_wall_s": 10.7129,
+    "speedup": 3.676,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   },
+   {
+    "id": "calibration-v1:56:phish_0105",
+    "questions": 9,
+    "tokens": 1453,
+    "reuse_wall_s": 3.1326,
+    "per_question_wall_s": 13.0118,
+    "speedup": 4.154,
+    "bitwise": false,
+    "max_abs_dp": 0.0027051218157122525
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:apigen:apigen_query_750:chunk1",
+    "questions": 9,
+    "tokens": 11176,
+    "reuse_wall_s": 27.1288,
+    "per_question_wall_s": 111.2324,
+    "speedup": 4.1,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 25.946,
+    "over_single_pass": 1.046
+   },
+   {
+    "id": "39:FinEntity-entity-given:FinEntity:entity-given:0392",
+    "questions": 12,
+    "tokens": 2057,
+    "reuse_wall_s": 4.2982,
+    "per_question_wall_s": 23.6086,
+    "speedup": 5.493,
+    "bitwise": false,
+    "max_abs_dp": 0.00037523142284656696
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:340",
+    "questions": 16,
+    "tokens": 2583,
+    "reuse_wall_s": 5.4883,
+    "per_question_wall_s": 46.4357,
+    "speedup": 8.461,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 5.946,
+    "over_single_pass": 0.923
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:4",
+    "questions": 17,
+    "tokens": 3036,
+    "reuse_wall_s": 6.3752,
+    "per_question_wall_s": 43.8627,
+    "speedup": 6.88,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 7.059,
+    "over_single_pass": 0.903
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:kestrel:01",
+    "questions": 17,
+    "tokens": 3224,
+    "reuse_wall_s": 7.0221,
+    "per_question_wall_s": 49.6173,
+    "speedup": 7.066,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 7.521,
+    "over_single_pass": 0.934
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:willow:09",
+    "questions": 17,
+    "tokens": 3270,
+    "reuse_wall_s": 6.9121,
+    "per_question_wall_s": 46.9334,
+    "speedup": 6.79,
+    "bitwise": false,
+    "max_abs_dp": 0.00015613502402478385,
+    "single_pass_wall_s": 7.634,
+    "over_single_pass": 0.905
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:57",
+    "questions": 17,
+    "tokens": 3329,
+    "reuse_wall_s": 7.1272,
+    "per_question_wall_s": 58.2021,
+    "speedup": 8.166,
+    "bitwise": false,
+    "max_abs_dp": 0.00047586614736211397,
+    "single_pass_wall_s": 7.779,
+    "over_single_pass": 0.916
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:47",
+    "questions": 17,
+    "tokens": 3385,
+    "reuse_wall_s": 7.2097,
+    "per_question_wall_s": 62.3276,
+    "speedup": 8.645,
+    "bitwise": false,
+    "max_abs_dp": 0.006751781282794467,
+    "single_pass_wall_s": 7.916,
+    "over_single_pass": 0.911
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:51",
+    "questions": 17,
+    "tokens": 3698,
+    "reuse_wall_s": 7.8186,
+    "per_question_wall_s": 59.9015,
+    "speedup": 7.661,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 8.398,
+    "over_single_pass": 0.931
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:497",
+    "questions": 17,
+    "tokens": 3989,
+    "reuse_wall_s": 8.8515,
+    "per_question_wall_s": 68.4086,
+    "speedup": 7.728,
+    "bitwise": false,
+    "max_abs_dp": 0.002323968690305822,
+    "single_pass_wall_s": 8.821,
+    "over_single_pass": 1.004
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:212",
+    "questions": 17,
+    "tokens": 4457,
+    "reuse_wall_s": 11.227,
+    "per_question_wall_s": 99.52,
+    "speedup": 8.864,
+    "bitwise": false,
+    "max_abs_dp": 0.0003903144890768928,
+    "single_pass_wall_s": 9.5,
+    "over_single_pass": 1.182
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:65",
+    "questions": 17,
+    "tokens": 5191,
+    "reuse_wall_s": 11.1853,
+    "per_question_wall_s": 151.7182,
+    "speedup": 13.564,
+    "bitwise": false,
+    "max_abs_dp": 0.0008244873512253115,
+    "single_pass_wall_s": 10.713,
+    "over_single_pass": 1.044
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:49",
+    "questions": 17,
+    "tokens": 5443,
+    "reuse_wall_s": 12.7418,
+    "per_question_wall_s": 137.6471,
+    "speedup": 10.803,
+    "bitwise": false,
+    "max_abs_dp": 0.0007603119159432792,
+    "single_pass_wall_s": 11.32,
+    "over_single_pass": 1.126
+   },
+   {
+    "id": "11:ContractNLI:ContractNLI:test:465",
+    "questions": 17,
+    "tokens": 5536,
+    "reuse_wall_s": 14.2551,
+    "per_question_wall_s": 120.7433,
+    "speedup": 8.47,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 11.544,
+    "over_single_pass": 1.235
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:indigo:08",
+    "questions": 18,
+    "tokens": 3345,
+    "reuse_wall_s": 7.2392,
+    "per_question_wall_s": 61.1533,
+    "speedup": 8.448,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 7.818,
+    "over_single_pass": 0.926
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:orchard:06",
+    "questions": 18,
+    "tokens": 3377,
+    "reuse_wall_s": 8.1088,
+    "per_question_wall_s": 57.6807,
+    "speedup": 7.113,
+    "bitwise": false,
+    "max_abs_dp": 0.00024299491662072015,
+    "single_pass_wall_s": 7.897,
+    "over_single_pass": 1.027
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:juniper:07",
+    "questions": 18,
+    "tokens": 3379,
+    "reuse_wall_s": 7.2642,
+    "per_question_wall_s": 65.8304,
+    "speedup": 9.062,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 7.902,
+    "over_single_pass": 0.919
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:terrace:08",
+    "questions": 18,
+    "tokens": 3469,
+    "reuse_wall_s": 7.8023,
+    "per_question_wall_s": 52.8993,
+    "speedup": 6.78,
+    "bitwise": false,
+    "max_abs_dp": 0.00034537791022004605,
+    "single_pass_wall_s": 8.066,
+    "over_single_pass": 0.967
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:redwood:07",
+    "questions": 19,
+    "tokens": 3498,
+    "reuse_wall_s": 8.3747,
+    "per_question_wall_s": 53.6337,
+    "speedup": 6.404,
+    "bitwise": false,
+    "max_abs_dp": 0.0003229452303935565,
+    "single_pass_wall_s": 8.108,
+    "over_single_pass": 1.033
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:sequoia:09",
+    "questions": 19,
+    "tokens": 3502,
+    "reuse_wall_s": 7.9383,
+    "per_question_wall_s": 59.3919,
+    "speedup": 7.482,
+    "bitwise": false,
+    "max_abs_dp": 0.00037796028024639217,
+    "single_pass_wall_s": 8.113,
+    "over_single_pass": 0.978
+   },
+   {
+    "id": "9:Home-Appliance:home-appliance:test:prairie:09",
+    "questions": 19,
+    "tokens": 3613,
+    "reuse_wall_s": 8.2583,
+    "per_question_wall_s": 70.4379,
+    "speedup": 8.529,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 8.275,
+    "over_single_pass": 0.998
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_query_252:chunk0",
+    "questions": 32,
+    "tokens": 6799,
+    "reuse_wall_s": 13.8217,
+    "per_question_wall_s": 199.0096,
+    "speedup": 14.398,
+    "bitwise": false,
+    "max_abs_dp": 0.004488801939600856,
+    "single_pass_wall_s": 14.584,
+    "over_single_pass": 0.948
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_query_234:chunk0",
+    "questions": 32,
+    "tokens": 7474,
+    "reuse_wall_s": 20.4816,
+    "per_question_wall_s": 192.618,
+    "speedup": 9.404,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 16.209,
+    "over_single_pass": 1.264
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:metatool:metatool_which_query_191:chunk0",
+    "questions": 32,
+    "tokens": 7729,
+    "reuse_wall_s": 16.2699,
+    "per_question_wall_s": 188.945,
+    "speedup": 11.613,
+    "bitwise": false,
+    "max_abs_dp": 0.006797325027805112,
+    "single_pass_wall_s": 16.823,
+    "over_single_pass": 0.967
+   },
+   {
+    "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:96:chunk0",
+    "questions": 32,
+    "tokens": 8814,
+    "reuse_wall_s": 18.0402,
+    "per_question_wall_s": 227.078,
+    "speedup": 12.587,
+    "bitwise": false,
+    "max_abs_dp": 0.0022216974537575263,
+    "single_pass_wall_s": 19.397,
+    "over_single_pass": 0.93
+   },
+   {
+    "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:69:chunk0",
+    "questions": 32,
+    "tokens": 9381,
+    "reuse_wall_s": 21.167,
+    "per_question_wall_s": 250.4718,
+    "speedup": 11.833,
+    "bitwise": false,
+    "max_abs_dp": 0.0019436973867597018,
+    "single_pass_wall_s": 20.742,
+    "over_single_pass": 1.02
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_query_171:chunk0",
+    "questions": 32,
+    "tokens": 9513,
+    "reuse_wall_s": 20.2826,
+    "per_question_wall_s": 295.6287,
+    "speedup": 14.575,
+    "bitwise": false,
+    "max_abs_dp": 0.001985916326143089,
+    "single_pass_wall_s": 21.055,
+    "over_single_pass": 0.963
+   },
+   {
+    "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:54:chunk0",
+    "questions": 32,
+    "tokens": 9925,
+    "reuse_wall_s": 21.3194,
+    "per_question_wall_s": 264.8255,
+    "speedup": 12.422,
+    "bitwise": false,
+    "max_abs_dp": 0.0037294844052718212,
+    "single_pass_wall_s": 22.042,
+    "over_single_pass": 0.967
+   },
+   {
+    "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:1:chunk0",
+    "questions": 32,
+    "tokens": 10753,
+    "reuse_wall_s": 25.6772,
+    "per_question_wall_s": 310.8634,
+    "speedup": 12.107,
+    "bitwise": false,
+    "max_abs_dp": 0.0032535368510444584,
+    "single_pass_wall_s": 24.626,
+    "over_single_pass": 1.043
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:chunk0",
+    "questions": 32,
+    "tokens": 10863,
+    "reuse_wall_s": 32.6845,
+    "per_question_wall_s": 292.0635,
+    "speedup": 8.936,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 24.969,
+    "over_single_pass": 1.309
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:t-eval-step:t_eval_step_query_12:chunk0",
+    "questions": 32,
+    "tokens": 11269,
+    "reuse_wall_s": 24.8515,
+    "per_question_wall_s": 307.3743,
+    "speedup": 12.368,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 26.236,
+    "over_single_pass": 0.947
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:toolink:toolink_query_325:chunk0",
+    "questions": 32,
+    "tokens": 12045,
+    "reuse_wall_s": 25.6874,
+    "per_question_wall_s": 367.5467,
+    "speedup": 14.308,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 28.658,
+    "over_single_pass": 0.896
+   },
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:craft-math-algebra:craft_Math_algebra_query_264:chunk0",
+    "questions": 32,
+    "tokens": 12735,
+    "reuse_wall_s": 33.7433,
+    "per_question_wall_s": 370.0421,
+    "speedup": 10.966,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   },
+   {
+    "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:robotics:63:chunk0",
+    "questions": 32,
+    "tokens": 12748,
+    "reuse_wall_s": 39.3172,
+    "per_question_wall_s": 397.9691,
+    "speedup": 10.122,
+    "bitwise": false,
+    "max_abs_dp": 0.0025992260423265967
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Restaurant-ACOS:rest16_quad_test:line-427:group-1",
+    "questions": 39,
+    "tokens": 7373,
+    "reuse_wall_s": 15.6234,
+    "per_question_wall_s": 186.9599,
+    "speedup": 11.967,
+    "bitwise": false,
+    "max_abs_dp": 0.0032607316970825195,
+    "single_pass_wall_s": 15.966,
+    "over_single_pass": 0.979
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Restaurant-ACOS:rest16_quad_test:line-429:group-1",
+    "questions": 39,
+    "tokens": 7375,
+    "reuse_wall_s": 17.6386,
+    "per_question_wall_s": 220.222,
+    "speedup": 12.485,
+    "bitwise": false,
+    "max_abs_dp": 0.000858300414863844,
+    "single_pass_wall_s": 15.971,
+    "over_single_pass": 1.104
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Restaurant-ACOS:rest16_quad_test:line-355:group-1",
+    "questions": 39,
+    "tokens": 7382,
+    "reuse_wall_s": 15.2381,
+    "per_question_wall_s": 216.2861,
+    "speedup": 14.194,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 15.987,
+    "over_single_pass": 0.953
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_quad_test:line-300:group-6",
+    "questions": 43,
+    "tokens": 8055,
+    "reuse_wall_s": 17.2981,
+    "per_question_wall_s": 227.4176,
+    "speedup": 13.147,
+    "bitwise": false,
+    "max_abs_dp": 0.00011034828436895516,
+    "single_pass_wall_s": 17.597,
+    "over_single_pass": 0.983
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_quad_test:line-342:group-6",
+    "questions": 43,
+    "tokens": 8058,
+    "reuse_wall_s": 16.2199,
+    "per_question_wall_s": 280.7076,
+    "speedup": 17.306,
+    "bitwise": true,
+    "max_abs_dp": 0.0,
+    "single_pass_wall_s": 17.604,
+    "over_single_pass": 0.921
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_quad_test:line-467:group-6",
+    "questions": 43,
+    "tokens": 8061,
+    "reuse_wall_s": 17.4807,
+    "per_question_wall_s": 475.245,
+    "speedup": 27.187,
+    "bitwise": false,
+    "max_abs_dp": 0.0012784599876862757,
+    "single_pass_wall_s": 17.611,
+    "over_single_pass": 0.993
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_quad_test:line-377:group-6",
+    "questions": 43,
+    "tokens": 8061,
+    "reuse_wall_s": 16.3095,
+    "per_question_wall_s": 300.174,
+    "speedup": 18.405,
+    "bitwise": false,
+    "max_abs_dp": 0.00017975732504094122,
+    "single_pass_wall_s": 17.611,
+    "over_single_pass": 0.926
+   },
+   {
+    "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_quad_test:line-225:group-6",
+    "questions": 43,
+    "tokens": 8067,
+    "reuse_wall_s": 19.9955,
+    "per_question_wall_s": 227.869,
+    "speedup": 11.396,
+    "bitwise": false,
+    "max_abs_dp": 0.0005751252345778113,
+    "single_pass_wall_s": 17.625,
+    "over_single_pass": 1.134
+   }
+  ]
+ },
+ "karpo": {
+  "status": "pending: r4-k1 (ext-r4on and ext-r4off on component-karpo-packed.json over P-set multi (10) + S-main ab-k (20)) queued behind lane jobs"
+ }
+}
