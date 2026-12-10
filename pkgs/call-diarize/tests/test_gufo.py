@@ -370,6 +370,28 @@ class GufoTests(unittest.TestCase):
         with server(value) as (endpoint, _, _):
             self.assertEqual(self.execute(self.args(endpoint)), 2)
 
+    def test_explicit_sound_events_keep_native_content_and_optional_speakers(self):
+        value = response()
+        value["words"] = []
+        value["text"] += " [Footsteps]"
+        event = {"start": 1.8, "end": 2.0, "text": "[Footsteps]"}
+        value["segments"].append(event)
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["segments"][-1], event)
+        self.assertEqual(artifact["manifest"]["non_speech_event_count"], 1)
+        self.assertIn("Sound event:** [Footsteps]", (output / "transcript.md").read_text())
+
+    def test_unknown_bracketed_content_does_not_remove_speaker_review(self):
+        value = response()
+        value["words"] = []
+        value["text"] += " [Unknown emitted words]"
+        value["segments"].append({"start": 1.8, "end": 2.0, "text": "[Unknown emitted words]"})
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+
     def test_missing_or_duplicated_timed_lexical_output_requires_review(self):
         for index, words in enumerate((response()["words"][:-1], response()["words"] * 2)):
             value = response()

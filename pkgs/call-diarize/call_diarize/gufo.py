@@ -25,6 +25,12 @@ from .pipeline import format_time, load_json, wav_seconds, write_json_exclusive,
 
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 TIMESTAMP_SOURCES = {"native", "forced_alignment", "chunk_bounds"}
+# Finite, versioned rich-output policy. These exact nonlexical descriptions
+# remain in the transcript, with their original optional speaker IDs. Other
+# bracketed text is not assumed to be a sound event.
+NON_SPEECH_EVENTS = frozenset({"[Silence]", "[Environmental Sounds]", "[Human Sounds]",
+                              "[Music]", "[Footsteps]", "[Noise]"})
+RICH_EVENT_POLICY = "explicit-nonlexical-v1"
 
 
 def output_token_budget(duration: float, requested: int | None) -> int:
@@ -233,7 +239,9 @@ def review_reasons(value: dict[str, Any]) -> list[str]:
         reasons.append("Alignment status: " + value["alignment_status"])
     if value["text"].strip() and not value.get("segments"):
         reasons.append("Native speaker/timestamp segments are unavailable for the transcript.")
-    if any(known_speaker(item.get("speaker")) is None for item in value.get("segments", [])):
+    if any(known_speaker(item.get("speaker")) is None
+           and item.get("text", "").strip() not in NON_SPEECH_EVENTS
+           for item in value.get("segments", [])):
         reasons.append("Some native segments have no speaker attribution.")
     if value["text"].strip() and transcript_granularity(value) == "none":
         reasons.append("Word-aligned transcription is unavailable; the complete model text is retained.")
@@ -348,6 +356,9 @@ def execute(args, hotwords: str) -> int:
                 "segment_timestamp_source": value.get("segment_timestamp_source"),
                 "word_timestamp_source": value.get("word_timestamp_source"),
                 "transcript_granularity": transcript_granularity(value),
+                "rich_event_policy": RICH_EVENT_POLICY,
+                "non_speech_event_count": sum(row.get("text", "").strip() in NON_SPEECH_EVENTS
+                                               for row in value.get("segments", [])),
                 "review_reasons": reasons, "http": cached["http"],
                 "point_timestamp_words": point_words,
                 "raw_decoder_text_available": raw_available,
@@ -372,7 +383,8 @@ def execute(args, hotwords: str) -> int:
     if granularity == "utterance":
         for row in value["segments"]:
             speaker = known_speaker(row.get("speaker"))
-            label = "Speaker unavailable" if speaker is None else "Model speaker " + speaker
+            label = ("Sound event" if row["text"].strip() in NON_SPEECH_EVENTS else
+                     "Speaker unavailable" if speaker is None else "Model speaker " + speaker)
             transcript.extend([f"**[{format_time(row['start'])}–{format_time(row['end'])}] "
                                f"{label}:** {row['text']}", ""])
     elif not value.get("words"):
@@ -381,8 +393,10 @@ def execute(args, hotwords: str) -> int:
     if raw_available:
         appendix_text = value["raw_model_text"]
         transcript.extend(["## Raw model text (native decoder output)", "",
-                           "Any `<spk:N>` tags below are decoder text labels. Their mapping to the acoustic labels above "
-                           "has not been established.", ""])
+                           ("The native utterance speaker labels and timestamps are retained in the original model format below."
+                            if granularity == "utterance" else
+                            "Any `<spk:N>` tags below are decoder text labels. Their mapping to the acoustic labels above "
+                            "has not been established."), ""])
     else:
         appendix_text = value["text"]
         transcript.extend(["## API transcript text", "",

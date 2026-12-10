@@ -1,0 +1,58 @@
+#pragma once
+
+#include <filesystem>
+#include <gufo/ext/json.hpp>
+#include <gufo/ext/platform/mapped_file.hpp>
+#include <gufo/ext/safetensors.hpp>
+#include <map>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace gufo::models::vibevoice {
+
+inline constexpr std::size_t kHidden = 3584;
+inline constexpr std::size_t kHop = 3200;
+inline constexpr std::uint32_t kRate = 24000;
+inline constexpr std::uint32_t kAudioToken = 151648;
+inline constexpr std::uint32_t kEosToken = 151645;
+
+struct TensorView {
+  gufo::safetensors::Dtype dtype{};
+  std::vector<std::uint64_t> shape;
+  std::span<const std::byte> bytes;
+};
+
+gufo::json::Value ReadJson(const std::filesystem::path &path);
+void ValidateConfig(const gufo::json::Value &config);
+bool Probe(std::string_view directory);
+
+// Owns immutable mappings; discovery reads only bounded metadata, never HIP.
+class ModelFiles {
+public:
+  explicit ModelFiles(std::filesystem::path directory);
+  ModelFiles(const ModelFiles &) = delete;
+  ModelFiles &operator=(const ModelFiles &) = delete;
+  TensorView Find(std::string_view name) const;
+  bool Contains(std::string_view name) const;
+  const std::filesystem::path &directory() const { return directory_; }
+
+private:
+  struct Shard {
+    gufo::platform::ReadOnlyMappedFile mapping;
+    gufo::safetensors::Header header;
+  };
+  struct Location {
+    std::size_t shard, tensor;
+  };
+  std::filesystem::path directory_;
+  std::vector<Shard> shards_;
+  std::map<std::string, Location, std::less<>> tensors_;
+};
+
+// Exact documented preprocessing: mono24k, -25dBFS RMS, peak protection,
+// right padding to hop3200. The return preserves the original sample count.
+std::vector<float> NormalizeWaveform(std::span<const float> audio);
+
+} // namespace gufo::models::vibevoice

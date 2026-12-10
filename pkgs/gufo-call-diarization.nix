@@ -57,7 +57,7 @@ base.overrideAttrs (old: {
   buildInputs = (old.buildInputs or [ ]) ++ [ nemo-speech-cpp ];
   cmakeFlags = (old.cmakeFlags or [ ]) ++ [
     "-DGUFO_EXTENSIONS=call_diarization"
-    "-DENGINE_ENABLE_HIP=OFF"
+    "-DENGINE_ENABLE_HIP=ON"
     "-DENGINE_ENABLE_NPU=OFF"
   ];
 
@@ -65,8 +65,8 @@ base.overrideAttrs (old: {
   checkPhase = ''
     runHook preCheck
     cmake --build . --parallel "$NIX_BUILD_CORES" --target \
-      nemotron_transcribe_runner_test transcribe_cli_test audio_asr_result_test audio_buffer_test
-    ctest --output-on-failure -R '^(nemotron_transcribe[.]runner|transcribe_cli_test|audio_asr_result_test|audio_buffer_test)$'
+      nemotron_transcribe_runner_test vibevoice_contract_test transcribe_cli_test audio_asr_result_test audio_buffer_test
+    ctest --output-on-failure -R '^(nemotron_transcribe[.]runner|call_diarization[.]vibevoice_contract|transcribe_cli_test|audio_asr_result_test|audio_buffer_test)$'
     runHook postCheck
   '';
   # Keep the upstream installed binary, license, help and extension checks;

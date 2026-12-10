@@ -102,6 +102,8 @@ stdenv.mkDerivation {
     find_package(NeMoSpeech 0.3.1 EXACT CONFIG REQUIRED COMPONENTS ASR)
     add_executable(sdk_consumer sdk_consumer.cpp)
     target_link_libraries(sdk_consumer PRIVATE NeMoSpeech::ASR)
+    add_executable(sdk_diar_contract "''${NEMO_GUARD_TEST_SOURCE_DIR}/tests/cpp/speechlm/test_sdk_diar_contract.cpp")
+    target_link_libraries(sdk_diar_contract PRIVATE NeMoSpeech::ASR)
     add_executable(sdk_gpu_guard "''${NEMO_GUARD_TEST_SOURCE_DIR}/tests/cpp/speechlm/test_salm_gpu_guard.cpp")
     target_include_directories(sdk_gpu_guard PRIVATE
       "''${NEMO_GUARD_TEST_SOURCE_DIR}/src/speechlm"
@@ -124,6 +126,7 @@ stdenv.mkDerivation {
     # This executable links only GGML CPU/base, never loads a model, and verifies
     # the pinned native abort behavior before checking quarantine boundaries.
     "$TMPDIR/nemo-sdk-consumer/build/sdk_gpu_guard"
+    "$TMPDIR/nemo-sdk-consumer/build/sdk_diar_contract"
     runHook postInstallCheck
   '';
 

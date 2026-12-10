@@ -92,6 +92,7 @@ in
               defaultAsrEndpoint = endpoint;
               defaultAsrRevision = revision;
               defaultGufoPublish = true;
+              includePythonReference = false;
             };
           })
         ]

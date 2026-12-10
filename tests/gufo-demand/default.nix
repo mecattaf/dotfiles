@@ -186,7 +186,7 @@ assert pkgs.lib.hasInfix
 assert speechPackage.checked && speechPackage.doCheck;
 assert speechPackage.xrt == null && speechPackage.iron == null;
 assert builtins.elem "-DGUFO_EXTENSIONS=call_diarization" speechPackage.cmakeFlags;
-assert builtins.elem "-DENGINE_ENABLE_HIP=OFF" speechPackage.cmakeFlags;
+assert builtins.elem "-DENGINE_ENABLE_HIP=ON" speechPackage.cmakeFlags;
 assert builtins.elem "-DENGINE_ENABLE_NPU=OFF" speechPackage.cmakeFlags;
 assert builtins.elem "-DBUILD_TESTING=ON" speechPackage.cmakeFlags;
 assert builtins.elem ../../tools/diarization-bench/gufo-no-npu.patch speechPackage.patches;
@@ -196,9 +196,12 @@ assert speechPackage.nativeSpeechSdk.drvPath == self.packages.x86_64-linux.nemo-
 assert speechPackage.extensionMetadata.selectionMode == "explicit";
 assert speechPackage.extensionMetadata.extensions == [ "call_diarization" ];
 assert
-  map (provider: provider.id) speechPackage.extensionMetadata.providers == [ "nemotron-transcribe" ];
-# The model is supported by its provider below. No native downloadable profile
-# is declared: advertising one here would incorrectly allow gufo-model-sync.
+  map (provider: provider.id) speechPackage.extensionMetadata.providers == [
+    "nemotron-transcribe"
+    "vibevoice-asr"
+  ];
+# Only the measured NVIDIA artifact has a model-install profile at this stage.
+assert !speechCallPackage.includePythonReference;
 assert
   speechPackage.extensionMetadata.models == [
     {
@@ -206,7 +209,8 @@ assert
       extension = "call_diarization";
     }
   ];
-assert speechPackage.extensionMetadata.options == [ ];
+assert
+  map (option: option.name) speechPackage.extensionMetadata.options == [ "--vibevoice-noise-seed" ];
 assert speechPackage.doInstallCheck;
 assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''
   speechPackage.installCheckPhase;

@@ -24,6 +24,21 @@
       "serving": {
         "hip": false
       }
+    },
+    {
+      "id": "vibevoice-asr",
+      "capability": "speech_recognition",
+      "keys": [
+        "hf:vibevoice_asr"
+      ],
+      "model_ids": [
+        "vibevoice-asr"
+      ],
+      "target": "gufo_call_diarization_vibevoice_hip",
+      "entry": "vibevoice_asr_provider_register",
+      "serving": {
+        "hip": true
+      }
     }
   ],
   "targets": {
@@ -35,6 +50,24 @@
         "testing"
       ],
       "role": "test"
+    },
+    "gufo_call_diarization_vibevoice_hip": {
+      "requires": [
+        "hip",
+        "linux"
+      ]
+    },
+    "vibevoice_contract_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_tokenizer_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "packages": [
@@ -42,7 +75,20 @@
       "nix": "nemo-speech-cpp"
     }
   ],
-  "options": [],
+  "options": [
+    {
+      "name": "--vibevoice-noise-seed",
+      "type": "integer",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr"
+      ],
+      "help": "Seed for the original VibeVoice acoustic VAE sampling (default 0); sampling remains enabled."
+    }
+  ],
   "licenses": [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
@@ -51,6 +97,11 @@
     {
       "target": "nemotron_transcribe_runner_test",
       "ctest": "nemotron_transcribe.runner",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_contract_test",
+      "ctest": "call_diarization.vibevoice_contract",
       "check_pr": true
     }
   ],

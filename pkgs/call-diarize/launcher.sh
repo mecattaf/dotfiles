@@ -23,6 +23,11 @@ if [[ "${call_diarize_backend}" == gufo ]]; then
   exec "${CALL_DIARIZE_PYTHON}" -m call_diarize.cli "$@"
 fi
 
+if [[ "${CALL_DIARIZE_GUFO_ONLY:-0}" == 1 ]]; then
+  echo 'call-diarize: this package uses Gufo for both model families; the Python reference backend requires the reference package.' >&2
+  exit 2
+fi
+
 if [[ -n "${XDG_STATE_HOME:-}" ]]; then
   call_diarize_state="${XDG_STATE_HOME}/call-diarize"
 else

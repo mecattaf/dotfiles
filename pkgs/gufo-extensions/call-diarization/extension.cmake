@@ -17,3 +17,45 @@ if(TARGET nemotron_transcribe_runner_test)
   add_test(NAME nemotron_transcribe.runner COMMAND nemotron_transcribe_runner_test)
   set_tests_properties(nemotron_transcribe.runner PROPERTIES LABELS "nemotron-transcribe;cpu")
 endif()
+
+# Native Microsoft decoder and dual audio encoders. This target is being
+# qualified independently; model installation is declared after the gates pass.
+gufo_extension_target(
+  NAME gufo_call_diarization_vibevoice_hip
+  SOURCES
+    src/vibevoice/model_files.cpp
+    src/vibevoice/tokenizer.cpp
+    src/vibevoice/transcript.cpp
+    src/vibevoice/runner.cpp
+    src/vibevoice/provider.cpp
+    src/vibevoice/hip/audio_encoder.cpp
+    src/vibevoice/hip/text_decoder.cpp
+    src/vibevoice/hip/blas.cpp
+  LINK_LIBRARIES
+    gufo_ext_runtime gufo_ext_core gufo_ext_hip gufo::qwen_family
+    hip::host roc::hipblas roc::hipblaslt
+)
+if(TARGET gufo_call_diarization_vibevoice_hip)
+  target_compile_definitions(gufo_call_diarization_vibevoice_hip PRIVATE ENGINE_ENABLE_HIP=1)
+  target_include_directories(gufo_call_diarization_vibevoice_hip PRIVATE "${GUFO_EXTENSION_BUILD_ROOT}/src")
+  set_target_properties(gufo_call_diarization_vibevoice_hip PROPERTIES HIP_STANDARD 20 HIP_STANDARD_REQUIRED YES)
+  gufo_extension_hip_sources(gufo_call_diarization_vibevoice_hip
+    SOURCES src/vibevoice/hip/audio_ops.hip src/vibevoice/hip/text_ops.hip)
+endif()
+
+gufo_extension_target(
+  NAME vibevoice_contract_test
+  SOURCES tests/vibevoice/contract_test.cpp src/vibevoice/model_files.cpp src/vibevoice/transcript.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
+)
+if(TARGET vibevoice_contract_test)
+  add_test(NAME call_diarization.vibevoice_contract COMMAND vibevoice_contract_test
+    "${GUFO_EXTENSION_BUILD_ROOT}/tests/vibevoice/fixtures/config.json")
+  set_tests_properties(call_diarization.vibevoice_contract PROPERTIES LABELS "call-diarization;vibevoice;cpu")
+endif()
+
+gufo_extension_target(
+  NAME vibevoice_tokenizer_test
+  SOURCES tests/vibevoice/tokenizer_test.cpp src/vibevoice/model_files.cpp src/vibevoice/tokenizer.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core gufo::qwen_family
+)

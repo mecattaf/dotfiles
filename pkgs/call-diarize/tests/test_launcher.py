@@ -20,7 +20,7 @@ LAUNCHER = PROJECT / "launcher.sh"
 
 
 class LauncherRuntimeTests(unittest.TestCase):
-    def launch(self, argv, default_backend="vibevoice"):
+    def launch(self, argv, default_backend="vibevoice", gufo_only=False, expected_status=0):
         original = LAUNCHER.read_bytes()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -52,6 +52,7 @@ class LauncherRuntimeTests(unittest.TestCase):
             env = dict(os.environ, PATH=str(commands) + os.pathsep + os.environ["PATH"],
                        XDG_STATE_HOME=str(root / "state"),
                        CALL_DIARIZE_ASR_BACKEND=default_backend,
+                       CALL_DIARIZE_GUFO_ONLY="1" if gufo_only else "0",
                        CALL_DIARIZE_PROJECT=str(project), CALL_DIARIZE_PYTHON=sys.executable,
                        CALL_DIARIZE_PYTHONPATH=str(project), CALL_DIARIZE_TORCH_ROOT=str(root / "torch"),
                        CALL_DIARIZE_ENVIRONMENT_ID="test-environment",
@@ -59,9 +60,11 @@ class LauncherRuntimeTests(unittest.TestCase):
                        CALL_LAUNCHER_HOOK_LOG=str(root / "hook-used"),
                        CALL_LAUNCHER_UV_LOG=str(root / "uv-used"),
                        PYTHONPATH="/not-the-selected-project")
-            subprocess.run(["bash", str(LAUNCHER), *argv], env=env, check=True,
-                           cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            result = json.loads((root / "invocation.json").read_text())
+            completed = subprocess.run(["bash", str(LAUNCHER), *argv], env=env, check=False,
+                                       cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertEqual(completed.returncode, expected_status, completed.stderr)
+            result = (json.loads((root / "invocation.json").read_text())
+                      if (root / "invocation.json").exists() else {"stderr": completed.stderr})
             result.update(uv_used=(root / "uv-used").exists(),
                           hook_used=(root / "hook-used").exists(),
                           state_created=(root / "state").exists(), project=str(project))
@@ -95,6 +98,16 @@ class LauncherRuntimeTests(unittest.TestCase):
         self.assertTrue(result["state_created"])
         self.assertEqual(result["hook"], "1")
         self.assertIn("/not-the-selected-project", result["pythonpath"])
+
+    def test_native_client_package_never_materializes_the_python_reference(self):
+        result = self.launch(["call", "--asr-backend=vibevoice"], "gufo", gufo_only=True, expected_status=2)
+        self.assertIn("reference package", result["stderr"])
+        self.assertFalse(result["uv_used"])
+        self.assertFalse(result["hook_used"])
+        self.assertFalse(result["state_created"])
+        result = self.launch(["call"], "gufo", gufo_only=True)
+        self.assertFalse(result["uv_used"])
+        self.assertFalse(result["hook_used"])
 
     def test_environment_default_and_final_explicit_override_agree(self):
         cases = [("gufo", ["--version"], False),

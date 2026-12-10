@@ -673,6 +673,7 @@
             ;
           # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
           gufo = inputs.gufo.packages.${system}.release;
+          call-diarize-reference = pkgs.call-diarize;
           nemo-speech-cpp =
             inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage ./pkgs/nemo-speech-cpp
               { };
