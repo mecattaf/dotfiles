@@ -33,11 +33,18 @@ NON_SPEECH_EVENTS = frozenset({"[Silence]", "[Environmental Sounds]", "[Human So
 RICH_EVENT_POLICY = "explicit-nonlexical-v1"
 
 
-def output_token_budget(duration: float, requested: int | None) -> int:
+def output_token_budget(duration: float, requested: int | None,
+                        model: str = "nemotron-3.5-transcribe") -> int:
     if requested is not None:
         if not 1 <= requested <= 65536:
             raise ValueError("ASR output budget must be between 1 and 65536")
         return requested
+    # VibeVoice's native JSON carries timestamps and a speaker field for each
+    # utterance. The retained 1,049-second BF16 reference needed 7,980 tokens,
+    # exceeding the 6,321-token Nemotron text budget. Preserve enough room for
+    # those records; the server still enforces the actual configured context.
+    if model == "vibevoice-asr":
+        return min(65536, math.ceil(12 * duration) + 256)
     return min(65536, math.ceil(6 * duration) + 24)
 
 
@@ -277,7 +284,7 @@ def execute(args, hotwords: str) -> int:
         raise ValueError("Gufo post-call ASR requires a finished mixed recording of at most one hour")
     if args.asr_timeout < 1:
         raise ValueError("ASR timeout must be positive")
-    max_tokens = output_token_budget(duration, args.asr_max_tokens)
+    max_tokens = output_token_budget(duration, args.asr_max_tokens, args.asr_model)
     output = args.gufo_output_dir.expanduser().resolve() if args.gufo_output_dir else (
         call_dir if args.gufo_publish else call_dir / "gufo-candidate"
     )

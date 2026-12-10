@@ -77,7 +77,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--asr-timeout", type=int, default=3600)
     result.add_argument(
         "--asr-max-tokens", type=int,
-        help="Gufo output token cap (default: ceil(6 × recording seconds) + 24, at most 65536)",
+        help="Gufo output token cap (default: ceil(6 × seconds) + 24; VibeVoice-ASR JSON: ceil(12 × seconds) + 256; at most 65536)",
     )
     result.add_argument(
         "--gufo-output-dir", type=Path,

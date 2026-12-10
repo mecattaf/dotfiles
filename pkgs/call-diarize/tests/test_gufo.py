@@ -294,6 +294,12 @@ class GufoTests(unittest.TestCase):
         self.assertEqual(output_token_budget(3600, None), 21624)
         self.assertEqual(output_token_budget(300, None), 1824)
         self.assertEqual(output_token_budget(300, 8192), 8192)
+        # Microsoft's retained whole-meeting reference generated 7,980 tokens;
+        # the NVIDIA default would truncate that valid structured output.
+        self.assertGreater(output_token_budget(1049.3546875, None, "vibevoice-asr"), 7980)
+        self.assertLess(output_token_budget(1049.3546875, None), 7980)
+        self.assertEqual(output_token_budget(3600, None, "vibevoice-asr"), 43456)
+        self.assertEqual(output_token_budget(300, 8192, "vibevoice-asr"), 8192)
         for invalid in (0, 65537):
             with self.assertRaises(ValueError):
                 output_token_budget(300, invalid)
