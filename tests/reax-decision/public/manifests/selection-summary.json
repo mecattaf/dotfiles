@@ -1,0 +1,147 @@
+{
+ "fixtures_matching_published_rows": [
+  "BANKING77:test:1149",
+  "BANKING77:test:1577",
+  "BANKING77:test:2072",
+  "BANKING77:test:2220",
+  "BANKING77:test:2332",
+  "BANKING77:test:2358",
+  "BANKING77:test:2522",
+  "BANKING77:test:2678",
+  "BANKING77:test:410",
+  "BANKING77:test:511",
+  "BANKING77:test:69",
+  "BANKING77:test:84"
+ ],
+ "note": "manifests hold ids and hashes only; request and official JSONL live in --data, never in Git",
+ "run_summary": {
+  "catalogs": 43,
+  "coverage": {
+   "all": 140217,
+   "partial": 403
+  },
+  "d3_tokens": {
+   "max": 2191717,
+   "min": 124,
+   "p10": 202,
+   "p50": 536,
+   "p90": 5513,
+   "p99": 387566
+  },
+  "gemma_tokens": {
+   "max": 840781,
+   "min": 130,
+   "p10": 182,
+   "p50": 435,
+   "p90": 2576,
+   "p99": 12150
+  },
+  "part_status_counts": {
+   "d3u:used": 140620,
+   "karpo:unsupported": 403,
+   "karpo:used": 140217,
+   "utopia:unsupported": 403,
+   "utopia:used": 140217
+  },
+  "proxy_tokens": {
+   "max": 53653,
+   "min": 36,
+   "p10": 82,
+   "p50": 256,
+   "p90": 1337,
+   "p99": 8096
+  },
+  "proxy_tokens_le_6000": 137712,
+  "question_types": {
+   "choice": 308559,
+   "noul": 14700
+  },
+  "questions_per_row": {
+   "max": 64,
+   "min": 1,
+   "p10": 1,
+   "p50": 1,
+   "p90": 2,
+   "p99": 39
+  },
+  "rows": 140620,
+  "rows_per_catalog": {
+   "1": 1694,
+   "10": 2500,
+   "11": 123,
+   "12": 3200,
+   "2": 1013,
+   "20": 5000,
+   "21": 2628,
+   "22": 2000,
+   "23": 5000,
+   "24": 14042,
+   "25": 198,
+   "26": 2376,
+   "27": 1172,
+   "28": 1267,
+   "29": 10042,
+   "3": 508,
+   "30": 2638,
+   "31": 5000,
+   "32": 756,
+   "33": 1650,
+   "34": 10,
+   "36": 307,
+   "37": 5000,
+   "38": 1565,
+   "39": 979,
+   "4": 3080,
+   "40": 4600,
+   "41": 3006,
+   "42": 5500,
+   "43": 570,
+   "44": 5000,
+   "45": 513,
+   "5": 5500,
+   "50": 1676,
+   "56": 2000,
+   "57": 12032,
+   "58": 5507,
+   "59": 2700,
+   "6": 10000,
+   "61": 4000,
+   "62": 3652,
+   "64": 528,
+   "9": 88
+  },
+  "status": {
+   "ok": 140620
+  }
+ },
+ "schema": "reax-public-selection/1",
+ "seed": "reax14-20261210",
+ "sets": {
+  "l": 6,
+  "m": 12,
+  "pset": 44,
+  "smain": 860
+ },
+ "smain": {
+  "noul_fields": 147,
+  "prefix_default": 344,
+  "prefix_minimum": 172,
+  "score_fields": 0,
+  "score_note": "the published suite has only choice and noul question types; no score fields exist",
+  "topup_rows": 0
+ },
+ "source": {
+  "bytes": 206063520,
+  "dataset": "decisionmodels/REAX-1.4-decision-index",
+  "file": "runs/reax14-public-0.3-20261126/results.jsonl.gz",
+  "revision": "2dcfac7b6778593807be40bcfb35b9778dc38d84",
+  "sha256": "f16a7d8c8bbe143d9d1484047050c0fd2a992584ea0897ee62726b1f85b2834a"
+ },
+ "trace_requests": {
+  "1:BFCL-tool-selection:BFCL-tool-selection:simple:simple_365": "single choice",
+  "33:SATA-Bench:SATA-Bench:test:340": "multi-question row",
+  "BANKING77:test:511": "BANKING77 fixture",
+  "calibration-v1:56:legit_1287": "noul",
+  "future-reference-request": "two-question reference request"
+ }
+}
