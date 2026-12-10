@@ -862,9 +862,19 @@
  },
  "unverified": [
   "Smoke checks on 12 P-set rows and a 4-row probe only; nothing here is a qualification of record.",
+  "gufo serve decision with the resident ensemble answering a request on the GPU (see serve_route).",
   "E3.json was not present when this was written; reax/e3-d3-workspace was merged at 7a28ec40 (its head then and now).",
   "D3 at a full 32768-token pack inside the resident ensemble (see probe notes).",
   "Timing: no same-job A/B of the resident ensemble against the as-built module; the walls here are single runs under shared-host load.",
   "The Nix package (flake.nix) still builds REAX_DEV=OFF only; ext-off was built and CPU-tested, and its release route reaches admission without a GPU, but it was not run on the GPU."
- ]
+ ],
+ "serve_route": {
+  "gpu": "NOT RUN. e5-serve-smoke (payload preparation/gpu/payloads/wp/e5_serve.sh, NEED 88 GiB) was refused at preflight at 18:35:11Z and 18:38:14Z (MemAvailable 60 and 56 GiB < 88 GiB) while lane job q1-utopia-t1 (started 18:32:47Z, max 1800 s) held the GPU. It was withdrawn at 18:39:39Z, with its priority claim removed, so as not to hold the critical path.",
+  "cpu_only": {
+   "command": "runtime-test -- (no GPU device) GUFO_EXTENSIONS_DIR=/tmp/reax-gpu-qualification/ext-r1 gufo serve decision --model /tmp/reax-release/REAX-1.4 --served-model-name reax-1.4 --host 127.0.0.1 --port 18816 --context 8192 --max-connections 1",
+   "result": "the reax14 provider claims the release root; the worker logs 'event=load_started kind=decision artifact=/tmp/reax-release/REAX-1.4' at startup, before /ready, and exits with 'Error loading decision model: REAX admission: hipMemGetInfo failed', the expected stop without a device",
+   "log": "/tmp/reax-gpu-qualification/wp/E5/cpu-serve/server.log"
+  },
+  "meaning": "the resident ensemble has answered requests on the GPU only through gufo decide --jsonl (12 and 4 requests, one process each); a served request on the GPU is unverified here"
+ }
 }
