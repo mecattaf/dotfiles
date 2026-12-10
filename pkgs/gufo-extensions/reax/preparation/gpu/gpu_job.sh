@@ -29,11 +29,12 @@ json.dump({"step":step,"rc":int(rc),"started":started,"ended":__import__("time")
  "peak_gtt":int(peak or 0),"min_avail_kib":int(minav or 0),"contention":cont=="1","note":note},open(out+"/status.json","w"),indent=1)
 PY
 }
-# Lane priority: lane steps (g2b-*, q<N>-*, or LANE=1) that cannot start leave flags/lane-wants;
-# other (development) steps refuse while that flag is younger than 20 minutes, so the lane gets the
-# next free window. A lane step that acquires the lock removes the flag.
+# Lane priority: development steps are named after their package (e1-, l2-, c5-, a4-, r4-, v1-, wp-...);
+# every other step is a lane step. A lane step that cannot start leaves flags/lane-wants; development
+# steps refuse while that flag is younger than 20 minutes, so the lane gets the next free window.
+# A lane step that acquires the lock removes the flag. LANE=0/1 in the env overrides the name.
 WANT=$Q/flags/lane-wants
-case "$STEP" in g2b-*|[qQ][0-9]-*|[qQ][0-9][0-9]-*) LANE=1;; *) LANE=${LANE:-0};; esac
+case "$STEP" in [eElLcCvV][0-9]-*|[aArR][0-9]-*|wp-*) LANE=${LANE:-0};; *) LANE=${LANE:-1};; esac
 want_lane(){ [ "$LANE" = 1 ] && { mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$WANT"; }; return 0; }
 refuse(){ echo "PREFLIGHT REFUSED: $*"; want_lane; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "preflight: $*"; exit 75; }
 echo "job $STEP start $STARTED payload=$PAYLOAD max=$MAX need=${NEED}GiB"
