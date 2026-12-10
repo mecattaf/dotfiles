@@ -22,6 +22,9 @@ int main(int argc, char** argv) {
   assert(argc == 2);
   auto config = v::ReadJson(argv[1]);
   v::ValidateConfig(config);
+  assert(v::ParseNoiseMode("sample") == v::NoiseMode::kSample);
+  assert(v::ParseNoiseMode("mean") == v::NoiseMode::kMean);
+  Reject([] { (void)v::ParseNoiseMode("none"); });
   auto generation = v::ReadJson(std::filesystem::path(argv[1]).parent_path() /
                                 "generation_config.json");
   v::ValidateGenerationConfig(generation);

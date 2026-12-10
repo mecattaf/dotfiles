@@ -328,10 +328,17 @@ struct TextDecoder::Impl {
       std::size_t audio_tokens, std::size_t maximum,
       const std::function<bool()>& stop,
       const std::function<bool(std::span<const std::uint32_t>)>& callback,
-      TextTrace* trace) {
+      TextTrace* trace, std::span<const std::uint32_t> teacher = {}) {
     if (prompt.empty() || !audio || !audio_tokens || !maximum ||
         prompt.size() > capacity || maximum > capacity - prompt.size())
       throw std::invalid_argument("VibeVoice prompt/output exceeds context");
+    if (!teacher.empty()) {
+      if (!trace || teacher.size() != maximum || teacher.size() > 2048)
+        throw std::invalid_argument("invalid bounded teacher trace");
+      for (auto id : teacher)
+        if (id >= kVocab)
+          throw std::invalid_argument("teacher ID out of vocabulary");
+    }
     std::size_t audio_start = prompt.size(), count = 0;
     for (std::size_t i = 0; i < prompt.size(); ++i) {
       if (prompt[i] >= kVocab)
@@ -382,15 +389,30 @@ struct TextDecoder::Impl {
       attention_scores.Reset(0);
       std::vector<std::uint32_t> out;
       out.reserve(maximum);
+      auto capture_teacher_logits = [&] {
+        if (teacher.empty())
+          return;
+        const auto offset = trace->teacher_logits.size();
+        trace->teacher_logits.resize(offset + kVocab);
+        Check(hipMemcpyAsync(trace->teacher_logits.data() + offset,
+                             logits.get(), kVocab * sizeof(float),
+                             hipMemcpyDeviceToHost, stream),
+              "trace teacher logits");
+        Fence();
+      };
       auto token = Select();
+      capture_teacher_logits();
       out.push_back(token);
       if (callback && !callback(out))
         throw std::runtime_error("VibeVoice generation cancelled");
       std::size_t position = prompt.size();
-      while (token != kEosToken && out.size() < maximum) {
-        Embed(std::span(&token, 1));
+      while ((!teacher.empty() || token != kEosToken) && out.size() < maximum) {
+        const auto input_token =
+            teacher.empty() ? token : teacher[out.size() - 1];
+        Embed(std::span(&input_token, 1));
         Run(1, static_cast<std::uint32_t>(position++), nullptr, true);
         token = Select();
+        capture_teacher_logits();
         out.push_back(token);
         if (callback && !callback(out))
           throw std::runtime_error("VibeVoice generation cancelled");
@@ -429,6 +451,16 @@ std::vector<std::uint32_t> TextDecoder::Generate(
     const std::function<bool(std::span<const std::uint32_t>)>& cb,
     TextTrace* t) {
   return impl_->Generate(p, a, n, m, c, cb, t);
+}
+
+std::vector<std::uint32_t> TextDecoder::TraceTeacher(
+    std::span<const std::uint32_t> prompt, const float* audio,
+    std::size_t audio_tokens, std::span<const std::uint32_t> teacher,
+    TextTrace& trace, const std::function<bool()>& cancelled) {
+  if (teacher.empty())
+    throw std::invalid_argument("teacher trace needs at least one ID");
+  return impl_->Generate(prompt, audio, audio_tokens, teacher.size(), cancelled,
+                         {}, &trace, teacher);
 }
 
 void TextDecoder::Begin(std::span<const std::uint32_t> prompt,

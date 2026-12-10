@@ -1,5 +1,3 @@
-#include "runner.hpp"
-
 #include <chrono>
 #include <gufo/ext/audio.hpp>
 #include <mutex>
@@ -8,6 +6,7 @@
 #include "hip/audio_encoder.hpp"
 #include "hip/text_decoder.hpp"
 #include "model_files.hpp"
+#include "runner.hpp"
 #include "tokenizer.hpp"
 #include "transcript.hpp"
 
@@ -33,6 +32,9 @@ public:
         throw std::invalid_argument("VibeVoice noise seed must be nonnegative");
       noise_seed_ = static_cast<std::uint64_t>(*seed);
     }
+    if (const auto* mode = ext::FindOption<std::string>(
+            options.provider_options, "--vibevoice-noise-mode"))
+      noise_mode_ = ParseNoiseMode(*mode);
     int device;
     hip::Check(hipGetDevice(&device), "VibeVoice current HIP device");
     hipDeviceProp_t prop{};
@@ -114,11 +116,12 @@ public:
       const auto encode = Clock::now();
       const float* embeddings;
       try {
-        embeddings = encoder_.Encode(normalized,
-                                     {.seed = noise_seed_,
-                                      .sample = true,
-                                      .captured_additive_noise = {}},
-                                     stopped);
+        embeddings =
+            encoder_.Encode(normalized,
+                            {.seed = noise_seed_,
+                             .sample = noise_mode_ == NoiseMode::kSample,
+                             .captured_additive_noise = {}},
+                            stopped);
       } catch (...) {
         if (!(stopped && stopped()))
           quarantined_ = true;
@@ -184,7 +187,11 @@ public:
                                                 .execution_verified = true,
                                                 .cpu_fallback = false};
       result->inference_provenance = ext::TranscriptionInferenceProvenance{
-          .source = "call-diarization:vibevoice-native-hip:bf16-causal-gqa-v1",
+          .source =
+              "call-diarization:vibevoice-native-hip:bf16-causal-gqa-v1:" +
+              (noise_mode_ == NoiseMode::kSample
+                   ? "sample:seed=" + std::to_string(noise_seed_)
+                   : std::string("mean")),
           .audio_encoder = proof,
           .text_decoder = proof};
       result->chunks = 1;
@@ -213,6 +220,7 @@ private:
   hip::TextDecoder decoder_;
   std::size_t context_capacity_;
   std::uint64_t noise_seed_{};
+  NoiseMode noise_mode_{NoiseMode::kSample};
   std::string device_;
   std::mutex mutex_;
   bool quarantined_{};

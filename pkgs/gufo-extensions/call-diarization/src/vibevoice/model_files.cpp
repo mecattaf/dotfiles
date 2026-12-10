@@ -1,5 +1,3 @@
-#include "model_files.hpp"
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -7,6 +5,8 @@
 #include <limits>
 #include <set>
 #include <stdexcept>
+
+#include "model_files.hpp"
 
 namespace gufo::models::vibevoice {
 namespace {
@@ -105,6 +105,14 @@ void ValidateGenerationConfig(const json::Value& c) {
   Number(c, "eos_token_id", kEosToken);
   Value(c, "do_sample", "false");
   Value(c, "use_cache", "true");
+}
+
+NoiseMode ParseNoiseMode(std::string_view value) {
+  if (value == "sample")
+    return NoiseMode::kSample;
+  if (value == "mean")
+    return NoiseMode::kMean;
+  throw std::invalid_argument("VibeVoice noise mode must be sample or mean");
 }
 
 bool Probe(std::string_view path) {

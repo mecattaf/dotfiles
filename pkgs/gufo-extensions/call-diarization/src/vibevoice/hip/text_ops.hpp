@@ -21,6 +21,15 @@ namespace gufo::models::vibevoice::hip {
     float* key_cache, float* value_cache, std::uint32_t layer_index,
     std::uint32_t max_context, hipStream_t stream);
 
+/// Drafter context injection only: normalize/rotate K and append K/V without
+/// evaluating an unused query. Geometry is the selected3584-wide drafter.
+[[nodiscard]] bool LaunchTextContextKV(float* key, float* value,
+                                       const float* key_weight,
+                                       std::size_t rows, std::uint32_t start,
+                                       std::uint32_t layer,
+                                       std::uint32_t capacity, float* key_cache,
+                                       float* value_cache, hipStream_t stream);
+
 /// Exact Qwen3 RMSNorm ordering: normalize in float32, round to BF16, multiply
 /// by the BF16 scale, and round again.
 void LaunchTextRMSNorm(const float* input, const float* weight,
@@ -126,6 +135,17 @@ constexpr std::uint32_t kTextDecodeGemvMaxTensors = 3;
                                         const void* input_bfloat16,
                                         std::size_t columns,
                                         hipStream_t stream);
+
+/// Diagnostic/speculative block projection. Inputs and each output are row
+/// major; every row retains the single-token DecodeDot8/reduction order.
+/// Weights are streamed once across 2..8 activation rows, in bounded LDS tiles.
+/// This is deliberately separate from prefill GEMM and is not selected by the
+/// production decoder until device parity and whole-generation gates pass.
+[[nodiscard]] bool LaunchTextBlockGemv(const TextDecodeGemvTensor* tensors,
+                                       std::uint32_t count,
+                                       const void* input_bfloat16,
+                                       std::size_t batch_size,
+                                       std::size_t columns, hipStream_t stream);
 
 /// Exact greedy maximum, choosing the lowest index only for equal logits.
 /// Any nonfinite logit returns UINT32_MAX so generation fails closed.

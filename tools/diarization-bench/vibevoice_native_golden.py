@@ -24,7 +24,19 @@ def main():
     p.add_argument("--input-values", type=Path)
     p.add_argument("--noise-input", type=Path)
     p.add_argument("--max-new", type=int, default=64)
+    p.add_argument("--context", default="")
+    p.add_argument("--language", default="")
+    p.add_argument("--noise-mode", choices=("sample", "mean"), default="sample")
+    p.add_argument("--teacher-logits-steps", type=int, default=0,
+                   help="export this many raw per-step teacher logits (0 disables)")
     args = p.parse_args()
+    token_limit = 2048 if args.teacher_logits_steps else 65536
+    if not 0 < args.max_new <= token_limit or not 0 <= args.teacher_logits_steps <= 2048:
+        p.error("token budget must be1..65536 (<=2048 with raw teacher logits); logit steps0..2048")
+    if args.noise_mode == "mean" and args.noise_input:
+        p.error("mean control cannot replay additive noise")
+    if len(args.context.encode()) > 16384 or len(args.language.encode()) > 64 or any(x in args.language for x in "\r\n\0"):
+        p.error("invalid native context/language hint")
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     import numpy as np
@@ -46,8 +58,8 @@ def main():
         (args.out / "prompts.json").write_text(json.dumps(fixtures, ensure_ascii=False, indent=2) + "\n")
         print("Official CPU prompt goldens captured")
         return
-    if not args.audio or not 0 < args.seconds <= 120:
-        p.error("component capture needs --audio and 0 < --seconds <= 120")
+    if not args.audio or not 0 < args.seconds <= 3600:
+        p.error("component capture needs --audio and 0 < --seconds <= 3600")
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError("component capture requires ROCm GPU, no CPU fallback")
     from transformers import VibeVoiceAsrForConditionalGeneration
@@ -62,7 +74,11 @@ def main():
     if any(loading.get(k) for k in ("missing_keys", "mismatched_keys", "error_msgs")):
         raise RuntimeError(f"checkpoint mismatch: {loading}")
     model.to("cuda").eval()
-    inputs = processor.apply_transcription_request(audio=audio, audio_kwargs={"sampling_rate": 24000}).to("cuda", dtype)
+    context = args.context
+    if args.language:
+        context += ("\n" if context else "") + "Spoken language hint: " + args.language
+    inputs = processor.apply_transcription_request(audio=audio, prompt=context or None,
+        audio_kwargs={"sampling_rate": 24000}).to("cuda", dtype)
     if args.input_values:
         replay = np.fromfile(args.input_values, dtype="<f4").copy()
         if replay.size != inputs["input_values"].numel():
@@ -109,11 +125,14 @@ def main():
     torch.manual_seed(args.seed)
     try:
         with torch.inference_mode(), patch.object(torch, "randn", randn), patch.object(torch, "randn_like", randn_like):
-            result = model(**inputs, use_cache=False, sample=replay_noise is None)
+            result = model(**inputs, use_cache=False,
+                           sample=args.noise_mode == "sample" and replay_noise is None)
     finally:
         for hook in hooks:
             hook.remove()
-    if replay_noise is not None:
+    if args.noise_mode == "mean":
+        noise = torch.zeros_like(captured["acoustic"])
+    elif replay_noise is not None:
         noise = replay_noise
     else:
         sigma = model.config.acoustic_tokenizer_encoder_config.vae_std * captured["noise_scalar"]
@@ -135,6 +154,7 @@ def main():
         torch=torch.__version__, torch_git=getattr(torch.version, "git_version", None),
         transformers=transformers.__version__, dtype=args.dtype, seed=args.seed,
         arrays=receipts, linear_layouts=strides, linear_flatten_3d=os.environ.get("TORCH_LINEAR_FLATTEN_3D"), teacher_status="pending",
+        context=context, native_language_hint=args.language, noise_mode=args.noise_mode,
         first_token=int(result.logits[0,-1].argmax())), indent=2)+"\n")
     # Teacher generation reuses these exact embeddings, preventing a second
     # stochastic encoder draw from contaminating decoder comparison.
@@ -156,10 +176,24 @@ def main():
         assert teacher_model.model is model.model.language_model
         assert teacher_model.lm_head is model.lm_head
         assert all(parameter.device.type == "cuda" for parameter in teacher_model.parameters())
-        generated = teacher_model.generate(input_ids=inputs["input_ids"], inputs_embeds=embedded,
-                                           attention_mask=inputs["attention_mask"], max_new_tokens=args.max_new,
-                                           do_sample=False, num_beams=1, use_cache=True)
+        generation = teacher_model.generate(input_ids=inputs["input_ids"], inputs_embeds=embedded,
+                                            attention_mask=inputs["attention_mask"], max_new_tokens=args.max_new,
+                                            do_sample=False, num_beams=1, use_cache=True,
+                                            return_dict_in_generate=bool(args.teacher_logits_steps),
+                                            output_logits=bool(args.teacher_logits_steps))
+        generated = generation.sequences if args.teacher_logits_steps else generation
     teacher = generated[0, inputs["input_ids"].shape[1]:].cpu().numpy().astype("<u4")
+    if args.teacher_logits_steps:
+        if len(generation.logits) != len(teacher):
+            raise RuntimeError("raw teacher logit count differs from selected IDs")
+        steps = min(args.teacher_logits_steps, len(teacher))
+        # These are model logits, before any generation logits processors.
+        # Native replays exactly the same previous IDs with its ordinary
+        # one-token path, even if its own argmax would have diverged.
+        raw_logits = torch.stack([x[0] for x in generation.logits[:steps]])
+        data = raw_logits.float().cpu().contiguous().numpy().astype("<f4").tobytes()
+        (args.out / "teacher_logits.f32").write_bytes(data)
+        receipts["teacher_logits"] = dict(shape=list(raw_logits.shape), sha256=hashlib.sha256(data).hexdigest())
     (args.out / "teacher.u32").write_bytes(teacher.tobytes())
     (args.out / "teacher.json").write_text(json.dumps(dict(ids=teacher.tolist(),
         raw=processor.tokenizer.decode(teacher.tolist(), skip_special_tokens=False),
@@ -167,11 +201,14 @@ def main():
     receipt = dict(model="microsoft/VibeVoice-ASR-HF", expected_revision=REVISION,
                    audio=str(args.audio), audio_sha256=hashlib.sha256(args.audio.read_bytes()).hexdigest(),
                    seconds=len(audio)/24000, seed=args.seed, dtype=args.dtype, attention="eager", linear_layouts=strides,
+                   context=context, native_language_hint=args.language, noise_mode=args.noise_mode,
                    torch_git=getattr(torch.version, "git_version", None),
                    torch=torch.__version__, transformers=transformers.__version__, rocm=torch.version.hip,
                    device=torch.cuda.get_device_name(), arrays=receipts,
                    prompt_sha256=hashlib.sha256(prompt).hexdigest(),
-                   first_token=int(result.logits[0,-1].argmax()), captured_noise="replayed_additive" if replay_noise is not None else "actual_additive_bf16",
+                   first_token=int(result.logits[0,-1].argmax()),
+                   captured_noise="disabled_official_mean" if args.noise_mode == "mean" else ("replayed_additive" if replay_noise is not None else "actual_additive_bf16"),
+                   teacher_logits_steps=min(args.teacher_logits_steps, len(teacher)),
                    teacher_sha256=hashlib.sha256(teacher.tobytes()).hexdigest())
     (args.out / "receipt.json").write_text(json.dumps(receipt, indent=2)+"\n")
     print("Official GPU component goldens captured")

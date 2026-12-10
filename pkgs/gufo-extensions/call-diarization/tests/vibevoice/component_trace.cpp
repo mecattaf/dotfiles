@@ -75,9 +75,25 @@ int main(int argc, char** argv) {
     v::hip::TextDecoder decoder(
         weights, prompt.size() + std::stoull(args.at("--max-new")) + 8);
     v::hip::TextTrace text;
-    const auto ids =
-        decoder.Generate(prompt, embeddings, encoder.tokens(),
-                         std::stoull(args.at("--max-new")), {}, {}, &text);
+    std::vector<std::uint32_t> ids;
+    if (args.contains("--teacher")) {
+      auto teacher = Read<std::uint32_t>(args.at("--teacher"));
+      const auto steps = args.contains("--teacher-steps")
+                             ? std::stoull(args.at("--teacher-steps"))
+                             : std::min<std::size_t>(128, teacher.size());
+      if (!steps || steps > teacher.size() ||
+          steps > std::stoull(args.at("--max-new")))
+        throw std::invalid_argument("invalid teacher trace step budget");
+      teacher.resize(steps);
+      ids = decoder.TraceTeacher(prompt, embeddings, encoder.tokens(), teacher,
+                                 text);
+      Write(output / "teacher_logits.f32", text.teacher_logits);
+      Write(output / "teacher_greedy.u32", ids);
+      Write(output / "teacher_input.u32", teacher);
+    } else {
+      ids = decoder.Generate(prompt, embeddings, encoder.tokens(),
+                             std::stoull(args.at("--max-new")), {}, {}, &text);
+    }
     Write(output / "layer0.f32", text.layer0);
     Write(output / "logits.f32", text.logits);
     Write(output / "generated.u32", ids);

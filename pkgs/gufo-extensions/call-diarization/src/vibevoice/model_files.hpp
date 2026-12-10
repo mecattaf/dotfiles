@@ -29,6 +29,8 @@ gufo::json::Value ReadJson(const std::filesystem::path& path);
 void ValidateConfig(const gufo::json::Value& config);
 void ValidateGenerationConfig(const gufo::json::Value& config);
 bool Probe(std::string_view directory);
+enum class NoiseMode { kSample, kMean };
+NoiseMode ParseNoiseMode(std::string_view value);
 
 // Owns immutable mappings; discovery reads only bounded metadata, never HIP.
 class ModelFiles {

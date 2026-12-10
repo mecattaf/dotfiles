@@ -134,6 +134,73 @@ __launch_bounds__(kDecodeGemvBlockThreads, 4) __global__
   }
 }
 
+// Every wave owns one weight row and reuses its loads across the activation
+// block. A tile is exactly the M1 kernel's eight lane-strided loads, preserving
+// both its accumulation order and its tail. All waves reach the tile barriers,
+// including the inactive waves in the final output-row block.
+template<std::uint32_t Batch>
+__launch_bounds__(kDecodeGemvBlockThreads, 2) __global__
+    void TextBlockGemvKernel(DecodeGemvTensors tensors,
+                             const hip_bfloat16* __restrict__ input,
+                             std::uint32_t k_vectors) {
+  constexpr std::uint32_t kTile = 32U * kDecodeGemvUnroll;
+  extern __shared__ Vec16 shared_input[];
+  const auto* input_vec = reinterpret_cast<const Vec16*>(input);
+  const std::uint32_t lane = threadIdx.x & 31U;
+  const std::uint32_t row =
+      blockIdx.x * kDecodeGemvWavesPerBlock + (threadIdx.x >> 5U);
+  const bool active = row < tensors.total_rows;
+  std::uint32_t tensor = 0;
+  for (std::uint32_t candidate = 1; candidate < tensors.count; ++candidate)
+    if (row >= tensors.first_row[candidate])
+      tensor = candidate;
+  const auto local_row = row - tensors.first_row[tensor];
+  const auto tensor_rows =
+      (tensor + 1 < tensors.count ? tensors.first_row[tensor + 1]
+                                  : tensors.total_rows) -
+      tensors.first_row[tensor];
+  const auto* row_vec = active ? reinterpret_cast<const Vec16*>(
+                                     tensors.weights[tensor] +
+                                     std::size_t(local_row) * k_vectors * 8U)
+                               : nullptr;
+  float dot[Batch]{};
+  for (std::uint32_t first = 0; first < k_vectors; first += kTile) {
+    const auto width = min(kTile, k_vectors - first);
+    for (std::uint32_t at = threadIdx.x; at < Batch * width; at += blockDim.x) {
+      const auto batch = at / width, column = at % width;
+      shared_input[batch * kTile + column] =
+          input_vec[std::size_t(batch) * k_vectors + first + column];
+    }
+    __syncthreads();
+    if (active) {
+      Vec16 loaded[kDecodeGemvUnroll];
+#pragma unroll
+      for (std::uint32_t step = 0; step < kDecodeGemvUnroll; ++step)
+        if (lane + step * 32U < width)
+          loaded[step] = row_vec[first + lane + step * 32U];
+#pragma unroll
+      for (std::uint32_t step = 0; step < kDecodeGemvUnroll; ++step)
+        if (lane + step * 32U < width) {
+#pragma unroll
+          for (std::uint32_t batch = 0; batch < Batch; ++batch)
+            dot[batch] += DecodeDot8(
+                loaded[step], shared_input[batch * kTile + lane + step * 32U]);
+        }
+    }
+    __syncthreads();
+  }
+  if (active) {
+#pragma unroll
+    for (std::uint32_t batch = 0; batch < Batch; ++batch) {
+      for (int offset = 16; offset > 0; offset >>= 1)
+        dot[batch] += __shfl_xor(dot[batch], offset);
+      if (lane == 0)
+        tensors.outputs[tensor][std::size_t(batch) * tensor_rows + local_row] =
+            dot[batch];
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Kernels that were previously reached through src/models/qwen. They are
 // reproduced here so this model's sources stand alone, restricted to the BF16
@@ -805,6 +872,20 @@ void LaunchTextRMSNorm(const float* input, const float* weight,
       dimension, epsilon);
 }
 
+bool LaunchTextContextKV(float* key, float* value, const float* key_weight,
+                         std::size_t rows, std::uint32_t start,
+                         std::uint32_t layer, std::uint32_t capacity,
+                         float* key_cache, float* value_cache,
+                         hipStream_t stream) {
+  if (!key || !value || !key_weight || !key_cache || !value_cache || !rows ||
+      layer >= 5 || std::size_t(start) + rows > capacity)
+    return false;
+  TextQkNormRoPEKernel<128><<<dim3(4, rows), 128, 0, stream>>>(
+      nullptr, key, value, nullptr, key_weight, rows, 0, 4, 128, start, 1e6F,
+      1e-6F, key_cache, value_cache, layer, capacity);
+  return true;
+}
+
 void LaunchTextResidualAddRMSNorm(float* hidden, const float* update,
                                   const float* weight, void* output_bfloat16,
                                   std::size_t batch_size, std::size_t dimension,
@@ -985,6 +1066,58 @@ bool LaunchTextDecodeGemv(const TextDecodeGemvTensor* tensors,
                          k_vectors * kAlignment, stream>>>(
       packed, static_cast<const hip_bfloat16*>(input_bfloat16),
       static_cast<std::uint32_t>(k_vectors));
+  return true;
+}
+
+bool LaunchTextBlockGemv(const TextDecodeGemvTensor* tensors,
+                         std::uint32_t count, const void* input_bfloat16,
+                         std::size_t batch_size, std::size_t columns,
+                         hipStream_t stream) {
+  if (batch_size == 1)
+    return LaunchTextDecodeGemv(tensors, count, input_bfloat16, columns,
+                                stream);
+  if (batch_size < 2 || batch_size > 8 || !tensors || !count ||
+      count > kTextDecodeGemvMaxTensors || !input_bfloat16 || !columns ||
+      columns > 32768 || columns % 8 ||
+      reinterpret_cast<std::uintptr_t>(input_bfloat16) % 16)
+    return false;
+  DecodeGemvTensors packed{};
+  packed.count = count;
+  std::uint64_t total_rows = 0;
+  for (std::uint32_t i = 0; i < count; ++i) {
+    const auto& tensor = tensors[i];
+    if (!tensor.weights_bfloat16 || !tensor.output || !tensor.rows ||
+        reinterpret_cast<std::uintptr_t>(tensor.weights_bfloat16) % 16)
+      return false;
+    packed.weights[i] =
+        static_cast<const hip_bfloat16*>(tensor.weights_bfloat16);
+    packed.outputs[i] = tensor.output;
+    packed.first_row[i] = static_cast<std::uint32_t>(total_rows);
+    total_rows += tensor.rows;
+  }
+  if (total_rows > std::numeric_limits<std::uint32_t>::max())
+    return false;
+  packed.total_rows = static_cast<std::uint32_t>(total_rows);
+  const auto blocks = static_cast<unsigned int>(
+      (total_rows + kDecodeGemvWavesPerBlock - 1) / kDecodeGemvWavesPerBlock);
+  const auto bytes = batch_size * 32U * kDecodeGemvUnroll * sizeof(Vec16);
+#define VIBEVOICE_BLOCK_GEMV_CASE(n)                                  \
+  case n:                                                             \
+    TextBlockGemvKernel<n>                                            \
+        <<<blocks, kDecodeGemvBlockThreads, bytes, stream>>>(         \
+            packed, static_cast<const hip_bfloat16*>(input_bfloat16), \
+            static_cast<std::uint32_t>(columns / 8));                 \
+    break
+  switch (batch_size) {
+    VIBEVOICE_BLOCK_GEMV_CASE(2);
+    VIBEVOICE_BLOCK_GEMV_CASE(3);
+    VIBEVOICE_BLOCK_GEMV_CASE(4);
+    VIBEVOICE_BLOCK_GEMV_CASE(5);
+    VIBEVOICE_BLOCK_GEMV_CASE(6);
+    VIBEVOICE_BLOCK_GEMV_CASE(7);
+    VIBEVOICE_BLOCK_GEMV_CASE(8);
+  }
+#undef VIBEVOICE_BLOCK_GEMV_CASE
   return true;
 }
 

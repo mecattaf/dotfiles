@@ -143,6 +143,18 @@
         "nemotron-transcribe"
       ],
       "help": "Native speaker activity postprocessing: callhome (default, NeMo hysteresis/padding) or native (original 0.5-threshold intervals). Words and speaker labels are unchanged."
+    },
+    {
+      "name": "--vibevoice-noise-mode",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr"
+      ],
+      "help": "Original acoustic VAE sampling (sample, default) or the official deterministic encoder mean (mean). The seed applies only to sample mode."
     }
   ],
   "licenses": [

@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--served-model", default="nemotron-3.5-transcribe")
     parser.add_argument("--asr-revision", help="Exact package/checkpoint identity override for the selected provider")
     parser.add_argument("--vibevoice-noise-seed", type=int)
+    parser.add_argument("--vibevoice-noise-mode", choices=("sample", "mean"))
     parser.add_argument("--call-package", type=Path, required=True)
     parser.add_argument("--client-program", type=Path,
                         help="Exercise the actual packaged call-diarize launcher instead of the source function")
@@ -63,11 +64,14 @@ def main():
             "--max-request-bytes", "536870912"]
     if args.vibevoice_noise_seed is not None:
         argv += ["--vibevoice-noise-seed", str(args.vibevoice_noise_seed)]
+    if args.vibevoice_noise_mode:
+        argv += ["--vibevoice-noise-mode", args.vibevoice_noise_mode]
     receipt = {"argv": argv, "binary_sha256": sha256(args.binary),
                "audio_sha256": sha256(args.audio), "prompt": args.prompt,
                "configured_revision": revision, "duration": duration,
                "decoder_precision": args.decoder_precision, "context": args.context,
-               "served_model": args.served_model, "vibevoice_noise_seed": args.vibevoice_noise_seed}
+               "served_model": args.served_model, "vibevoice_noise_seed": args.vibevoice_noise_seed,
+               "vibevoice_noise_mode": args.vibevoice_noise_mode}
     server_env = None
     ready_url = f"http://127.0.0.1:{port}/ready"
     if args.proxy_program:
