@@ -8,6 +8,13 @@
     "@mecattaf"
   ],
   "source": "https://github.com/mecattaf/reax-gufo-extension",
+  "base_model": "REAX-1.4",
+  "quantization": [
+    "Q8_0",
+    "NVFP4"
+  ],
+  "drafting": [],
+  "image_input": false,
   "releases": [
     {
       "version": "0.1.0",

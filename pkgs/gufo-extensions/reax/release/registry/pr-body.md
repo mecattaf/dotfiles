@@ -36,6 +36,9 @@ with the release's own weighting. It is an independent port and is not affiliate
   - [install-verification-0.1.0.json](https://github.com/mecattaf/reax-gufo-extension/blob/ca57f0234a06433d8f9029a5e4dfdf949860f450/docs/artifacts/install-verification-0.1.0.json)
     records the steps for the preceding commit `f9626b9f56b2897d10ec3f408e68278bc13f0bcf`, because a file cannot name the commit that
     contains it. The tagged commit differs from it only in documentation and this receipt.
+- [x] `base_model`, `quantization`, `drafting`, `image_input` describe what this release serves: `REAX-1.4`;
+      `["Q8_0", "NVFP4"]` (Utopia and D3-Ultra quantized to Q8_0 at load, Karpo's NVFP4 weights as published);
+      `[]` (no speculative decoding); `false` (REAX-1.4 is text only and the provider refuses image parts). No `variant_of`.
 - [x] Evidence: [docs/QUALITY.md](https://github.com/mecattaf/reax-gufo-extension/blob/ca57f0234a06433d8f9029a5e4dfdf949860f450/docs/QUALITY.md)
       with [docs/artifacts/](https://github.com/mecattaf/reax-gufo-extension/tree/ca57f0234a06433d8f9029a5e4dfdf949860f450/docs/artifacts).
       Comparisons are against the published official outputs and against the official Torch code on the same GPU:
@@ -79,8 +82,8 @@ fidelity to the official outputs.
 ## Limits
 
 - gfx1151 only; all three members are resident, which uses most of the 128 GB of unified memory (78.7 GiB of GPU-visible memory after load, 88.0 GiB at the peak of a 32,768-token Gemma pass).
-- Karpo runs W4A16 (packed NVFP4 weights, 16-bit activations), not the release's W4A4; the one P-set flip that follows
-  from this is documented in `docs/QUALITY.md`.
+- Karpo runs W4A16 (packed NVFP4 weights, 16-bit activations), not the release's W4A4. An emulated W4A4 reference
+  of the official code is not closer to the published outputs and flips the same P-set unit (`docs/QUALITY.md`).
 - Gemma shared-prefix reuse is on and is not bitwise to the per-question path; it is within the plan's T3 bound on the
   multi-question rows measured (0 flips in 1,639 question units).
 - Utopia T1 against Torch was not measured; see `docs/QUALITY.md` section 6 for the full list.
