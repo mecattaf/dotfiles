@@ -2,9 +2,29 @@
 
 The extension bundle is named `call-diarization`. It is being extended with
 separate NVIDIA and Microsoft providers, following the multi-provider Granite
-extension structure. The NVIDIA path described below has run end to end;
-the native Microsoft provider is still being implemented and is not qualified
-or advertised as available. No community release has been published.
+extension structure. All three native providers now compile in one package:
+Nemotron 3.5, Microsoft offline ASR and Microsoft's separate Streaming-7B
+checkpoint. The NVIDIA path has passed the packaged whole-call workflow;
+Microsoft task-quality and live-audio GPU gates remain in progress. No
+community release or system activation has happened.
+
+The newer NVIDIA activity default applies the model maker's CallHome
+hysteresis/padding to the probabilities already produced by Transcribe 3.5.
+Actual packaged runs now score **21.47% / 13.74% DER** on the full ES2004a
+meeting and **24.62% / 16.40%** on the independent IS1009a ten-minute holdout
+(zero collar / ±250 ms, overlap included). Both components prove actual GPU
+execution, and the complete client artifacts qualify without proxy upload
+leaks. The initial comparison tables below retain the original native
+0.5-threshold activity results for reproducibility.
+
+These new `gufo-nix-callhome-*-r1` runs accidentally supplied the generic
+business context twice through the benchmark's extra-hotwords argument.
+Their raw receipts preserve that exact request. They establish the activity
+and packaged contract checks; they are excluded from matched transcript
+quality comparisons. Their 153.87/69.49-second request times also overlap
+CPU conversion and compilation. A controlled rerun is required for a speed
+comparison. This issue is in the finite benchmark invocation; the packaged
+client's normal context appears once.
 
 This implementation processes a finished English recording as a whole. It
 keeps anonymous speaker activity, overlapping speech, aligned words and the
@@ -45,7 +65,7 @@ Its integrated speaker activity is different from the standalone
 rejects adding a separate diarization model to SALM. A standalone diarizer
 comparison does not establish a supported combined pipeline.
 
-## Measured comparison
+## Initial matched comparison
 
 The frozen public AMI fixture and scoring protocol are documented in
 [diarization-fixtures-scoring.md](diarization-fixtures-scoring.md). The primary
