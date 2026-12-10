@@ -230,6 +230,78 @@
           ]
         }
       ]
+    },
+    {
+      "id": "vibevoice-asr",
+      "provider": "vibevoice-asr",
+      "license": "MIT",
+      "description": "Microsoft VibeVoice-ASR offline: original BF16 tensors, native timestamped utterances, speaker labels and rich events",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "microsoft/VibeVoice-ASR-HF",
+            "revision": "f22241c2062b3b25272bf117397e03d73381037a"
+          },
+          "include": [
+            "*.safetensors",
+            "model.safetensors.index.json",
+            "config.json",
+            "generation_config.json",
+            "processor_config.json",
+            "preprocessor_config.json",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "special_tokens_map.json",
+            "added_tokens.json",
+            "merges.txt",
+            "vocab.json",
+            "chat_template.jinja",
+            "LICENSE*",
+            "NOTICE*",
+            "README.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vibevoice-asr-streaming-7b",
+      "provider": "vibevoice-asr-streaming",
+      "license": "MIT",
+      "description": "Experimental Microsoft Streaming-7B: original BF16 tensors, incremental audio and coarse chunk bounds; unqualified four-speaker diarization",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "microsoft/VibeVoice-ASR-Streaming-7B",
+            "revision": "60d858b518b4e19d404af3737f848fc185b30177"
+          },
+          "include": [
+            "*.safetensors",
+            "model.safetensors.index.json",
+            "config.json",
+            "generation_config.json",
+            "processor_config.json",
+            "preprocessor_config.json",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "special_tokens_map.json",
+            "added_tokens.json",
+            "merges.txt",
+            "vocab.json",
+            "chat_template.jinja",
+            "LICENSE*",
+            "NOTICE*",
+            "README.md"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,240 +1,199 @@
-# NVIDIA post-call transcription through Gufo
+# Call diarization through Gufo
 
-The extension bundle is named `call-diarization`. It is being extended with
-separate NVIDIA and Microsoft providers, following the multi-provider Granite
-extension structure. All three native providers now compile in one package:
-Nemotron 3.5, Microsoft offline ASR and Microsoft's separate Streaming-7B
-checkpoint. The NVIDIA path has passed the packaged whole-call workflow;
-Microsoft task-quality and live-audio GPU gates remain in progress. No
-community release or system activation has happened.
+`call-diarization` bundles NVIDIA Nemotron 3.5 Transcribe and Microsoft
+VibeVoice-ASR in one native Gufo extension. Microsoft's separate Streaming-7B
+checkpoint is also implemented. The models retain separate providers and raw
+outputs: disagreement does not establish which transcript is correct.
 
-The newer NVIDIA activity default applies the model maker's CallHome
-hysteresis/padding to the probabilities already produced by Transcribe 3.5.
-Actual packaged runs now score **21.47% / 13.74% DER** on the full ES2004a
-meeting and **24.62% / 16.40%** on the independent IS1009a ten-minute holdout
-(zero collar / ±250 ms, overlap included). Both components prove actual GPU
-execution, and the complete client artifacts qualify without proxy upload
-leaks. The initial comparison tables below retain the original native
-0.5-threshold activity results for reproducibility.
+The implementation follows the Granite and Unlimited-SVG qualification
+approach: inspect native donors, preserve the selected checkpoint's contracts,
+compare components against the original implementation, then score complete
+public recordings through the actual packaged client. Component parity and
+successful GPU execution do not substitute for diarization quality.
 
-These new `gufo-nix-callhome-*-r1` runs accidentally supplied the generic
+## Current qualification
+
+| Provider | Execution | Output | Status |
+| --- | --- | --- | --- |
+| `nemotron-transcribe` | Native NVIDIA C SDK, Vulkan | Overlapping speaker activity, transcript and aligned word times | Whole recording and independent heldout passed the actual packaged producer |
+| `vibevoice-asr` | Native HIP, original BF16 tensors | Native timestamped utterances, speaker labels and rich events | FlashAttention/encoder-mean configuration passed the five-minute overlap producer; whole and heldout gates running |
+| `vibevoice-asr-streaming` | Native HIP, original BF16 tensors | Live audio, incremental text and coarse chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
+
+No community release or system activation has happened. NVIDIA remains the
+post-call default. Optional Microsoft routes are being prepared separately;
+a compiled provider is not evidence that a production route is enabled.
+
+The package reuses Gufo v0.41.0 at
+`06aea4c2a05a199eb053e10a14ec6ee4b858673f`, with the typed ASR contract in
+[gufo-segments.patch](../tools/diarization-bench/gufo-segments.patch), extension
+API **0.3.78**. The speech package enables HIP for Microsoft and disables the
+retired NPU runtime. NVIDIA declares `serving.hip=false` and uses its native
+Vulkan backend. The existing text Gufo package is unchanged.
+
+## NVIDIA model, quality and precision
+
+The default is the official
+[Nemotron 3.5 Transcribe IQ4_NL/F16 pair](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/tree/6a0b4021f8a4d09d2cbc48ef27193564b0c21510),
+about 22 GB, pinned by sizes and SHA-256 values in
+[the catalog](../lib/nemotron-speech-models.json). The engine is
+[NeMo-Speech.cpp 0.3.1](https://github.com/NVIDIA/NeMo-Speech.cpp/tree/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8),
+with llama.cpp at `bd4f514db14d87fded667787a7a963bfbaa98e89`.
+The SDK runs inside Gufo; inference launches no Python worker or helper server.
+
+The native default applies NeMo's frozen CallHome hysteresis and padding to
+Transcribe 3.5's genuine 10 ms speaker probabilities. It leaves words and
+speaker labels unchanged. `--nemotron-speaker-segments native` preserves the
+initial 0.5-threshold activity for reproducibility. This recovered most of the
+benefit initially sought from adding a separate Nemotron 3 diarizer.
+
+| Complete fixture, overlap included | Original activity DER / ±250 ms | CallHome activity DER / ±250 ms |
+| --- | ---: | ---: |
+| ES2004a, 1,049.35 s | 27.24% / 24.98% | **21.47% / 13.74%** |
+| Independent IS1009a, 600 s | 26.63% / 23.81% | **24.62% / 16.40%** |
+
+Both final packaged runs found four speakers, accounted for the full input,
+proved encoder and decoder GPU execution, and passed canonical publication.
+Their `gufo-nix-callhome-*-r1` requests accidentally supplied the generic
 business context twice through the benchmark's extra-hotwords argument.
-Their raw receipts preserve that exact request. They establish the activity
-and packaged contract checks; they are excluded from matched transcript
-quality comparisons. Their 153.87/69.49-second request times also overlap
-CPU conversion and compilation. A controlled rerun is required for a speed
-comparison. This issue is in the finite benchmark invocation; the packaged
-client's normal context appears once.
+Their activity scores remain useful, but transcript scores and timings are
+excluded from matched comparisons. The normal packaged client supplies its
+context once.
 
-This implementation processes a finished English recording as a whole. It
-keeps anonymous speaker activity, overlapping speech, aligned words and the
-complete model text. It does not derive participant identities from microphone
-channels. Incremental output and live audio capabilities are qualified separately for each model.
+Higher-precision controls are complete. All six matched decoder requests use
+the same native binary, source-derived pair ID, fixed F16 encoder, prompt,
+context, temperature, output budget and scoring protocol:
 
-The provider runs NVIDIA's native C SDK **inside Gufo**, using Vulkan on Strix
-Halo. It does not launch a Python worker or proxy inference to another server.
-It is not a port of the model into Gufo's HIP kernels. Both the encoder and
-decoder must prove actual GPU execution; a configured device name alone is
-insufficient. Tokenization, resampling and alignment bookkeeping remain CPU
-work. The core text model and its package are unchanged.
+| Decoder | Five-minute crop cpWER / tcpWER | Whole cpWER / tcpWER | Peak device GTT |
+| --- | ---: | ---: | ---: |
+| IQ4_NL | 17.04% / 18.59% | **10.86% / 13.31%** | **22.83 GB** |
+| Q8_0 | 16.76% / 18.31% | 11.23% / 13.61% | 37.51 GB |
+| BF16 | 16.62% / 18.03% | 11.46% / 13.72% | 66.46 GB |
 
-## Model and engine selection
+These results support keeping IQ4_NL/F16 as the practical default. Higher
+precision improved the crop by two or three word errors, but did not improve
+the whole recording. The crop is contained in the whole meeting; this is not
+universal noninferiority proof. Native F32-mode encoder controls also failed
+to improve DER on either whole or heldout. Full tensor comparisons, tiny
+source-conversion differences, exact results and limitations are retained in
+[precision-control.md](../tools/diarization-bench/precision-control.md).
+Cold starts and competing CPU work differed, so these runs do not establish
+isolated speed ratios between precision profiles.
 
-The pinned model is [NVIDIA Nemotron 3.5 Transcribe 30B-A4B GGUF](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF),
-revision `6a0b4021f8a4d09d2cbc48ef27193564b0c21510`: **IQ4_NL decoder and
-matching F16 encoder**. Its bundle is about 22 GB. It follows the official
-Vulkan recommendation rather than assuming that the FP8 checkpoint's CUDA
-runtime works on AMD. The exact files, sizes, license and hashes are in
-[the catalog](../lib/nemotron-speech-models.json).
+NVIDIA's Vulkan backend disables MTP and DFlash2. The vendor's compatible
+speculation implementation requires patched CUDA/SM80+ code. Gufo's Bolt
+LiLiCorr draft and kernels target different model geometry; they cannot be
+enabled for Transcribe by relaxing a probe. The shipped MTP head is retained.
+No NVIDIA speculative acceleration is advertised on this AMD backend. See
+[nvidia-hip-boundary.md](../tools/diarization-bench/nvidia-hip-boundary.md).
 
-The engine is [NeMo-Speech.cpp 0.3.1](https://github.com/NVIDIA/NeMo-Speech.cpp/tree/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8),
-with llama.cpp pinned to `bd4f514db14d87fded667787a7a963bfbaa98e89`.
-The local SDK patch exposes already computed speaker/word/completion results,
-cancellation and strict execution evidence. It deliberately uses **C ABI and
-SONAME 3**, checked before calling structure-returning factories; it is not
-binary compatible with upstream ABI 2.
+The standalone Nemotron 3 diarizer was measured separately. It supplies no
+transcript. Combining its activity with unchanged Transcribe 3.5 words needs a
+separate global mapping and quality gate; naive per-word reassignment worsened
+attributed word errors. It is not a production dependency of this extension.
 
-This Vulkan path has **speculation disabled**. The official MTP and DFlash2
-paths require the patched CUDA implementation. Transcribe's DFlash2 model is
-a separate artifact; the Bolt LiLiCorr draft is not interchangeable. No draft
-was downloaded or advertised as working on this backend.
+## Microsoft fidelity and task gates
 
-Transcribe 3.5 already contains a parallel speaker expert and CTC alignment.
-Its integrated speaker activity is different from the standalone
-`nvidia/Nemotron-3-Diarization` model. The pinned native engine explicitly
-rejects adding a separate diarization model to SALM. A standalone diarizer
-comparison does not establish a supported combined pipeline.
+Offline uses original
+[VibeVoice-ASR-HF BF16](https://huggingface.co/microsoft/VibeVoice-ASR-HF/tree/f22241c2062b3b25272bf117397e03d73381037a),
+24 kHz input, both causal audio encoders, Qwen2.5 geometry, and its own
+checkpoint tokenizer. There is no Microsoft weight quantization. Sampling
+remains the original default; `--vibevoice-noise-mode mean` exposes the
+original implementation's explicit `sample=False` encoder control.
 
-## Initial matched comparison
+The initial native eager path produced malformed long outputs despite close
+component comparisons. The successful original reference actually dispatched
+Transformers SDPA to FlashAttention on this device. Native
+`--vibevoice-attention-mode aotriton` reuses Tom's Granite AOTriton adapter and
+pinned native dependency; it changes no weights. Eager and FP32 math modes
+remain explicit diagnostic controls. Seeds alone do not match random draws
+between native and Torch runtimes: reference controls replay the actual input
+samples and additive noise, or compare the explicit encoder means.
 
-The frozen public AMI fixture and scoring protocol are documented in
-[diarization-fixtures-scoring.md](diarization-fixtures-scoring.md). The primary
-excerpt is source seconds 300–600 of ES2004a: five minutes, four speakers and
-47.31 seconds of overlapping speech. No speaker count is supplied to either
-model, and one speaker permutation covers the whole excerpt.
+On the exact HTTP-normalized five-minute overlap input, using the same single
+English business context and deterministic encoder mean:
 
-| Five-minute overlap excerpt | NVIDIA IQ4_NL/F16 | Microsoft offline BF16 |
-| --- | ---: | ---: |
-| Inferred speakers | 4 | 4 |
-| DER, zero collar, overlap included | 33.33% | 35.13% |
-| DER, ±250 ms collar, overlap included | 32.22% | 25.90% |
-| Speaker-attributed cpWER | 17.61% | 21.13% |
-| tcpWER, 5-second constraint | 20.00% | Not available: no word times |
-| One process, including model load | 32.05 s through Gufo | 248.78 s |
+| Implementation | Completion | Speakers | DER / ±250 ms | cpWER |
+| --- | --- | ---: | ---: | ---: |
+| Original Transformers SDPA | Valid, EOS | 4 | 37.51% / 29.42% | 21.41% |
+| Native Gufo AOTriton | Valid, EOS | 4 | 37.89% / 29.43% | **20.70%** |
 
-The Microsoft reference is `microsoft/VibeVoice-ASR-HF`, pinned at
-`f22241c2062b3b25272bf117397e03d73381037a`. This is the native Transformers
-conversion of the offline model, distinct from the installed September
-Streaming-7B checkpoint. Explicit nonlexical events (`[Silence]`,
-`[Environmental Sounds]`, `[Human Sounds]`, `[Music]`) can omit a speaker ID.
-These events and all speech remain in the evidence; only speech enters this
-words-only comparison. Unknown bracketed text is not silently discarded.
+The native result passed the actual packaged call producer and both HIP
+execution proofs. Its request took 243.34 s, versus 200.74 s of generation for
+the original control; these have different timing boundaries and token counts,
+so they do not establish an engine speedup. Whole-recording and independent
+heldout qualification are still required. Evidence is named
+`gufo-vibevoice-aot-mean-overlap-r1` and
+`vibevoice-matched-http-mean-sdpa-r1`.
 
-Gufo CLI and HTTP preserve the NVIDIA reference's activity and word timelines
-on this excerpt, with identical scores. All 686 NVIDIA decoded words survive
-alignment; all 610 Microsoft speech words survive normalization. NVIDIA's
-diarization errors here are predominantly missed activity, rather than
-incorrect speaker identity. The collar changes the ranking, so these results
-do **not** establish strictly superior diarization.
+Earlier original BF16 references used empty context and sampled features:
+whole ES2004a DER 28.32% / 18.06%, cpWER 19.07%; heldout IS1009a DER
+30.64% / 20.36%, cpWER 25.07%. These are retained reference results, not matched
+comparisons to the newer context/mean native configuration. Neither vendor
+wins every diarization metric under every measured protocol.
 
-The whole 1,049.35-second meeting produced four speakers, 553 activity
-intervals and 2,558 aligned words: DER 27.24% at zero collar, 24.98% at ±250 ms,
-cpWER 11.27%, and tcpWER 13.80%. The model HTTP request took 76.70 seconds,
-after 8.44 seconds to become ready. The original client rejected two native
-point timestamps; the model-output score is preserved separately from that
-failed publication attempt. The corrected client retains these exact points
-and reports them explicitly.
+An optional compatible VibeVoice DFlash2 drafter is being integrated using
+original BF16 weights and native HIP. Block projection kernels passed 42
+bitwise checks against ordinary single-row arithmetic. Full generated-token
+identity, EOS, cancellation and cache rollback must pass before exposing an
+accelerated Runner option or claiming an end-to-end speed improvement. A
+proposal-only speed measurement is insufficient.
 
-| Whole 17.5-minute meeting | NVIDIA IQ4_NL/F16 | Microsoft offline BF16 |
-| --- | ---: | ---: |
-| Inferred speakers | 4 | 4 |
-| DER, zero collar | 27.24% | 28.32% |
-| DER, ±250 ms collar | 24.98% | 18.06% |
-| Speaker-attributed cpWER | 11.27% | 19.07% |
-| tcpWER, 5-second constraint | 13.80% | Not available |
-| One process including startup | 85.36 s | 800.73 s |
+## Live audio
 
-Microsoft finished with EOS and valid structured JSON. A separately hashed
-normalization receipt recognizes its 27 nonlexical events without changing
-any speech boundaries or words. Original model output and earlier parser
-failures remain preserved. The whole-meeting result repeats the tradeoff:
-NVIDIA is faster and makes fewer attributed word errors, while Microsoft
-scores better with boundary tolerance. Neither wins every diarization metric.
+Streaming-7B is a different checkpoint at
+`microsoft/VibeVoice-ASR-Streaming-7B@60d858b518b4e19d404af3737f848fc185b30177`.
+It retains decoder state across 2.933 s chunks with 0.533 s lookahead, and
+resets the two convolution encoders per window as the original does. It has
+no fine word timestamps; reported timing is explicitly `chunk_bounds`.
 
-This compares NVIDIA IQ4_NL/F16 against Microsoft BF16. It does not measure
-Nemotron's quantization loss. Matched BF16 and Q8 controls are being prepared
-from the exact official source checkpoint, keeping the F16 encoder fixed.
+The native live API, CLI, WebSocket and full HTTP paths have actual GPU
+receipts. A short two-chunk check retained the original lexical output with
+punctuation/case differences and achieved processing RTF 0.298, excluding
+model load. Its first WebSocket delta was silence, not a measured first spoken
+word. This short check does not qualify whole-call speaker attribution.
 
-The first reference CLI process took 82.55 seconds before Gufo's later runs.
-Shader and file caches differ, so 82.55 versus 32.05 seconds is not an engine
-optimization speedup claim. Likewise, these are single-run task latencies,
-not repeated warm-model distributions. The HTTP excerpt used about 22.29 GB
-peak GTT and 0.49 GB VRAM; these are sampled whole-device counters under the
-shared lock, not process-attributed allocations.
+On the frozen 300 s, four-speaker overlap fixture without resets or a speaker
+count oracle, native Streaming-7B completed all 103 chunks in 183.39 s cold
+wall time, but assigned 131/132 speech rows to speaker 0. DER was
+81.40% / 80.62% and cpWER 114.65%. The original Torch SDPA implementation
+reproduced the collapse: DER 83.10% / 82.64%, cpWER 115.49%. Streaming remains
+available for experimental live use and is unqualified for four-speaker call
+publication. Fine timestamps or corrected identities are not inferred from
+these outputs. See [the full pilot](../tools/diarization-bench/vibevoice-streaming-full-pilot.md).
 
-The comparison above is one public meeting. Its crops overlap and must not be pooled as
-independent samples. Published model-maker benchmarks use other protocols
-and hardware; they do not replace these local measurements.
+## Call and publication contracts
 
-The separate Nemotron 3 diarizer scored 33.28% DER on the overlap excerpt and
-26.90% on the full meeting, versus 33.33% and 27.24% for the integrated branch.
-The dedicated model needed about 1.04 GB peak device GTT and 7.39 seconds for
-the whole meeting, including startup; it produces no transcript. These
-activity scores alone do not qualify a combined speaker-attributed transcript. The
-overlap diagnostic used the exact recorded adapter without a controlled seed;
-the whole diagnostic records seed 42. Neither has a speaker-count oracle.
+The post-call client sends the finished mixed recording once, in English.
+It retains every aligned word, overlap, anonymous speaker label, native rich
+event and complete raw decoder response. It does not derive participant
+identities from microphone channels or select a winning transcript without
+reference evidence. NVIDIA uses aligned words; offline Microsoft uses native
+utterances. Neither path invents missing word times.
 
-Packaged qualification then completed the whole meeting through the real
-llama-swap proxy, using the call client's configured Gufo backend, pinned
-revision, English context and canonical publication defaults. It retained
-553 activity intervals, 2,560 words, both native point timestamps and the
-original decoder speaker tags; schema 2 was qualified with verified GPU
-execution for both components. The request took 93.92 seconds including
-demand loading. Diarization was unchanged; cpWER was 11.12% and tcpWER 13.76%
-with the generic business-call context. The matched model-comparison tables
-above retain their original empty-context NVIDIA results.
-
-That qualification uses Gufo package `j1wqc8pbx385kc95iqgchg8lnvnliik8`,
-SDK ABI 3 package `w00w11mw87i4qvr6cadgddjsxr9dycbv`, and the strict decoder
-fallback quarantine. Its receipt is `gufo-nix-proxy-whole-r2/receipt.json`.
-The unpatched v240 proxy retained a 33,579,394-byte multipart temporary file
-after the request. The NVIDIA module therefore selects a version-guarded
-native proxy patch: capture the parsed form before downstream request
-rewriting and remove its temporary files when the complete handler returns.
-Upstream Go checks and eleven real-proxy lifecycle tests pass, including
-large-upload byte preservation, rewriting, errors and cancellation. The
-patch does not alter model inference or introduce a cleanup service.
-The patched-proxy rerun, `gufo-nix-proxy-whole-r3/receipt.json`, qualified
-the same complete recording in 86.68 seconds including demand loading
-(87.02 seconds for the whole test), with no multipart temporary files left
-after the request. The Gufo, SDK and client packages were unchanged.
-
-## Integration and qualification
-
-[The native extension](../pkgs/gufo-extensions/call-diarization) is compiled
-into a separate Gufo package. The existing pinned Gufo input is reused, with
-typed speaker/timestamp API additions. The speech package disables both HIP
-and the unused NPU runtime; the SDK supplies the actual Vulkan GPU execution.
-It uses no resident helper, downloader, retry controller or speculative draft.
-
-The configuration is opt-in until qualification:
-
-```nix
-services.gufo-nemotron-speech = {
-  enable = true;
-  useForCalls = true;
-};
-```
-
-The route is `nemotron-3.5-transcribe` on the existing Gufo endpoint at port
-8731. It starts only on demand through llama-swap, shares the existing single
-backend group, and unloads after 120 idle seconds. The audited proxy v240
-keeps active requests alive across TTL expiry and waits for them before a
-normal model switch. Its response-header timeout is 3,600 seconds. The client
-timeout also includes queuing and model startup; neither creates a hard queue
-latency guarantee.
-
-The native server uses context 73,728, a 512 MiB request-body cap, and a
-provider-specific one-hour audio limit. Existing providers retain their
-30-minute limit. One hour of mono 48 kHz PCM16 fits the HTTP cap; compressed
-inputs can also be decoded. The CLI's existing 256 MiB input-file limit is
-unchanged. Calls longer than one hour are rejected rather than silently cut.
-The one-hour limit is a configured capacity; the longest completed inference
-measurement so far is 17.5 minutes.
-The call client sends a duration-derived output budget of
-`ceil(6 * seconds) + 24`, capped at 65,536 tokens, and requests English.
-
-Enabling the route declares the bundle in the wanted set. Nix activation and
-server startup move no weights. Acquisition uses NAS `library-fetch`, followed
-by an explicit native `local-models-borrow` transaction on compute. There is
-no startup download. Keep the existing Microsoft loan until comparison and
-cutover are complete; no blanket pruning is part of this work.
-
-Manual call processing accepts `call-diarize CALL --asr-backend gufo` with
-an endpoint and configured package/checkpoint revision. Its manual default is
-`CALL/gufo-candidate`; an explicit output directory overrides configured
-publication. The module's `useForCalls` selects Gufo and canonical publication
-for the ordinary post-call worker. Gufo dispatch bypasses Torch setup.
-
-Raw HTTP bytes, request/source identities, execution evidence, alignment and
-completion status remain immutable. `raw_model_text` preserves native SALM
-response text including decoder speaker tags; the upstream SDK trims its
-surrounding whitespace. Canonical publication requires complete alignment,
-verified GPU execution for both components, the configured revision identity,
-and genuine raw decoder text when lexical output exists. Complete zero lexical
-output is represented explicitly. Anonymous acoustic slots are not assumed to be the same
-namespace as decoder `<spk:N>` tags. Point timestamps are retained as points;
-reversed bounds and empty activity intervals are invalid.
+The output budget is model-aware: offline Microsoft receives room for its
+structured JSON records. Output-budget exhaustion, malformed JSON, duplicate
+keys, non-finite times, reversed bounds, point speech, missing lexical labels,
+incomplete alignment and missing actual GPU proof cannot silently become a
+qualified publication. Known instantaneous nonlexical events retain their
+native points; they are not widened into speech activity.
 
 The publisher verifies the current recording hash and size, rendered Markdown
-hashes, and a deterministic digest of the complete structured text, activity,
-words and raw decoder text. Candidate output is not selected for publication.
-Remote explicit candidate directories return evidence without publication,
-including successful candidates; exit status 2 remains nonzero. Compute
-scratch remains when processing or return fails.
+hashes and a digest over complete structured text, activity, words and raw
+model text. Candidate runs retain evidence but never publish. A Microsoft
+model selection must use that profile's configured revision rather than the
+NVIDIA default revision.
 
-CPU tests cover ABI mismatch before factory calls, option forwarding,
-cancellation, overlapping timelines, partial results, actual token usage,
-audio-duration boundaries, publication tampering and remote evidence return.
-Actual GPU output, full-call HTTP completion and the final Nix-built binary
-must also pass before declaring the deployed path qualified.
+The route uses the existing demand-loaded llama-swap supervisor. A guarded
+native v240 multipart-lifecycle patch releases upload spill files after the
+handler returns; upstream checks and eleven real-proxy lifecycle tests pass.
+The actual packaged proxy qualification left no temporary upload files.
+No cleanup service, extra model server or retry controller is introduced.
+
+Native model installation follows Granite's directory-snapshot profiles and
+`models.lock.json`. The public SDK and dependency identities are checked.
+Replacing a compiled builtin with an identically named module was found to
+bind changed private functions to the old executable; iterative module tests
+therefore use a native empty host with its matching SDK. The integrated Nix
+binary is qualified separately. More donor details are in
+[native-reuse-map.md](../tools/diarization-bench/native-reuse-map.md), and fixture
+hashes/scoring are in [diarization-fixtures-scoring.md](diarization-fixtures-scoring.md).
