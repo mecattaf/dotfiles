@@ -2849,6 +2849,8 @@
               "qwen3-asr-1.7b"
               "qwen3-tts-12hz-1.7b-base"
               "qwen-image-2.1"
+              "vibevoice-asr-dflash2-bf16-reference"
+              "vibevoice-asr-hf-reference"
               "vibevoice-asr-streaming-7b-bf16"
               "qwen3-tts-1.7b-base-q8-0"
               "qwen-k2so-midway-b"
@@ -2862,6 +2864,8 @@
                 "d3-ultra-bf16"
                 "hy-memory-30b-a3b-bf16"
                 "nemotron-3.5-transcribe-iq4-nl-reference"
+                "vibevoice-asr-dflash2-bf16-reference"
+                "vibevoice-asr-hf-reference"
                 "qwen3-embedding-8b-q8-gguf"
               ] strix.services.local-models.artifacts
             );
@@ -2888,6 +2892,8 @@
               "qwen3-tts-12hz-1.7b-base"
               "qwen3-tts-tokenizer-f32"
               "qwen38-flash-next-gguf"
+              "vibevoice-asr-dflash2-bf16-reference"
+              "vibevoice-asr-hf-reference"
               "vibevoice-asr-streaming-7b-bf16"
             ];
           # No row is gated: Tom accepted the MiniMax H3 licence on 2026-10-25,
