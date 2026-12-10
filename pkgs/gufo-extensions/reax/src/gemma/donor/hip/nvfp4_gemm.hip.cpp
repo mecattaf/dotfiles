@@ -540,7 +540,10 @@ bool Nvfp4F16Gemm(const void* packed, const void* scales,
     return false;
   }
   if (plan == Nvfp4Plan::kAuto) {
-    plan = Nvfp4Plan::kRows128;
+    // The fastest bitwise (two-chain) plan measured on Karpo's 4096-row
+    // projections (evidence/gpu/e2-nvfp4-gemm.json); seven-tile walks only
+    // where the row tiles divide by seven.
+    plan = Nvfp4Plan::kRows256Tokens64Walk7;
   }
   switch (plan) {
     case Nvfp4Plan::kRows256Tokens128Walk7:

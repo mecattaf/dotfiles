@@ -35,6 +35,7 @@ namespace reax::gemma::native_donor::rocm {
 /// E2M1 x E4M3FN followed by an FP32 multiply by row_scale. Every two-chain
 /// plan gives the same results.
 enum class Nvfp4Plan : std::uint8_t {
+  /// Nvfp4F16Gemm: kRows256Tokens64Walk7. Nvfp4F16GeGluGemm: kRows128.
   kAuto,
   /// 128 rows x 128 tokens, waves 2 x 4 (UnquantizedF16Gemm's wide plan).
   kRows128,
@@ -77,8 +78,10 @@ bool Nvfp4F16Gemm(const void* packed, const void* scales,
 /// Nvfp4F16Gemm's FP32 outputs (row_scale applied to each before GeGLU).
 /// The values equal Nvfp4F16Gemm followed by Gemma's separate GeGLU pass
 /// (GeGluPacked with binary16 output). Needs 96 or more rows.
-/// `plan`: kAuto and the two-chain plans take 128-row blocks (64 outputs);
-/// the one-chain plans DenseF16GeGluGemm's Q8_0 256-row plan.
+/// `plan`: kRows256Tokens64(Walk7) and kRows256Tokens128(Walk7) take
+/// 256-row blocks of 32-row wave tiles (128 outputs), the one-chain plans
+/// DenseF16GeGluGemm's Q8_0 256-row plan, kAuto and the rest 128-row blocks
+/// (64 outputs). All two-chain plans give the same values.
 bool Nvfp4F16GeGluGemm(const void* packed, const void* scales,
                        const float* row_scale, const __half* x, __half* out,
                        std::size_t batch, std::size_t m, std::size_t k,
