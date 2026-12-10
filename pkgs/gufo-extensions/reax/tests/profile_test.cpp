@@ -154,7 +154,7 @@ int main(int argc, char** argv) {
 
   // The shipped defaults (release_defaults.hpp).
   Check(reax::kKarpoActivations == reax::KarpoActivations::kA16);
-  Check(!reax::kGemmaPrefixReuse);
+  Check(reax::kGemmaPrefixReuse);
   Check(reax::KarpoActivationsName(reax::kKarpoActivations) == "a16");
   Check(reax::kReleasePrecision == "resident-ud-q8_0-karpo-nvfp4-w4a16");
   Check(!reax::kReleaseQualified);
