@@ -107,7 +107,7 @@ struct Uploader {
     std::size_t count;
     std::string name;
   };
-  std::vector<ScaleCheck> nv_scale_checks;
+  std::vector<ScaleCheck> nv_scale_checks{};
 
   void Fail(const std::string& message) {
     if (ok && error != nullptr) {

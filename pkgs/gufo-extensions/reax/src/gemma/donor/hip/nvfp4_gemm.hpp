@@ -43,6 +43,10 @@ enum class Nvfp4Plan : std::uint8_t {
   /// kRows256Tokens64 walking seven row tiles of a token tile in launch
   /// order (row tiles divisible by seven, else kRows256Tokens64).
   kRows256Tokens64Walk7,
+  /// 256 rows x 64 tokens, waves 4 x 2 (64 x 32 wave tiles).
+  kRows256Tokens64Waves4x2,
+  /// kRows256Tokens64Waves4x2 walking seven row tiles (as above).
+  kRows256Tokens64Waves4x2Walk7,
   /// One F32 chain per output (DenseF16Gemm's Q8_0 order: the 16-element
   /// halves of a K block accumulate one after the other). These round
   /// differently from the plans above (not bitwise equal to them or to

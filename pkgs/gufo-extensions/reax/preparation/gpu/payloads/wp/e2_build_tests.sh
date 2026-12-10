@@ -21,5 +21,6 @@ GXX=/nix/store/r5ri78axx1qggkjq3vawywlzglg70b5w-gcc-wrapper-16.2.0/bin/g++
   -I"$SRC/src/gemma/donor" -I"$SDK" -I"$HIPCUB" -I"$ROCPRIM" \
   "$SRC/tests/gpu/nvfp4_gemm_test.hip.cpp" "$SRC/src/gemma/donor/hip/nvfp4_gemm.hip.cpp" \
   "$SRC/src/gemma/donor/hip/half_gemm.hip.cpp" \
-  -L"$CLR/lib" -Wl,-rpath,"$CLR/lib" -lamdhip64 -o "$B/nvfp4_gemm_test"
+  -L"$CLR/lib" -Wl,-rpath,"$CLR/lib" -lamdhip64 -o "$B/nvfp4_gemm_test.new"
+mv -f "$B/nvfp4_gemm_test.new" "$B/nvfp4_gemm_test"
 echo built "$B/nvfp4_decode_test" "$B/nvfp4_gemm_test"

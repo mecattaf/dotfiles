@@ -541,6 +541,17 @@ bool Nvfp4F16Gemm(const void* packed, const void* scales,
       LaunchNvfp4<256, 64, 2, 8, 1, 1, true>(packed, scales, row_scale, x, out,
                                               batch, m, k, stream);
       return true;
+    case Nvfp4Plan::kRows256Tokens64Waves4x2Walk7:
+      if (((m + 255) / 256) % 7 == 0) {
+        LaunchNvfp4<256, 64, 2, 4, 2, 7, true>(packed, scales, row_scale, x,
+                                                out, batch, m, k, stream);
+        return true;
+      }
+      [[fallthrough]];
+    case Nvfp4Plan::kRows256Tokens64Waves4x2:
+      LaunchNvfp4<256, 64, 2, 4, 2, 1, true>(packed, scales, row_scale, x, out,
+                                              batch, m, k, stream);
+      return true;
     case Nvfp4Plan::kOneChainRows256Walk7:
       if (((m + 255) / 256) % 7 == 0) {
         LaunchNvfp4<256, 128, 2, 8, 1, 7, false>(packed, scales, row_scale, x,
