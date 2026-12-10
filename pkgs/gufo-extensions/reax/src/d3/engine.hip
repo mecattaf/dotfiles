@@ -877,12 +877,16 @@ std::vector<std::vector<float>> Engine::Scores(
 }
 std::vector<std::vector<float>> Engine::TraceScores(
     std::span<const std::uint32_t> prompt, std::span<const std::uint32_t> ends,
-    std::vector<LayerTrace>& trace) {
+    std::vector<LayerTrace>& trace, std::vector<std::vector<float>>* final_hidden) {
   if (ends.size() < 2) throw std::invalid_argument("D3 needs state and question boundaries");
   trace.clear();
+  if (final_hidden) final_hidden->clear();
   impl_->Forward(prompt, ends, &trace);
   std::vector<std::vector<float>> out;
-  for (const std::uint32_t end : ends.subspan(1)) out.push_back(impl_->ScoresAt(end - 1));
+  for (const std::uint32_t end : ends.subspan(1)) {
+    out.push_back(impl_->ScoresAt(end - 1));
+    if (final_hidden) final_hidden->push_back(impl_->Normed(end - 1));
+  }
   return out;
 }
 }  // namespace reax::d3

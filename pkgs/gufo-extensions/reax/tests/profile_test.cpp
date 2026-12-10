@@ -79,5 +79,73 @@ int main() {
   Save(profile, Good());
   std::filesystem::resize_file(profile, 1024 * 1024 + 1);
   Check(!reax::ProbeProfile(profile.string()));
+
+  // Component profiles: exactly one member, the ensemble's artifact policy.
+  using reax::Precision;
+  Check(!reax::ComponentUsesQ8("utopia", Precision::kReference16));
+  Check(reax::ComponentUsesQ8("utopia", Precision::kUDQ8Candidate));
+  Check(!reax::ComponentUsesQ8("karpo", Precision::kReference16));
+  Check(!reax::ComponentUsesQ8("d3u", Precision::kReference16));
+  Check(reax::ComponentUsesQ8("d3u", Precision::kD3Q8Candidate));
+  Check(reax::ComponentUsesQ8("d3u", Precision::kUDQ8Candidate));
+  bool refused = false;
+  try { (void)reax::ComponentUsesQ8("utopia", Precision::kD3Q8Candidate); } catch (const std::invalid_argument&) { refused = true; }
+  Check(refused);
+  refused = false;
+  try { (void)reax::ComponentUsesQ8("karpo", Precision::kUDQ8Candidate); } catch (const std::invalid_argument&) { refused = true; }
+  Check(refused);
+  auto component = [](const char* part, const char* precision) {
+    auto value = Good();
+    value["schema"] = "reax14-native-component-v1";
+    value["precision"] = precision;
+    auto parts = reax::Value::object();
+    parts[part] = (*Good().find("parts")->find(part));
+    value["parts"] = parts;
+    return value;
+  };
+  Save(profile, component("d3u", "sequential-16bit-reference"));
+  Check(reax::ProbeProfile(profile.string()));
+  auto single = reax::ReadProfile(profile);
+  Check(single.component == "d3u");
+  Check(single.d3u.weights == scratch.path / "d.gguf");
+  Check(single.utopia.weights.empty() && single.karpo.weights.empty());
+  Save(profile, component("utopia", "sequential-ud-q8_0-candidate"));
+  single = reax::ReadProfile(profile);
+  Check(single.component == "utopia" && single.precision == Precision::kUDQ8Candidate);
+  Check(single.utopia.decision_config == scratch.path / "decision.json");
+  Save(profile, component("karpo", "sequential-16bit-reference"));
+  Check(reax::ReadProfile(profile).karpo.weights == scratch.path / "k.gguf");
+  Save(profile, component("d3u", "sequential-d3-q8_0-candidate"));
+  Check(reax::ResolveProfile(profile.string(), &error));
+  Save(profile, component("karpo", "sequential-d3-q8_0-candidate"));
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  Check(error.find("Karpo has no Q8") != std::string::npos);
+  Save(profile, component("utopia", "sequential-d3-q8_0-candidate"));
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  wrong = component("d3u", "sequential-16bit-reference");
+  wrong["parts"]["karpo"] = (*Good().find("parts")->find("karpo"));
+  Save(profile, wrong);
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  Check(error.find("exactly one") != std::string::npos);
+  wrong = component("d3u", "sequential-16bit-reference");
+  wrong["parts"] = reax::Value::object();
+  wrong["parts"]["d3"] = (*Good().find("parts")->find("d3u"));
+  Save(profile, wrong);
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  wrong = component("utopia", "sequential-16bit-reference");
+  wrong["parts"]["utopia"] = (*Good().find("parts")->find("d3u"));
+  Save(profile, wrong);
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  Check(error.find("decision_config") != std::string::npos);
+  wrong = component("d3u", "sequential-16bit-reference");
+  wrong["release_revision"] = "moving-main";
+  Save(profile, wrong);
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  // The ensemble schema still refuses a single member.
+  wrong = component("d3u", "sequential-16bit-reference");
+  wrong["schema"] = "reax14-native-reference-v1";
+  Save(profile, wrong);
+  Check(!reax::ResolveProfile(profile.string(), &error));
+  Check(reax::ReadProfile([&] { Save(profile, Good()); return profile; }()).component.empty());
   std::cout << "REAX profile checks passed without opening model weight data\n";
 }

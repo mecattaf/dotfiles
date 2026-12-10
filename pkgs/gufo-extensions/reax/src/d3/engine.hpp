@@ -33,11 +33,14 @@ public:
       std::span<const std::uint32_t> prompt,
       std::span<const std::uint32_t> ends);
   // Explicit numerical diagnostic. It copies only question readout rows,
-  // adds no production trace state and writes no files.
+  // adds no production trace state and writes no files. final_hidden, when
+  // given, receives each question row after the final norm, BF16-rounded
+  // exactly as the trained readout consumes it ([questions][5120]).
   std::vector<std::vector<float>> TraceScores(
       std::span<const std::uint32_t> prompt,
       std::span<const std::uint32_t> ends,
-      std::vector<LayerTrace>& trace);
+      std::vector<LayerTrace>& trace,
+      std::vector<std::vector<float>>* final_hidden = nullptr);
 private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

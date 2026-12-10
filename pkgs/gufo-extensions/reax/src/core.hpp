@@ -5,6 +5,7 @@
 #include <gufo/ext/json.hpp>
 
 #include <cstddef>
+#include <filesystem>
 #include <memory>
 #include <span>
 #include <string>
@@ -65,6 +66,14 @@ bool Visible(const Token& query, const Token& key, Attention attention,
 // Run failures must propagate instead of silently turning into partial coverage.
 struct MemberPlan {
   virtual ~MemberPlan() = default;
+  // The official per-part `tokens` (reax14_core plan_part n_tokens): the sum
+  // of the planned items' lengths, not the packed forward. Gemma: every
+  // planned sequence's whole length; D3: every question's full state+question
+  // row. Planners set it; runners report it in provenance.parts.
+  std::size_t tokens = 0;
+  // Empty unless the runner traces this request (see TRACES.md). The member
+  // then writes raw float32 arrays and index.json into this directory.
+  std::filesystem::path trace;
 };
 class Member {
 public:
@@ -72,6 +81,9 @@ public:
   virtual std::string Name() const = 0;
   virtual std::unique_ptr<MemberPlan> Plan(const Value& request) = 0;
   virtual Value Run(const MemberPlan& plan) = 0;
+  // Component diagnostics for a member that keeps its engine for the process
+  // lifetime: {"capacity_tokens", "engine_loads"}; null for per-Run engines.
+  virtual Value Residency() const { return {}; }
 };
 struct WeightedMember {
   std::unique_ptr<Member> member;
@@ -83,4 +95,27 @@ struct WeightedMember {
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(
     std::vector<WeightedMember> members,
     Precision precision = Precision::kReference16);
+
+// Diagnostic single-member runner (profile schema reax14-native-component-v1).
+// The member should be resident so `gufo decide --jsonl` uploads its weights
+// once. Responses mark provenance.component and are never qualified. Gufo
+// 0.41.0 `decide --jsonl` ends the session on any provider exception, so a
+// request this member's planner refuses (std::invalid_argument before Run) is
+// answered with an "error" object instead; Run failures still propagate.
+std::unique_ptr<gufo::ext::DecisionRunner> CreateComponentRunner(
+    std::unique_ptr<Member> member, Precision precision, bool q8_artifact);
+// reax14-component-<part>-reference or reax14-component-<part>-q8.
+std::string ComponentModelId(std::string_view part, bool q8_artifact);
+
+// Layer traces are explicit diagnostics: off unless REAX_TRACE_DIR is set,
+// and only for requests of at most kTraceQuestions questions whose member
+// plan has at most kTraceTokens official tokens.
+inline constexpr std::size_t kTraceQuestions = 4;
+inline constexpr std::size_t kTraceTokens = 4096;
+// Writes values as raw little-endian float32 (C order) to directory/file and
+// returns its index entry {"file", "dtype", "shape"}.
+Value WriteTraceArray(const std::filesystem::path& directory,
+                      const std::string& file, std::span<const float> values,
+                      const std::vector<std::size_t>& shape);
+void WriteTraceIndex(const std::filesystem::path& directory, const Value& index);
 }  // namespace reax

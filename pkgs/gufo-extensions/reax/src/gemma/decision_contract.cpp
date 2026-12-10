@@ -146,4 +146,26 @@ std::vector<float> Readout(std::span<const float> hidden,
   return logits;
 }
 
+std::vector<float> RawReadout(std::span<const float> hidden,
+                              std::span<const float> weight) {
+  if (hidden.empty() || weight.size() != 255 * hidden.size())
+    throw std::invalid_argument("invalid karpo dedicated F32 readout shape");
+  std::vector<float> bf16(hidden.size());
+  for (std::size_t d = 0; d < hidden.size(); ++d) {
+    if (!std::isfinite(hidden[d])) throw std::invalid_argument("nonfinite final hidden state");
+    const auto bits = std::bit_cast<std::uint32_t>(hidden[d]);
+    const auto rounded = (bits + 0x7FFFU + ((bits >> 16U) & 1U)) & 0xFFFF0000U;
+    bf16[d] = std::bit_cast<float>(rounded);
+  }
+  std::vector<float> logits(255);
+  for (std::uint32_t row = 0; row < 255; ++row) {
+    float sum = 0;
+    for (std::size_t d = 0; d < hidden.size(); ++d) {
+      sum += bf16[d] * weight[row * hidden.size() + d];
+    }
+    logits[row] = sum;
+  }
+  return logits;
+}
+
 }  // namespace reax::gemma

@@ -4,6 +4,9 @@
 #include "hip/device_model.hpp"
 #include "hip/executor.hpp"
 #include "weights.hpp"
+#include <gufo/ext/experimental/hip_utils.hpp>
+#include <algorithm>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 
@@ -69,7 +72,8 @@ Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
 Engine::~Engine() = default;
 
 std::vector<std::vector<float>> Engine::Forward(
-    const Layout& source, std::span<const std::uint32_t> option_counts) {
+    const Layout& source, std::span<const std::uint32_t> option_counts,
+    std::vector<BranchTrace>* trace) {
   auto& m = *impl_;
   std::lock_guard lock(m.mutex);
   auto branches = Expand(source);
@@ -80,11 +84,48 @@ std::vector<std::vector<float>> Engine::Forward(
       throw std::invalid_argument("karpo full virtual sequence/options exceed declared capacity");
   std::vector<std::vector<float>> result;
   std::vector<float> hidden(5376);
+  if (trace) trace->clear();
   for (std::size_t i = 0; i < branches.size(); ++i) {
     const auto& branch = branches[i];
-    m.executor->ForwardDecision(*m.cache, branch.tokens, branch.shared_rows);
+    if (!trace) {
+      m.executor->ForwardDecision(*m.cache, branch.tokens, branch.shared_rows);
+    } else {
+      // The donor's own per-layer tap (Executor::SetTapSink) sees x_ after
+      // each layer's post-feed-forward norm, residual add and layer scale.
+      // Copy the marker row synchronously before the next layer reuses x_.
+      BranchTrace stage;
+      stage.virtual_tokens = static_cast<std::uint32_t>(branch.tokens.size());
+      stage.shared_rows = branch.shared_rows;
+      stage.marker = branch.marker;
+      stage.layers.assign(std::size_t{60} * 5376, std::numeric_limits<float>::quiet_NaN());
+      std::vector<bool> seen(60, false);
+      const std::uint32_t marker = branch.marker;
+      float* const sink = stage.layers.data();
+      m.executor->SetTapSink([sink, marker, &seen](std::uint32_t layer, const float* rows,
+                                                   std::uint32_t count, hipStream_t stream) {
+        if (layer >= 60 || marker >= count)
+          throw std::runtime_error("Gemma trace tap outside the decision forward");
+        HIP_CHECK(hipMemcpyAsync(sink + std::size_t{layer} * 5376,
+                                 rows + std::size_t{marker} * 5376, 5376 * sizeof(float),
+                                 hipMemcpyDeviceToHost, stream));
+        HIP_CHECK(hipStreamSynchronize(stream));
+        seen[layer] = true;
+      });
+      struct Untap {
+        donor::rocm::Executor& executor;
+        ~Untap() { executor.SetTapSink(nullptr); }
+      } untap{*m.executor};
+      m.executor->ForwardDecision(*m.cache, branch.tokens, branch.shared_rows);
+      if (std::find(seen.begin(), seen.end(), false) != seen.end())
+        throw std::runtime_error("Gemma trace missed a decoder layer");
+      trace->push_back(std::move(stage));
+    }
     m.executor->ReadDecisionHidden(std::span(&branch.marker, 1), hidden);
     result.push_back(Readout(hidden, m.readout, option_counts[i]));
+    if (trace) {
+      trace->back().final_hidden = hidden;
+      trace->back().logits = RawReadout(hidden, m.readout);
+    }
   }
   return result;
 }

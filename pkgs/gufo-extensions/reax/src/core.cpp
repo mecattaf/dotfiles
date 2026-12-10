@@ -3,8 +3,16 @@
 // 2cccfee650459a3f49fdf33cef1080ac12ac55f6 (MIT); see NOTICE.
 #include "core.hpp"
 
+#include <unistd.h>
+
 #include <algorithm>
+#include <atomic>
+#include <bit>
 #include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <map>
 #include <mutex>
 #include <set>
@@ -218,7 +226,104 @@ std::string_view PrecisionName(Precision precision) {
   throw std::invalid_argument("unknown native REAX precision policy");
 }
 
+Value WriteTraceArray(const std::filesystem::path& directory,
+                      const std::string& file, std::span<const float> values,
+                      const std::vector<std::size_t>& shape) {
+  static_assert(std::endian::native == std::endian::little,
+                "REAX trace files are little-endian float32");
+  std::size_t count = 1;
+  for (const auto extent : shape) count *= extent;
+  if (shape.empty() || count != values.size())
+    throw std::logic_error("REAX trace array does not match its shape: " + file);
+  std::ofstream output(directory / file, std::ios::binary | std::ios::trunc);
+  output.write(reinterpret_cast<const char*>(values.data()),
+               static_cast<std::streamsize>(values.size_bytes()));
+  output.close();
+  if (!output) throw std::runtime_error("cannot write REAX trace file " + (directory / file).string());
+  Value entry = Value::object();
+  entry["file"] = file;
+  entry["dtype"] = "<f4";
+  Value dimensions = Value::array();
+  for (const auto extent : shape) dimensions.push_back(extent);
+  entry["shape"] = std::move(dimensions);
+  return entry;
+}
+
+void WriteTraceIndex(const std::filesystem::path& directory, const Value& index) {
+  std::ofstream output(directory / "index.json", std::ios::binary | std::ios::trunc);
+  output << index.dump() << '\n';
+  output.close();
+  if (!output) throw std::runtime_error("cannot write REAX trace index in " + directory.string());
+}
+
 namespace {
+// Decisions answered by any runner of this process (names trace directories).
+std::atomic<std::size_t> decisions{0};
+
+// Explicit per-request trace scope: decides which planned members are traced,
+// creates one fresh directory per traced request and writes its top index.
+class TraceScope {
+public:
+  struct Entry { std::string name; MemberPlan* plan; };
+  TraceScope(const Value& request, std::span<const Question> questions,
+             std::size_t sequence, std::span<const Entry> entries) {
+    const char* root = std::getenv("REAX_TRACE_DIR");
+    if (!root || !*root || questions.size() > kTraceQuestions) return;
+    bool eligible = false;
+    for (const auto& entry : entries) eligible = eligible || entry.plan->tokens <= kTraceTokens;
+    if (!eligible) return;
+    std::uint64_t hash = 14695981039346656037ULL;  // FNV-1a 64 of the request
+    for (const unsigned char byte : request.dump()) {
+      hash ^= byte;
+      hash *= 1099511628211ULL;
+    }
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(hash));
+    char name[96];
+    std::snprintf(name, sizeof name, "%06zu-%ld-%s", sequence,
+                  static_cast<long>(::getpid()), hex);
+    std::filesystem::create_directories(root);
+    directory_ = std::filesystem::absolute(std::filesystem::path(root) / name);
+    if (!std::filesystem::create_directory(directory_))
+      throw std::runtime_error("REAX trace directory already exists: " + directory_.string());
+    index_ = Value::object();
+    index_["schema"] = "reax14-native-trace-v1";
+    index_["qualified"] = false;
+    index_["sequence"] = sequence;
+    index_["pid"] = static_cast<long long>(::getpid());
+    index_["request_fnv1a64"] = std::string(hex);
+    Value ids = Value::array();
+    for (const auto& question : questions) ids.push_back(question.id);
+    index_["questions"] = std::move(ids);
+    index_["definitions"] = "src/TRACES.md of the REAX Gufo extension";
+    Value parts = Value::object();
+    for (const auto& entry : entries) {
+      Value part = Value::object();
+      part["tokens"] = entry.plan->tokens;
+      if (entry.plan->tokens <= kTraceTokens) {
+        entry.plan->trace = directory_ / entry.name;
+        std::filesystem::create_directory(entry.plan->trace);
+        part["index"] = entry.name + "/index.json";
+      } else {
+        part["skipped"] = "more than " + std::to_string(kTraceTokens) + " official tokens";
+      }
+      parts[entry.name] = std::move(part);
+    }
+    index_["parts"] = std::move(parts);
+  }
+  // After every member ran: the index names the response's model/precision.
+  void Finish(const std::string& model, Precision precision, Value& provenance) {
+    if (directory_.empty()) return;
+    index_["model"] = model;
+    index_["precision"] = std::string(PrecisionName(precision));
+    WriteTraceIndex(directory_, index_);
+    provenance["trace"] = directory_.string();
+  }
+private:
+  std::filesystem::path directory_;
+  Value index_;
+};
+
 class Runner final : public gufo::ext::DecisionRunner {
 public:
   explicit Runner(std::vector<WeightedMember> members, Precision precision)
@@ -238,6 +343,7 @@ public:
   }
   Value Decide(const Value& request) override {
     const std::lock_guard lock(mutex_);
+    const auto sequence = decisions++;
     const auto questions = Questions(request);
     struct Planned { WeightedMember* entry; std::unique_ptr<MemberPlan> plan; };
     std::vector<Planned> plans;
@@ -248,8 +354,9 @@ public:
       try {
         auto plan = entry.member->Plan(request);
         if (!plan) throw std::runtime_error("native member returned a null plan");
-        plans.push_back({&entry, std::move(plan)});
         status["status"] = "supported";
+        status["tokens"] = plan->tokens;
+        plans.push_back({&entry, std::move(plan)});
       } catch (const std::invalid_argument& error) {
         status["status"] = "unsupported";
         status["reason"] = std::string(error.what()).substr(0, 500);
@@ -257,8 +364,12 @@ public:
       statuses[entry.member->Name()] = status;
     }
     if (plans.empty()) throw std::invalid_argument("no member supports request; input is never truncated");
+    std::vector<TraceScope::Entry> traced;
+    for (const auto& plan : plans) traced.push_back({plan.entry->member->Name(), plan.plan.get()});
+    TraceScope trace(request, questions, sequence, traced);
     std::vector<PartResult> results;
     Value used = Value::object();
+    Value part_probabilities = Value::object();
     std::vector<double> weights;
     for (const auto& plan : plans) weights.push_back(plan.entry->weight);
     const double total = Sum(weights);
@@ -267,6 +378,7 @@ public:
       // Runtime failures deliberately escape this function. Do not retry with
       // fewer members: that would silently change the ensemble's answer.
       results.push_back({entry.member->Name(), entry.weight, entry.member->Run(*plan.plan)});
+      part_probabilities[entry.member->Name()] = results.back().distributions;
       statuses[entry.member->Name()]["status"] = "used";
       used[entry.member->Name()] = entry.weight / total;
     }
@@ -281,6 +393,10 @@ public:
                 : "U/D selected Q8_0 weights with donor execution arithmetic; BF16 embeddings and D3 GDN alpha/beta/output; Karpo NVFP4-dequantized W4A16; FP32 controls/readouts";
     provenance["parts"] = statuses;
     provenance["weights_used"] = used;
+    // Each used member's own calibrated output, as the official run's
+    // provenance.part_probabilities: {part: {question: {option: p}}}.
+    provenance["part_probabilities"] = std::move(part_probabilities);
+    trace.Finish(ModelId(), precision_, provenance);
     Value out = Value::object();
     out["model"] = ModelId();
     out["answers"] = Mix(questions, results);
@@ -298,9 +414,100 @@ private:
   Precision precision_;
   std::mutex mutex_;
 };
+
+std::string ComponentArithmetic(std::string_view part, bool q8) {
+  if (part == "karpo") return "Karpo NVFP4-dequantized W4A16 with FP16 intermediates; FP32 readout";
+  if (part == "utopia")
+    return q8 ? "Utopia selected Q8_0 weights with donor execution arithmetic; BF16 embedding; FP32 controls/readout"
+              : "Utopia BF16 stored weights and FP16 intermediates; FP32 readout";
+  return q8 ? "D3 Q8_0 selected matrices with FP16 inputs, BF16 embedding/GDN alpha/beta/output; FP32 controls/readout"
+            : "D3 BF16 stored weights and FP16 intermediates; FP32 readout";
+}
+
+// The former D3-only component runner, generalized to any one member.
+class ComponentRunner final : public gufo::ext::DecisionRunner {
+public:
+  ComponentRunner(std::unique_ptr<Member> member, Precision precision, bool q8)
+      : member_(std::move(member)), precision_(precision), q8_(q8) {
+    if (!member_) throw std::invalid_argument("null native member");
+    (void)PrecisionName(precision_);
+    name_ = member_->Name();
+    if (name_ != "utopia" && name_ != "karpo" && name_ != "d3u")
+      throw std::invalid_argument("REAX component must be utopia, karpo or d3u");
+  }
+  Value Decide(const Value& request) override {
+    const std::lock_guard lock(mutex_);
+    const auto sequence = decisions++;
+    Value provenance = Value::object();
+    provenance["component"] = name_;
+    provenance["precision"] = std::string(PrecisionName(precision_));
+    provenance["qualified"] = false;
+    provenance["arithmetic"] = ComponentArithmetic(name_, q8_);
+    Value status = Value::object();
+    Value parts = Value::object();
+    std::vector<Question> questions;
+    std::unique_ptr<MemberPlan> plan;
+    try {
+      questions = Questions(request);
+      plan = member_->Plan(request);
+      if (!plan) throw std::runtime_error("native member returned a null plan");
+    } catch (const std::invalid_argument& error) {
+      // A refusal is this request's answer; the JSONL session continues.
+      const auto reason = std::string(error.what()).substr(0, 500);
+      status["status"] = "unsupported";
+      status["reason"] = reason;
+      parts[name_] = std::move(status);
+      provenance["coverage"] = "none";
+      provenance["parts"] = std::move(parts);
+      Value failure = Value::object();
+      failure["type"] = "unsupported";
+      failure["message"] = reason;
+      Value out = Value::object();
+      out["model"] = ModelId();
+      out["error"] = std::move(failure);
+      out["provenance"] = std::move(provenance);
+      return out;
+    }
+    const std::vector<TraceScope::Entry> traced{{name_, plan.get()}};
+    TraceScope trace(request, questions, sequence, traced);
+    const std::vector<PartResult> results{{name_, 1, member_->Run(*plan)}};
+    status["status"] = "used";
+    status["tokens"] = plan->tokens;
+    parts[name_] = std::move(status);
+    Value used = Value::object();
+    used[name_] = 1.0;
+    Value part_probabilities = Value::object();
+    part_probabilities[name_] = results[0].distributions;
+    provenance["coverage"] = "component";
+    provenance["parts"] = std::move(parts);
+    provenance["weights_used"] = std::move(used);
+    provenance["part_probabilities"] = std::move(part_probabilities);
+    provenance["resident"] = member_->Residency();
+    trace.Finish(ModelId(), precision_, provenance);
+    Value out = Value::object();
+    out["model"] = ModelId();
+    out["answers"] = Mix(questions, results);
+    out["provenance"] = std::move(provenance);
+    return out;
+  }
+  std::string ModelId() const override { return ComponentModelId(name_, q8_); }
+private:
+  std::unique_ptr<Member> member_;
+  Precision precision_;
+  bool q8_;
+  std::string name_;
+  std::mutex mutex_;
+};
 }  // namespace
 
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(std::vector<WeightedMember> members, Precision precision) {
   return std::make_unique<Runner>(std::move(members), precision);
+}
+std::unique_ptr<gufo::ext::DecisionRunner> CreateComponentRunner(
+    std::unique_ptr<Member> member, Precision precision, bool q8_artifact) {
+  return std::make_unique<ComponentRunner>(std::move(member), precision, q8_artifact);
+}
+std::string ComponentModelId(std::string_view part, bool q8_artifact) {
+  return "reax14-component-" + std::string(part) + (q8_artifact ? "-q8" : "-reference");
 }
 }  // namespace reax

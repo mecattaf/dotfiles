@@ -14,12 +14,18 @@
       "id": "reax14",
       "capability": "decision",
       "keys": [
-        "manifest:reax14-native-reference-v1"
+        "manifest:reax14-native-reference-v1",
+        "manifest:reax14-native-component-v1"
       ],
       "model_ids": [
         "reax14-native-reference",
         "reax14-native-d3-q8-candidate",
-        "reax14-native-ud-q8-candidate"
+        "reax14-native-ud-q8-candidate",
+        "reax14-component-utopia-reference",
+        "reax14-component-karpo-reference",
+        "reax14-component-d3u-reference",
+        "reax14-component-utopia-q8",
+        "reax14-component-d3u-q8"
       ],
       "target": "gufo_reax_hip",
       "entry": "reax_provider_register"

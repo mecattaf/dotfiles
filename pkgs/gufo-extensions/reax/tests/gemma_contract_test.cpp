@@ -115,5 +115,23 @@ int main(int argc,char** argv) {
   const std::vector<float> half_way{1.00390625F};
   Require(reax::gemma::Readout(half_way,weight,2)==reax::gemma::Readout(hidden,weight,2),
           "final hidden must round BF16 ties to even before F32 readout");
+  // Trace diagnostic: RawReadout is Readout before softcap and softmax.
+  std::vector<float> wide(255*7), state(7);
+  for (std::size_t i=0;i<wide.size();++i) wide[i]=std::sin(0.37F*float(i))*0.8F;
+  for (std::size_t i=0;i<state.size();++i) state[i]=std::cos(1.3F*float(i))*3.1F;
+  const auto raw=reax::gemma::RawReadout(state,wide);
+  Require(raw.size()==255,"raw readout must cover all 255 codes");
+  for (std::uint32_t options:{2U,7U,255U}) {
+    const auto expected=reax::gemma::Readout(state,wide,options);
+    std::vector<float> capped(options);
+    for (std::uint32_t i=0;i<options;++i) capped[i]=30.0F*std::tanh(raw[i]/30.0F);
+    const float top=*std::max_element(capped.begin(),capped.end());
+    float sum=0;
+    for (auto& value:capped) { value=std::exp(value-top); sum+=value; }
+    for (std::uint32_t i=0;i<options;++i)
+      Require(capped[i]/sum==expected[i],"raw readout differs from the decision readout");
+  }
+  Require(reax::gemma::RawReadout(half_way,weight)==reax::gemma::RawReadout(hidden,weight),
+          "raw readout must keep the BF16 hidden rounding");
   std::cout<<"karpo decision contract: all CPU checks passed\n";
 }

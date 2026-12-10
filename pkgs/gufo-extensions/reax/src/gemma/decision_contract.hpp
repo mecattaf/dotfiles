@@ -41,5 +41,9 @@ struct VirtualBranch {
 [[nodiscard]] std::vector<float> Readout(
     std::span<const float> hidden, std::span<const float> weight,
     std::uint32_t options, float cap = 30.0F, float temperature = 1.0F);
+// Diagnostic: all 255 dedicated-head logits before softcap and temperature,
+// with Readout's BF16 hidden rounding and per-row summation order.
+[[nodiscard]] std::vector<float> RawReadout(
+    std::span<const float> hidden, std::span<const float> weight);
 
 }  // namespace reax::gemma

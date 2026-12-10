@@ -31,3 +31,13 @@ found dense attention, executor and device-model code unchanged. The copied
 newer tokenizer accepts optional literal spans (empty for this renderer).
 MoE files contain a newer nonfinite-routing fix; REAX selects dense 31B only.
 This does not claim that the registry reviewed the newer release.
+
+Layer traces (2026-12-10) add no donor change. REAX's `Engine::Forward` sets
+the donor's existing `Executor::SetTapSink` (its per-layer DFlash feature tap)
+only for a traced request and clears it afterwards. `ForwardImpl` calls the
+tap after each layer's `PostFeedForwardNorm`, so the copied `x_` row is that
+decoder layer's output residual (post-feed-forward norm added, layer scale
+applied). The REAX sink copies the marker row with `hipMemcpyAsync` on the
+executor stream and synchronizes before the next layer reuses `x_`. Executor
+arithmetic, kernels and launch order are unchanged; untraced forwards never
+set a sink. See `../../TRACES.md` for the boundary definitions.

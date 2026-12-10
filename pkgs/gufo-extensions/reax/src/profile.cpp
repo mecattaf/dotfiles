@@ -56,13 +56,32 @@ Value ReadJsonFile(const std::filesystem::path& path) {
   return gufo::json::parse(text);
 }
 
+bool ComponentUsesQ8(std::string_view part, Precision precision) {
+  if (part == "karpo") {
+    if (precision == Precision::kReference16) return false;
+    throw std::invalid_argument("Karpo has no Q8 artifact policy; use the reference precision");
+  }
+  if (part == "utopia") {
+    if (precision == Precision::kD3Q8Candidate)
+      throw std::invalid_argument("the D3 Q8 policy keeps Utopia at the reference; use the reference precision");
+    return precision == Precision::kUDQ8Candidate;
+  }
+  if (part == "d3u") return precision != Precision::kReference16;
+  throw std::invalid_argument("REAX 1.4 component must be utopia, karpo or d3u");
+}
+
 NativeProfile ReadProfile(const std::filesystem::path& path) {
   const auto value = ReadJsonFile(path);
-  if (!value.is_object() || String(value, "schema") != kProfileSchema ||
-      String(value, "release_revision") != kReleaseRevision)
+  if (!value.is_object() || String(value, "release_revision") != kReleaseRevision)
+    throw std::invalid_argument("not the pinned REAX 1.4 native profile");
+  const auto schema = String(value, "schema");
+  const bool component = schema == kComponentProfileSchema;
+  if (!component && schema != kProfileSchema)
     throw std::invalid_argument("not the pinned REAX 1.4 native profile");
   const auto& parts = Field(value, "parts");
-  if (!parts.is_object() || parts.size() != 3)
+  if (component && (!parts.is_object() || parts.size() != 1))
+    throw std::invalid_argument("a REAX 1.4 component profile names exactly one of utopia, karpo and d3u");
+  if (!component && (!parts.is_object() || parts.size() != 3))
     throw std::invalid_argument("REAX 1.4 needs exactly utopia, karpo and d3u");
   NativeProfile out;
   const auto precision = String(value, "precision");
@@ -76,6 +95,15 @@ NativeProfile ReadProfile(const std::filesystem::path& path) {
     throw std::invalid_argument("not a pinned REAX 1.4 native precision policy");
   out.path = std::filesystem::absolute(path).lexically_normal();
   const auto parent = out.path.parent_path();
+  if (component) {
+    out.component = parts.members().front().first;
+    (void)ComponentUsesQ8(out.component, out.precision);
+    const bool gemma = out.component != "d3u";
+    auto& part = out.component == "utopia" ? out.utopia
+               : out.component == "karpo"  ? out.karpo : out.d3u;
+    part = Part(parts, out.component.c_str(), parent, gemma);
+    return out;
+  }
   out.utopia = Part(parts, "utopia", parent, true);
   out.karpo = Part(parts, "karpo", parent, true);
   out.d3u = Part(parts, "d3u", parent, false);
@@ -88,7 +116,9 @@ NativeProfile ReadProfile(const std::filesystem::path& path) {
 bool ProbeProfile(std::string_view path) {
   try {
     const auto value = ReadJsonFile(std::filesystem::path(path));
-    return value.is_object() && value.member_str("schema") == kProfileSchema;
+    if (!value.is_object()) return false;
+    const auto schema = value.member_str("schema");
+    return schema == kProfileSchema || schema == kComponentProfileSchema;
   } catch (const std::exception&) {
     return false;
   }
