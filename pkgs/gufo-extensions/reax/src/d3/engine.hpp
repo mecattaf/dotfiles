@@ -149,8 +149,9 @@ public:
   // after that. Synchronizes the device first, so work another member queued
   // on the same memory has finished.
   void Reserve(std::size_t rows, reax::PassAllocator& allocator);
-  // The same, from a device block this engine owns. The block is replaced
-  // only when it is smaller than PassBytes(rows).
+  // The same, from a device block this engine owns (through the same Take
+  // path). The block is replaced only when it is smaller than PassBytes(rows);
+  // Reserve with an allocator frees it.
   void Reserve(std::size_t rows);
   // Tokens one pass may hold: the last Reserve's rows, 0 before any.
   std::size_t Capacity() const;

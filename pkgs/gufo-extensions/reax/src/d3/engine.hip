@@ -489,8 +489,31 @@ struct Engine::Impl {
   std::size_t maximum = 0;   // tokens a pass may hold; 0 before Reserve
   std::size_t capacity = 0;  // maximum rounded up to whole tiles
   std::size_t ffn_rows = 0;  // rows of ffn_gate and ffn_up
-  void* own_block = nullptr;  // the block when no allocator is given
-  std::size_t own_bytes = 0;
+  // The block Reserve(rows) takes from when no allocator is given: plain
+  // hipMalloc (at least 256-byte aligned, all the layout needs), grown when
+  // too small, never shrunk.
+  struct OwnedBlock final : reax::PassAllocator {
+    void* block = nullptr;
+    std::size_t bytes = 0;
+    void* Take(std::size_t want) override {
+      if (bytes < want) {
+        Release();
+        HIP_CHECK(hipMalloc(&block, want));
+        bytes = want;
+      }
+      return block;
+    }
+    void Release() {
+      if (block)
+        HIP_CHECK(hipFree(block));
+      block = nullptr;
+      bytes = 0;
+    }
+    ~OwnedBlock() override {
+      if (block)
+        gufo::hip::LogCleanupError(hipFree(block));
+    }
+  } own;
   std::uint32_t* ids = nullptr;
   float *x = nullptr, *y = nullptr, *q = nullptr, *k = nullptr, *v = nullptr,
         *gate_values = nullptr, *wide = nullptr, *mixed = nullptr,
@@ -515,8 +538,6 @@ struct Engine::Impl {
     upload.reset();
     for (void* p : owned)
       gufo::hip::LogCleanupError(hipFree(p));
-    if (own_block)
-      gufo::hip::LogCleanupError(hipFree(own_block));
   }
 
   // Device memory for a weight, owned for the engine's lifetime.
@@ -568,6 +589,9 @@ struct Engine::Impl {
   void Unreserve() {
     maximum = capacity = ffn_rows = 0;
   }
+  // Every Reserve: one Take of exactly PassBytes(rows), after the device has
+  // finished whatever another member queued on that memory.
+  void Reserve(std::size_t rows, reax::PassAllocator& allocator);
   void LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
                  ArtifactPrecision precision);
 
@@ -935,38 +959,27 @@ Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
   Reserve(max_tokens);
 }
 
-void Engine::Reserve(std::size_t rows, reax::PassAllocator& allocator) {
+void Engine::Impl::Reserve(std::size_t rows, reax::PassAllocator& allocator) {
   const std::size_t bytes = PassBytes(CheckedTokens(rows));
-  Impl& m = *impl_;
-  m.Unreserve();
-  // Another member may still have work queued on this memory on its stream.
+  Unreserve();
   HIP_CHECK(hipDeviceSynchronize());
-  if (m.own_block) {
-    HIP_CHECK(hipFree(m.own_block));
-    m.own_block = nullptr;
-    m.own_bytes = 0;
-  }
   void* block = allocator.Take(bytes);
   if (!block)
     throw std::runtime_error("the pass allocator returned no D3 workspace");
-  m.Carve(block, rows);
+  Carve(block, rows);
+}
+
+void Engine::Reserve(std::size_t rows, reax::PassAllocator& allocator) {
+  if (impl_->own.block) {  // the workspace now lives in the caller's memory
+    impl_->Unreserve();
+    HIP_CHECK(hipDeviceSynchronize());
+    impl_->own.Release();
+  }
+  impl_->Reserve(rows, allocator);
 }
 
 void Engine::Reserve(std::size_t rows) {
-  const std::size_t bytes = PassBytes(CheckedTokens(rows));
-  Impl& m = *impl_;
-  m.Unreserve();
-  if (m.own_bytes < bytes) {
-    if (m.own_block) {
-      HIP_CHECK(hipDeviceSynchronize());
-      HIP_CHECK(hipFree(m.own_block));
-      m.own_block = nullptr;
-      m.own_bytes = 0;
-    }
-    HIP_CHECK(hipMalloc(&m.own_block, bytes));
-    m.own_bytes = bytes;
-  }
-  m.Carve(m.own_block, rows);
+  impl_->Reserve(rows, impl_->own);
 }
 
 std::size_t Engine::Capacity() const {
