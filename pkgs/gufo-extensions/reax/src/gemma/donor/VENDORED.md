@@ -32,6 +32,14 @@ newer tokenizer accepts optional literal spans (empty for this renderer).
 MoE files contain a newer nonfinite-routing fix; REAX selects dense 31B only.
 This does not claim that the registry reviewed the newer release.
 
+Not copied (2026-12-10, V1): the donor's generative-engine headers that no
+REAX source includes, so the release tree carries no unused speculative
+decoding, draft tracing or chat-runner code: `engine.hpp`,
+`continuation_adapter.hpp`, `cycle_trace.hpp`, `draft_policy.hpp`,
+`probe.hpp`, `prompt_lookup.hpp`, `proposal_sampler.hpp`,
+`provider_options.hpp`, `reference.hpp`, `runner.hpp`,
+`sibling_verification.hpp`, `text_contract.hpp` and `tool_syntax.hpp`.
+
 Layer traces (2026-12-10) add no donor change. REAX's `Engine::Forward` sets
 the donor's existing `Executor::SetTapSink` (its per-layer DFlash feature tap)
 only for a traced request and clears it afterwards. `ForwardImpl` calls the
