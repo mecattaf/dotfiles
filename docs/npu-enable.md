@@ -8,9 +8,11 @@ work was run to write it.
 Evidence labels: **[read in code]** a source file says so; **[read on host]**
 read-only inspection of strix-coordinator (sysfs, journal, store paths, no
 device opened); **[evaluated]** a Nix evaluation of this branch; **[built]** a
-Nix build; **[declared]** a claim in someone else's documentation or issue,
-not checked here; **[assumed]** reasoning not yet checked; **[to measure]**
-waits for the reboot.
+Nix build; **[cpu-tested]** code run on the CPU in a check, against fakes,
+no device; **[measured]** a value taken on the running host;
+**[written]** a procedure step not yet run; **[declared]** a claim in
+someone else's documentation or issue, not checked here; **[assumed]**
+reasoning not yet checked; **[to measure]** waits for the reboot.
 
 ## 1. What the branch changes
 
@@ -154,15 +156,21 @@ decides; nothing here claims a number.
   watchdog.stop_on_reboot=0 …`, blacklist `[ mt7925e ]`, the hold unit with
   `wantedBy = [ ]`, llama-swap `LimitMEMLOCK=infinity`,
   `hardware.amd-npu.enable = false`. **[evaluated]**
-- `nixosConfigurations.strix-worker`: unchanged settings (`amd_iommu=off`,
-  `amdxdna` blacklisted); its toplevel differs from `origin/main` only in
-  `nixos-version` (the revision label). **[evaluated]**
+- The other hosts, with `tests/fleet-roles/compare.nix` against `origin/main`
+  (`3fbd619f`), which pins the revision stamp (NAS, 2026-12-10, commit
+  `6afc46aa`): the `strix-worker`, `nas` and `ps4-dummy` toplevel derivations
+  are equal. `client` needs import-from-derivation for that comparison;
+  evaluated with it allowed and building disabled (the source it imports is
+  already in the store), its toplevel differs only in
+  `dsh-domicile-client-payload`, which embeds the whole flake source (the one
+  input `compare.nix` does not pin). `strix-worker` keeps `amd_iommu=off` and
+  the `amdxdna` blacklist. **[evaluated]**
 - The coordinator's toplevel differs from `origin/main` in `boot.json` (the
   command line), the initrd and `etc/modprobe.d/nixos.conf` (the blacklist),
   the extra udev rules, the new unit and command, and `nixos-version`; the
   kernel derivation is the held one. **[evaluated]**
-- All 69 `checks.x86_64-linux` derivations evaluate (NAS, 2026-12-10, with
-  the Nix files of commit 8c83d133). **[evaluated]**
+- All 70 `checks.x86_64-linux` derivations evaluate (NAS, 2026-12-10,
+  commit `b398e5e9`). **[evaluated]**
 - On strix, from a clone of commit 8c83d133, after the disk and memory checks:
   the coordinator toplevel
   `/nix/store/pl8l4zch…-nixos-system-strix-coordinator-26.11.20260723.e2587ca`
@@ -176,7 +184,24 @@ decides; nothing here claims a number.
 - `strix-fabric-clock status` (read-only) finds `0000:c2:00.0`, reads
   `auto`, and the level parser picks level 7 (2000 MHz). The clock moved
   between 2000 and 1600 MHz on two reads under `auto` that afternoon.
-  **[read on host]** `hold` and `release` write sysfs and were not run.
+  **[read on host]** `hold` and `release` write sysfs and were not run on
+  the GPU.
+- Review fixes, rebuilt on strix from commit `b398e5e9` (df 222 GB free,
+  MemAvailable over 50 GiB, `build.lock`, a `MemoryMax=12G` scope): the
+  coordinator toplevel
+  `/nix/store/3ialh8qg…-nixos-system-strix-coordinator-26.11.20260723.e2587ca`
+  (kernel parameters `… iommu=pt …`, the running bzImage, `diff-closures`
+  against the running system adds only `strix-fabric-clock` and its unit) and
+  `checks.fleet-connectivity`, `strix-fabric-clock`, `deadnix`, `nixos-only`
+  built; `nixfmt --check` passes on the changed Nix files. **[built]**
+  `checks.strix-fabric-clock` ran the coordinator's exact command in the
+  build sandbox against a fake sysfs tree whose fake kernel prints levels the
+  way `smu_v14_0_0_emit_clk_levels` does: `status` changes nothing, `hold`
+  sets `manual` and marks level 7, `release` sets `auto`, a hold whose level
+  never takes exits 1 after 30 s with the mode back at `auto`, and a tree
+  with no device exits 1. **[cpu-tested]** The fake tree is not the GPU:
+  `hold` and `release` on the real `pp_dpm_fclk` stay [to measure] in the
+  window (section 4.6).
 
 ## 4. The supervised reboot (Tom)
 
@@ -382,6 +407,10 @@ strix-fabric-clock status                          # manual, '*' on the top leve
 sudo systemctl stop strix-fabric-clock-hold.service   # back to auto
 ```
 
+If the start fails, the level did not take within 30 s and the clock is
+already back at `auto` (the script and the unit's `ExecStopPost` both give
+it back): record that, skip arm C, and leave `fabricClockHold.atBoot` off.
+
 ### 4.7 Keep, or roll back
 
 Keep (the new generation becomes the default):
@@ -521,9 +550,13 @@ this host, and the receipt goes into the branch (section 4.7).
 | Firmware, module, device, groups on strix | [read on host] |
 | Gufo's XRT and NPU designs in the deployed package | [read in code] [read on host] |
 | Branch evaluation (both strix hosts, `checks.fleet-connectivity`) | [evaluated] |
-| All 69 flake checks evaluate | [evaluated] |
-| Toplevel, `fleet-connectivity`, `deadnix`, `nixos-only` | [built] on strix |
-| Clock script `status` and level parsing | [read on host]; `hold`/`release` not run |
+| All 70 flake checks evaluate | [evaluated] |
+| Toplevel, `fleet-connectivity`, `strix-fabric-clock`, `deadnix`, `nixos-only` | [built] on strix (`b398e5e9`) |
+| Clock script `status` and level parsing | [read on host] |
+| Clock script `hold`/`release`/failed hold on a fake sysfs tree; unit releases via `ExecStopPost` | [cpu-tested] in `checks.strix-fabric-clock`; on the GPU [to measure] |
+| Boot fallback: `$OLD` found from the running generation, both IDs on the ESP | [written]; the lookup logic was run on a fake entries directory; the ESP itself is root-only and was not listed |
+| Other hosts unchanged (`compare.nix`) | [evaluated]: strix-worker, nas, ps4-dummy equal; client differs only by the embedded flake source |
+| NPU open from llama-swap's sandbox | [to measure], section 4.5 second smoke |
 | IOMMU on, `amdxdna` bound, `/dev/accel/accel0`, XRT open | [to measure] at the reboot |
 | GPU prefill cost of `iommu=pt` and of the clock hold | [to measure], section 5 |
 | GPU+NPU concurrency on this host | [to measure] later, clock held |
