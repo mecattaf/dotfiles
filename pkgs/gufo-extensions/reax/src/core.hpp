@@ -8,10 +8,15 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace reax {
 using Value = gufo::json::Value;
+
+// An explicit artifact policy; neither candidate is numerically qualified.
+enum class Precision { kReference16, kD3Q8Candidate, kUDQ8Candidate };
+std::string_view PrecisionName(Precision precision);
 
 struct Question {
   std::string id;
@@ -76,5 +81,6 @@ struct WeightedMember {
 // Actual Gufo public capability integration. It requires three concrete native
 // members; this package registers no provider until those scorers exist.
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(
-    std::vector<WeightedMember> members);
+    std::vector<WeightedMember> members,
+    Precision precision = Precision::kReference16);
 }  // namespace reax

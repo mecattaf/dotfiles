@@ -59,13 +59,21 @@ Value ReadJsonFile(const std::filesystem::path& path) {
 NativeProfile ReadProfile(const std::filesystem::path& path) {
   const auto value = ReadJsonFile(path);
   if (!value.is_object() || String(value, "schema") != kProfileSchema ||
-      String(value, "release_revision") != kReleaseRevision ||
-      String(value, "precision") != "sequential-16bit-reference")
-    throw std::invalid_argument("not the pinned REAX 1.4 sequential native reference profile");
+      String(value, "release_revision") != kReleaseRevision)
+    throw std::invalid_argument("not the pinned REAX 1.4 native profile");
   const auto& parts = Field(value, "parts");
   if (!parts.is_object() || parts.size() != 3)
     throw std::invalid_argument("REAX 1.4 needs exactly utopia, karpo and d3u");
   NativeProfile out;
+  const auto precision = String(value, "precision");
+  if (precision == PrecisionName(Precision::kReference16))
+    out.precision = Precision::kReference16;
+  else if (precision == PrecisionName(Precision::kD3Q8Candidate))
+    out.precision = Precision::kD3Q8Candidate;
+  else if (precision == PrecisionName(Precision::kUDQ8Candidate))
+    out.precision = Precision::kUDQ8Candidate;
+  else
+    throw std::invalid_argument("not a pinned REAX 1.4 native precision policy");
   out.path = std::filesystem::absolute(path).lexically_normal();
   const auto parent = out.path.parent_path();
   out.utopia = Part(parts, "utopia", parent, true);

@@ -50,12 +50,15 @@ if(REAX_BUILD_METADATA_PROBES)
     "${GUFO_CORE_LIBRARY}" "${GUFO_PLATFORM_LIBRARY}")
   add_executable(reax_gemma_artifact_probe
     tools/gemma_artifact_probe.cpp src/gemma/protocol.cpp
-    src/gemma/donor/config.cpp src/gemma/donor/weights.cpp)
+    src/gemma/decision_contract.cpp src/gemma/donor/config.cpp src/gemma/donor/weights.cpp)
   target_compile_options(reax_gemma_artifact_probe PRIVATE
     -ffunction-sections -fdata-sections)
   target_link_options(reax_gemma_artifact_probe PRIVATE -Wl,--gc-sections)
   target_include_directories(reax_gemma_artifact_probe PRIVATE
     src/gemma src/gemma/donor)
   target_link_libraries(reax_gemma_artifact_probe PRIVATE reax_core reax_json
+    "${GUFO_CORE_LIBRARY}" "${GUFO_PLATFORM_LIBRARY}")
+  add_executable(reax_quantization_error_probe tools/quantization_error_probe.cpp)
+  target_link_libraries(reax_quantization_error_probe PRIVATE reax_core reax_json
     "${GUFO_CORE_LIBRARY}" "${GUFO_PLATFORM_LIBRARY}")
 endif()

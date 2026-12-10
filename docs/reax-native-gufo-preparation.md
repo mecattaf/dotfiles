@@ -185,3 +185,21 @@ Runtime-sensitive tests use the target's `runtime-test`; GPU tests additionally
 require its explicit render-device option. Nothing here queues a GPU run. The [manual qualification recipe](../pkgs/gufo-extensions/reax/preparation/GPU-QUALIFICATION.md)
 uses the verified native CLI and keeps the worker/client inside the same
 isolated shell; outer lock descriptors do not survive bubblewrap by default.
+
+
+## Additional quantization preparation
+
+The [quantization record](../pkgs/gufo-extensions/reax/QUANTIZATION.md) separates
+published exact-checkpoint quants, provider kernel coverage and protected native
+candidate policies. The Perplexity 27B donor uses Q8_0 with a BF16 vocabulary
+head; our trained 255-row REAX heads stay exact FP32. Dedicated overrides are
+required because the native quantizer's output-head options match only
+`output.weight`, and its installed `--pure` bypasses manual overrides.
+
+The new native package builds and CPU-loads with explicit reference, D3-Q8 and
+Utopia+D3-Q8 modes. Reference guards remain unchanged; each candidate requires
+its exact per-tensor types. Karpo remains the published NVFP4 values decoded to
+BF16, avoiding another weight approximation in this first comparison.
+The [current build receipt](../pkgs/gufo-extensions/reax/evidence/native-quantization-package-build.json)
+binds all 94 module inputs; the earlier receipt is the original reference-only
+build. No GPU arithmetic or decision quality is qualified by these CPU results.

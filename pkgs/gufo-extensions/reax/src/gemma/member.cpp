@@ -12,7 +12,8 @@ namespace {
 struct GemmaPlan final : MemberPlan { std::vector<Sequence> sequences; };
 class GemmaMember final : public Member {
  public:
-  GemmaMember(std::string name,std::string model,const Value& config,std::uint32_t maximum)
+  GemmaMember(std::string name,std::string model,const Value& config,std::uint32_t maximum,
+                ArtifactPrecision precision)
       : name_(std::move(name)),model_(std::move(model)),maximum_(maximum) {
     std::string error;
     reader_=gufo::core::GgufReader::OpenFile(model_,&error);
@@ -35,10 +36,7 @@ class GemmaMember final : public Member {
     if (!head || head->type != gufo::core::GgmlType::kF32 ||
         head->dimensions != std::vector<std::uint64_t>{5376, 255})
       throw std::runtime_error("missing trained Gemma FP32 readout");
-    for (const auto& tensor : reader_->GetTensors())
-      if (tensor.type != gufo::core::GgmlType::kF32 &&
-          tensor.type != gufo::core::GgmlType::kBF16)
-        throw std::runtime_error("Gemma reference artifact contains an unqualified weight precision");
+    ValidateArtifactPrecision(*reader_, precision);
     tokenizer_=reax::gemma::native_donor::Tokenizer::CreateFromGguf(*reader_,&error);
     if(!tokenizer_)throw std::runtime_error(error);
     protocol_=std::make_unique<Protocol>(*tokenizer_,config);
@@ -82,9 +80,9 @@ class GemmaMember final : public Member {
 };
 } // namespace
 std::unique_ptr<Member> CreateMember(std::string name,std::string model,
-                                     const Value& config,std::uint32_t maximum) {
+    const Value& config,std::uint32_t maximum, ArtifactPrecision precision) {
   if((name!="utopia" && name!="karpo") || maximum==0 || maximum>32768)
     throw std::invalid_argument("Gemma member must be utopia/karpo with capacity1..32768");
-  return std::make_unique<GemmaMember>(std::move(name),std::move(model),config,maximum);
+  return std::make_unique<GemmaMember>(std::move(name),std::move(model),config,maximum,precision);
 }
 } // namespace reax::gemma

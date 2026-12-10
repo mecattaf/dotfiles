@@ -98,6 +98,18 @@ int main() {
   auto result = runner->Decide(request);
   Check(calls == std::vector<std::string>{"plan:utopia","plan:karpo","plan:d3u","run:utopia","run:karpo","run:d3u"});
   Check(result.find("provenance")->member_str("coverage") == "all");
+  Check(result.find("provenance")->member_str("precision") == "sequential-16bit-reference");
+  Check(runner->ModelId() == "reax14-native-reference");
+  runner = reax::CreateRunner(entries(false,false), reax::Precision::kD3Q8Candidate);
+  result = runner->Decide(request);
+  Check(runner->ModelId() == "reax14-native-d3-q8-candidate");
+  Check(result.find("provenance")->member_str("precision") == "sequential-d3-q8_0-candidate");
+  Check(result.find("provenance")->find("qualified")->is_bool());
+  Check(!result.find("provenance")->find("qualified")->as_bool());
+  runner = reax::CreateRunner(entries(false,false), reax::Precision::kUDQ8Candidate);
+  result = runner->Decide(request);
+  Check(runner->ModelId() == "reax14-native-ud-q8-candidate");
+  Check(result.find("provenance")->member_str("precision") == "sequential-ud-q8_0-candidate");
   calls.clear();
   runner = reax::CreateRunner(entries(true,false));
   result = runner->Decide(request);

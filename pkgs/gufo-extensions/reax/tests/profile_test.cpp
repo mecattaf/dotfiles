@@ -49,6 +49,14 @@ int main() {
   Check(parsed.utopia.weights == scratch.path / "u.gguf");
   Check(parsed.karpo.decision_config == scratch.path / "decision.json");
   Check(parsed.d3u.weights == scratch.path / "d.gguf");
+  Check(parsed.precision == reax::Precision::kReference16);
+  auto candidate = Good();
+  candidate["precision"] = "sequential-d3-q8_0-candidate";
+  Save(profile, candidate);
+  Check(reax::ReadProfile(profile).precision == reax::Precision::kD3Q8Candidate);
+  candidate["precision"] = "sequential-ud-q8_0-candidate";
+  Save(profile, candidate);
+  Check(reax::ReadProfile(profile).precision == reax::Precision::kUDQ8Candidate);
   Check(!reax::ProbeProfile((scratch.path / "d.gguf").string()));
   std::string error;
   auto wrong = Good();

@@ -4,8 +4,44 @@
 #include <bit>
 #include <cmath>
 #include <stdexcept>
+#include <set>
+#include <string>
 
 namespace reax::gemma {
+
+void ValidateArtifactPrecision(const gufo::core::GgufReader& reader,
+                                  ArtifactPrecision precision) {
+  using gufo::core::GgmlType;
+  if (precision == ArtifactPrecision::kReference16) {
+    for (const auto& tensor : reader.GetTensors())
+      if (tensor.type != GgmlType::kF32 && tensor.type != GgmlType::kBF16)
+        throw std::runtime_error("Gemma reference artifact contains an unqualified weight precision");
+    return;
+  }
+  if (precision != ArtifactPrecision::kQ8Candidate)
+    throw std::invalid_argument("unknown Gemma artifact precision policy");
+  std::set<std::string> projections;
+  for (std::size_t layer = 0; layer < 60; ++layer) {
+    const auto at = "blk." + std::to_string(layer) + ".";
+    for (const auto* suffix : {"attn_q.weight", "attn_k.weight", "attn_output.weight",
+                              "ffn_gate.weight", "ffn_up.weight", "ffn_down.weight"})
+      projections.insert(at + suffix);
+    if (layer % 6 != 5) projections.insert(at + "attn_v.weight");
+  }
+  for (const auto& name : projections) {
+    const auto* tensor = reader.FindTensor(name);
+    if (!tensor || tensor->type != GgmlType::kQ8_0)
+      throw std::runtime_error("Gemma Q8 candidate requires a Q8_0 projection: " + name);
+  }
+  const auto* embedding = reader.FindTensor("token_embd.weight");
+  if (!embedding || embedding->type != GgmlType::kBF16)
+    throw std::runtime_error("Gemma Q8 candidate must preserve its BF16 embedding");
+  for (const auto& tensor : reader.GetTensors())
+    if (!projections.contains(std::string(tensor.name)) &&
+        tensor.name != "token_embd.weight" && tensor.type != GgmlType::kF32)
+      throw std::runtime_error("Gemma Q8 candidate must preserve F32 control/readout: " +
+                                 std::string(tensor.name));
+}
 
 std::vector<VirtualBranch> Expand(const Layout& s) {
   const auto n = s.tokens.size();

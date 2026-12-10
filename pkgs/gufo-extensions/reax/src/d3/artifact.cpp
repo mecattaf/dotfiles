@@ -35,7 +35,11 @@ std::vector<std::uint64_t> IntegerMetadata(
   }
   throw std::runtime_error("missing integer-array D3 metadata: "+std::string(key));
 }
-void ValidateArtifact(const gufo::core::GgufReader& reader) {
+void ValidateArtifact(const gufo::core::GgufReader& reader,
+                        ArtifactPrecision precision) {
+  if (precision != ArtifactPrecision::kReference16 &&
+      precision != ArtifactPrecision::kQ8Candidate)
+    throw std::invalid_argument("unknown D3 artifact precision policy");
   if (reader.GetMetadataString("general.architecture") != "qwen35" ||
       reader.GetMetadataString("reax.checkpoint") != "d3-ultra" ||
       reader.GetMetadataString("reax.attention") != "prefix_bidir" ||
@@ -52,6 +56,8 @@ void ValidateArtifact(const gufo::core::GgufReader& reader) {
      std::abs((*t)[0]-1.046)>1e-6 || (*t)[1]!=1 || (*t)[2]!=1 || (*t)[3]!=1)
     throw std::runtime_error("D3 request-count temperature table differs from the release");
   constexpr auto f32 = GgmlType::kF32, bf16 = GgmlType::kBF16;
+  const auto projection = precision == ArtifactPrecision::kQ8Candidate
+                              ? GgmlType::kQ8_0 : bf16;
   Tensor(reader,"token_embd.weight",{5120,248320},bf16);
   Tensor(reader,"output_norm.weight",{5120},f32);
   Tensor(reader,"reax.readout.weight",{5120,255},f32);
@@ -59,19 +65,19 @@ void ValidateArtifact(const gufo::core::GgufReader& reader) {
     const auto at="blk."+std::to_string(i)+".";
     Tensor(reader,at+"attn_norm.weight",{5120},f32);
     Tensor(reader,at+"post_attention_norm.weight",{5120},f32);
-    Tensor(reader,at+"ffn_gate.weight",{5120,17408},bf16);
-    Tensor(reader,at+"ffn_up.weight",{5120,17408},bf16);
-    Tensor(reader,at+"ffn_down.weight",{17408,5120},bf16);
+    Tensor(reader,at+"ffn_gate.weight",{5120,17408},projection);
+    Tensor(reader,at+"ffn_up.weight",{5120,17408},projection);
+    Tensor(reader,at+"ffn_down.weight",{17408,5120},projection);
     if (i%4==3) {
-      Tensor(reader,at+"attn_q.weight",{5120,12288},bf16);
-      Tensor(reader,at+"attn_k.weight",{5120,1024},bf16);
-      Tensor(reader,at+"attn_v.weight",{5120,1024},bf16);
-      Tensor(reader,at+"attn_output.weight",{6144,5120},bf16);
+      Tensor(reader,at+"attn_q.weight",{5120,12288},projection);
+      Tensor(reader,at+"attn_k.weight",{5120,1024},projection);
+      Tensor(reader,at+"attn_v.weight",{5120,1024},projection);
+      Tensor(reader,at+"attn_output.weight",{6144,5120},projection);
       Tensor(reader,at+"attn_q_norm.weight",{256},f32);
       Tensor(reader,at+"attn_k_norm.weight",{256},f32);
     } else {
-      Tensor(reader,at+"attn_qkv.weight",{5120,10240},bf16);
-      Tensor(reader,at+"attn_gate.weight",{5120,6144},bf16);
+      Tensor(reader,at+"attn_qkv.weight",{5120,10240},projection);
+      Tensor(reader,at+"attn_gate.weight",{5120,6144},projection);
       Tensor(reader,at+"ssm_alpha.weight",{5120,48},bf16);
       Tensor(reader,at+"ssm_beta.weight",{5120,48},bf16);
       Tensor(reader,at+"ssm_a",{48},f32);

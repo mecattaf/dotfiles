@@ -3,8 +3,16 @@
 #include <cstdint>
 #include <span>
 #include <vector>
+#include <gufo/ext/gguf_reader.hpp>
 
 namespace reax::gemma {
+
+enum class ArtifactPrecision { kReference16, kQ8Candidate };
+// CPU format policy. The candidate's 410 dense projections are Q8_0; its
+// embedding remains BF16 and every control vector/scalar and readout is F32.
+// Identity, complete geometry and sidecar checks still belong to the caller.
+void ValidateArtifactPrecision(const gufo::core::GgufReader& reader,
+    ArtifactPrecision precision = ArtifactPrecision::kReference16);
 
 // Matches engine/karpo_contract.py Sequence_ after its tokenizer/layout.
 struct Layout {

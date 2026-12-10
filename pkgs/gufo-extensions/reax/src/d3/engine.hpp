@@ -9,6 +9,8 @@
 #include <span>
 #include <vector>
 
+#include "artifact.hpp"
+
 namespace reax::d3 {
 struct LayerTrace {
   std::size_t layer;
@@ -21,7 +23,8 @@ struct LayerTrace {
 class Engine {
 public:
   Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
-           std::size_t maximum_tokens);
+           std::size_t maximum_tokens,
+           ArtifactPrecision precision = ArtifactPrecision::kReference16);
   ~Engine();
   // Shared state then isolated question branches. ends[0] is the state end;
   // each following end is one question. Every question's last token is read.

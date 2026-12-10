@@ -6,19 +6,28 @@ backbones; D3 uses the Perplexity extension's native Qwen engine. Each member
 loads and releases its GPU weights inside `Run`, before the next member runs.
 Construction, artifact validation, tokenization and request planning are CPU-only.
 
-The provider is explicitly named `reax14-native-reference`. Its responses
-report `qualified: false` and `sequential-16bit-reference` precision. GPU model
+The default profile uses model ID `reax14-native-reference` and precision
+`sequential-16bit-reference`. All profiles report `qualified: false`. GPU model
 execution, numerical quality, peak memory and latency have not been measured.
 Object compilation and CPU contract tests do not establish those properties.
 The complete native module linked and loaded under CPU runtime isolation.
 The reproducible Nix package uses Gufo's own matching SDK and
 `withExtensionModules`; [BUILD.md](BUILD.md) records the commands and guarantees.
 
-The stored Utopia/D3 weights are BF16; the donated execution paths include FP16
+In the original reference profile, stored Utopia/D3 weights are BF16; the
+donated execution paths include FP16
 intermediates. Karpo uses its published NVFP4 values decoded to BF16 (W4A16),
 without the release's W4A4 activation rounding. All three trained decision
 heads remain FP32. These are numerical reference candidates, not an assertion
 of Blackwell FP8/NVFP4 arithmetic parity or a reproduced leaderboard score.
+
+The additional [quantization preparation](QUANTIZATION.md) audits existing
+public quants and the Perplexity recipe, and adds explicit protected Q8
+candidates for Utopia/D3. The reference profile remains unchanged. The latest
+module build/load and its 94 source hashes are in
+[`native-quantization-package-build.json`](evidence/native-quantization-package-build.json);
+[`native-package-build.json`](evidence/native-package-build.json) records the
+initial reference-only build.
 
 ## Source and artifacts
 
@@ -57,7 +66,9 @@ it is not a standalone dependency installer or a serving runtime.
 
 [`preparation/native-profile.example.json`](preparation/native-profile.example.json)
 shows the explicit local artifact paths. Relative paths resolve beside the
-profile. The schema requires all three members and the pinned release. Gemma
+profile. The schema requires all three members and the pinned release. Its precision
+label chooses a strict tensor policy and a distinct response model ID; it does
+not infer precision from filenames or relax the reference guards. Gemma
 sidecars must agree with the GGUF's complete trained code order and token IDs;
 permuting valid pairs is refused. No factory downloads or loads GPU weights.
 

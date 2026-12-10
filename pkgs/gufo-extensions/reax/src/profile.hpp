@@ -17,6 +17,7 @@ struct PartArtifact {
 };
 struct NativeProfile {
   std::filesystem::path path;
+  Precision precision = Precision::kReference16;
   PartArtifact utopia, karpo, d3u;
 };
 Value ReadJsonFile(const std::filesystem::path& path);

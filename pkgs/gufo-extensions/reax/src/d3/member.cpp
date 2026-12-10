@@ -26,9 +26,10 @@ class NativeMember final : public reax::Member {
 public:
   NativeMember(std::shared_ptr<const gufo::core::GgufReader> reader,
                  std::unique_ptr<gufo::tokenization::QwenTokenizer> tokenizer,
-                 std::vector<std::string> codes, std::size_t maximum)
+                 std::vector<std::string> codes, std::size_t maximum,
+                 ArtifactPrecision precision)
       : reader_(std::move(reader)), tokenizer_(std::move(tokenizer)),
-        codes_(std::move(codes)), maximum_(maximum) {}
+        codes_(std::move(codes)), maximum_(maximum), precision_(precision) {}
   std::string Name() const override { return "d3u"; }
   std::unique_ptr<MemberPlan> Plan(const Value& request) override {
     const auto rows = Encode(request,*tokenizer_,codes_,maximum_);
@@ -66,7 +67,7 @@ public:
     // This local owns every GPU weight and activation allocation. Scores()
     // synchronously copies readouts to host; destruction releases them before
     // the ensemble begins another member. A later request reloads this member.
-    Engine engine(reader_,capacity);
+    Engine engine(reader_,capacity,precision_);
     Value out=Value::object();
     for (const auto& pack:plan.packs) {
       const auto logits=engine.Scores(pack.ids,pack.ends);
@@ -86,6 +87,7 @@ private:
   std::unique_ptr<gufo::tokenization::QwenTokenizer> tokenizer_;
   std::vector<std::string> codes_;
   std::size_t maximum_;
+  ArtifactPrecision precision_;
 };
 class ComponentRunner final : public gufo::ext::DecisionRunner {
 public:
@@ -108,13 +110,13 @@ private:
 }  // namespace
 
 std::unique_ptr<reax::Member> CreateMember(std::string weights,
-                                            std::size_t maximum_context_tokens) {
+    std::size_t maximum_context_tokens, ArtifactPrecision precision) {
   if (maximum_context_tokens==0 || maximum_context_tokens>131072)
     throw std::invalid_argument("D3 reference context must be 1..131072");
   std::string error;
   auto reader=gufo::core::GgufReader::OpenFile(weights,&error);
   if (!reader) throw std::runtime_error(error);
-  ValidateArtifact(*reader);
+  ValidateArtifact(*reader,precision);
   auto tokenizer=gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader,&error);
   if (!tokenizer) throw std::runtime_error(error);
   std::vector<std::string> codes;
@@ -130,7 +132,8 @@ std::unique_ptr<reax::Member> CreateMember(std::string weights,
     codes.emplace_back(code);
   }
   if (codes.size()!=255) throw std::runtime_error("D3 artifact must carry 255 trained answer codes");
-  return std::make_unique<NativeMember>(std::move(reader),std::move(tokenizer),std::move(codes),maximum_context_tokens);
+  return std::make_unique<NativeMember>(std::move(reader),std::move(tokenizer),
+      std::move(codes),maximum_context_tokens,precision);
 }
 std::unique_ptr<gufo::ext::DecisionRunner> CreateComponentRunner(
     const gufo::ext::DecisionRunnerOptions& options,std::string* error) {

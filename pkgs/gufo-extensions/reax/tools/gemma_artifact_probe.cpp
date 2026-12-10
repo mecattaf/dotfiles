@@ -14,8 +14,8 @@ int main(int argc, char** argv) {
   reax::Value result = reax::Value::object();
   result["gpu_used"] = false;
   try {
-    if (argc != 3)
-      throw std::invalid_argument("gemma_artifact_probe weights.gguf decision_config.json");
+    if (argc != 3 && !(argc == 4 && std::string(argv[3]) == "--q8-candidate"))
+      throw std::invalid_argument("gemma_artifact_probe weights.gguf decision_config.json [--q8-candidate]");
     std::string error;
     const auto reader = gufo::core::GgufReader::OpenFile(argv[1], &error);
     if (!reader) throw std::runtime_error(error);
@@ -23,6 +23,9 @@ int main(int argc, char** argv) {
     if (!input) throw std::runtime_error("cannot read decision configuration");
     const auto config = gufo::json::parse(std::string(std::istreambuf_iterator<char>(input), {}));
     reax::gemma::ValidateSidecar(*reader, config);
+    reax::gemma::ValidateArtifactPrecision(*reader,
+        argc == 4 ? reax::gemma::ArtifactPrecision::kQ8Candidate
+                  : reax::gemma::ArtifactPrecision::kReference16);
     const auto weights = reax::gemma::native_donor::ModelWeights::Bind(*reader, &error);
     if (!weights) throw std::runtime_error(error);
     const auto* head = reader->FindTensor("reax.readout.weight");

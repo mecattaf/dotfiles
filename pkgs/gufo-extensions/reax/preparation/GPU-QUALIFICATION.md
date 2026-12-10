@@ -30,6 +30,21 @@ rsync -aR --exclude=__pycache__ \
   strix-coordinator:/tmp/reax-gpu-qualification/
 ```
 
+The latest package also supports explicit quantization candidates. Choose all
+three corresponding values before starting the worker; keep the baseline as a
+separate comparison. Relative profile names below live under
+`/mnt/library/weights/reax-native-reference-fixtures/`.
+
+| Profile filename | REAX_MODEL | REAX_PRECISION |
+|---|---|---|
+| `native-benchmark-unqualified.json` | `reax14-native-reference` | `sequential-16bit-reference` |
+| `native-d3-q8-unqualified.json` | `reax14-native-d3-q8-candidate` | `sequential-d3-q8_0-candidate` |
+| `native-ud-q8-unqualified.json` | `reax14-native-ud-q8-candidate` | `sequential-ud-q8_0-candidate` |
+
+These policies remain unqualified; see [quantization details](../QUANTIZATION.md).
+The default block below chooses the reference. For a candidate, replace its
+`REAX_PROFILE`, `REAX_MODEL` and `REAX_PRECISION` assignments together.
+
 ## One isolated shell owns the complete worker lifetime
 
 Set `REAX_RENDER_NODE` on NAS to the coordinator's selected Strix Halo
@@ -53,12 +68,14 @@ reuses the same open-file description; it does not unlock the controller.
 test -f /var/tmp/gufo-unlimited-svg/gpu.lock || exit 1
 exec 9<>/var/tmp/gufo-unlimited-svg/gpu.lock
 flock --exclusive --nonblock 9 || exit 1
-REAX_BIN=/nix/store/kyqm8c0sjsc6g52vbmbdjlb6w1i7g28f-gufo-with-extensions-0.41.0/bin/gufo
+REAX_BIN=/nix/store/v35scyj8adc4py26ja27xmvbm949vkmy-gufo-with-extensions-0.41.0/bin/gufo
 REAX_PROFILE=/mnt/library/weights/reax-native-reference-fixtures/native-benchmark-unqualified.json
+REAX_MODEL=reax14-native-reference
+REAX_PRECISION=sequential-16bit-reference
 REAX_OUT=/tmp/reax-qualification-$(date -u +%Y%m%dT%H%M%SZ)
 mkdir "$REAX_OUT"
 env -u GUFO_EXTENSIONS_DIR -u GUFO_SDK_DIR "$REAX_BIN" serve decision \
-  --model "$REAX_PROFILE" --served-model-name reax14-native-reference \
+  --model "$REAX_PROFILE" --served-model-name "$REAX_MODEL" \
   --host 127.0.0.1 --port 18814 --context 32768 --max-connections 1 \
   >"$REAX_OUT/server.log" 2>&1 &
 REAX_WORKER_PID=$!
@@ -79,8 +96,8 @@ model, run the frozen full-ensemble comparison in this **same shell**:
 ```bash
 python3 tests/reax-decision/evaluate.py run \
   --endpoint http://127.0.0.1:18814/v1/systemone \
-  --model reax14-native-reference --gpu-lock-fd 9 \
-  --provenance 'Gufo 06aea4c2a05a199eb053e10a14ec6ee4b858673f; module SHA256 64c1aafbeb3f314544267b6c94102635c54227830db01f2a110396246b6cf38b; REAX 5fe7ccea482bc7d63c65296eae1df5763ce04564; canonical native-benchmark-unqualified.json; context32768; sequential-16bit-reference; qualified=false' \
+  --model "$REAX_MODEL" --gpu-lock-fd 9 \
+  --provenance "Gufo 06aea4c2a05a199eb053e10a14ec6ee4b858673f; module SHA256 c70b22ec62b2f094cac59811688512800879946f640f8172bbb78335400037f9; REAX 5fe7ccea482bc7d63c65296eae1df5763ce04564; profile=$REAX_PROFILE; context32768; precision=$REAX_PRECISION; qualified=false" \
   --output "$REAX_OUT/ensemble.json"
 ```
 

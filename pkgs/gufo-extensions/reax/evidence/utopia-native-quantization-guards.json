@@ -1,0 +1,36 @@
+{
+  "gpu_used": false,
+  "runtime_isolation": "target runtime-test without GPU devices",
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "case": "reference-reference",
+      "expected_accept": true,
+      "exit_code": 0,
+      "stdout": "{\"gpu_used\":false,\"accepted\":true,\"part\":\"utopia\",\"release_revision\":\"5fe7ccea482bc7d63c65296eae1df5763ce04564\",\"tensors\":834,\"layers\":60,\"hidden\":5376,\"ffn\":21504,\"heads\":32,\"global_head_dim\":512,\"sliding_head_dim\":256,\"vocab\":262144,\"readout_f32\":true,\"binding\":\"actual_native_ModelWeights_Bind\"}\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate-candidate",
+      "expected_accept": true,
+      "exit_code": 0,
+      "stdout": "{\"gpu_used\":false,\"accepted\":true,\"part\":\"utopia\",\"release_revision\":\"5fe7ccea482bc7d63c65296eae1df5763ce04564\",\"tensors\":834,\"layers\":60,\"hidden\":5376,\"ffn\":21504,\"heads\":32,\"global_head_dim\":512,\"sliding_head_dim\":256,\"vocab\":262144,\"readout_f32\":true,\"binding\":\"actual_native_ModelWeights_Bind\"}\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate-as-reference",
+      "expected_accept": false,
+      "exit_code": 2,
+      "stdout": "{\"gpu_used\":false,\"accepted\":false,\"error\":\"Gemma reference artifact contains an unqualified weight precision\"}\n",
+      "stderr": ""
+    },
+    {
+      "case": "reference-as-candidate",
+      "expected_accept": false,
+      "exit_code": 2,
+      "stdout": "{\"gpu_used\":false,\"accepted\":false,\"error\":\"Gemma Q8 candidate requires a Q8_0 projection: blk.0.attn_k.weight\"}\n",
+      "stderr": ""
+    }
+  ]
+}

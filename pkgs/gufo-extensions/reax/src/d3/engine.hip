@@ -788,11 +788,11 @@ struct Engine::Impl {
 };
 
 Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
-               std::size_t max_tokens)
+               std::size_t max_tokens, ArtifactPrecision precision)
     : impl_(std::make_unique<Impl>()) {
   Impl& m = *impl_;
   m.reader = std::move(reader);
-  ValidateArtifact(*m.reader);
+  ValidateArtifact(*m.reader, precision);
   if (max_tokens == 0 || max_tokens > 100000)
     throw std::invalid_argument("D3 engine capacity must be 1..100000 tokens");
   m.maximum = max_tokens;

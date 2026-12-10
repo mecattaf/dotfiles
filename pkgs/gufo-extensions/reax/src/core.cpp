@@ -209,10 +209,21 @@ bool Visible(const Token& query, const Token& key, Attention attention,
   return true;
 }
 
+std::string_view PrecisionName(Precision precision) {
+  switch (precision) {
+    case Precision::kReference16: return "sequential-16bit-reference";
+    case Precision::kD3Q8Candidate: return "sequential-d3-q8_0-candidate";
+    case Precision::kUDQ8Candidate: return "sequential-ud-q8_0-candidate";
+  }
+  throw std::invalid_argument("unknown native REAX precision policy");
+}
+
 namespace {
 class Runner final : public gufo::ext::DecisionRunner {
 public:
-  explicit Runner(std::vector<WeightedMember> members) : members_(std::move(members)) {
+  explicit Runner(std::vector<WeightedMember> members, Precision precision)
+      : members_(std::move(members)), precision_(precision) {
+    (void)PrecisionName(precision_);
     std::set<std::string> names;
     for (const auto& entry : members_) {
       if (!entry.member) throw std::invalid_argument("null native member");
@@ -260,10 +271,14 @@ public:
       used[entry.member->Name()] = entry.weight / total;
     }
     provenance["coverage"] = plans.size() == members_.size() ? "all" : "partial";
-    provenance["precision"] = "sequential-16bit-reference";
+    provenance["precision"] = std::string(PrecisionName(precision_));
     provenance["qualified"] = false;
     provenance["arithmetic"] =
-        "U/D BF16 stored weights and FP16 intermediates; Karpo NVFP4-dequantized W4A16; FP32 readouts";
+        precision_ == Precision::kReference16
+            ? "U/D BF16 stored weights and FP16 intermediates; Karpo NVFP4-dequantized W4A16; FP32 readouts"
+            : precision_ == Precision::kD3Q8Candidate
+                ? "U BF16 and Karpo NVFP4-dequantized W4A16 with FP16 intermediates; D3 Q8_0 selected matrices with FP16 inputs, BF16 embedding/GDN alpha/beta/output; FP32 controls/readouts"
+                : "U/D selected Q8_0 weights with donor execution arithmetic; BF16 embeddings and D3 GDN alpha/beta/output; Karpo NVFP4-dequantized W4A16; FP32 controls/readouts";
     provenance["parts"] = statuses;
     provenance["weights_used"] = used;
     Value out = Value::object();
@@ -272,14 +287,20 @@ public:
     out["provenance"] = provenance;
     return out;
   }
-  std::string ModelId() const override { return "reax14-native-reference"; }
+  std::string ModelId() const override {
+    return precision_ == Precision::kReference16
+        ? "reax14-native-reference"
+        : precision_ == Precision::kD3Q8Candidate
+            ? "reax14-native-d3-q8-candidate" : "reax14-native-ud-q8-candidate";
+  }
 private:
   std::vector<WeightedMember> members_;
+  Precision precision_;
   std::mutex mutex_;
 };
 }  // namespace
 
-std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(std::vector<WeightedMember> members) {
-  return std::make_unique<Runner>(std::move(members));
+std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(std::vector<WeightedMember> members, Precision precision) {
+  return std::make_unique<Runner>(std::move(members), precision);
 }
 }  // namespace reax
