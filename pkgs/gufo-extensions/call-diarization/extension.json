@@ -68,6 +68,14 @@
         "testing"
       ],
       "role": "test"
+    },
+    "vibevoice_component_trace": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "packages": [

@@ -59,3 +59,21 @@ gufo_extension_target(
   SOURCES tests/vibevoice/tokenizer_test.cpp src/vibevoice/model_files.cpp src/vibevoice/tokenizer.cpp
   LINK_LIBRARIES gufo_ext_runtime gufo_ext_core gufo::qwen_family
 )
+if(TARGET vibevoice_tokenizer_test)
+  add_test(NAME call_diarization.vibevoice_tokenizer COMMAND vibevoice_tokenizer_test
+    --from-env "${GUFO_EXTENSION_BUILD_ROOT}/tests/vibevoice/fixtures/prompts.json")
+  set_tests_properties(call_diarization.vibevoice_tokenizer PROPERTIES
+    LABELS "call-diarization;vibevoice;cpu;tokenizer" SKIP_RETURN_CODE 77)
+endif()
+
+gufo_extension_target(
+  NAME vibevoice_component_trace
+  SOURCES tests/vibevoice/component_trace.cpp
+  LINK_LIBRARIES
+    gufo_call_diarization_vibevoice_hip gufo_ext_runtime gufo_ext_core gufo_ext_hip
+    gufo::qwen_family hip::host roc::hipblas roc::hipblaslt
+)
+if(TARGET vibevoice_component_trace)
+  target_compile_definitions(vibevoice_component_trace PRIVATE ENGINE_ENABLE_HIP=1)
+  install(TARGETS vibevoice_component_trace RUNTIME DESTINATION libexec/call-diarization)
+endif()

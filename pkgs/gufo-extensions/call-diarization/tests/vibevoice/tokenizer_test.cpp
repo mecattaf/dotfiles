@@ -1,10 +1,16 @@
 #include "../../src/vibevoice/tokenizer.hpp"
 #include <cassert>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 int main(int argc, char **argv) {
   assert(argc == 3);
-  gufo::models::vibevoice::Tokenizer tokenizer(argv[1]);
+  const char* model = argv[1];
+  if (std::string_view(model) == "--from-env") {
+    model = std::getenv("GUFO_VIBEVOICE_MODEL");
+    if (model == nullptr || *model == '\0') return 77;
+  }
+  gufo::models::vibevoice::Tokenizer tokenizer(model);
   const auto expected = gufo::models::vibevoice::ReadJson(argv[2]);
   for (const auto &row : expected.items()) {
     const auto got = tokenizer.Prompt(row.member_size("audio_tokens"),
