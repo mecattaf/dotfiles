@@ -35,7 +35,11 @@ PY
 # A lane step that acquires the lock removes the flag. LANE=0/1 in the env overrides the name.
 WANT=$Q/flags/lane-wants
 case "$STEP" in [eElLcCvV][0-9]-*|[aArR][0-9]-*|wp-*) LANE=${LANE:-0};; *) LANE=${LANE:-1};; esac
-want_lane(){ [ "$LANE" = 1 ] && { mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$WANT"; }; return 0; }
+# Critical-path priority (fast-track): e5-* and fc-* steps outrank both lane and development steps.
+PRIOW=$Q/flags/prio-wants
+case "$STEP" in e5-*|fc-*) PRIO=1;; *) PRIO=0;; esac
+want_lane(){ if [ "$PRIO" = 1 ]; then mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$PRIOW"
+  elif [ "$LANE" = 1 ]; then mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$WANT"; fi; return 0; }
 refuse(){ echo "PREFLIGHT REFUSED: $*"; want_lane; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "preflight: $*"; exit 75; }
 echo "job $STEP start $STARTED payload=$PAYLOAD max=$MAX need=${NEED}GiB"
 
@@ -45,7 +49,10 @@ for t in "$CURL" "$JQ" "$FLOCK" "$PYTHON3"; do [ -x "$t" ] || refuse "missing to
 [ -c /dev/kfd ] || refuse "/dev/kfd is not a char device"
 [ -c /dev/dri/renderD128 ] || refuse "/dev/dri/renderD128 is not a char device"
 [ -f "$PAYLOAD" ] || refuse "payload $PAYLOAD missing"
-if [ "$LANE" != 1 ] && [ -e "$WANT" ] && [ $(( $(date +%s) - $(stat -c %Y "$WANT") )) -lt 1200 ]; then
+if [ "$PRIO" != 1 ] && [ -e "$PRIOW" ] && [ $(( $(date +%s) - $(stat -c %Y "$PRIOW") )) -lt 1200 ]; then
+  refuse "critical-path priority: a job is waiting ($(cat "$PRIOW" 2>/dev/null))"
+fi
+if [ "$PRIO" != 1 ] && [ "$LANE" != 1 ] && [ -e "$WANT" ] && [ $(( $(date +%s) - $(stat -c %Y "$WANT") )) -lt 1200 ]; then
   refuse "lane priority: a lane job is waiting ($(cat "$WANT" 2>/dev/null))"
 fi
 n=$(swapn) || refuse "cannot query llama-swap /running"
@@ -63,7 +70,8 @@ if ! "$FLOCK" --exclusive --nonblock 9; then
 fi
 n=$(swapn) || n=err
 if [ "$n" != 0 ]; then echo "llama-swap loaded after lock ($n)"; exec 9>&-; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "swap loaded after lock"; exit 75; fi
-[ "$LANE" = 1 ] && rm -f "$WANT"
+[ "$PRIO" = 1 ] && rm -f "$PRIOW"
+[ "$LANE" = 1 ] && [ "$PRIO" != 1 ] && rm -f "$WANT"
 
 # 3. SAMPLER (1 Hz, fd 9 closed)
 ( while :; do echo "$(date +%s.%3N) $(cat $GTT) $(cat $VRAM) $(awk '/^MemAvailable:/{print $2}' /proc/meminfo)"; sleep 1; done ) >"$OUT/mem.tsv" 9>&- &
