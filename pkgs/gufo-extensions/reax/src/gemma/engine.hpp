@@ -77,7 +77,7 @@ class Engine {
   // alone (no payload read): what ResidentBytes() returns after the load.
   [[nodiscard]] static std::uint64_t WeightBytes(const WeightSource& source);
 
-  // Shared-prefix reuse, initially reax::kGemmaPrefixReuse
+  // Shared-prefix reuse is the build constant reax::kGemmaPrefixReuse
   // (src/release_defaults.hpp). Off: Forward runs one pass per question over
   // its virtual branch (Expand), as the published release does. On: a
   // multi-question layout runs as one forward of its own rows
@@ -85,10 +85,9 @@ class Engine {
   // holds all of them and every virtual branch has at least
   // kSharedPrefixMinRows rows; otherwise, and for traced forwards, it falls
   // back to the per-question passes. Every row keeps its virtual branch's
-  // kernels and key tiles, so the probabilities are meant to be bitwise
-  // those of the per-question passes (qualified on GPU, see QUALITY.md).
-  void SetPrefixReuse(bool on);
-  [[nodiscard]] bool prefix_reuse() const;
+  // kernels and key tiles, yet the probabilities are not bitwise those of the
+  // per-question passes (cause open): they are within T3 on the qualified
+  // rows (evidence/gpu/r4-prefix-reuse.json, r4-default-addendum.json).
   // A virtual branch of fewer rows could take a narrow-batch GEMM route
   // (DenseF16GeGluGemm needs 96 rows) that the longer shared pass does not.
   static constexpr std::uint32_t kSharedPrefixMinRows = 96;
