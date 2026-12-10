@@ -1,9 +1,19 @@
 # strix-coordinator NPU enablement for Gufo
 
-Written 2026-12-10 on branch `npu/strix-xdna`. Tom approved the change that
-day; the switch and the supervised reboot are his and wait until the REAX
-session has released the GPU. **Nothing here is deployed.** No GPU or NPU
-work was run to write it.
+Written 2026-12-10 on branch `npu/strix-xdna`, revised 2026-12-11 after the
+second review. Tom approved the change on 2026-12-10; the switch and the
+supervised reboot are his and wait until the REAX session has released the
+GPU. **Nothing here is deployed.** No GPU or NPU compute was run to write it.
+One exception to disclose: on 2026-12-10 at about 16:59, while the GPU lane
+was closed, `llama-bench --help` was run on strix outside `runtime-test` and
+with `HIP_VISIBLE_DEVICES` set, to read its flag names. llama.cpp loads its
+backends before it parses arguments, and the HIP backend's registration
+enumerates the devices, so that call most likely initialised the ROCm runtime
+on the GPU for a moment. **[read in code]** (llama.cpp tag b9925,
+`tools/llama-bench/llama-bench.cpp`, `ggml-cuda.cu`; not observed) No model
+was loaded, no compute ran, and nothing persists. Read such flags from source,
+or run the binary under `runtime-test` with `HIP_VISIBLE_DEVICES=` and
+`ROCR_VISIBLE_DEVICES=` empty.
 
 Evidence labels: **[read in code]** a source file says so; **[read on host]**
 read-only inspection of strix-coordinator (sysfs, journal, store paths, no
@@ -144,10 +154,18 @@ passes `--npu`, so no existing model moves to the NPU.
 ### What enabling may cost the GPU
 
 Halogen credits `amd_iommu=off` with 13-16% more GPU prefill. **[declared]**
-No measurement of `iommu=pt` on the GPU was found. The GPU has an identity domain either way
-(above), so the remaining differences are interrupt remapping and the
-IOMMU's presence in the path. **[assumed]** The before/after benchmark
-decides; nothing here claims a number.
+No measurement of `iommu=pt` on the GPU was found. The GPU has an identity
+domain either way (above), so the remaining differences are interrupt
+remapping and the IOMMU's presence in the path. **[assumed]** That reasoning
+does not make the cost small. By the same kernel code
+(`amd_iommu_def_domain_type`), the GPU is identity-mapped on any boot with the
+IOMMU on, with or without `iommu=pt`. So if Halogen's 13-16% was measured
+against a stock IOMMU-on boot, `iommu=pt` recovers none of it. **[assumed]**
+(Halogen's baseline is not stated in the sources read here.)
+
+**Plan for the full 13-16% prefill loss until arm B of section 5 measures
+this host.** Tom fixes the loss he accepts before the reboot (section 4.0).
+The benchmark decides. Nothing here claims a number.
 
 ## 3. What was checked on this branch
 
@@ -202,6 +220,10 @@ decides; nothing here claims a number.
   with no device exits 1. **[cpu-tested]** The fake tree is not the GPU:
   `hold` and `release` on the real `pp_dpm_fclk` stay [to measure] in the
   window (section 4.6).
+- Second-review fixes, 2026-12-11: this document only; no Nix file changed,
+  so the evaluations and builds above stand for the Nix side. The branch is
+  9 commits behind `origin/main` (`90463298`); bringing it up to `main` is
+  the first window step (section 4.0), not done here.
 
 ## 4. The supervised reboot (Tom)
 
@@ -210,18 +232,76 @@ staged, rebooted, verified.
 
 ### 4.0 Preconditions
 
-1. The REAX session has released the GPU and Tom has removed
-   `/var/tmp/gufo-unlimited-svg/GPU-CLOSED` on strix. The benchmark is GPU
-   work; never take another session's lock.
-2. The branch is the one to boot:
-   `git ls-remote https://github.com/mecattaf/dotfiles refs/heads/npu/strix-xdna`
-   and set `REV` to that commit.
-3. Decide about `main` first. The nightly fleet update switches whatever
-   `main` holds. If this branch is not merged by then, the next nightly
-   switch stages `amd_iommu=off` again for the next boot and removes the udev
-   rule and the clock unit from the running system (the running kernel keeps
-   its IOMMU setting until a reboot). Merge it right after a successful
-   window, or pause the nightly job for the window.
+1. **Tom's explicit go.** The REAX session has released the GPU, as Tom
+   knows it, and Tom says the window may start. No marker file is the
+   signal: `/var/tmp/gufo-unlimited-svg/` and its `GPU-CLOSED` file were gone
+   from strix by 2026-12-10 22:30 **[read on host]**, so their absence says
+   nothing about the GPU. Which lock file, if any, this lane takes is Tom's
+   open decision; this procedure takes none, and never takes another
+   session's lock. Then a positive check, taken while llama-swap still runs
+   (section 5 stops it):
+
+   ```sh
+   ssh strix-coordinator 'for p in $(sudo find /proc/[0-9]*/fd -lname /dev/kfd 2>/dev/null | cut -d/ -f3 | sort -u); do
+     ps -o pid=,unit=,comm= -p "$p"; done'
+   ```
+
+   Every line must name `llama-swap.service` (no line at all is fine). Any
+   other holder is a stop: the GPU is not free.
+2. **Tom has fixed the GPU prefill loss he accepts** for `iommu=pt` (section
+   2, "What enabling may cost the GPU"). Plan for the full 13-16% until arm B
+   measures it.
+3. **Bring the branch up to `main`, then set `REV`.** On NAS, in a checkout of
+   the branch (the worktree `/tmp/gufoext-parity/wt/dotfiles-npu` while it
+   exists, else a new worktree under `/tmp` from `origin/npu/strix-xdna`):
+
+   ```sh
+   git fetch origin
+   git merge --no-edit origin/main                   # stop on a conflict
+   BASE=$(git rev-parse origin/main); CAND=$(git rev-parse HEAD)
+   for host in strix-coordinator strix-worker nas ps4-dummy; do
+     printf '%s: ' "$host"
+     nix eval --impure --json --option allow-import-from-derivation false --expr "
+       (import ./tests/fleet-roles/compare.nix {
+         base = \"git+file://$PWD?rev=$BASE\";
+         candidate = \"git+file://$PWD?rev=$CAND\";
+       }).\"$host\".equal"
+   done
+   gh api user --jq .login                           # must print mecattaf, else stop
+   git push origin HEAD:npu/strix-xdna
+   REV=$(git ls-remote https://github.com/mecattaf/dotfiles refs/heads/npu/strix-xdna | cut -f1)
+   test "$REV" = "$CAND" && echo pushed
+   ```
+
+   Expected: `strix-coordinator: false`, and `true` for the other three.
+   `client` is left out: it needs import-from-derivation, and its toplevel
+   always differs, because `dsh-domicile-client-payload` embeds the whole
+   flake source, which `compare.nix` does not pin (section 3). Whether the
+   coordinator differs only in the intended items is checked after the build
+   (section 4.1). Each host's evaluation took about a minute on NAS
+   (strix-worker, 2026-12-11). **[evaluated]** A build of a stale branch
+   would boot the host without `main`'s later changes, and arms A and B could
+   then differ by more than the IOMMU.
+4. **`main` and the branch.** The fleet update (the master agency's protocol)
+   switches strix-coordinator to `main` and never reboots it.
+   - **Before the window the branch must not reach `main`.** The next fleet
+     switch would make `iommu=pt` the boot default, and the next boot of any
+     kind (power cut, watchdog reset) would take it unsupervised, with no arm
+     A and no one-shot fallback.
+   - **After a window you keep, the branch must reach `main` promptly**, by a
+     merge commit (not squash or rebase), so that `REV` becomes an ancestor
+     of `main`. Until then the fleet update's G-drift gate skips
+     strix-coordinator on every run: it defers a host whose running
+     `configurationRevision` is not an ancestor of `origin/main`
+     (`~/.agency/protocols/fleet-update/steps/scan.py`). **[read in code]**
+     And any switch from a `main` without the branch, by hand or otherwise,
+     stages `amd_iommu=off` again for the next boot and removes the udev rule
+     and the clock unit from the running system (the running kernel keeps
+     its IOMMU setting until a reboot).
+   - Until the reboot of section 4.4 the host runs a `main` revision, so a
+     fleet run in that time would pass the gate, switch it and add a
+     generation. Hold the window when no fleet run is due; the `same` check
+     of section 4.3 stops the staging if one switched the host anyway.
 
 ### 4.1 Build on strix
 
@@ -238,6 +318,20 @@ ssh strix-coordinator "cd /var/tmp/npu-enable/dotfiles && nix build \
 
 `/var/tmp` survives the reboot on this host (`hosts/strix-coordinator/impermanence.nix`);
 the out-link is the GC root until the system profile holds the closure.
+
+Then check what the new generation changes against the one that runs:
+
+```sh
+ssh strix-coordinator nix store diff-closures /run/current-system /var/tmp/npu-enable/out/strix-coordinator
+```
+
+On 2026-12-10 it listed only `strix-fabric-clock` and its unit as added
+**[read on host]**; the kernel parameters, the blacklist and the udev rule
+changed too but did not appear in it. Anything more came from
+`main` since the running generation was deployed. A change to Gufo,
+llama.cpp, ROCm, Mesa or the firmware would make arms A and B differ by more
+than the IOMMU: then either let the fleet update bring the host to `main`
+first and build again, or record that the arms are confounded.
 
 ### 4.2 Control reboot, then benchmark arm A (before, current generation)
 
@@ -264,7 +358,10 @@ The two paths must be equal and the command line must still hold
 Skipping the control reboot leaves section 4.3 correct (it finds the
 fallback entry from the running generation, not from the boot), but arm A
 then runs on a long-running system: if arm B falls outside A's spread, run
-arm A' before reading it as an IOMMU cost (section 5).
+arm A' before reading it as an IOMMU cost (section 5). Without the control
+reboot the fallback generation has never been booted: it has the booted
+kernel, initrd and kernel parameters **[read on host]**, but its userspace is
+unproven at boot.
 
 ### 4.3 Stage the new generation, boot it once
 
@@ -279,14 +376,33 @@ systemd-boot then falls back from the unmatched EFI default to
 `loader.conf`'s default, the new generation. **[read in code]** (Found in
 review, 2026-12-10: the host was booted from generation 20 with 23 running.)
 
-On strix, as tom. `/boot` is readable by root only, so the entry lookup
-expands its glob as root:
+On strix, as tom. First record the running generation and check it. This
+block changes nothing on the host:
 
 ```sh
 TOP=$(readlink -f /var/tmp/npu-enable/out/strix-coordinator)
 RUN=$(readlink -f /run/current-system)
+OLDGEN=$(readlink /nix/var/nix/profiles/system); OLDGEN=${OLDGEN#system-}; OLDGEN=${OLDGEN%-link}
 test "$RUN" = "$(readlink -f /nix/var/nix/profiles/system)" && echo same   # else stop
+rollback-offline --list | tail -n 3                # $OLDGEN is marked (current)
 sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # expect nothing yet
+printf '%s=%q\n' REV "$(git -C /var/tmp/npu-enable/dotfiles rev-parse HEAD)" \
+  TOP "$TOP" RUN "$RUN" OLDGEN "$OLDGEN" > /var/tmp/npu-enable/window.env
+cat /var/tmp/npu-enable/window.env
+```
+
+Go on only if `same` printed, `$OLDGEN` is the generation marked `(current)`,
+`bootctl` printed nothing and `REV` is the commit of section 4.0. Otherwise
+stop here; nothing has changed. Shell variables do not survive the reboots,
+so `/var/tmp/npu-enable/window.env` keeps them (`/var/tmp` survives a reboot
+on this host): in every later SSH session on strix, start with
+`. /var/tmp/npu-enable/window.env`. `RUN` names the running toplevel
+everywhere in this document.
+
+Then stage the new generation and set the one-boot entries. `/boot` is
+readable by root only, so the entry lookup expands its glob as root:
+
+```sh
 sudo nix-env -p /nix/var/nix/profiles/system --set "$TOP"
 sudo "$TOP/bin/switch-to-configuration" boot
 one_entry() {   # the ID of the one boot entry that starts toplevel $1
@@ -299,6 +415,7 @@ if OLD=$(one_entry "$RUN") && NEW=$(one_entry "$TOP") && [ "$OLD" != "$NEW" ]; t
   echo "old=$OLD new=$NEW"
   sudo bootctl set-default "$OLD"   # any later boot: the generation running now
   sudo bootctl set-oneshot "$NEW"   # the next boot only: the new one
+  printf '%s=%q\n' OLD "$OLD" NEW "$NEW" >> /var/tmp/npu-enable/window.env
 else
   echo "STOP: no single boot entry for the running or the new generation"
 fi
@@ -306,10 +423,9 @@ sudo bootctl status | grep -E 'Current Entry|Default Entry|OneShot Entry'
 sudo bootctl list | awk '$1 == "id:" { print $2 }' | grep -Fx -e "$OLD" -e "$NEW"
 ```
 
-Go on only if all of these hold, else do not reboot (clear with
-`sudo bootctl set-default ""` and `sudo bootctl set-oneshot ""`):
+Go on only if all of these hold:
 
-- `same` printed, and the lookup printed `old=… new=…`, not `STOP`;
+- the lookup printed `old=… new=…`, not `STOP`;
 - `bootctl status` prints `Default Entry: $OLD` and `OneShot Entry: $NEW`
   (systemd 261 prints both lines when the EFI variables are set);
 - the last command prints both IDs: both entries are on the ESP.
@@ -318,13 +434,43 @@ The EFI default overrides the `default` that `switch-to-configuration boot`
 wrote to `loader.conf` (`man loader.conf`). `boot` changes nothing the
 running system uses. If two entries start the running toplevel (the same
 system staged twice), the lookup stops; either one boots the same system, so
-set `OLD` by hand to one of them and go on.
+set `OLD` by hand to one of them, append `OLD` and `NEW` to `window.env` with
+the `printf` line above, and go on.
+
+**Stop path: unstage before leaving.** If any check above fails, do not
+reboot, and do not leave the new generation staged. `nix-env --set` and
+`switch-to-configuration boot` have already made it the `loader.conf`
+default (nixpkgs `systemd-boot-builder.py`, `write_loader_conf`)
+**[read in code]**, and the one-shot variable may point at it, so a later
+power cut or watchdog reset would boot it unsupervised, and with the EFI
+variables cleared, with no fallback set. Put the running generation back
+first, then clear both EFI variables:
+
+```sh
+. /var/tmp/npu-enable/window.env                   # in a new session
+test -x "$RUN/bin/switch-to-configuration" && echo run-ok   # else stop: RUN is not set
+sudo nix-env -p /nix/var/nix/profiles/system --set "$RUN"
+sudo "$RUN/bin/switch-to-configuration" boot
+sudo bootctl set-default ""
+sudo bootctl set-oneshot ""
+sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # expect nothing
+test "$(readlink -f /nix/var/nix/profiles/system)" = "$RUN" && echo unstaged
+sudo bootctl list | grep -A8 '(default)' | grep -qF "init=$RUN/init" && echo default-is-run
+```
+
+`run-ok`, `unstaged` and `default-is-run` must all print. `--set "$RUN"`
+adds a profile generation (it starts the same toplevel as `$OLDGEN`). Any
+added generation changes what `nix-env --rollback` ("the previous
+generation") means, which is why section 4.7 rolls back by number. The built
+closure stays in the store under its out-link for the next attempt.
 
 The one-shot is the safety net: the host is headless, and if the new boot
 panics (`panic=30`), hangs under the armed watchdog (`sp5100_tco`, 2 min,
 `watchdog.stop_on_reboot=0`) or is power-cycled, systemd-boot starts `$OLD`,
 the generation that was running before the window. It has the same kernel,
-initrd and kernel parameters as the boot it replaces. **[read on host]**
+initrd and kernel parameters as the boot it replaces. **[read on host]** If
+the control reboot of section 4.2 was skipped, its userspace has never been
+booted.
 
 ### 4.4 Reboot
 
@@ -339,6 +485,8 @@ the host does not answer within 10 minutes, power-cycle it: it comes back on
 ### 4.5 Verify (strix)
 
 ```sh
+. /var/tmp/npu-enable/window.env                   # TOP, RUN, OLDGEN, OLD, NEW, REV
+test "$(readlink -f /run/booted-system)" = "$TOP" && echo booted-new
 cat /proc/cmdline                                  # iommu=pt, no amd_iommu=off
 journalctl -k -b --no-pager | grep -E 'iommu: Default domain|AMD-Vi|amdxdna|Previous system reset'
 #   iommu: Default domain type: Passthrough (set via kernel command line)
@@ -359,7 +507,11 @@ sudo systemd-run --wait --pipe --collect -p User=tom -p LimitMEMLOCK=infinity \
 `gufo diagnose --section npu` reports the accel node, driver, firmware and
 whether XRT opens the device; that is the NPU smoke for this window
 (`ProbeDevices()`). Any `amdxdna` error, a missing node or a failed open is a
-stop: take the rollback.
+stop: take the rollback. If `booted-new` did not print, the host came back
+on `$OLD` (the new boot failed, or the host was power-cycled): that is a stop
+too. Take the rollback of section 4.7 so the new generation is no longer the
+`loader.conf` default; its reboot is then optional, because `$OLD` already
+runs.
 
 The smoke above runs as tom in a plain unit. llama-swap, which will start the
 NPU routes, runs sandboxed, so run the same command a second time with
@@ -428,23 +580,59 @@ Roll back before keeping (the host is on the new generation; the old is
 still the EFI default):
 
 ```sh
+. /var/tmp/npu-enable/window.env
+rollback-offline --list | tail -n 4                # $OLDGEN is listed
 sudo bootctl set-default ""
-sudo nix-env -p /nix/var/nix/profiles/system --rollback
-sudo /nix/var/nix/profiles/system/bin/switch-to-configuration boot
-sudo systemctl reboot                              # boots the old generation
+sudo rollback-offline "$OLDGEN"                    # the profile back to generation $OLDGEN
+test "$(readlink -f /nix/var/nix/profiles/system)" = "$RUN" && echo back
+sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # neither override left
+sudo bootctl list | grep -A8 '(default)' | grep -qF "init=$RUN/init" && echo default-is-run
+sudo systemctl reboot                              # boots generation $OLDGEN
 ```
 
-Roll back after keeping: the same three commands (or switch the previous
-toplevel recorded in the receipt with `switch-to-configuration boot`), then a
-supervised reboot; in Git, revert the branch commits before `main` takes them.
+Reboot only after `back` and `default-is-run` printed. The boot builder
+writes entries for the newest three profile generations only and makes the
+one that starts the installed toplevel the `loader.conf` default; when none
+of the three does, it falls back to the newest entry (`get_generations`,
+`write_loader_conf` in the deployed `systemd-boot` builder) **[read on
+host]**. So if three or more generations were added after `$OLDGEN`,
+`default-is-run` does not print. Then make the old toplevel the newest
+generation, as the stop path in section 4.3 does, and check again:
+`sudo nix-env -p /nix/var/nix/profiles/system --set "$RUN"` and
+`sudo "$RUN/bin/switch-to-configuration" boot`.
+
+`rollback-offline <N>` (`modules/rollback-offline.nix`, on every host
+through `modules/common.nix`) moves the system profile to generation N by
+number and runs that generation's own `switch-to-configuration switch`,
+which also rewrites the boot entries, with N as the `loader.conf` default
+when N is among the newest three (above). **[read in code]** Not
+`nix-env --rollback`: that means "the previous
+generation", which is the wrong target once any generation was added during
+the window (the stop path's `--set`, or a switch by hand). The `switch`
+activates the old generation on the running system as well; the running
+kernel keeps the IOMMU on until the reboot. To stage it for the reboot
+without that live activation, use
+`sudo nix-env -p /nix/var/nix/profiles/system --switch-generation "$OLDGEN"`
+and `sudo /nix/var/nix/profiles/system/bin/switch-to-configuration boot`
+instead of the `rollback-offline` line.
+
+Roll back after keeping: the same commands without `set-default` (keeping
+already cleared it), with the same `default-is-run` check, then a supervised
+reboot. In Git: if the branch has already reached `main`, revert its merge
+on `main` before the next fleet update run. The old generation's revision is
+an ancestor of `main`, so the G-drift gate admits the host again, and a
+switch to a `main` that still holds the branch would make `iommu=pt` the boot
+default again.
 
 Without a reboot, `sudo systemctl stop strix-fabric-clock-hold.service`
 gives the clock back, and `sudo modprobe -r amdxdna` unbinds the NPU when no
 process holds `/dev/accel/accel0`. The IOMMU stays on until the next boot.
 
-Afterwards: record the window (commit `REV`, `$OLD`/`$NEW`, the section 4.5
-output, the three benchmark arms) as `docs/npu-enable-<date>.json` on this
-branch, and merge it (section 4.0, point 3).
+Afterwards: record the window (`window.env`: `REV`, `TOP`, `RUN`, `OLDGEN`,
+`OLD`, `NEW`; the section 4.5 output; the benchmark arms) as
+`docs/npu-enable-<date>.json` on this branch and push it (login check
+first). After a window you keep, merge the branch into `main` the same day,
+with a merge commit (section 4.0, point 4).
 
 ## 5. Before/after GPU benchmark
 
@@ -473,7 +661,7 @@ OUT=/var/tmp/npu-enable-bench/$ARM; mkdir -p "$OUT"
 FLASH=/var/lib/local-models/qwen38-flash-next-gguf/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
 EMB=/var/lib/local-models/qwen3-embedding-8b-q8-gguf/Qwen3-Embedding-8B-Q8_0.gguf
 GPU=/sys/bus/pci/devices/0000:c2:00.0
-RUN="sudo systemd-run --wait --pipe --collect -p User=tom -p LimitMEMLOCK=infinity"
+AS_TOM="sudo systemd-run --wait --pipe --collect -p User=tom -p LimitMEMLOCK=infinity"
 
 sudo systemctl stop llama-swap.service             # no route may load during the arm
 {
@@ -489,10 +677,10 @@ sudo systemctl stop llama-swap.service             # no route may load during th
 cat "$OUT/env.txt"                                 # stop if any process holds /dev/kfd
 for run in 1 2 3; do
   sleep 120
-  $RUN /run/current-system/sw/bin/gufo bench --model "$FLASH" \
+  $AS_TOM /run/current-system/sw/bin/gufo bench --model "$FLASH" \
     --n-prompt 512,2048,8192 --n-gen 128 --repetitions 3 > "$OUT/gufo-$run.txt" 2>&1
   sleep 120
-  $RUN /run/current-system/sw/bin/llama-bench -m "$EMB" -ngl 999 -fa on \
+  $AS_TOM /run/current-system/sw/bin/llama-bench -m "$EMB" -ngl 999 -fa on \
     -p 512,2048 -n 128 -r 3 -o json > "$OUT/llama-$run.json" 2> "$OUT/llama-$run.err"
   echo "after run $run, /dev/kfd users: $(sudo find /proc/[0-9]*/fd -lname /dev/kfd 2>/dev/null | cut -d/ -f3 | sort -u | tr '\n' ' ')" >> "$OUT/env.txt"
 done
@@ -511,11 +699,36 @@ and B both ran on a fresh boot (`uptime` in each `env.txt`): an uptime effect
 on GPU memory (fragmentation, huge pages) is not controlled otherwise, and
 its size on this host is unmeasured. **[assumed]** If A ran on a
 long-running system (the control reboot of section 4.2 was skipped) and B is
-outside A's spread, run arm A' first: `sudo bootctl set-oneshot "$OLD"`,
-reboot, run this section with `ARM=A2`, reboot back. Then Tom decides whether
-the NPU placement (privacy filter and stream guard) is worth the cost or both
-stay on their CPU backends. C against B is the price of the hold, which only
-matters once a model runs on the NPU beside the GPU.
+outside A's spread, run arm A' first, before keeping (section 4.7), while the
+EFI default is still `$OLD`. Each step starts in a new SSH session, so it
+reads the names from the file section 4.3 wrote:
+
+```sh
+. /var/tmp/npu-enable/window.env
+sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # Default Entry: $OLD
+sudo bootctl set-oneshot "$OLD"; sudo systemctl reboot        # go: the old generation
+# after it answers:
+. /var/tmp/npu-enable/window.env
+test "$(readlink -f /run/booted-system)" = "$RUN" && echo booted-old   # amd_iommu=off in /proc/cmdline
+#   run this section with ARM=A2
+sudo bootctl set-oneshot "$NEW"; sudo systemctl reboot        # return: the new generation
+# after it answers:
+. /var/tmp/npu-enable/window.env
+test "$(readlink -f /run/booted-system)" = "$TOP" && echo booted-new   # iommu=pt in /proc/cmdline
+```
+
+Without the file, `$OLD` is empty in the new session: `set-oneshot ""`
+clears the one-shot, and the host boots its default instead. Before keeping
+that default is `$OLD`, so the way back would then stay on the old
+generation; after keeping it is the new one, so arm A2 would run on the new
+generation. If keeping already happened, `set-oneshot "$OLD"` still goes, and
+a plain reboot comes back. The `booted-*` lines and each `env.txt` show which
+generation an arm ran on.
+
+Then Tom decides, against the loss he fixed in section 4.0, whether the NPU
+placement (privacy filter and stream guard) is worth the cost or both stay on
+their CPU backends. C against B is the price of the hold, which only matters
+once a model runs on the NPU beside the GPU.
 
 The arm A results must be kept before the reboot: `/var/tmp` survives it on
 this host, and the receipt goes into the branch (section 4.7).
@@ -555,6 +768,9 @@ this host, and the receipt goes into the branch (section 4.7).
 | Clock script `status` and level parsing | [read on host] |
 | Clock script `hold`/`release`/failed hold on a fake sysfs tree; unit releases via `ExecStopPost` | [cpu-tested] in `checks.strix-fabric-clock`; on the GPU [to measure] |
 | Boot fallback: `$OLD` found from the running generation, both IDs on the ESP | [written]; the lookup logic was run on a fake entries directory; the ESP itself is root-only and was not listed |
+| Stop path that unstages the new generation, `window.env`, rollback by generation number with the `default-is-run` check, arm A' in both directions | [written] 2026-12-11, not run; the builder's default-entry rule [read on host] |
+| Branch merged up to `main` before the window | not done: a window step (section 4.0, point 3); the per-host `compare.nix` command there [evaluated] for strix-worker on NAS (3fbd619f against 4de56ae0: equal) |
+| Acceptable GPU prefill loss; the GPU lock and reopen signal | Tom's decisions, open; planning case 13-16% |
 | Other hosts unchanged (`compare.nix`) | [evaluated]: strix-worker, nas, ps4-dummy equal; client differs only by the embedded flake source |
 | NPU open from llama-swap's sandbox | [to measure], section 4.5 second smoke |
 | IOMMU on, `amdxdna` bound, `/dev/accel/accel0`, XRT open | [to measure] at the reboot |
