@@ -1,0 +1,51 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -183,6 +183,19 @@
+ set(AOTRITON_ALT_TRITON_WHEEL_CONFIG_FILE "" CACHE STRING "Specify how to use alternative Triton wheels for different architectures in a YAML config file (resolved format -- see docs/AltWheelExample.yaml).")
+ set(AOTRITON_TUNING_DATABASE_ROOT "" CACHE PATH "Root directory containing per-family tuning database trees (<family>/database/amd/<arch>/..., same shape as modules/<family>/database). When set, used instead of modules/*/database as the source of tuning data.")
+ 
++# A backend compiler is needed only for architectures that backend serves.
++# Keep the LLVM correctness tripwire for every selected FlyDSL architecture.
++set(AOTRITON_SELECTED_ARCHES ${AOTRITON_TARGET_ARCH})
++if(AOTRITON_OVERRIDE_TARGET_GPUS)
++  set(AOTRITON_SELECTED_ARCHES ${AOTRITON_OVERRIDE_TARGET_GPUS})
++endif()
++set(AOTRITON_BUILD_FLYDSL OFF)
++foreach(_arch IN LISTS AOTRITON_SELECTED_ARCHES)
++  if(_arch MATCHES "^gfx(950|1201)(_|$)")
++    set(AOTRITON_BUILD_FLYDSL ON)
++  endif()
++endforeach()
++
+ if(AOTRITON_ALT_TRITON_WHEEL_CONFIG_FILE)
+   cmake_path(IS_ABSOLUTE AOTRITON_ALT_TRITON_WHEEL_CONFIG_FILE altwheel_yaml_is_absolute)
+   if(NOT ${altwheel_yaml_is_absolute})
+@@ -235,7 +248,7 @@
+     break()
+   endif()
+ endforeach()
+-if(FLYDSL_LLVM_PIN AND NOT AOTRITON_NOIMAGE_MODE AND NOT AOTRITON_USE_LOCAL_FLYDSL_WHEEL)
++if(FLYDSL_LLVM_PIN AND NOT AOTRITON_NOIMAGE_MODE AND NOT AOTRITON_USE_LOCAL_FLYDSL_WHEEL AND AOTRITON_BUILD_FLYDSL)
+   message(FATAL_ERROR
+     "third_party/flydsl-llvm.txt pins ${FLYDSL_LLVM_PIN}, which means the FlyDSL "
+     "wheel this release needs cannot be the one third_party/flydsl-compiler.txt "
+@@ -466,7 +479,7 @@
+ 
+ # Two independent pins: the COMPILER wheel (flydsl-compiler.txt, overridden by
+ # AOTRITON_USE_LOCAL_FLYDSL_WHEEL) and the kernel SOURCE TREE (flydsl-kernel.txt).
+-if(NOT AOTRITON_NOIMAGE_MODE)
++if(NOT AOTRITON_NOIMAGE_MODE AND AOTRITON_BUILD_FLYDSL)
+   # Not the bundled-MLIR extension: its filename carries an LLVM version.
+   set(AOTRITON_FLYDSL_STAMP "${VENV_SITE}/flydsl/__init__.py")
+   if(AOTRITON_USE_LOCAL_FLYDSL_WHEEL)
+--- a/v3src/CMakeLists.txt
++++ b/v3src/CMakeLists.txt
+@@ -131,7 +131,7 @@
+   set(AOTRITON_DEBUG_SKIP_TRITON_KERNELS_ENV 0)
+ endif()
+ 
+-if(NOT AOTRITON_NOIMAGE_MODE)
++if(NOT AOTRITON_NOIMAGE_MODE AND EFFECTIVE_TARGET_GPUS MATCHES "gfx(942|950)(_|;|$)")
+   find_package(Git REQUIRED)
+   ## Handle aiter.txt
+   # CAVEAT: MUST USE GIT TAG OTHERWISE GIT_SHALLOW WILL NOT WORK

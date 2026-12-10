@@ -17,6 +17,12 @@ double Millis(Clock::time_point start) {
   return std::chrono::duration<double, std::milli>(Clock::now() - start)
       .count();
 }
+AttentionMode Attention(const ext::AsrRunnerOptions& options) {
+  if (const auto* mode = ext::FindOption<std::string>(
+          options.provider_options, "--vibevoice-attention-mode"))
+    return ParseAttentionMode(*mode);
+  return AttentionMode::kEager;
+}
 class Runner final : public ext::AsrRunner {
 public:
   explicit Runner(const ext::AsrRunnerOptions& options)
@@ -24,7 +30,8 @@ public:
         tokenizer_(options.model_root),
         weights_(std::make_shared<hip::DeviceWeights>(files_)),
         encoder_(weights_),
-        decoder_(weights_, options.maximum_context_tokens),
+        attention_mode_(Attention(options)),
+        decoder_(weights_, options.maximum_context_tokens, attention_mode_),
         context_capacity_(options.maximum_context_tokens) {
     if (const auto* seed = ext::FindOption<std::int64_t>(
             options.provider_options, "--vibevoice-noise-seed")) {
@@ -191,7 +198,8 @@ public:
               "call-diarization:vibevoice-native-hip:bf16-causal-gqa-v1:" +
               (noise_mode_ == NoiseMode::kSample
                    ? "sample:seed=" + std::to_string(noise_seed_)
-                   : std::string("mean")),
+                   : std::string("mean")) +
+              ":attention=" + std::string(AttentionModeName(attention_mode_)),
           .audio_encoder = proof,
           .text_decoder = proof};
       result->chunks = 1;
@@ -217,6 +225,7 @@ private:
   Tokenizer tokenizer_;
   std::shared_ptr<hip::DeviceWeights> weights_;
   hip::AudioEncoder encoder_;
+  AttentionMode attention_mode_;
   hip::TextDecoder decoder_;
   std::size_t context_capacity_;
   std::uint64_t noise_seed_{};

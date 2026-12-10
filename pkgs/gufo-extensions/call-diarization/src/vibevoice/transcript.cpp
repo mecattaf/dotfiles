@@ -1,9 +1,9 @@
-#include "transcript.hpp"
-
 #include <cctype>
 #include <cmath>
 #include <gufo/ext/json.hpp>
 #include <stdexcept>
+
+#include "transcript.hpp"
 
 namespace gufo::models::vibevoice {
 namespace {
@@ -31,6 +31,12 @@ void Append(std::string& text, std::string_view content) {
   if (!text.empty())
     text += ' ';
   text.append(content);
+}
+bool KnownNonlexicalEvent(std::string_view content) {
+  content = Trim(content);
+  return content == "[Silence]" || content == "[Environmental Sounds]" ||
+         content == "[Human Sounds]" || content == "[Music]" ||
+         content == "[Footsteps]" || content == "[Noise]";
 }
 std::optional<std::string> Speaker(const json::Value& row) {
   const auto* v = row.find("Speaker");
@@ -68,6 +74,9 @@ void ParseTranscript(std::string_view decoded, double duration,
         end < start || end > duration)
       throw std::invalid_argument(
           "VibeVoice native timestamp outside audio bounds");
+    if (start == end && !KnownNonlexicalEvent(content))
+      throw std::invalid_argument(
+          "VibeVoice zero-duration record requires a known nonlexical event");
     segments.push_back({start, end, content, Speaker(row)});
     Append(text, content);
   }

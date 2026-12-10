@@ -31,6 +31,9 @@ void ValidateGenerationConfig(const gufo::json::Value& config);
 bool Probe(std::string_view directory);
 enum class NoiseMode { kSample, kMean };
 NoiseMode ParseNoiseMode(std::string_view value);
+enum class AttentionMode { kEager, kMath, kAotriton };
+AttentionMode ParseAttentionMode(std::string_view value);
+std::string_view AttentionModeName(AttentionMode mode);
 
 // Owns immutable mappings; discovery reads only bounded metadata, never HIP.
 class ModelFiles {

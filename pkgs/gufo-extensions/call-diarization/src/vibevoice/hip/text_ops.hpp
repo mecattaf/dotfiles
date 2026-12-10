@@ -79,7 +79,8 @@ void LaunchTextBatchedAttention(
     float* out_context, void* out_context_bfloat16, std::uint32_t layer_index,
     std::uint32_t start_position, std::size_t tokens, std::uint32_t max_context,
     std::uint32_t num_heads, std::uint32_t num_key_value_heads,
-    std::uint32_t head_dim, hipStream_t stream, float* score_scratch = nullptr);
+    std::uint32_t head_dim, hipStream_t stream, float* score_scratch = nullptr,
+    bool fp32_scores = false);
 
 /// Batch-one decode attention over the float32 KV cache.
 ///
@@ -99,7 +100,8 @@ void LaunchTextBatchedAttention(
     float* out_context, void* out_context_bfloat16, std::uint32_t layer_index,
     std::uint32_t position, std::uint32_t max_context, std::uint32_t num_heads,
     std::uint32_t num_key_value_heads, std::uint32_t head_dim,
-    hipStream_t stream, float* score_scratch = nullptr);
+    hipStream_t stream, float* score_scratch = nullptr,
+    bool fp32_scores = false);
 
 /// One weight tensor in a batch-one decode GEMV dispatch.
 struct TextDecodeGemvTensor {

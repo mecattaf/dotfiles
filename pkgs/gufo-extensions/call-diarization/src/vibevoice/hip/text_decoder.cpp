@@ -1,11 +1,11 @@
 // Dense GQA execution and BF16 boundary ordering adapted from Gufo v0.41.0
 // Qwen3-ASR (MIT), with Qwen2.5 bias/no-QK-norm and bounded chunked prefill.
-#include "text_decoder.hpp"
-
 #include <array>
 
+#include "aot_attention.hpp"
 #include "audio_ops.hpp"
 #include "blas.hpp"
+#include "text_decoder.hpp"
 #include "text_ops.hpp"
 
 namespace gufo::models::vibevoice::hip {
@@ -26,9 +26,11 @@ std::string Name(std::size_t layer, const char* suffix) {
 }
 }  // namespace
 struct TextDecoder::Impl {
-  Impl(std::shared_ptr<DeviceWeights> w, std::size_t context)
+  Impl(std::shared_ptr<DeviceWeights> w, std::size_t context,
+       AttentionMode mode)
       : weights(std::move(w)),
         capacity(CheckedContext(context)),
+        attention_mode(mode),
         hidden(kBatch * kHidden),
         q(kBatch * kHidden),
         k(kBatch * 512),
@@ -39,14 +41,19 @@ struct TextDecoder::Impl {
         up(kBatch * kIntermediate),
         ffn(kBatch * kHidden),
         scratch(kBatch * kIntermediate),
-        key_cache(kLayers * 512 * capacity),
-        value_cache(kLayers * 512 * capacity),
+        key_cache(mode == AttentionMode::kAotriton ? 0
+                                                   : kLayers * 512 * capacity),
+        value_cache(
+            mode == AttentionMode::kAotriton ? 0 : kLayers * 512 * capacity),
         logits(kVocab),
         argmax(TextArgmaxScratchElements()),
         ids(kBatch),
         selected(1) {
     if (context < 2 || context > 131072)
       throw std::invalid_argument("VibeVoice context must be2..131072");
+    (void)AttentionModeName(mode);
+    if (mode == AttentionMode::kAotriton)
+      aot_attention = std::make_unique<AotAttention>(capacity);
     for (std::size_t i = 0; i < kLayers; ++i) {
       Layer l{};
       l.q =
@@ -125,7 +132,8 @@ struct TextDecoder::Impl {
     LaunchTextRMSNorm(hidden.get(), layers.front().norm, scratch.get(), rows,
                       kHidden, 1e-6F, stream);
     float* scores = nullptr;
-    if (std::size_t(start) + rows > 12288) {
+    if (attention_mode != AttentionMode::kAotriton &&
+        std::size_t(start) + rows > 12288) {
       const auto required =
           rows * 28 * ((std::size_t(start) + rows + 255) / 256 * 256);
       if (attention_scores.size() < required)
@@ -142,15 +150,20 @@ struct TextDecoder::Impl {
                         start, static_cast<std::uint32_t>(i),
                         static_cast<std::uint32_t>(capacity), key_cache.get(),
                         value_cache.get(), stream);
-      if (rows != 1 ||
-          !LaunchTextDecodeAttention(
-              q.get(), key_cache.get(), value_cache.get(), attention.get(),
-              scratch.get(), static_cast<std::uint32_t>(i), start,
-              static_cast<std::uint32_t>(capacity), 28, 4, 128, stream, scores))
+      if (aot_attention)
+        aot_attention->Run(q.get(), k.get(), v.get(), scratch.get(), rows,
+                           start, i, stream);
+      else if (rows != 1 ||
+               !LaunchTextDecodeAttention(
+                   q.get(), key_cache.get(), value_cache.get(), attention.get(),
+                   scratch.get(), static_cast<std::uint32_t>(i), start,
+                   static_cast<std::uint32_t>(capacity), 28, 4, 128, stream,
+                   scores, attention_mode == AttentionMode::kMath))
         LaunchTextBatchedAttention(
             q.get(), key_cache.get(), value_cache.get(), attention.get(),
             scratch.get(), static_cast<std::uint32_t>(i), start, rows,
-            static_cast<std::uint32_t>(capacity), 28, 4, 128, stream, scores);
+            static_cast<std::uint32_t>(capacity), 28, 4, 128, stream, scores,
+            attention_mode == AttentionMode::kMath);
       Gemm(l.o, projection.get(), rows, kHidden, kHidden);
       LaunchTextResidualAddRMSNorm(hidden.get(), projection.get(), l.post,
                                    scratch.get(), rows, kHidden, 1e-6F, stream);
@@ -428,6 +441,7 @@ struct TextDecoder::Impl {
   }
   std::shared_ptr<DeviceWeights> weights;
   std::size_t capacity;
+  AttentionMode attention_mode;
   Stream stream;
   Blas blas{stream};
   GemmLt lt;
@@ -441,9 +455,11 @@ struct TextDecoder::Impl {
   std::function<bool()> cancelled;
   std::size_t cache_tokens{0};
   bool session_ready{false}, session_logits{false};
+  std::unique_ptr<AotAttention> aot_attention;
 };
-TextDecoder::TextDecoder(std::shared_ptr<DeviceWeights> w, std::size_t c)
-    : impl_(std::make_unique<Impl>(std::move(w), c)) {}
+TextDecoder::TextDecoder(std::shared_ptr<DeviceWeights> w, std::size_t c,
+                         AttentionMode attention)
+    : impl_(std::make_unique<Impl>(std::move(w), c, attention)) {}
 TextDecoder::~TextDecoder() = default;
 std::vector<std::uint32_t> TextDecoder::Generate(
     std::span<const std::uint32_t> p, const float* a, std::size_t n,

@@ -2,6 +2,7 @@
   lib,
   gufo,
   nemo-speech-cpp,
+  aotriton,
   extensionRevision,
 }:
 let
@@ -54,7 +55,7 @@ base.overrideAttrs (old: {
     corePatch
     noNpuPatch
   ];
-  buildInputs = (old.buildInputs or [ ]) ++ [ nemo-speech-cpp ];
+  buildInputs = (old.buildInputs or [ ]) ++ [ nemo-speech-cpp aotriton ];
   cmakeFlags = (old.cmakeFlags or [ ]) ++ [
     "-DGUFO_EXTENSIONS=call_diarization"
     "-DENGINE_ENABLE_HIP=ON"

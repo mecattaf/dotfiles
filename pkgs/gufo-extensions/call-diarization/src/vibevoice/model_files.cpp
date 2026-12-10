@@ -114,6 +114,27 @@ NoiseMode ParseNoiseMode(std::string_view value) {
     return NoiseMode::kMean;
   throw std::invalid_argument("VibeVoice noise mode must be sample or mean");
 }
+AttentionMode ParseAttentionMode(std::string_view value) {
+  if (value == "eager")
+    return AttentionMode::kEager;
+  if (value == "math")
+    return AttentionMode::kMath;
+  if (value == "aotriton")
+    return AttentionMode::kAotriton;
+  throw std::invalid_argument(
+      "VibeVoice attention mode must be eager, math or aotriton");
+}
+std::string_view AttentionModeName(AttentionMode mode) {
+  switch (mode) {
+    case AttentionMode::kEager:
+      return "eager";
+    case AttentionMode::kMath:
+      return "math";
+    case AttentionMode::kAotriton:
+      return "aotriton";
+  }
+  throw std::invalid_argument("invalid VibeVoice attention mode");
+}
 
 bool Probe(std::string_view path) {
   try {

@@ -41,11 +41,15 @@ gufo_extension_target(
     hip::host roc::hipblas roc::hipblaslt
 )
 if(TARGET gufo_call_diarization_vibevoice_hip)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(VIBEVOICE_AOTRITON REQUIRED IMPORTED_TARGET granite-aotriton)
+  target_link_libraries(gufo_call_diarization_vibevoice_hip PRIVATE PkgConfig::VIBEVOICE_AOTRITON)
   target_compile_definitions(gufo_call_diarization_vibevoice_hip PRIVATE ENGINE_ENABLE_HIP=1)
   target_include_directories(gufo_call_diarization_vibevoice_hip PRIVATE "${GUFO_EXTENSION_BUILD_ROOT}/src")
   set_target_properties(gufo_call_diarization_vibevoice_hip PROPERTIES HIP_STANDARD 20 HIP_STANDARD_REQUIRED YES)
   gufo_extension_hip_sources(gufo_call_diarization_vibevoice_hip
-    SOURCES src/vibevoice/hip/audio_ops.hip src/vibevoice/hip/text_ops.hip)
+    SOURCES src/vibevoice/hip/audio_ops.hip src/vibevoice/hip/text_ops.hip
+      src/vibevoice/hip/aot_attention.hip)
 endif()
 
 gufo_extension_target(

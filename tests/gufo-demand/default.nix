@@ -215,6 +215,7 @@ assert
     "--vibevoice-noise-seed"
     "--nemotron-speaker-segments"
     "--vibevoice-noise-mode"
+    "--vibevoice-attention-mode"
   ];
 assert speechPackage.doInstallCheck;
 assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''

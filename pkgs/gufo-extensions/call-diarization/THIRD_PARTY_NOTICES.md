@@ -29,3 +29,13 @@ Streaming-7B checkpoint at 60d858b518b4e19d404af3737f848fc185b30177.
 The streaming polyphase resampler adapts gufo-extensions/nemotron_asr,
 Copyright (c) 2026 mduka, MIT; its full license is in LICENSE.nemotron_asr.
 The full Gufo source license is retained in LICENSE.gufo.
+
+The optional, unadvertised DFlash2 proposal/cache work follows vibevoice.c's
+dflash2 branch at 998aafe6cfb4b6960ef1ae66af347eae54d946d4, Copyright (c) 2026
+Nikita Davidchuk and vibevoice.c contributors, MIT. Its complete license is
+retained in LICENSE.vibevoice_c. The native HIP target verifier preserves
+this bundle's own single-token arithmetic; the CUDA/FP16 runtime is not a
+dependency. A compatible drafter is separately distributed under MIT at
+Ar4ikov/VibeVoice-ASR-DFlash2-Drafter at
+795e2a5df698ecf54b99bd629aca50758d062be9.
+No drafter weights are distributed or downloaded by the build.

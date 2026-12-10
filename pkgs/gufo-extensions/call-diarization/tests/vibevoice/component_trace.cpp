@@ -73,7 +73,10 @@ int main(int argc, char** argv) {
       embeddings = official.get();
     }
     v::hip::TextDecoder decoder(
-        weights, prompt.size() + std::stoull(args.at("--max-new")) + 8);
+        weights, prompt.size() + std::stoull(args.at("--max-new")) + 8,
+        v::ParseAttentionMode(args.contains("--attention-mode")
+                                  ? args.at("--attention-mode")
+                                  : "eager"));
     v::hip::TextTrace text;
     std::vector<std::uint32_t> ids;
     if (args.contains("--teacher")) {

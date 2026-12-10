@@ -161,10 +161,12 @@ __global__ void Qwen2RoPE(float* q, float* k, float* v, const float* qb,
     v[at + half] = B(v[at + half] + vb[head * dim + d + half]);
     const auto dst =
         ((std::size_t(layer) * 4 + head) * capacity + start + row) * dim + d;
-    kc[dst] = k[at];
-    kc[dst + half] = k[at + half];
-    vc[dst] = v[at];
-    vc[dst + half] = v[at + half];
+    if (kc && vc) {
+      kc[dst] = k[at];
+      kc[dst + half] = k[at + half];
+      vc[dst] = v[at];
+      vc[dst + half] = v[at + half];
+    }
   }
 }
 }  // namespace

@@ -19,7 +19,8 @@ struct ChunkDecodeResult {
 };
 class TextDecoder {
 public:
-  TextDecoder(std::shared_ptr<DeviceWeights> weights, std::size_t context);
+  TextDecoder(std::shared_ptr<DeviceWeights> weights, std::size_t context,
+              AttentionMode attention = AttentionMode::kEager);
   ~TextDecoder();
   std::vector<std::uint32_t> Generate(
       std::span<const std::uint32_t> prompt, const float* audio,

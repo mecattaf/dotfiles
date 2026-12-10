@@ -279,7 +279,23 @@ __launch_bounds__(WavesPerBlock * 32, 4) __global__
 /// context length.
 constexpr std::size_t kBatchedAttentionWaveMinSequence = 64;
 
-template<bool ExternalScores>
+template<bool Eager>
+__device__ __forceinline__ float AttentionScore(float dot, float scale) {
+  if constexpr (Eager)
+    return static_cast<float>(
+        hip_bfloat16(static_cast<float>(hip_bfloat16(dot)) * scale));
+  else
+    return dot * scale;
+}
+template<bool Eager>
+__device__ __forceinline__ float AttentionProbability(float probability) {
+  if constexpr (Eager)
+    return static_cast<float>(hip_bfloat16(probability));
+  else
+    return probability;
+}
+
+template<bool ExternalScores, bool Eager = true>
 __launch_bounds__(256) __global__ void TextBatchedAttentionKernel(
     const float* __restrict__ query, const float* __restrict__ key_cache,
     const float* __restrict__ value_cache, float* __restrict__ out_context,
@@ -338,8 +354,7 @@ __launch_bounds__(256) __global__ void TextBatchedAttentionKernel(
         dot += __shfl_xor(dot, offset);
       }
       if (lane == 0U) {
-        scores[key] = static_cast<float>(
-            hip_bfloat16(static_cast<float>(hip_bfloat16(dot)) * scale));
+        scores[key] = AttentionScore<Eager>(dot, scale);
       }
     }
   } else {
@@ -352,8 +367,7 @@ __launch_bounds__(256) __global__ void TextBatchedAttentionKernel(
         const float4 k = key_vec[vector];
         dot += (q.x * k.x) + (q.y * k.y) + (q.z * k.z) + (q.w * k.w);
       }
-      scores[key] = static_cast<float>(
-          hip_bfloat16(static_cast<float>(hip_bfloat16(dot)) * scale));
+      scores[key] = AttentionScore<Eager>(dot, scale);
     }
   }
   __syncthreads();
@@ -390,7 +404,7 @@ __launch_bounds__(256) __global__ void TextBatchedAttentionKernel(
   const float inverse_sum = 1.0F / reduction[0];
   __syncthreads();
   for (std::size_t key = thread; key < sequence; key += blockDim.x) {
-    scores[key] = static_cast<float>(hip_bfloat16(scores[key] * inverse_sum));
+    scores[key] = AttentionProbability<Eager>(scores[key] * inverse_sum);
   }
   __syncthreads();
 
@@ -531,7 +545,7 @@ constexpr std::uint32_t kDecodeAttentionUnroll = 8;
 /// accumulation order, so short contexts must keep using the shared kernel.
 constexpr std::uint32_t kDecodeAttentionMinSequence = 64;
 
-template<bool ExternalScores>
+template<bool ExternalScores, bool Eager = true>
 __launch_bounds__(kDecodeAttentionThreads) __global__
     void TextDecodeAttentionKernel(
         const float* __restrict__ query, const float* __restrict__ key_cache,
@@ -600,8 +614,8 @@ __launch_bounds__(kDecodeAttentionThreads) __global__
         dot[slot] += __shfl_xor(dot[slot], offset);
       }
       if (lane == 0U) {
-        scores[base + (slot * kWaves)] = static_cast<float>(
-            hip_bfloat16(static_cast<float>(hip_bfloat16(dot[slot])) * scale));
+        scores[base + (slot * kWaves)] =
+            AttentionScore<Eager>(dot[slot], scale);
       }
     }
   }
@@ -617,8 +631,7 @@ __launch_bounds__(kDecodeAttentionThreads) __global__
       dot += __shfl_xor(dot, offset);
     }
     if (lane == 0U) {
-      scores[key] = static_cast<float>(
-          hip_bfloat16(static_cast<float>(hip_bfloat16(dot)) * scale));
+      scores[key] = AttentionScore<Eager>(dot, scale);
     }
   }
   __syncthreads();
@@ -656,7 +669,7 @@ __launch_bounds__(kDecodeAttentionThreads) __global__
   const float inverse_sum = 1.0F / reduction[0];
   __syncthreads();
   for (std::size_t key = thread; key < sequence; key += blockDim.x) {
-    scores[key] = static_cast<float>(hip_bfloat16(scores[key] * inverse_sum));
+    scores[key] = AttentionProbability<Eager>(scores[key] * inverse_sum);
   }
   __syncthreads();
 
@@ -957,29 +970,37 @@ void LaunchTextBatchedAttention(
     float* out_context, void* out_context_bfloat16, std::uint32_t layer_index,
     std::uint32_t start_position, std::size_t tokens, std::uint32_t max_context,
     std::uint32_t num_heads, std::uint32_t num_key_value_heads,
-    std::uint32_t head_dim, hipStream_t stream, float* score_scratch) {
+    std::uint32_t head_dim, hipStream_t stream, float* score_scratch,
+    bool fp32_scores) {
   if (tokens == 0U || num_heads == 0U || num_key_value_heads == 0U) {
     return;
   }
   const dim3 grid(num_heads, static_cast<unsigned int>(tokens));
   const std::size_t sequence =
       static_cast<std::size_t>(start_position) + tokens;
-  if (score_scratch) {
-    TextBatchedAttentionKernel<true><<<grid, 256, 0, stream>>>(
-        query, key_cache, value_cache, out_context,
-        static_cast<hip_bfloat16*>(out_context_bfloat16), layer_index,
-        start_position, tokens, max_context, num_heads, num_key_value_heads,
-        head_dim, score_scratch, sequence);
-  } else {
-    if (sequence > 12288)
-      throw std::length_error("long attention requires external score scratch");
-    TextBatchedAttentionKernel<false>
-        <<<grid, 256, sequence * sizeof(float), stream>>>(
-            query, key_cache, value_cache, out_context,
-            static_cast<hip_bfloat16*>(out_context_bfloat16), layer_index,
-            start_position, tokens, max_context, num_heads, num_key_value_heads,
-            head_dim, nullptr, sequence);
-  }
+  auto dispatch = [&]<bool Eager>() {
+    if (score_scratch) {
+      TextBatchedAttentionKernel<true, Eager><<<grid, 256, 0, stream>>>(
+          query, key_cache, value_cache, out_context,
+          static_cast<hip_bfloat16*>(out_context_bfloat16), layer_index,
+          start_position, tokens, max_context, num_heads, num_key_value_heads,
+          head_dim, score_scratch, sequence);
+    } else {
+      if (sequence > 12288)
+        throw std::length_error(
+            "long attention requires external score scratch");
+      TextBatchedAttentionKernel<false, Eager>
+          <<<grid, 256, sequence * sizeof(float), stream>>>(
+              query, key_cache, value_cache, out_context,
+              static_cast<hip_bfloat16*>(out_context_bfloat16), layer_index,
+              start_position, tokens, max_context, num_heads,
+              num_key_value_heads, head_dim, nullptr, sequence);
+    }
+  };
+  if (fp32_scores)
+    dispatch.template operator()<false>();
+  else
+    dispatch.template operator()<true>();
 }
 
 bool LaunchTextDecodeAttention(
@@ -987,7 +1008,7 @@ bool LaunchTextDecodeAttention(
     float* out_context, void* out_context_bfloat16, std::uint32_t layer_index,
     std::uint32_t position, std::uint32_t max_context, std::uint32_t num_heads,
     std::uint32_t num_key_value_heads, std::uint32_t head_dim,
-    hipStream_t stream, float* score_scratch) {
+    hipStream_t stream, float* score_scratch, bool fp32_scores) {
   const std::size_t sequence = static_cast<std::size_t>(position) + 1U;
   if (query == nullptr || key_cache == nullptr || value_cache == nullptr ||
       out_context == nullptr || num_heads == 0U || num_key_value_heads == 0U ||
@@ -997,23 +1018,30 @@ bool LaunchTextDecodeAttention(
       sequence < kDecodeAttentionMinSequence) {
     return false;
   }
-  if (score_scratch) {
-    TextDecodeAttentionKernel<true>
-        <<<num_heads, kDecodeAttentionThreads, 0, stream>>>(
-            query, key_cache, value_cache, out_context,
-            static_cast<hip_bfloat16*>(out_context_bfloat16), layer_index,
-            position, max_context, num_heads, num_key_value_heads, head_dim,
-            score_scratch, sequence);
-  } else {
-    if (sequence > 12288)
-      throw std::length_error("long attention requires external score scratch");
-    TextDecodeAttentionKernel<false>
-        <<<num_heads, kDecodeAttentionThreads, sequence * sizeof(float),
-           stream>>>(query, key_cache, value_cache, out_context,
-                     static_cast<hip_bfloat16*>(out_context_bfloat16),
-                     layer_index, position, max_context, num_heads,
-                     num_key_value_heads, head_dim, nullptr, sequence);
-  }
+  auto dispatch = [&]<bool Eager>() {
+    if (score_scratch) {
+      TextDecodeAttentionKernel<true, Eager>
+          <<<num_heads, kDecodeAttentionThreads, 0, stream>>>(
+              query, key_cache, value_cache, out_context,
+              static_cast<hip_bfloat16*>(out_context_bfloat16), layer_index,
+              position, max_context, num_heads, num_key_value_heads, head_dim,
+              score_scratch, sequence);
+    } else {
+      if (sequence > 12288)
+        throw std::length_error(
+            "long attention requires external score scratch");
+      TextDecodeAttentionKernel<false, Eager>
+          <<<num_heads, kDecodeAttentionThreads, sequence * sizeof(float),
+             stream>>>(query, key_cache, value_cache, out_context,
+                       static_cast<hip_bfloat16*>(out_context_bfloat16),
+                       layer_index, position, max_context, num_heads,
+                       num_key_value_heads, head_dim, nullptr, sequence);
+    }
+  };
+  if (fp32_scores)
+    dispatch.template operator()<false>();
+  else
+    dispatch.template operator()<true>();
   return true;
 }
 

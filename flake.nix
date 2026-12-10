@@ -680,6 +680,7 @@
           gufo-call-diarization = pkgs.callPackage ./pkgs/gufo-call-diarization.nix {
             gufo = inputs.gufo.packages.${system}.default;
             nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
+            aotriton = self.packages.${system}.call-diarization-aotriton;
             # Identify the actual extension tree. Updating a benchmark report
             # or a host option must not rebuild an unchanged inference binary.
             extensionRevision = "nix-source:${
@@ -693,6 +694,13 @@
               )
             }";
           };
+          call-diarization-aotriton =
+            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage
+              ./pkgs/gufo-extensions/call-diarization/nix/aotriton-source.nix
+              {
+                hipRuntime = inputs.gufo.packages.${system}.default.rocmPackages.clr;
+                deviceLibs = inputs.gufo.packages.${system}.default.rocmPackages.rocm-device-libs;
+              };
           # Compatibility name for the existing NVIDIA route module.
           gufo-nemotron-speech = self.packages.${system}.gufo-call-diarization;
           d3-torch-rocm = strixAi.torch-rocm.override {

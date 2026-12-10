@@ -25,6 +25,9 @@ int main(int argc, char** argv) {
   assert(v::ParseNoiseMode("sample") == v::NoiseMode::kSample);
   assert(v::ParseNoiseMode("mean") == v::NoiseMode::kMean);
   Reject([] { (void)v::ParseNoiseMode("none"); });
+  for (auto mode : {"eager", "math", "aotriton"})
+    assert(v::AttentionModeName(v::ParseAttentionMode(mode)) == mode);
+  Reject([] { (void)v::ParseAttentionMode("sdpa"); });
   auto generation = v::ReadJson(std::filesystem::path(argv[1]).parent_path() /
                                 "generation_config.json");
   v::ValidateGenerationConfig(generation);
@@ -80,6 +83,18 @@ int main(int argc, char** argv) {
                        &result);
   });
   assert(result.text == before);
+  Reject([&] {
+    v::ParseTranscript(
+        "[{\"Start\":1,\"End\":1,\"Speaker\":0,\"Content\":\"speech\"}]", 2,
+        &result);
+  });
+  assert(result.text == before);
+  gufo::ext::TranscriptionResult point;
+  v::ParseTranscript("[{\"Start\":1,\"End\":1,\"Content\":\"[Human Sounds]\"}]",
+                     2, &point);
+  assert(point.segments.size() == 1 && point.segments[0].start == 1 &&
+         point.segments[0].end == 1 && !point.segments[0].speaker);
+  assert(point.text == "[Human Sounds]");
   Reject([&] {
     v::ParseTranscript(
         "[{\"Start\":0,\"End\":1,\"Speaker\":-1,\"Content\":\"bad\"}]", 2,

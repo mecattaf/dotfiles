@@ -1,0 +1,20 @@
+--- a/v3src/CMakeLists.txt
++++ b/v3src/CMakeLists.txt
+@@ -357,7 +357,7 @@
+         -o "${AKS2}"
+         ${AKS2_OPTIONS}
+         --hsaco_manifest "${HSACO_MANIFEST}"
+-        DEPENDS aotriton_v2_compile "${HSACO_MANIFEST}"
++        DEPENDS ${RULE} "${HSACO_MANIFEST}"
+         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_PARENT_DIR}"
+         COMMAND_EXPAND_LISTS)
+       list(APPEND ALL_AKS2 "${AKS2}")
+@@ -426,7 +426,7 @@
+         "${VENV_BIN_PYTHON}" -m aotriton.flatzip
+         --manifest "${ZIP_MANIFEST}"
+         -o "${ZIP_OUT}"
+-        DEPENDS aotriton_v3_aks2 "${ZIP_MANIFEST}" ${ZIP_AKS2_DEPS}
++        DEPENDS "${ZIP_MANIFEST}" ${ZIP_AKS2_DEPS}
+         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_PARENT_DIR}"
+         COMMAND_EXPAND_LISTS)
+       list(APPEND ALL_ZIPS "${ZIP_OUT}")

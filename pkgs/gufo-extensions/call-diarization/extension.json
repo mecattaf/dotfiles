@@ -116,6 +116,9 @@
   "packages": [
     {
       "nix": "nemo-speech-cpp"
+    },
+    {
+      "pkg_config": "granite-aotriton"
     }
   ],
   "options": [
@@ -155,6 +158,18 @@
         "vibevoice-asr"
       ],
       "help": "Original acoustic VAE sampling (sample, default) or the official deterministic encoder mean (mean). The seed applies only to sample mode."
+    },
+    {
+      "name": "--vibevoice-attention-mode",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr"
+      ],
+      "help": "Native decoder attention: eager (original BF16 intermediate rounding), math (FP32 scores/probabilities), or aotriton (FlashAttention via AOTriton); default eager until task qualification."
     }
   ],
   "licenses": [
@@ -162,7 +177,9 @@
     "THIRD_PARTY_NOTICES.md",
     "LICENSE.transformers",
     "LICENSE.gufo",
-    "LICENSE.nemotron_asr"
+    "LICENSE.nemotron_asr",
+    "LICENSE.granite",
+    "LICENSE.vibevoice_c"
   ],
   "tests": [
     {
