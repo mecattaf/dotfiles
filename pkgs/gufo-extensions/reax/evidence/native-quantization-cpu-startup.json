@@ -1,0 +1,105 @@
+{
+  "gpu_used": false,
+  "runtime_isolation": "target runtime-test without GPU devices",
+  "cases": [
+    {
+      "precision": "sequential-16bit-reference",
+      "command_argv": [
+        "/nix/store/v35scyj8adc4py26ja27xmvbm949vkmy-gufo-with-extensions-0.41.0/bin/gufo",
+        "decide",
+        "--model",
+        "/tmp/reax-quantization-package/cpu-startup-sequential-16bit-reference.json",
+        "--jsonl"
+      ],
+      "profile": {
+        "schema": "reax14-native-reference-v1",
+        "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+        "precision": "sequential-16bit-reference",
+        "parts": {
+          "utopia": {
+            "weights": "/mnt/library/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+            "decision_config": "/mnt/library/weights/reax-1.4-release/part-utopia/decision_config.json"
+          },
+          "karpo": {
+            "weights": "/mnt/library/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+            "decision_config": "/mnt/library/weights/reax-1.4-release/part-karpo/decision_config.json"
+          },
+          "d3u": {
+            "weights": "/mnt/library/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf"
+          }
+        }
+      },
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "inference_requests": 0,
+      "contract": "Gufo native --jsonl with immediate EOF creates complete provider/member factories then exits; no Decide/Run calls"
+    },
+    {
+      "precision": "sequential-d3-q8_0-candidate",
+      "command_argv": [
+        "/nix/store/v35scyj8adc4py26ja27xmvbm949vkmy-gufo-with-extensions-0.41.0/bin/gufo",
+        "decide",
+        "--model",
+        "/tmp/reax-quantization-package/cpu-startup-sequential-d3-q8_0-candidate.json",
+        "--jsonl"
+      ],
+      "profile": {
+        "schema": "reax14-native-reference-v1",
+        "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+        "precision": "sequential-d3-q8_0-candidate",
+        "parts": {
+          "utopia": {
+            "weights": "/mnt/library/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+            "decision_config": "/mnt/library/weights/reax-1.4-release/part-utopia/decision_config.json"
+          },
+          "karpo": {
+            "weights": "/mnt/library/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+            "decision_config": "/mnt/library/weights/reax-1.4-release/part-karpo/decision_config.json"
+          },
+          "d3u": {
+            "weights": "/tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf"
+          }
+        }
+      },
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "inference_requests": 0,
+      "contract": "Gufo native --jsonl with immediate EOF creates complete provider/member factories then exits; no Decide/Run calls"
+    },
+    {
+      "precision": "sequential-ud-q8_0-candidate",
+      "command_argv": [
+        "/nix/store/v35scyj8adc4py26ja27xmvbm949vkmy-gufo-with-extensions-0.41.0/bin/gufo",
+        "decide",
+        "--model",
+        "/tmp/reax-quantization-package/cpu-startup-sequential-ud-q8_0-candidate.json",
+        "--jsonl"
+      ],
+      "profile": {
+        "schema": "reax14-native-reference-v1",
+        "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+        "precision": "sequential-ud-q8_0-candidate",
+        "parts": {
+          "utopia": {
+            "weights": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf",
+            "decision_config": "/mnt/library/weights/reax-1.4-release/part-utopia/decision_config.json"
+          },
+          "karpo": {
+            "weights": "/mnt/library/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+            "decision_config": "/mnt/library/weights/reax-1.4-release/part-karpo/decision_config.json"
+          },
+          "d3u": {
+            "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+          }
+        }
+      },
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "inference_requests": 0,
+      "contract": "Gufo native --jsonl with immediate EOF constructs all member factories, then exits without Decide/Run"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "reax-quantization-policy-v1",
+  "kind": "candidate-check",
+  "component": "utopia",
+  "policy": "q8-conservative",
+  "qualified": false,
+  "artifact_policy_passed": true,
+  "errors": [],
+  "notes": [
+    "Preserved reax.precision describes source lineage; actual candidate tensor types and this receipt define new precision."
+  ],
+  "unchanged_protected_payloads_compared": 423,
+  "protected_hash_scope": "protected-up-to-16MiB-plus-readout",
+  "requantized_tensor_count": 410,
+  "reference_path": "/mnt/library/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+  "candidate_path": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf",
+  "semantic_metadata_entries_compared": 37,
+  "quantization_bookkeeping_metadata_changes": {
+    "general.file_type": {
+      "reference": 32,
+      "candidate": 7
+    }
+  },
+  "tokenizer_encoded_records_compared": 13,
+  "readout_raw_payload_sha256": {
+    "reference": "ddc28eb0d84c0b5d84e2f99378de00e4ed5b4df97090da45ff3f59fe22efa7d4",
+    "candidate": "ddc28eb0d84c0b5d84e2f99378de00e4ed5b4df97090da45ff3f59fe22efa7d4"
+  },
+  "reference_summary": {
+    "tensor_count": 834,
+    "tensor_payload_bytes": 61402838256,
+    "type_payload_bytes": {
+      "F32": 10810608,
+      "BF16": 61392027648
+    },
+    "type_tensor_counts": {
+      "F32": 423,
+      "BF16": 411
+    },
+    "protected_payload_bytes": 2829382896,
+    "small_protected_hash_limit": 16777216,
+    "large_protected_payloads_not_hashed": [
+      "token_embd.weight"
+    ]
+  },
+  "candidate_summary": {
+    "tensor_count": 834,
+    "tensor_payload_bytes": 33946531056,
+    "type_payload_bytes": {
+      "F32": 10810608,
+      "BF16": 2818572288,
+      "Q8_0": 31117148160
+    },
+    "type_tensor_counts": {
+      "F32": 423,
+      "BF16": 1,
+      "Q8_0": 410
+    },
+    "protected_payload_bytes": 2829382896,
+    "small_protected_hash_limit": 16777216,
+    "protected_hash_scope": "protected-up-to-16MiB-plus-readout",
+    "protected_tensor_count": 424,
+    "protected_payloads_hashed": 423,
+    "protected_payload_bytes_hashed": 10810608,
+    "large_protected_payloads_not_hashed": [
+      "token_embd.weight"
+    ]
+  },
+  "runtime_and_quality_qualified": false,
+  "gpu_used": false,
+  "released_head_raw_byte_proof": {
+    "source": "/mnt/library/weights/reax-1.4-release/part-utopia/readout.safetensors",
+    "pinned_source_file_sha256": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a",
+    "payload_bytes": 5483520,
+    "shape": [
+      255,
+      5376
+    ],
+    "dtype": "F32",
+    "raw_payload_sha256": "ddc28eb0d84c0b5d84e2f99378de00e4ed5b4df97090da45ff3f59fe22efa7d4",
+    "reference_matches_source": true,
+    "candidate_matches_source": true,
+    "method": "Gufo parser raw GGUF bytes versus safetensors raw F32 bytes; no numerical conversion"
+  },
+  "inspector_sha256": "7fc52662328b0d1b710ed913b7768edbc76071e43315a24eab74c43a4fad6438"
+}

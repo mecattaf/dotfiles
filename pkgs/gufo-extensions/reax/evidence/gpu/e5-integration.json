@@ -1,0 +1,880 @@
+{
+ "step": "e5-integration",
+ "wp": "E5",
+ "qualified": false,
+ "gpu_used": true,
+ "what": "Integrated resident R1 build: all three members resident in one runner, Karpo packed NVFP4 (W4A16), shared pass arena and admission, release route over the official part directories and the development GGUF route. Smoke checks only; not a measurement of record.",
+ "host": "strix-coordinator (gfx1151)",
+ "integrated_commit": "8506d487",
+ "module_source_commit": "17e3fdb1",
+ "module_source_note": "the module sources (extension.cmake, extension.json, cmake/, src/, LICENSE, NOTICE, LICENSES/) are identical between module_source_commit and integrated_commit; later commits add scripts and evidence only",
+ "merged_branches": [
+  "reax/c1",
+  "reax/e4",
+  "reax/e1-gemma-pass",
+  "reax/e2 (== reax/e2-nvfp4-gemm)",
+  "reax/l1 (== reax/l1-gemma-loaders)",
+  "reax/l2",
+  "reax/c3-lock",
+  "reax/c4-fleet",
+  "reax/e3-d3-workspace"
+ ],
+ "module": {
+  "final": "/tmp/reax-gpu-qualification/ext-r1",
+  "reax_dev": "ON",
+  "sha256": "8cd40e65ef1b6de36e6404605f19d39c49554adc9bc8694a4d4c1a8d5a3f3a1f",
+  "route": "gufo extension install (O1 route), GUFO_SDK_DIR gufo-0.41.0-sdk, CMAKE_BUILD_PARALLEL_LEVEL=4, build slot held",
+  "reax_dev_off": {
+   "dir": "/tmp/reax-gpu-qualification/wp/E5/ext-off",
+   "sha256": "2cad60fb34d717baeb4f556d2d53d19b805bddd7b7e86867552d0a9f0478e4df",
+   "dev_strings_in_module": 0
+  }
+ },
+ "cpu_tests": {
+  "command": "wp/E5/cpu_tests.sh src-8506d487 /tmp/reax-gpu-qualification/ext-r1 wp/E5/ext-off",
+  "result": "cpu tests: ALL PASS",
+  "lines": [
+   "PASS configure-ON: -- Build files have been written to: /tmp/reax-gpu-qualification/wp/E5/cpu-build-src-8506d487-ON",
+   "PASS build-ON: ninja: no work to do.",
+   "PASS core_test-ON: REAX core checks passed",
+   "PASS profile_test-ON: REAX release metadata checks passed without opening model weight data",
+   "PASS dev_test: REAX development checks passed",
+   "PASS ctest-ON: Total Test time (real) =   0.02 sec",
+   "PASS configure-OFF: -- Build files have been written to: /tmp/reax-gpu-qualification/wp/E5/cpu-build-src-8506d487-OFF",
+   "PASS build-OFF: ninja: no work to do.",
+   "PASS core_test-OFF: REAX core checks passed",
+   "PASS profile_test-OFF: REAX release metadata checks passed without opening model weight data",
+   "PASS ctest-OFF: Total Test time (real) =   0.01 sec",
+   "PASS gemma_contract_build: ",
+   "PASS gemma_contract_test: karpo decision contract: all CPU checks passed",
+   "PASS gemma_pass_build: ",
+   "PASS gemma_pass_test: gemma_pass_test: ok",
+   "PASS d3_pass_build: ",
+   "PASS d3_pass_test: d3_pass_test: all checks passed",
+   "PASS differential_core: {\"cases\": 160, \"upstream_revision\": \"2cccfee650459a3f49fdf33cef1080ac12ac55f6\", \"max_absolute_error\": 8.881784197001252e-16, \"pass\": true}",
+   "PASS diagnose-ext-r1: {\"reax\": {\"name\": \"reax\", \"version\": \"0.0.1-prep\", \"source\": \"module:/tmp/reax-gpu-qualification/ext-r1/reax/modules/34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0.so\"}, \"provider\": {\"id\": \"reax14\", \"extension\": \"reax\", \"available\": true, \"reason\": \"\"}}",
+   "PASS diagnose-ext-off: {\"reax\": {\"name\": \"reax\", \"version\": \"0.0.1-prep\", \"source\": \"module:/tmp/reax-gpu-qualification/wp/E5/ext-off/reax/modules/34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0.so\"}, \"provider\": {\"id\": \"reax14\", \"extension\": \"reax\", \"available\": true, \"reason\": \"\"}}",
+   "cpu tests: ALL PASS"
+  ]
+ },
+ "routes": {
+  "release": {
+   "model": "/tmp/reax-release/REAX-1.4",
+   "members": "part-utopia (Q8_0 at load), part-karpo (packed NVFP4 verbatim), part-d3u (Q8_0 at load); resident; shared arena"
+  },
+  "dev_profiles": {
+   "component-karpo-packed.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-16bit-reference",
+    "parts": {
+     "karpo": {
+      "weights": "/tmp/reax-release/REAX-1.4/part-karpo",
+      "decision_config": "/tmp/reax-release/REAX-1.4/part-karpo/decision_config.json"
+     }
+    }
+   },
+   "component-utopia-part.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-ud-q8_0-candidate",
+    "parts": {
+     "utopia": {
+      "weights": "/tmp/reax-release/REAX-1.4/part-utopia",
+      "decision_config": "/tmp/reax-release/REAX-1.4/part-utopia/decision_config.json"
+     }
+    }
+   },
+   "component-d3u-part.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-d3-q8_0-candidate",
+    "parts": {
+     "d3u": {
+      "weights": "/tmp/reax-release/REAX-1.4/part-d3u"
+     }
+    }
+   },
+   "resident-ud-q8-gguf-karpo-packed.json": {
+    "schema": "reax14-native-reference-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-ud-q8_0-candidate",
+    "resident": true,
+    "parts": {
+     "utopia": {
+      "weights": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf",
+      "decision_config": "/tmp/reax-release/REAX-1.4/part-utopia/decision_config.json"
+     },
+     "karpo": {
+      "weights": "/tmp/reax-release/REAX-1.4/part-karpo",
+      "decision_config": "/tmp/reax-release/REAX-1.4/part-karpo/decision_config.json"
+     },
+     "d3u": {
+      "weights": "/tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf"
+     }
+    }
+   },
+   "component-utopia-q8-local.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-ud-q8_0-candidate",
+    "parts": {
+     "utopia": {
+      "weights": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf",
+      "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+     }
+    }
+   },
+   "component-d3u-q8-local.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-d3-q8_0-candidate",
+    "parts": {
+     "d3u": {
+      "weights": "/tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf"
+     }
+    }
+   }
+  }
+ },
+ "smoke": {
+  "rows": "12 P-set rows (wp/E5/data/pset12.jsonl: P-set indices 0,12,13,14,15,18,25,32,33,36,40,42), context 8192",
+  "a_each_member_alone": {
+   "job": "out/e5-smoke-a-20261210T175400Z",
+   "status": {
+    "step": "e5-smoke-a",
+    "rc": 0,
+    "started": "2026-12-10T17:54:00Z",
+    "ended": "2026-12-10T17:58:00Z",
+    "peak_gtt": 37708832768,
+    "min_avail_kib": 88359868,
+    "contention": false,
+    "note": "payload finished"
+   },
+   "utopia_gguf_vs_asbuilt": {
+    "check": "parts",
+    "part": "utopia",
+    "a": "out/e5-smoke-a-20261210T175400Z/a-utopia-gguf.results.jsonl",
+    "b": "wp/E1/runs/asbuilt-pset-utopia-q8-local/results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "d3u_gguf_vs_asbuilt": {
+    "check": "parts",
+    "part": "d3u",
+    "a": "out/e5-smoke-a-20261210T175400Z/a-d3u-gguf.results.jsonl",
+    "b": "out/e3-pset8k-20261210T151932Z/asbuilt.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "passes": {
+    "a-utopia-gguf": {
+     "rows": 12,
+     "errors": [],
+     "spawn_to_first_response_s": 8.756,
+     "first_wall_s": 8.7555,
+     "rest_mean_wall_s": 7.7798,
+     "gtt_before_first": 17240064,
+     "gtt_after_first": 37708832768,
+     "gtt_after_last": 37708832768,
+     "mem_available_kib_after_last": 89182368,
+     "peak_gtt_bytes": 37708832768,
+     "min_mem_available_kib": 88359868,
+     "model": "reax14-component-utopia-q8",
+     "precision": "sequential-ud-q8_0-candidate",
+     "settings": null,
+     "resident_first": {
+      "capacity_tokens": 8192,
+      "engine_loads": 1,
+      "workspace_builds": 1,
+      "pass_bytes": 3156213760,
+      "resident_bytes": 33943517184,
+      "pass_memory": "engine",
+      "source": "gguf /tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf"
+     },
+     "resident_last": {
+      "capacity_tokens": 8192,
+      "engine_loads": 1,
+      "workspace_builds": 1,
+      "pass_bytes": 3156213760,
+      "resident_bytes": 33943517184,
+      "pass_memory": "engine",
+      "source": "gguf /tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf"
+     },
+     "memory_first": null,
+     "memory_last": null
+    },
+    "a-d3u-gguf": {
+     "rows": 12,
+     "errors": [],
+     "spawn_to_first_response_s": 8.78,
+     "first_wall_s": 8.7795,
+     "rest_mean_wall_s": 2.2867,
+     "gtt_before_first": 17240064,
+     "gtt_after_first": 33124933632,
+     "gtt_after_last": 33124933632,
+     "mem_available_kib_after_last": 93589252,
+     "peak_gtt_bytes": 33124933632,
+     "min_mem_available_kib": 92980304,
+     "model": "reax14-component-d3u-q8",
+     "precision": "sequential-d3-q8_0-candidate",
+     "settings": null,
+     "resident_first": {
+      "capacity_tokens": 8192,
+      "engine_loads": 1,
+      "workspace_reserves": 1,
+      "pass_bytes": 2540175360,
+      "resident_bytes": 29863520256,
+      "pass_memory": "engine",
+      "source": "gguf /tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf"
+     },
+     "resident_last": {
+      "capacity_tokens": 8192,
+      "engine_loads": 1,
+      "workspace_reserves": 1,
+      "pass_bytes": 2540175360,
+      "resident_bytes": 29863520256,
+      "pass_memory": "engine",
+      "source": "gguf /tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf"
+     },
+     "memory_first": null,
+     "memory_last": null
+    },
+    "a-karpo-packed": {
+     "rows": 12,
+     "errors": [],
+     "spawn_to_first_response_s": 7.102,
+     "first_wall_s": 7.1024,
+     "rest_mean_wall_s": 9.4407,
+     "gtt_before_first": 17240064,
+     "gtt_after_first": 23092174848,
+     "gtt_after_last": 23092174848,
+     "mem_available_kib_after_last": 103662988,
+     "peak_gtt_bytes": 23092174848,
+     "min_mem_available_kib": 103328012,
+     "model": "reax14-component-karpo-reference",
+     "precision": "sequential-16bit-reference",
+     "settings": null,
+     "resident_first": {
+      "capacity_tokens": 8192,
+      "engine_loads": 1,
+      "workspace_builds": 1,
+      "pass_bytes": 3156213760,
+      "resident_bytes": 19317069824,
+      "pass_memory": "engine",
+      "source": "part /tmp/reax-release/REAX-1.4/part-karpo"
+     },
+     "resident_last": {
+      "capacity_tokens": 8192,
+      "engine_loads": 1,
+      "workspace_builds": 1,
+      "pass_bytes": 3156213760,
+      "resident_bytes": 19317069824,
+      "pass_memory": "engine",
+      "source": "part /tmp/reax-release/REAX-1.4/part-karpo"
+     },
+     "memory_first": null,
+     "memory_last": null
+    }
+   }
+  },
+  "c_karpo_packed_vs_reference": {
+   "bounds": {
+    "max_abs_dp": 0.08,
+    "mean_abs_dp": 0.002
+   },
+   "result": {
+    "check": "parts",
+    "part": "karpo",
+    "a": "out/e5-smoke-a-20261210T175400Z/a-karpo-packed.results.jsonl",
+    "b": "refs/native-karpo/results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 0,
+    "rows_different": [
+     "BANKING77:test:511",
+     "d3-appliance:code",
+     "d3-appliance:billing",
+     "d3-appliance:long-summary",
+     "future-reference-request",
+     "5:CLINC150+OOS:CLINC150+OOS:oos_test:481",
+     "25:GPQA-Diamond:GPQA-Diamond:test:50",
+     "32:MuSR:MuSR:test:object_placements:36:1",
+     "33:SATA-Bench:SATA-Bench:test:441",
+     "39:FinEntity-entity-given:FinEntity:entity-given:0057",
+     "33:SATA-Bench:SATA-Bench:test:340",
+     "calibration-v1:56:legit_1287"
+    ],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.020724316324509107,
+    "mean_abs_dp": 0.00031689732059003543,
+    "bitwise": false
+   },
+   "pass": true
+  },
+  "b_resident_ensemble": {
+   "job": "out/e5-smoke-b-20261210T181610Z",
+   "status": {
+    "step": "e5-smoke-b",
+    "rc": 0,
+    "started": "2026-12-10T18:16:10Z",
+    "ended": "2026-12-10T18:21:23Z",
+    "peak_gtt": 85578137600,
+    "min_avail_kib": 31942816,
+    "contention": false,
+    "note": "payload finished"
+   },
+   "utopia_release_route_vs_gguf_component": {
+    "check": "parts",
+    "part": "utopia",
+    "a": "out/e5-smoke-b-20261210T181610Z/b-release-resident.results.jsonl",
+    "b": "out/e5-smoke-a-20261210T175400Z/a-utopia-gguf.results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "d3u_release_route_vs_gguf_component": {
+    "check": "parts",
+    "part": "d3u",
+    "a": "out/e5-smoke-b-20261210T181610Z/b-release-resident.results.jsonl",
+    "b": "out/e5-smoke-a-20261210T175400Z/a-d3u-gguf.results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "karpo_vs_packed_component": {
+    "check": "parts",
+    "part": "karpo",
+    "a": "out/e5-smoke-b-20261210T181610Z/b-release-resident.results.jsonl",
+    "b": "out/e5-smoke-a-20261210T175400Z/a-karpo-packed.results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "utopia_vs_asbuilt": {
+    "check": "parts",
+    "part": "utopia",
+    "a": "out/e5-smoke-b-20261210T181610Z/b-release-resident.results.jsonl",
+    "b": "wp/E1/runs/asbuilt-pset-utopia-q8-local/results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "d3u_vs_asbuilt": {
+    "check": "parts",
+    "part": "d3u",
+    "a": "out/e5-smoke-b-20261210T181610Z/b-release-resident.results.jsonl",
+    "b": "out/e3-pset8k-20261210T151932Z/asbuilt.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "rows_missing": [],
+    "values": 339,
+    "max_abs_dp": 0.0,
+    "mean_abs_dp": 0.0,
+    "bitwise": true
+   },
+   "answers_vs_offline_mix": {
+    "check": "mix",
+    "ensemble": "out/e5-smoke-b-20261210T181610Z/b-release-resident.results.jsonl",
+    "rows": 12,
+    "rows_bitwise_equal": 12,
+    "rows_different": [],
+    "max_abs_diff": 0.0,
+    "coverage": [
+     "all"
+    ],
+    "bitwise": true
+   },
+   "pass": {
+    "rows": 12,
+    "errors": [],
+    "spawn_to_first_response_s": 79.762,
+    "first_wall_s": 79.7604,
+    "rest_mean_wall_s": 21.1307,
+    "gtt_before_first": 17240064,
+    "gtt_after_first": 84456947712,
+    "gtt_after_last": 84462452736,
+    "mem_available_kib_after_last": 36325716,
+    "peak_gtt_bytes": 85578137600,
+    "min_mem_available_kib": 31942816,
+    "model": "reax-1.4",
+    "precision": "resident-ud-q8_0-karpo-nvfp4-w4a16",
+    "settings": {
+     "release": "decisionmodels/REAX-1.4@5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "karpo_activations": "a16",
+     "gemma_prefix_reuse": false
+    },
+    "resident_first": {
+     "utopia": {
+      "order": 0,
+      "load_ms": 19570.677147,
+      "resident_bytes": 33943517184
+     },
+     "d3u": {
+      "order": 1,
+      "load_ms": 29189.383182,
+      "resident_bytes": 29863520256
+     },
+     "karpo": {
+      "order": 2,
+      "load_ms": 15257.810774,
+      "resident_bytes": 19317069824
+     }
+    },
+    "resident_last": {
+     "utopia": {
+      "order": 0,
+      "load_ms": 19570.677147,
+      "resident_bytes": 33943517184
+     },
+     "d3u": {
+      "order": 1,
+      "load_ms": 29189.383182,
+      "resident_bytes": 29863520256
+     },
+     "karpo": {
+      "order": 2,
+      "load_ms": 15257.810774,
+      "resident_bytes": 19317069824
+     }
+    },
+    "memory_first": {
+     "admission": {
+      "pass_bytes": 664797184,
+      "arena_bytes": 664797184,
+      "margin_bytes": 2147483648,
+      "need_bytes": 2812280832,
+      "free_bytes": 38269456384,
+      "readings": {
+       "device_free_bytes": 46162788352,
+       "hip_free_bytes": 46162788352,
+       "host_available_bytes": 38269456384
+      }
+     },
+     "arena": {
+      "kind": "scratch-arena",
+      "requests": 1,
+      "arena_bytes": 664797184,
+      "taken_bytes": 664797184,
+      "map_ms": 1917.526932,
+      "release_ms": 2.607955,
+      "idle_bytes": 0
+     }
+    },
+    "memory_last": {
+     "admission": {
+      "pass_bytes": 400556032,
+      "arena_bytes": 400556032,
+      "margin_bytes": 2147483648,
+      "need_bytes": 2548039680,
+      "free_bytes": 36323786752,
+      "readings": {
+       "device_free_bytes": 46149353472,
+       "hip_free_bytes": 46149353472,
+       "host_available_bytes": 36323786752
+      }
+     },
+     "arena": {
+      "kind": "scratch-arena",
+      "requests": 12,
+      "arena_bytes": 400556032,
+      "taken_bytes": 400556032,
+      "map_ms": 6.925458,
+      "release_ms": 2.837606,
+      "idle_bytes": 0
+     }
+    }
+   }
+  }
+ },
+ "probe_32k": {
+  "job": "out/e5-probe-32k-20261210T182128Z",
+  "status": {
+   "step": "e5-probe-32k",
+   "rc": 0,
+   "started": "2026-12-10T18:21:28Z",
+   "ended": "2026-12-10T18:28:09Z",
+   "peak_gtt": 94446993408,
+   "min_avail_kib": 30155064,
+   "contention": false,
+   "note": "payload finished"
+  },
+  "context": 32768,
+  "pass": {
+   "rows": 4,
+   "errors": [],
+   "spawn_to_first_response_s": 61.471,
+   "first_wall_s": 61.469,
+   "rest_mean_wall_s": 113.0315,
+   "gtt_before_first": 17240064,
+   "gtt_after_first": 84456947712,
+   "gtt_after_last": 84462452736,
+   "mem_available_kib_after_last": 40908280,
+   "peak_gtt_bytes": 94446993408,
+   "min_mem_available_kib": 30155064,
+   "model": "reax-1.4",
+   "precision": "resident-ud-q8_0-karpo-nvfp4-w4a16",
+   "settings": {
+    "release": "decisionmodels/REAX-1.4@5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "karpo_activations": "a16",
+    "gemma_prefix_reuse": false
+   },
+   "resident_first": {
+    "utopia": {
+     "order": 0,
+     "load_ms": 15450.694946,
+     "resident_bytes": 33943517184
+    },
+    "d3u": {
+     "order": 1,
+     "load_ms": 23244.332894,
+     "resident_bytes": 29863520256
+    },
+    "karpo": {
+     "order": 2,
+     "load_ms": 10836.058096,
+     "resident_bytes": 19317069824
+    }
+   },
+   "resident_last": {
+    "utopia": {
+     "order": 0,
+     "load_ms": 15450.694946,
+     "resident_bytes": 33943517184
+    },
+    "d3u": {
+     "order": 1,
+     "load_ms": 23244.332894,
+     "resident_bytes": 29863520256
+    },
+    "karpo": {
+     "order": 2,
+     "load_ms": 10836.058096,
+     "resident_bytes": 19317069824
+    }
+   },
+   "memory_first": {
+    "admission": {
+     "pass_bytes": 664797184,
+     "arena_bytes": 664797184,
+     "margin_bytes": 2147483648,
+     "need_bytes": 2812280832,
+     "free_bytes": 37810483200,
+     "readings": {
+      "device_free_bytes": 46162788352,
+      "hip_free_bytes": 46162788352,
+      "host_available_bytes": 37810483200
+     }
+    },
+    "arena": {
+     "kind": "scratch-arena",
+     "requests": 1,
+     "arena_bytes": 664797184,
+     "taken_bytes": 664797184,
+     "map_ms": 24.499778,
+     "release_ms": 3.449889,
+     "idle_bytes": 0
+    }
+   },
+   "memory_last": {
+    "admission": {
+     "pass_bytes": 9976152064,
+     "arena_bytes": 9976152064,
+     "margin_bytes": 2147483648,
+     "need_bytes": 12123635712,
+     "free_bytes": 41258917888,
+     "readings": {
+      "device_free_bytes": 46149353472,
+      "hip_free_bytes": 46149353472,
+      "host_available_bytes": 41258917888
+     }
+    },
+    "arena": {
+     "kind": "scratch-arena",
+     "requests": 4,
+     "arena_bytes": 9976152064,
+     "taken_bytes": 9976152064,
+     "map_ms": 2257.791489,
+     "release_ms": 29.913646,
+     "idle_bytes": 0
+    }
+   },
+   "requests": [
+    {
+     "id": "BANKING77:test:511",
+     "wall_s": 61.469,
+     "coverage": "all",
+     "gtt_after": 84456947712,
+     "parts": {
+      "utopia": {
+       "status": "used",
+       "tokens": 1347,
+       "plan_ms": 11.103289,
+       "run_ms": 3256.856053,
+       "pass_bytes": 664797184
+      },
+      "karpo": {
+       "status": "used",
+       "tokens": 1347,
+       "plan_ms": 12.35138,
+       "run_ms": 3449.284197,
+       "pass_bytes": 664797184
+      },
+      "d3u": {
+       "status": "used",
+       "tokens": 1934,
+       "plan_ms": 13.227189,
+       "run_ms": 3487.07146,
+       "pass_bytes": 639631360
+      }
+     }
+    },
+    {
+     "id": "d3-appliance:long-summary",
+     "wall_s": 26.0004,
+     "coverage": "all",
+     "gtt_after": 84461142016,
+     "parts": {
+      "utopia": {
+       "status": "used",
+       "tokens": 1657,
+       "plan_ms": 4.194964,
+       "run_ms": 9486.686013,
+       "pass_bytes": 754974720
+      },
+      "karpo": {
+       "status": "used",
+       "tokens": 1657,
+       "plan_ms": 4.180726,
+       "run_ms": 10823.793443,
+       "pass_bytes": 754974720
+      },
+      "d3u": {
+       "status": "used",
+       "tokens": 4606,
+       "plan_ms": 2.630146,
+       "run_ms": 2998.610437,
+       "pass_bytes": 559939584
+      }
+     }
+    },
+    {
+     "id": "33:SATA-Bench:SATA-Bench:test:340",
+     "wall_s": 100.1414,
+     "coverage": "all",
+     "gtt_after": 84462452736,
+     "parts": {
+      "utopia": {
+       "status": "used",
+       "tokens": 2583,
+       "plan_ms": 12.854267,
+       "run_ms": 43571.921089,
+       "pass_bytes": 652214272
+      },
+      "karpo": {
+       "status": "used",
+       "tokens": 2583,
+       "plan_ms": 12.94626,
+       "run_ms": 51096.538384,
+       "pass_bytes": 652214272
+      },
+      "d3u": {
+       "status": "used",
+       "tokens": 24318,
+       "plan_ms": 18.042271,
+       "run_ms": 5353.287226,
+       "pass_bytes": 876609536
+      }
+     }
+    },
+    {
+     "id": "synth-30098",
+     "wall_s": 212.9526,
+     "coverage": "partial",
+     "gtt_after": 84462452736,
+     "parts": {
+      "utopia": {
+       "status": "used",
+       "tokens": 32768,
+       "plan_ms": 137.424662,
+       "run_ms": 98584.57612,
+       "pass_bytes": 9976152064
+      },
+      "karpo": {
+       "status": "used",
+       "tokens": 32768,
+       "plan_ms": 125.220782,
+       "run_ms": 111800.209958,
+       "pass_bytes": 9976152064
+      },
+      "d3u": {
+       "status": "unsupported",
+       "plan_ms": 5.295356
+      }
+     }
+    }
+   ]
+  },
+  "peak_gtt_gib": 87.961,
+  "min_mem_available_gib": 28.758,
+  "notes": [
+   "Requests: P-set rows 0, 14 and 40 (three-member coverage) and one synthetic row of exactly 32768 Gemma tokens (synth-30098).",
+   "synth-30098: Utopia and Karpo ran at capacity 32768 (pass 9,976,152,064 bytes each, the arena maximum at this context); D3 refused it by design ('D3 maximum context length exceeded; input is never truncated'), so coverage is partial for that row and D3's own largest pass in this probe was 876,609,536 bytes (24,318 tokens over its packs).",
+   "D3 at a full 32768-token pack was not run in the resident ensemble here. By Engine::PassBytes (src/d3/engine.hpp, evaluated offline, and equal to the measured 2,540,175,360 at 8192) it is 9,294,708,736 bytes, below Gemma's 9,976,152,064, so the arena maximum measured here bounds it. E3's own growth check covers D3 alone.",
+   "GTT after the three-member load (after the first request, arena released, idle_bytes 0): 84,456,947,712 bytes = 78.657 GiB, against the 81 GiB bound."
+  ]
+ },
+ "followup_candidate_fused_karpo_geglu": {
+  "status": "NOT in ext-r1 and not on prep; side branch only",
+  "branch": "reax/e5-karpo-fused-geglu",
+  "commit": "8508a85b",
+  "what": "ForwardImpl sends NVFP4 gate|up through E2's Nvfp4F16GeGluGemm (chunks of at least 96 rows); ext-r1 runs Project() then GeGluPacked.",
+  "module": {
+   "dir": "/tmp/reax-gpu-qualification/wp/E5/ext-fused",
+   "reax_dev": "ON",
+   "sha256": "10529cef6a98d033dcc49913497dff112766ed403226bb801b5dc42b9e185a73",
+   "source": "/tmp/reax-gpu-qualification/wp/E5/src-fused-8508a85b"
+  },
+  "job": "out/e5-karpo-fused-20261210T182811Z",
+  "job_status": {
+   "step": "e5-karpo-fused",
+   "rc": 0,
+   "started": "2026-12-10T18:28:11Z",
+   "ended": "2026-12-10T18:32:25Z",
+   "peak_gtt": 23092174848,
+   "min_avail_kib": 98654612,
+   "contention": false,
+   "note": "payload finished"
+  },
+  "profile": "/tmp/reax-gpu-qualification/profiles/component-karpo-packed.json",
+  "rows": "the same 12 P-set rows, context 8192, both passes in one kit job (fused first, ext-r1 second)",
+  "fused_vs_ext_r1_same_job": {
+   "check": "parts",
+   "part": "karpo",
+   "a": "out/e5-karpo-fused-20261210T182811Z/f-karpo-fused.results.jsonl",
+   "b": "out/e5-karpo-fused-20261210T182811Z/f-karpo-r1.results.jsonl",
+   "rows": 12,
+   "rows_bitwise_equal": 12,
+   "rows_different": [],
+   "rows_missing": [],
+   "values": 339,
+   "max_abs_dp": 0.0,
+   "mean_abs_dp": 0.0,
+   "bitwise": true
+  },
+  "fused_vs_smoke_a": {
+   "check": "parts",
+   "part": "karpo",
+   "a": "out/e5-karpo-fused-20261210T182811Z/f-karpo-fused.results.jsonl",
+   "b": "out/e5-smoke-a-20261210T175400Z/a-karpo-packed.results.jsonl",
+   "rows": 12,
+   "rows_bitwise_equal": 12,
+   "rows_different": [],
+   "rows_missing": [],
+   "values": 339,
+   "max_abs_dp": 0.0,
+   "mean_abs_dp": 0.0,
+   "bitwise": true
+  },
+  "ext_r1_vs_smoke_a": {
+   "check": "parts",
+   "part": "karpo",
+   "a": "out/e5-karpo-fused-20261210T182811Z/f-karpo-r1.results.jsonl",
+   "b": "out/e5-smoke-a-20261210T175400Z/a-karpo-packed.results.jsonl",
+   "rows": 12,
+   "rows_bitwise_equal": 12,
+   "rows_different": [],
+   "rows_missing": [],
+   "values": 339,
+   "max_abs_dp": 0.0,
+   "mean_abs_dp": 0.0,
+   "bitwise": true
+  },
+  "wall_s": {
+   "f-karpo-fused": [
+    7.6277,
+    2.0322,
+    2.0185,
+    10.7802,
+    1.2875,
+    4.793,
+    0.8761,
+    5.403,
+    14.0427,
+    3.0984,
+    51.7756,
+    13.9672
+   ],
+   "f-karpo-r1": [
+    8.0641,
+    2.0453,
+    2.0477,
+    11.9619,
+    1.3271,
+    5.5858,
+    0.9439,
+    7.333,
+    17.4596,
+    3.9948,
+    61.7093,
+    13.9395
+   ]
+  },
+  "sum_wall_s_rows_2_to_12": {
+   "fused": 110.074,
+   "ext_r1": 128.348
+  },
+  "ratio_fused_over_ext_r1_rows_2_to_12": 0.8576,
+  "caveat": "One job, fixed order, a shared host under load (ext-r1's same rows summed 103.85 s in smoke A against 128.35 s here): the 0.858 ratio is an indication, not a timing of record. CPU tests were not rerun on this commit."
+ },
+ "unverified": [
+  "Smoke checks on 12 P-set rows and a 4-row probe only; nothing here is a qualification of record.",
+  "gufo serve decision with the resident ensemble answering a request on the GPU (see serve_route).",
+  "E3.json was not present when this was written; reax/e3-d3-workspace was merged at 7a28ec40 (its head then and now).",
+  "D3 at a full 32768-token pack inside the resident ensemble (see probe notes).",
+  "Timing: no same-job A/B of the resident ensemble against the as-built module; the walls here are single runs under shared-host load.",
+  "The Nix package (flake.nix) still builds REAX_DEV=OFF only; ext-off was built and CPU-tested, and its release route reaches admission without a GPU, but it was not run on the GPU."
+ ],
+ "serve_route": {
+  "gpu": "NOT RUN. e5-serve-smoke (payload preparation/gpu/payloads/wp/e5_serve.sh, NEED 88 GiB) was refused at preflight at 18:35:11Z and 18:38:14Z (MemAvailable 60 and 56 GiB < 88 GiB) while lane job q1-utopia-t1 (started 18:32:47Z, max 1800 s) held the GPU. It was withdrawn at 18:39:39Z, with its priority claim removed, so as not to hold the critical path.",
+  "cpu_only": {
+   "command": "runtime-test -- (no GPU device) GUFO_EXTENSIONS_DIR=/tmp/reax-gpu-qualification/ext-r1 gufo serve decision --model /tmp/reax-release/REAX-1.4 --served-model-name reax-1.4 --host 127.0.0.1 --port 18816 --context 8192 --max-connections 1",
+   "result": "the reax14 provider claims the release root; the worker logs 'event=load_started kind=decision artifact=/tmp/reax-release/REAX-1.4' at startup, before /ready, and exits with 'Error loading decision model: REAX admission: hipMemGetInfo failed', the expected stop without a device",
+   "log": "/tmp/reax-gpu-qualification/wp/E5/cpu-serve/server.log"
+  },
+  "meaning": "the resident ensemble has answered requests on the GPU only through gufo decide --jsonl (12 and 4 requests, one process each); a served request on the GPU is unverified here"
+ }
+}

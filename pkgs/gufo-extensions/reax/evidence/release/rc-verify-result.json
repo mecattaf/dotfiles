@@ -1,0 +1,78 @@
+{
+  "schema": "reax.verify-release/1",
+  "tag": "v0.1.0",
+  "commit": "9164adaee34e598cc197af76214a3fb8f478395c",
+  "registry_digest": "sha256:766efc6815b4864635388ebabdf62737b8c926abe95ca098414de07546cfd173",
+  "steps": [
+    {
+      "step": "S1-lint",
+      "status": "PASS",
+      "detail": "lint_release.py clean",
+      "at": "2026-12-10T22:34:11Z"
+    },
+    {
+      "step": "S2-bare",
+      "status": "PASS",
+      "detail": "bare remote /tmp/reax-release/verify-v0.1.0-rc-final3/reax-gufo-extension.git, v0.1.0 at 9164adaee34e598cc197af76214a3fb8f478395c",
+      "at": "2026-12-10T22:34:12Z"
+    },
+    {
+      "step": "S3-digest",
+      "status": "PASS",
+      "detail": "registry.py digest of the clean clone: sha256:766efc6815b4864635388ebabdf62737b8c926abe95ca098414de07546cfd173",
+      "at": "2026-12-10T22:34:12Z"
+    },
+    {
+      "step": "S4-install",
+      "status": "PASS",
+      "detail": "rc 0 in 92s, 26 compiler warnings, last line: Installed reax 0.1.0 (https://github.com/mecattaf/reax-gufo-extension@9164adaee34e598cc197af76214a3fb8f478395c)",
+      "at": "2026-12-10T22:35:44Z"
+    },
+    {
+      "step": "S5-diagnose",
+      "status": "PASS",
+      "detail": "provider reax14 available; installed digest equals registry.py digest",
+      "at": "2026-12-10T22:35:44Z"
+    },
+    {
+      "step": "S6-offline",
+      "status": "PASS",
+      "detail": "unshare -rn install from the clean clone rc 0 in 85s, clone_changed_files 0",
+      "at": "2026-12-10T22:37:09Z"
+    },
+    {
+      "step": "S7-ctest-cpu",
+      "status": "PASS",
+      "detail": "100% tests passed out of 12 (rc 0)",
+      "at": "2026-12-10T22:38:17Z"
+    },
+    {
+      "step": "S8-model",
+      "status": "PASS",
+      "detail": "offline model install rc 0, files hard-linked (link count 5)",
+      "at": "2026-12-10T22:38:37Z"
+    },
+    {
+      "step": "S9-registry-check",
+      "status": "PASS",
+      "detail": "PASS: 27 extension entries and index.json",
+      "at": "2026-12-10T22:38:38Z"
+    },
+    {
+      "step": "S9-registry-verify",
+      "status": "PASS",
+      "detail": "PASS: reax 0.1.0 at 9164adaee34e598cc197af76214a3fb8f478395c",
+      "at": "2026-12-10T22:38:38Z"
+    },
+    {
+      "step": "S10-gpu",
+      "status": "PENDING-RC",
+      "detail": "ctest -L gpu and one decide request go through the GPU kit (gpu_job.sh), not from this script; run them on the final module",
+      "at": "2026-12-10T22:38:38Z"
+    }
+  ],
+  "pending_rc": [
+    "S10-gpu"
+  ],
+  "failed": []
+}

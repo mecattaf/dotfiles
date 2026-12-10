@@ -1,0 +1,9 @@
+{
+  "created_utc": "2026-12-10T03:23:15.579094+00:00",
+  "source_compute_path": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+  "nas_path": "/mnt/nas/models/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+  "bytes": 61418677600,
+  "sha256": "2041fc826a7dce991c24c20425956f7e032b74d29e5c00f8aa9f8274ad78c526",
+  "verification": "Complete copied NAS bytes SHA256-read through compute NFS; digest equals validated conversion output",
+  "gpu_used": false
+}

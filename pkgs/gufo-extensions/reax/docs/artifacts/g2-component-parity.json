@@ -1,0 +1,1671 @@
+{
+ "members": {
+  "utopia": {
+   "rows": 44,
+   "answered": 44,
+   "errors": [],
+   "wall_total_s": 177.8545,
+   "wall_first_s": 14.3259,
+   "tokens_total": 41928,
+   "compare": {
+    "T2-vs-published": {
+     "exit": 1,
+     "json": "<host-path>",
+     "result": {
+      "preset": {
+       "checks": [
+        {
+         "check": "utopia: mean |dp|",
+         "limit": 0.005,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.001115644998956088
+        },
+        {
+         "check": "utopia: flip rate",
+         "limit": 0.015,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0
+        },
+        {
+         "check": "karpo: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "d3u: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "mixed: argmax agreement",
+         "limit": 0.99,
+         "rule": ">=",
+         "status": "fail",
+         "value": 0.9772727272727273
+        },
+        {
+         "check": "mixed: mean |dp|",
+         "limit": 0.004,
+         "rule": "<=",
+         "status": "fail",
+         "value": 0.004655333954597103
+        },
+        {
+         "check": "utopia: token counts equal",
+         "limit": 1.0,
+         "rule": "==",
+         "status": "pass",
+         "value": 1.0
+        }
+       ],
+       "doc": "native vs published release arithmetic",
+       "name": "T2"
+      },
+      "rows_compared": 40,
+      "rows_native_only": 4,
+      "rows_reference_only": 0,
+      "scopes": {
+       "mixed": {
+        "abs_dp": {
+         "max": 0.3001101348206121,
+         "mean": 0.004655333954597103,
+         "p99": 0.09643699165710196
+        },
+        "argmax_agreement": 0.9772727272727273,
+        "argmax_agreement_wilson95": [
+         0.9208745464473241,
+         0.9937450717361879
+        ],
+        "flip_examples": [
+         {
+          "id": "BANKING77:test:2072",
+          "question": "q1",
+          "reference_margin": 0.3460419711769395
+         },
+         {
+          "id": "12:ANLI:ANLI:test_r3:14d59b0e-9bf4-41ef-b936-85e0b18b031c",
+          "question": "q1",
+          "reference_margin": 0.3398119614727187
+         }
+        ],
+        "flip_rate": 0.022727272727272728,
+        "flip_rate_wilson95": [
+         0.006254928263812166,
+         0.07912545355267586
+        ],
+        "flips": 2,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 2
+        },
+        "max_flip_reference_margin": 0.3460419711769395,
+        "mean_kl_ref_to_native": 0.016991149501230488,
+        "mean_unit_max_dp": 0.035119471345001325,
+        "per_benchmark": {
+         "all": {
+          "agreement": 0.9772727272727273,
+          "flips": 2,
+          "mean_abs_dp": 0.004655333954597105,
+          "units": 88
+         }
+        },
+        "score_expectation_delta": {
+         "max": null,
+         "mean": null,
+         "n": 0
+        },
+        "units": 88,
+        "units_by_reference_margin": {
+         "<0.05": 1,
+         "<0.10": 1,
+         "<0.20": 2,
+         ">=0.20": 84
+        }
+       },
+       "utopia": {
+        "abs_dp": {
+         "max": 0.08877816178771292,
+         "mean": 0.001115644998956088,
+         "p99": 0.02120839388962692
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9581729333351078,
+         0.9999999999999999
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.0418270666648922
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 0.0011813498064084137,
+        "mean_unit_max_dp": 0.00831398146816758,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.0011156449989560874,
+          "units": 88
+         }
+        },
+        "score_expectation_delta": {
+         "max": null,
+         "mean": null,
+         "n": 0
+        },
+        "units": 88,
+        "units_by_reference_margin": {
+         "<0.05": 2,
+         "<0.10": 0,
+         "<0.20": 1,
+         ">=0.20": 85
+        }
+       }
+      },
+      "skipped_rows": {
+       "native": 0,
+       "reference": 0
+      },
+      "structural_problem_count": 0,
+      "structural_problems": [],
+      "token_counts": {
+       "utopia": {
+        "equal": 40,
+        "equal_fraction": 1.0,
+        "mismatch_examples": [],
+        "rows": 40
+       }
+      }
+     }
+    },
+    "T1-vs-utopia-bf16": {
+     "status": "reference absent"
+    }
+   },
+   "tokens_vs_official": {
+    "checked": 40,
+    "mismatches": []
+   },
+   "tokens_per_s_all": 235.74326204847222
+  },
+  "karpo": {
+   "rows": 44,
+   "answered": 44,
+   "errors": [],
+   "wall_total_s": 176.9266,
+   "wall_first_s": 14.3215,
+   "tokens_total": 41928,
+   "compare": {
+    "T2-vs-published": {
+     "exit": 0,
+     "json": "<host-path>",
+     "result": {
+      "preset": {
+       "checks": [
+        {
+         "check": "utopia: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "karpo: mean |dp|",
+         "limit": 0.01,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0016547028694250579
+        },
+        {
+         "check": "karpo: flip rate",
+         "limit": 0.015,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.011363636363636364
+        },
+        {
+         "check": "d3u: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "mixed: argmax agreement",
+         "limit": 0.99,
+         "rule": ">=",
+         "status": "pass",
+         "value": 1.0
+        },
+        {
+         "check": "mixed: mean |dp|",
+         "limit": 0.004,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.003789231873465224
+        },
+        {
+         "check": "karpo: token counts equal",
+         "limit": 1.0,
+         "rule": "==",
+         "status": "pass",
+         "value": 1.0
+        }
+       ],
+       "doc": "native vs published release arithmetic",
+       "name": "T2"
+      },
+      "rows_compared": 40,
+      "rows_native_only": 4,
+      "rows_reference_only": 0,
+      "scopes": {
+       "karpo": {
+        "abs_dp": {
+         "max": 0.20075815007369696,
+         "mean": 0.0016547028694250579,
+         "p99": 0.03758363968992831
+        },
+        "argmax_agreement": 0.9886363636363636,
+        "argmax_agreement_wilson95": [
+         0.9384050610770144,
+         0.9979912146822955
+        ],
+        "flip_examples": [
+         {
+          "id": "25:GPQA-Diamond:GPQA-Diamond:test:50",
+          "question": "answer",
+          "reference_margin": 0.07054942560484628
+         }
+        ],
+        "flip_rate": 0.011363636363636364,
+        "flip_rate_wilson95": [
+         0.0020087853177044694,
+         0.061594938922985634
+        ],
+        "flips": 1,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 1,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": 0.07054942560484628,
+        "mean_kl_ref_to_native": 0.00359584043193259,
+        "mean_unit_max_dp": 0.012342214063258184,
+        "per_benchmark": {
+         "all": {
+          "agreement": 0.9886363636363636,
+          "flips": 1,
+          "mean_abs_dp": 0.001654702869425059,
+          "units": 88
+         }
+        },
+        "score_expectation_delta": {
+         "max": null,
+         "mean": null,
+         "n": 0
+        },
+        "units": 88,
+        "units_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 2,
+         "<0.20": 1,
+         ">=0.20": 85
+        }
+       },
+       "mixed": {
+        "abs_dp": {
+         "max": 0.19479991016081574,
+         "mean": 0.003789231873465224,
+         "p99": 0.0927374327048982
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9581729333351078,
+         0.9999999999999999
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.0418270666648922
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 0.031703617248353494,
+        "mean_unit_max_dp": 0.028375933727892586,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.0037892318734652226,
+          "units": 88
+         }
+        },
+        "score_expectation_delta": {
+         "max": null,
+         "mean": null,
+         "n": 0
+        },
+        "units": 88,
+        "units_by_reference_margin": {
+         "<0.05": 1,
+         "<0.10": 1,
+         "<0.20": 2,
+         ">=0.20": 84
+        }
+       }
+      },
+      "skipped_rows": {
+       "native": 0,
+       "reference": 0
+      },
+      "structural_problem_count": 0,
+      "structural_problems": [],
+      "token_counts": {
+       "karpo": {
+        "equal": 40,
+        "equal_fraction": 1.0,
+        "mismatch_examples": [],
+        "rows": 40
+       }
+      }
+     }
+    },
+    "T1-vs-karpo-w4a16": {
+     "exit": 0,
+     "json": "<host-path>",
+     "result": {
+      "preset": {
+       "checks": [
+        {
+         "check": "utopia: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "karpo: mean |dp|",
+         "limit": 0.003,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.00044310625879062263
+        },
+        {
+         "check": "karpo: p99 |dp|",
+         "limit": 0.03,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.009436207175297216
+        },
+        {
+         "check": "karpo: max |dp|",
+         "limit": 0.12,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.09224887724703423
+        },
+        {
+         "check": "karpo: flips",
+         "limit": 1,
+         "rule": "<= (absolute)",
+         "status": "pass",
+         "value": 0
+        },
+        {
+         "check": "karpo: flips only at reference margin < 0.10",
+         "limit": 0.1,
+         "rule": "<",
+         "status": "pass",
+         "value": null
+        },
+        {
+         "check": "d3u: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "karpo: token counts equal",
+         "limit": 1.0,
+         "rule": "==",
+         "status": "pass",
+         "value": 1.0
+        }
+       ],
+       "doc": "native 16-bit vs official-code Torch BF16, per member",
+       "name": "T1"
+      },
+      "rows_compared": 44,
+      "rows_native_only": 0,
+      "rows_reference_only": 0,
+      "scopes": {
+       "karpo": {
+        "abs_dp": {
+         "max": 0.09224887724703423,
+         "mean": 0.00044310625879062263,
+         "p99": 0.009436207175297216
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9626467879321726,
+         1.0
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.03735321206782739
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 0.0003738936537052781,
+        "mean_unit_max_dp": 0.0031169434551363384,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.0004431062587906227,
+          "units": 99
+         }
+        },
+        "score_expectation_delta": {
+         "max": 0.024127934585811722,
+         "mean": 0.010159717829507633,
+         "n": 3
+        },
+        "units": 99,
+        "units_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 1,
+         "<0.20": 3,
+         ">=0.20": 95
+        }
+       },
+       "mixed": {
+        "abs_dp": {
+         "max": 0.09224887724703412,
+         "mean": 0.00044310625879062263,
+         "p99": 0.009436207175297216
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9626467879321726,
+         1.0
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.03735321206782739
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 0.00037389365370527614,
+        "mean_unit_max_dp": 0.003116943455136337,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.00044310625879062263,
+          "units": 99
+         }
+        },
+        "score_expectation_delta": {
+         "max": 0.024127934585811722,
+         "mean": 0.010159717829507633,
+         "n": 3
+        },
+        "units": 99,
+        "units_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 1,
+         "<0.20": 3,
+         ">=0.20": 95
+        }
+       }
+      },
+      "skipped_rows": {
+       "native": 0,
+       "reference": 0
+      },
+      "structural_problem_count": 0,
+      "structural_problems": [],
+      "token_counts": {
+       "karpo": {
+        "equal": 44,
+        "equal_fraction": 1.0,
+        "mismatch_examples": [],
+        "rows": 44
+       }
+      }
+     }
+    }
+   },
+   "tokens_vs_official": {
+    "checked": 40,
+    "mismatches": []
+   },
+   "tokens_per_s_all": 236.97962884043437
+  },
+  "d3u": {
+   "rows": 44,
+   "answered": 44,
+   "errors": [],
+   "wall_total_s": 114.652,
+   "wall_first_s": 12.8268,
+   "tokens_total": 99263,
+   "compare": {
+    "T2-vs-published": {
+     "exit": 1,
+     "json": "<host-path>",
+     "result": {
+      "preset": {
+       "checks": [
+        {
+         "check": "utopia: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "karpo: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "d3u: mean |dp|",
+         "limit": 0.005,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0011040761022010005
+        },
+        {
+         "check": "d3u: flip rate",
+         "limit": 0.015,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0
+        },
+        {
+         "check": "mixed: argmax agreement",
+         "limit": 0.99,
+         "rule": ">=",
+         "status": "fail",
+         "value": 0.9659090909090909
+        },
+        {
+         "check": "mixed: mean |dp|",
+         "limit": 0.004,
+         "rule": "<=",
+         "status": "fail",
+         "value": 0.005702812267895732
+        },
+        {
+         "check": "d3u: token counts equal",
+         "limit": 1.0,
+         "rule": "==",
+         "status": "pass",
+         "value": 1.0
+        }
+       ],
+       "doc": "native vs published release arithmetic",
+       "name": "T2"
+      },
+      "rows_compared": 40,
+      "rows_native_only": 4,
+      "rows_reference_only": 0,
+      "scopes": {
+       "d3u": {
+        "abs_dp": {
+         "max": 0.11814757505912571,
+         "mean": 0.0011040761022010005,
+         "p99": 0.033053422742248206
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9581729333351078,
+         0.9999999999999999
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.0418270666648922
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 0.001631386986310998,
+        "mean_unit_max_dp": 0.008514437419525865,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.0011040761022010008,
+          "units": 88
+         }
+        },
+        "score_expectation_delta": {
+         "max": null,
+         "mean": null,
+         "n": 0
+        },
+        "units": 88,
+        "units_by_reference_margin": {
+         "<0.05": 1,
+         "<0.10": 1,
+         "<0.20": 1,
+         ">=0.20": 85
+        }
+       },
+       "mixed": {
+        "abs_dp": {
+         "max": 0.5192816615262845,
+         "mean": 0.005702812267895732,
+         "p99": 0.14863305598954407
+        },
+        "argmax_agreement": 0.9659090909090909,
+        "argmax_agreement_wilson95": [
+         0.9045039578072996,
+         0.9883390028004145
+        ],
+        "flip_examples": [
+         {
+          "id": "BANKING77:test:410",
+          "question": "q1",
+          "reference_margin": 0.12196993027424158
+         },
+         {
+          "id": "31:ChessBench-legal-move:ChessBench:test:54e281933353fbbd1580fe0bc1a01e1bdc4100db7f337cd48da7c35e11ee05d8",
+          "question": "move",
+          "reference_margin": 0.041464726203433
+         },
+         {
+          "id": "33:SATA-Bench:SATA-Bench:test:441",
+          "question": "option_3",
+          "reference_margin": 0.06903689445267719
+         }
+        ],
+        "flip_rate": 0.03409090909090909,
+        "flip_rate_wilson95": [
+         0.011660997199585459,
+         0.09549604219270044
+        ],
+        "flips": 3,
+        "flips_by_reference_margin": {
+         "<0.05": 1,
+         "<0.10": 1,
+         "<0.20": 1,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": 0.12196993027424158,
+        "mean_kl_ref_to_native": 0.06487628321798808,
+        "mean_unit_max_dp": 0.043134208667975675,
+        "per_benchmark": {
+         "all": {
+          "agreement": 0.9659090909090909,
+          "flips": 3,
+          "mean_abs_dp": 0.0057028122678957315,
+          "units": 88
+         }
+        },
+        "score_expectation_delta": {
+         "max": null,
+         "mean": null,
+         "n": 0
+        },
+        "units": 88,
+        "units_by_reference_margin": {
+         "<0.05": 1,
+         "<0.10": 1,
+         "<0.20": 2,
+         ">=0.20": 84
+        }
+       }
+      },
+      "skipped_rows": {
+       "native": 0,
+       "reference": 0
+      },
+      "structural_problem_count": 0,
+      "structural_problems": [],
+      "token_counts": {
+       "d3u": {
+        "equal": 40,
+        "equal_fraction": 1.0,
+        "mismatch_examples": [],
+        "rows": 40
+       }
+      }
+     }
+    },
+    "T1-vs-d3-row": {
+     "exit": 0,
+     "json": "<host-path>",
+     "result": {
+      "preset": {
+       "checks": [
+        {
+         "check": "utopia: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "karpo: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "d3u: mean |dp|",
+         "limit": 0.003,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0001670192559006853
+        },
+        {
+         "check": "d3u: p99 |dp|",
+         "limit": 0.03,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.003976600520778806
+        },
+        {
+         "check": "d3u: max |dp|",
+         "limit": 0.12,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.013375300522406819
+        },
+        {
+         "check": "d3u: flips",
+         "limit": 1,
+         "rule": "<= (absolute)",
+         "status": "pass",
+         "value": 0
+        },
+        {
+         "check": "d3u: flips only at reference margin < 0.10",
+         "limit": 0.1,
+         "rule": "<",
+         "status": "pass",
+         "value": null
+        },
+        {
+         "check": "d3u: within 2x Torch per-row vs state-once distance + 0.001",
+         "limit": 0.001488,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0001670192559006853
+        },
+        {
+         "check": "d3u: token counts equal",
+         "limit": 1.0,
+         "rule": "==",
+         "status": "pass",
+         "value": 1.0
+        }
+       ],
+       "doc": "native 16-bit vs official-code Torch BF16, per member",
+       "name": "T1"
+      },
+      "rows_compared": 44,
+      "rows_native_only": 0,
+      "rows_reference_only": 0,
+      "scopes": {
+       "d3u": {
+        "abs_dp": {
+         "max": 0.013375300522406819,
+         "mean": 0.0001670192559006853,
+         "p99": 0.003976600520778806
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9626467879321726,
+         1.0
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.03735321206782739
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 2.8169305987030704e-05,
+        "mean_unit_max_dp": 0.0011447841275098066,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.00016701925590068527,
+          "units": 99
+         }
+        },
+        "score_expectation_delta": {
+         "max": 0.009262205731724094,
+         "mean": 0.004228263456544499,
+         "n": 3
+        },
+        "units": 99,
+        "units_by_reference_margin": {
+         "<0.05": 2,
+         "<0.10": 1,
+         "<0.20": 1,
+         ">=0.20": 95
+        }
+       },
+       "mixed": {
+        "abs_dp": {
+         "max": 0.013375300522406819,
+         "mean": 0.00016701925590068467,
+         "p99": 0.003976600520778806
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9626467879321726,
+         1.0
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.03735321206782739
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 2.8169305987005652e-05,
+        "mean_unit_max_dp": 0.0011447841275097968,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.00016701925590068464,
+          "units": 99
+         }
+        },
+        "score_expectation_delta": {
+         "max": 0.009262205731724094,
+         "mean": 0.004228263456544534,
+         "n": 3
+        },
+        "units": 99,
+        "units_by_reference_margin": {
+         "<0.05": 2,
+         "<0.10": 1,
+         "<0.20": 1,
+         ">=0.20": 95
+        }
+       }
+      },
+      "skipped_rows": {
+       "native": 0,
+       "reference": 0
+      },
+      "structural_problem_count": 0,
+      "structural_problems": [],
+      "token_counts": {
+       "d3u": {
+        "equal": 44,
+        "equal_fraction": 1.0,
+        "mismatch_examples": [],
+        "rows": 44
+       }
+      }
+     }
+    },
+    "T1-vs-d3-state-once": {
+     "exit": 0,
+     "json": "<host-path>",
+     "result": {
+      "preset": {
+       "checks": [
+        {
+         "check": "utopia: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "karpo: all",
+         "limit": null,
+         "rule": "part absent from both runs",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "d3u: mean |dp|",
+         "limit": 0.003,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.00020574449176784815
+        },
+        {
+         "check": "d3u: p99 |dp|",
+         "limit": 0.03,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.004820464110908862
+        },
+        {
+         "check": "d3u: max |dp|",
+         "limit": 0.12,
+         "rule": "<=",
+         "status": "pass",
+         "value": 0.0191040009973813
+        },
+        {
+         "check": "d3u: flips",
+         "limit": 1,
+         "rule": "<= (absolute)",
+         "status": "pass",
+         "value": 0
+        },
+        {
+         "check": "d3u: flips only at reference margin < 0.10",
+         "limit": 0.1,
+         "rule": "<",
+         "status": "pass",
+         "value": null
+        },
+        {
+         "check": "d3u: within 2x Torch per-row vs state-once distance + 0.001",
+         "limit": null,
+         "rule": "needs --d3-state-once-mean-dp (Torch per-row vs state-once mean |dp|)",
+         "status": "not_evaluated",
+         "value": null
+        },
+        {
+         "check": "d3u: token counts equal",
+         "limit": 1.0,
+         "rule": "==",
+         "status": "pass",
+         "value": 1.0
+        }
+       ],
+       "doc": "native 16-bit vs official-code Torch BF16, per member",
+       "name": "T1"
+      },
+      "rows_compared": 44,
+      "rows_native_only": 0,
+      "rows_reference_only": 0,
+      "scopes": {
+       "d3u": {
+        "abs_dp": {
+         "max": 0.0191040009973813,
+         "mean": 0.00020574449176784815,
+         "p99": 0.004820464110908862
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9626467879321726,
+         1.0
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.03735321206782739
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 5.236242212592842e-05,
+        "mean_unit_max_dp": 0.0013869548974185847,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.00020574449176784823,
+          "units": 99
+         }
+        },
+        "score_expectation_delta": {
+         "max": 0.0025813992539812647,
+         "mean": 0.0008903842303113335,
+         "n": 3
+        },
+        "units": 99,
+        "units_by_reference_margin": {
+         "<0.05": 3,
+         "<0.10": 0,
+         "<0.20": 1,
+         ">=0.20": 95
+        }
+       },
+       "mixed": {
+        "abs_dp": {
+         "max": 0.0191040009973813,
+         "mean": 0.0002057444917678483,
+         "p99": 0.004820464110908862
+        },
+        "argmax_agreement": 1.0,
+        "argmax_agreement_wilson95": [
+         0.9626467879321726,
+         1.0
+        ],
+        "flip_examples": [],
+        "flip_rate": 0.0,
+        "flip_rate_wilson95": [
+         0.0,
+         0.03735321206782739
+        ],
+        "flips": 0,
+        "flips_by_reference_margin": {
+         "<0.05": 0,
+         "<0.10": 0,
+         "<0.20": 0,
+         ">=0.20": 0
+        },
+        "max_flip_reference_margin": null,
+        "mean_kl_ref_to_native": 5.236242212590433e-05,
+        "mean_unit_max_dp": 0.0013869548974185775,
+        "per_benchmark": {
+         "all": {
+          "agreement": 1.0,
+          "flips": 0,
+          "mean_abs_dp": 0.0002057444917678483,
+          "units": 99
+         }
+        },
+        "score_expectation_delta": {
+         "max": 0.0025813992539812647,
+         "mean": 0.0008903842303112953,
+         "n": 3
+        },
+        "units": 99,
+        "units_by_reference_margin": {
+         "<0.05": 3,
+         "<0.10": 0,
+         "<0.20": 1,
+         ">=0.20": 95
+        }
+       }
+      },
+      "skipped_rows": {
+       "native": 0,
+       "reference": 0
+      },
+      "structural_problem_count": 0,
+      "structural_problems": [],
+      "token_counts": {
+       "d3u": {
+        "equal": 44,
+        "equal_fraction": 1.0,
+        "mismatch_examples": [],
+        "rows": 44
+       }
+      }
+     }
+    }
+   },
+   "tokens_vs_official": {
+    "checked": 40,
+    "mismatches": []
+   },
+   "tokens_per_s_all": 865.7764365209504
+  }
+ },
+ "mixed": {
+  "exit": 1,
+  "result": {
+   "preset": {
+    "checks": [
+     {
+      "check": "utopia: mean |dp|",
+      "limit": 0.005,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.001115644998956088
+     },
+     {
+      "check": "utopia: flip rate",
+      "limit": 0.015,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.0
+     },
+     {
+      "check": "karpo: mean |dp|",
+      "limit": 0.01,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.0016547028694250579
+     },
+     {
+      "check": "karpo: flip rate",
+      "limit": 0.015,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.011363636363636364
+     },
+     {
+      "check": "d3u: mean |dp|",
+      "limit": 0.005,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.0011040761022010005
+     },
+     {
+      "check": "d3u: flip rate",
+      "limit": 0.015,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.0
+     },
+     {
+      "check": "mixed: argmax agreement",
+      "limit": 0.99,
+      "rule": ">=",
+      "status": "fail",
+      "value": 0.9886363636363636
+     },
+     {
+      "check": "mixed: mean |dp|",
+      "limit": 0.004,
+      "rule": "<=",
+      "status": "pass",
+      "value": 0.0010356484807188915
+     }
+    ],
+    "doc": "native vs published release arithmetic",
+    "name": "T2"
+   },
+   "rows_compared": 40,
+   "rows_native_only": 0,
+   "rows_reference_only": 0,
+   "scopes": {
+    "d3u": {
+     "abs_dp": {
+      "max": 0.11814757505912571,
+      "mean": 0.0011040761022010005,
+      "p99": 0.033053422742248206
+     },
+     "argmax_agreement": 1.0,
+     "argmax_agreement_wilson95": [
+      0.9581729333351078,
+      0.9999999999999999
+     ],
+     "flip_examples": [],
+     "flip_rate": 0.0,
+     "flip_rate_wilson95": [
+      0.0,
+      0.0418270666648922
+     ],
+     "flips": 0,
+     "flips_by_reference_margin": {
+      "<0.05": 0,
+      "<0.10": 0,
+      "<0.20": 0,
+      ">=0.20": 0
+     },
+     "max_flip_reference_margin": null,
+     "mean_kl_ref_to_native": 0.001631386986310998,
+     "mean_unit_max_dp": 0.008514437419525865,
+     "per_benchmark": {
+      "all": {
+       "agreement": 1.0,
+       "flips": 0,
+       "mean_abs_dp": 0.0011040761022010008,
+       "units": 88
+      }
+     },
+     "score_expectation_delta": {
+      "max": null,
+      "mean": null,
+      "n": 0
+     },
+     "units": 88,
+     "units_by_reference_margin": {
+      "<0.05": 1,
+      "<0.10": 1,
+      "<0.20": 1,
+      ">=0.20": 85
+     }
+    },
+    "karpo": {
+     "abs_dp": {
+      "max": 0.20075815007369696,
+      "mean": 0.0016547028694250579,
+      "p99": 0.03758363968992831
+     },
+     "argmax_agreement": 0.9886363636363636,
+     "argmax_agreement_wilson95": [
+      0.9384050610770144,
+      0.9979912146822955
+     ],
+     "flip_examples": [
+      {
+       "id": "25:GPQA-Diamond:GPQA-Diamond:test:50",
+       "question": "answer",
+       "reference_margin": 0.07054942560484628
+      }
+     ],
+     "flip_rate": 0.011363636363636364,
+     "flip_rate_wilson95": [
+      0.0020087853177044694,
+      0.061594938922985634
+     ],
+     "flips": 1,
+     "flips_by_reference_margin": {
+      "<0.05": 0,
+      "<0.10": 1,
+      "<0.20": 0,
+      ">=0.20": 0
+     },
+     "max_flip_reference_margin": 0.07054942560484628,
+     "mean_kl_ref_to_native": 0.00359584043193259,
+     "mean_unit_max_dp": 0.012342214063258184,
+     "per_benchmark": {
+      "all": {
+       "agreement": 0.9886363636363636,
+       "flips": 1,
+       "mean_abs_dp": 0.001654702869425059,
+       "units": 88
+      }
+     },
+     "score_expectation_delta": {
+      "max": null,
+      "mean": null,
+      "n": 0
+     },
+     "units": 88,
+     "units_by_reference_margin": {
+      "<0.05": 0,
+      "<0.10": 2,
+      "<0.20": 1,
+      ">=0.20": 85
+     }
+    },
+    "mixed": {
+     "abs_dp": {
+      "max": 0.0913956113343034,
+      "mean": 0.0010356484807188915,
+      "p99": 0.03128064063239777
+     },
+     "argmax_agreement": 0.9886363636363636,
+     "argmax_agreement_wilson95": [
+      0.9384050610770144,
+      0.9979912146822955
+     ],
+     "flip_examples": [
+      {
+       "id": "33:SATA-Bench:SATA-Bench:test:441",
+       "question": "option_3",
+       "reference_margin": 0.06903689445267719
+      }
+     ],
+     "flip_rate": 0.011363636363636364,
+     "flip_rate_wilson95": [
+      0.0020087853177044694,
+      0.061594938922985634
+     ],
+     "flips": 1,
+     "flips_by_reference_margin": {
+      "<0.05": 0,
+      "<0.10": 1,
+      "<0.20": 0,
+      ">=0.20": 0
+     },
+     "max_flip_reference_margin": 0.06903689445267719,
+     "mean_kl_ref_to_native": 0.0010139714709558592,
+     "mean_unit_max_dp": 0.007844080376912067,
+     "per_benchmark": {
+      "all": {
+       "agreement": 0.9886363636363636,
+       "flips": 1,
+       "mean_abs_dp": 0.0010356484807188913,
+       "units": 88
+      }
+     },
+     "score_expectation_delta": {
+      "max": null,
+      "mean": null,
+      "n": 0
+     },
+     "units": 88,
+     "units_by_reference_margin": {
+      "<0.05": 1,
+      "<0.10": 1,
+      "<0.20": 2,
+      ">=0.20": 84
+     }
+    },
+    "utopia": {
+     "abs_dp": {
+      "max": 0.08877816178771292,
+      "mean": 0.001115644998956088,
+      "p99": 0.02120839388962692
+     },
+     "argmax_agreement": 1.0,
+     "argmax_agreement_wilson95": [
+      0.9581729333351078,
+      0.9999999999999999
+     ],
+     "flip_examples": [],
+     "flip_rate": 0.0,
+     "flip_rate_wilson95": [
+      0.0,
+      0.0418270666648922
+     ],
+     "flips": 0,
+     "flips_by_reference_margin": {
+      "<0.05": 0,
+      "<0.10": 0,
+      "<0.20": 0,
+      ">=0.20": 0
+     },
+     "max_flip_reference_margin": null,
+     "mean_kl_ref_to_native": 0.0011813498064084137,
+     "mean_unit_max_dp": 0.00831398146816758,
+     "per_benchmark": {
+      "all": {
+       "agreement": 1.0,
+       "flips": 0,
+       "mean_abs_dp": 0.0011156449989560874,
+       "units": 88
+      }
+     },
+     "score_expectation_delta": {
+      "max": null,
+      "mean": null,
+      "n": 0
+     },
+     "units": 88,
+     "units_by_reference_margin": {
+      "<0.05": 2,
+      "<0.10": 0,
+      "<0.20": 1,
+      ">=0.20": 85
+     }
+    }
+   },
+   "skipped_rows": {
+    "native": 0,
+    "reference": 0
+   },
+   "structural_problem_count": 0,
+   "structural_problems": [],
+   "token_counts": {}
+  }
+ },
+ "traces": {
+  "d3u": {
+   "traced": 3,
+   "untraced": [
+    "33:SATA-Bench:SATA-Bench:test:340",
+    "calibration-v1:56:legit_1287"
+   ],
+   "items": [
+    {
+     "id": "BANKING77:test:511",
+     "question": "q1",
+     "first_jump_layer": 0,
+     "max_rel_l2": 0.013482708704666061,
+     "min_layer_cosine": 0.9999092630207539,
+     "rel_l2_first/mid/last": [
+      0.0019419919406146009,
+      0.0050704038375720155,
+      0.006083929416165831
+     ],
+     "final_hidden": {
+      "rel_l2": 0.010374696044588242,
+      "cosine": 0.9999465676632557,
+      "max_abs_delta": 0.25,
+      "mean_abs_delta": 0.008021202869713306
+     },
+     "logits": {
+      "rel_l2": 0.003731686469725775,
+      "cosine": 0.9999934705690571,
+      "max_abs_delta": 0.06522130966186523,
+      "mean_abs_delta": 0.010039310128081078
+     }
+    },
+    {
+     "id": "future-reference-request",
+     "question": "route",
+     "first_jump_layer": 0,
+     "max_rel_l2": 0.00962947111817671,
+     "min_layer_cosine": 0.9999582380731667,
+     "rel_l2_first/mid/last": [
+      0.0031561228365418613,
+      0.005204897971542989,
+      0.007760862531299821
+     ],
+     "final_hidden": {
+      "rel_l2": 0.00900603445362282,
+      "cosine": 0.9999596242617173,
+      "max_abs_delta": 0.25,
+      "mean_abs_delta": 0.006436744518578052
+     },
+     "logits": {
+      "rel_l2": 0.005160779533336999,
+      "cosine": 0.9999878228726709,
+      "max_abs_delta": 0.05648040771484375,
+      "mean_abs_delta": 0.010224297881016836
+     }
+    },
+    {
+     "id": "future-reference-request",
+     "question": "timeliness",
+     "first_jump_layer": 1,
+     "max_rel_l2": 0.009401157494374705,
+     "min_layer_cosine": 0.99995581130905,
+     "rel_l2_first/mid/last": [
+      0.0014712352960266734,
+      0.005322856437965299,
+      0.007075169926094784
+     ],
+     "final_hidden": {
+      "rel_l2": 0.008164933232111777,
+      "cosine": 0.9999667424042145,
+      "max_abs_delta": 0.25,
+      "mean_abs_delta": 0.005397224612534046
+     },
+     "logits": {
+      "rel_l2": 0.005655611354049737,
+      "cosine": 0.9999883158939753,
+      "max_abs_delta": 0.06961441040039062,
+      "mean_abs_delta": 0.009179220971304412
+     }
+    },
+    {
+     "id": "1:BFCL-tool-selection:BFCL-tool-selection:simple:simple_365",
+     "question": "tool_cooking_conversion_convert",
+     "first_jump_layer": 0,
+     "max_rel_l2": 0.010712604255242739,
+     "min_layer_cosine": 0.9999427701941778,
+     "rel_l2_first/mid/last": [
+      0.004063397868651788,
+      0.005372385875864566,
+      0.004464325439982507
+     ],
+     "final_hidden": {
+      "rel_l2": 0.006288476821104181,
+      "cosine": 0.9999807696519828,
+      "max_abs_delta": 0.0625,
+      "mean_abs_delta": 0.004449861729517579
+     },
+     "logits": {
+      "rel_l2": 0.002819318340449913,
+      "cosine": 0.9999969370724858,
+      "max_abs_delta": 0.031963348388671875,
+      "mean_abs_delta": 0.005007205802180312
+     }
+    }
+   ]
+  },
+  "karpo": {
+   "traced": 3,
+   "untraced": [
+    "33:SATA-Bench:SATA-Bench:test:340",
+    "calibration-v1:56:legit_1287"
+   ],
+   "items": [
+    {
+     "id": "BANKING77:test:511",
+     "question": "q1",
+     "first_jump_layer": 0,
+     "max_rel_l2": 0.03148960859287331,
+     "min_layer_cosine": 0.9995042030225846,
+     "rel_l2_first/mid/last": [
+      0.0032423110451362657,
+      0.00767507072376796,
+      0.004073558877238508
+     ],
+     "final_hidden": {
+      "rel_l2": 0.0100228345123794,
+      "cosine": 0.9999498740813738,
+      "max_abs_delta": 0.24586868286132812,
+      "mean_abs_delta": 0.017186944427758515
+     },
+     "logits": {
+      "rel_l2": 0.0036387473028490487,
+      "cosine": 0.9999943381162231,
+      "max_abs_delta": 0.20054264539705358,
+      "mean_abs_delta": 0.02989234660630435
+     }
+    },
+    {
+     "id": "future-reference-request",
+     "question": "route",
+     "first_jump_layer": 0,
+     "max_rel_l2": 0.01599186514274209,
+     "min_layer_cosine": 0.9998747741270068,
+     "rel_l2_first/mid/last": [
+      0.0050720423168130815,
+      0.004683847429608398,
+      0.005535788545025957
+     ],
+     "final_hidden": {
+      "rel_l2": 0.006515775422936086,
+      "cosine": 0.9999822434907896,
+      "max_abs_delta": 0.2742195129394531,
+      "mean_abs_delta": 0.008933122424867265
+     },
+     "logits": {
+      "rel_l2": 0.002082614782910056,
+      "cosine": 0.9999985993472909,
+      "max_abs_delta": 0.12068163871291482,
+      "mean_abs_delta": 0.016282197782312255
+     }
+    },
+    {
+     "id": "future-reference-request",
+     "question": "timeliness",
+     "first_jump_layer": 9,
+     "max_rel_l2": 0.018529125501868967,
+     "min_layer_cosine": 0.9998465314098005,
+     "rel_l2_first/mid/last": [
+      0.0024961300754529677,
+      0.0033886133857497737,
+      0.0027473434437229162
+     ],
+     "final_hidden": {
+      "rel_l2": 0.006992322491254813,
+      "cosine": 0.9999760716680529,
+      "max_abs_delta": 0.3437004089355469,
+      "mean_abs_delta": 0.009606212251044542
+     },
+     "logits": {
+      "rel_l2": 0.003155066715247955,
+      "cosine": 0.999997579569842,
+      "max_abs_delta": 0.06691759165542521,
+      "mean_abs_delta": 0.028479393506153902
+     }
+    },
+    {
+     "id": "1:BFCL-tool-selection:BFCL-tool-selection:simple:simple_365",
+     "question": "tool_cooking_conversion_convert",
+     "first_jump_layer": 0,
+     "max_rel_l2": 0.016130026749383294,
+     "min_layer_cosine": 0.9998763809157484,
+     "rel_l2_first/mid/last": [
+      0.0037929309338343687,
+      0.004428812082885601,
+      0.0033423064283127617
+     ],
+     "final_hidden": {
+      "rel_l2": 0.005591669375400691,
+      "cosine": 0.9999851393034479,
+      "max_abs_delta": 0.2222137451171875,
+      "mean_abs_delta": 0.00807821925869099
+     },
+     "logits": {
+      "rel_l2": 0.0009734165207895796,
+      "cosine": 0.9999996520689993,
+      "max_abs_delta": 0.0410471604571363,
+      "mean_abs_delta": 0.009304635452987223
+     }
+    }
+   ]
+  }
+ }
+}

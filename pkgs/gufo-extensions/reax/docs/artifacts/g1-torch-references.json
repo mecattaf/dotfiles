@@ -1,0 +1,89 @@
+{
+ "wp": "G1",
+ "status": "partial",
+ "torch": "2.13.0+rocm10.1.0",
+ "hip": "7.16.26385",
+ "transformers": "5.17.0 overlay + accelerate 1.14.0 (copied from nix store into <host-path>, with dist-info; was missing and blocked from_pretrained)",
+ "kernel_bindings": {
+  "torch_chunk_gated_delta_rule": "torch-reference",
+  "causal_conv1d_fn": "torch-reference",
+  "fla": "missing"
+ },
+ "jobs": {
+  "g1-d3-perrow": {
+   "out": "out/g1-d3-perrow-20261210T114015Z",
+   "rc": 0,
+   "seconds": 832,
+   "load_s": 552.4,
+   "rows": 44,
+   "errors": 0,
+   "peak_gtt_bytes": 59714400256,
+   "min_avail_gib": 13.4,
+   "refs": "refs/torch-d3-row/"
+  },
+  "g1-d3-stateonce": {
+   "out": "out/g1-d3-stateonce-20261210T120147Z",
+   "rc": 0,
+   "seconds": 555,
+   "load_s": 404.9,
+   "rows": 44,
+   "errors": 0,
+   "peak_gtt_bytes": 55064395776,
+   "min_avail_gib": 22.9,
+   "refs": "refs/torch-d3-state/"
+  },
+  "g1-utopia": {
+   "out": "out/g1-utopia-20261210T121107Z and out/g1-utopia-20261210T121743Z",
+   "rc": 75,
+   "rows": 0,
+   "note": "payload watchdog (MemAvailable < 10 GiB during load) aborted both attempts; weights ~92% loaded on second; peak GTT 57.3 GiB plus ~50 GiB host growth; min avail 9.95 and 10.1 GiB. A page-cache trim (posix_fadvise DONTNEED) did not help and was reverted. Guard not loosened. GTT returned to 16 MB after both."
+  },
+  "g1-failed-first-attempts": "g1-d3-perrow-20261210T113905Z and g1-d3-stateonce-20261210T115413Z: rc 1, fixed (accelerate missing; d3_reference state_once_fused check, commit 628a10c9)"
+ },
+ "tokens_match_official": {
+  "d3-row": "40/40",
+  "d3-state": "40/40"
+ },
+ "noise_floor_d3_row_vs_state_once": {
+  "rows": 44,
+  "units": 99,
+  "mean": 0.00024398564275032378,
+  "p99": 0.006027797939928359,
+  "max": 0.02308060151816005,
+  "flips": 0,
+  "flip_detail": []
+ },
+ "ref_vs_published_d3u": {
+  "row": {
+   "rows": 40,
+   "units": 88,
+   "mean": 0.0010700035137080164,
+   "p99": 0.03164448938318713,
+   "max": 0.11798912638393422,
+   "flips": 0,
+   "flip_detail": []
+  },
+  "state_once": {
+   "rows": 40,
+   "units": 88,
+   "mean": 0.0011162022568404473,
+   "p99": 0.028594104354326827,
+   "max": 0.10866105880323229,
+   "flips": 0,
+   "flip_detail": []
+  },
+  "note": "40 published rows (88 units) in the P-set; plan said 28. Expected mean<=0.01: met."
+ },
+ "utopia_vs_published": null,
+ "karpo_w4a16": "not run (G1k)",
+ "timings_s_per_row_total": {
+  "d3-row": 274.5,
+  "d3-state": 143.9
+ },
+ "script_sha256": {
+  "d3_reference.py (state run)": "1ee21d9f9e688f0f54354f0d1105d20169a8a58d0229d67dc7cd9ab040f36984",
+  "d3_reference.py (row run, before 628a10c9 fix, same math)": "b3603cfacd773caa25fd5860029886e91e9f73cbd2d765d433fd469b6beb1843",
+  "gemma_reference.py": "4164bfabadb5c362197de48158febfa4701371b7cedcba58b369c727fd051cec"
+ },
+ "analysis_script": "evidence/gpu/g1-analyze.py (compare.py not used; key-aligned |dp| pooled over option probabilities, noul as [1-p,p])"
+}

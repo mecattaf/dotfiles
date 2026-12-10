@@ -1,0 +1,9 @@
+{
+  "created_utc": "2026-12-10T03:23:15.582397+00:00",
+  "source_compute_path": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+  "nas_path": "/mnt/nas/models/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+  "bytes": 61418677184,
+  "sha256": "aed55492dbcf11a88170ee16f5efbe4e716a41168c2346c48ab73f8a1b7ab964",
+  "verification": "Complete copied NAS bytes SHA256-read through compute NFS; digest equals validated conversion output",
+  "gpu_used": false
+}

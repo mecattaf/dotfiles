@@ -1,0 +1,134 @@
+{
+  "schema": "reax-quantization-runtime-source-audit-v1",
+  "gufo_revision": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+  "pplx_revision": "ec304ff66d123e4a65353a1046555012a98ecbcf",
+  "gemma_revision": "a71716a9d739a000157202b603dd337272265db5",
+  "reax_converter_revision": "1579b02545274244eb159d204218d8dfab37baf0",
+  "installed_quantizer": {
+    "store": "/nix/store/nqy6hvh02zbcm1yy410hgk7qzmy2r0pk-llama-cpp-rocm-gfx1151-9925",
+    "build_number": 9925,
+    "commit": "ed8c26150e6b0ed6e2635cab75ace5ed121482ca",
+    "identification": "same-package llama-cli --version; quantizer help and Nix derivation inspected",
+    "no_version_switch": true,
+    "pure_disables_manual_tensor_overrides": true,
+    "native_gufo_offline_quantize_command": false,
+    "source_sha256": {
+      "src/llama-quant.cpp": "da01ebcd05945c1bdb01ed2d9b4610ad9d76da4b537a864ad069061c970dc54f",
+      "src/llama-model-loader.cpp": "c647b037af76291989082ad739d881a70a48ab2caf4cdc35bdc8e96223335cb5",
+      "tools/quantize/quantize.cpp": "7d7d1ef46d50319e0bec2d9b4d5d8a1343e95c7dbeb3cb66a36cc9ac51a63877"
+    }
+  },
+  "pplx_artifact": {
+    "revision": "c93cf1b743089e85217a285f80a623a5e76548ee",
+    "header_only_fetch": {
+      "url": "https://huggingface.co/ConjunctionCreature/pplx-decider-v1.3-GGUF/resolve/c93cf1b743089e85217a285f80a623a5e76548ee/pplx-decider-v1.3-Q8_0-bf16out.gguf",
+      "bytes_read": 16777216,
+      "sha256": "4f7b734b78ce9e35b042e4c62feebcc91802b8219fb793d46029e422a8895759",
+      "http_status": 206,
+      "content_range": "bytes 0-16777215/29787702208"
+    },
+    "complete_header_end": 10996660,
+    "tensor_count": 851,
+    "counts": {
+      "Q8_0": 497,
+      "F32": 353,
+      "BF16": 1
+    },
+    "protected_output": "BF16 full vocabulary output.weight",
+    "selected_tensors": [
+      {
+        "name": "output.weight",
+        "dimensions": [
+          5120,
+          248320
+        ],
+        "ggml_type": 30,
+        "offset": 0
+      },
+      {
+        "name": "token_embd.weight",
+        "dimensions": [
+          5120,
+          248320
+        ],
+        "ggml_type": 8,
+        "offset": 2542817280
+      },
+      {
+        "name": "blk.0.ssm_alpha.weight",
+        "dimensions": [
+          5120,
+          48
+        ],
+        "ggml_type": 8,
+        "offset": 4266946752
+      },
+      {
+        "name": "blk.0.ssm_beta.weight",
+        "dimensions": [
+          5120,
+          48
+        ],
+        "ggml_type": 8,
+        "offset": 4267207872
+      },
+      {
+        "name": "blk.0.ssm_conv1d.weight",
+        "dimensions": [
+          4,
+          10240
+        ],
+        "ggml_type": 0,
+        "offset": 4267468992
+      },
+      {
+        "name": "blk.0.ssm_out.weight",
+        "dimensions": [
+          6144,
+          5120
+        ],
+        "ggml_type": 8,
+        "offset": 4267633536
+      }
+    ],
+    "historical_conversion_command_published": false,
+    "artifact_full_sha256_not_measured_by_this_lane": true
+  },
+  "d3_candidate": {
+    "enum": "reax::d3::ArtifactPrecision::kQ8Candidate",
+    "Q8_0": 352,
+    "BF16": 145,
+    "F32": 354,
+    "preserved_BF16": [
+      "token_embd.weight",
+      "blk.N.ssm_alpha.weight",
+      "blk.N.ssm_beta.weight",
+      "blk.N.ssm_out.weight"
+    ],
+    "preserved_F32": "all previously required control/norm/conv/readout tensors",
+    "runtime_default_reference_unchanged": true,
+    "projection_widths": [
+      5120,
+      6144,
+      17408
+    ],
+    "width_multiple_required": 64
+  },
+  "gemma_candidate": {
+    "enum": "reax::gemma::ArtifactPrecision::kQ8Candidate",
+    "Q8_0": 410,
+    "BF16": 1,
+    "F32": 423,
+    "preserved_BF16": [
+      "token_embd.weight"
+    ],
+    "preserved_F32": "all other tensors, including readout, norms, rope factors and layer output scalars",
+    "runtime_default_reference_unchanged": true,
+    "generic_provider_support_does_not_imply_member_acceptance": true
+  },
+  "gpu_executed": false,
+  "builds_performed_by_this_lane": false,
+  "quantizations_performed_by_this_lane": false,
+  "qualified": false,
+  "scope": "Original source audit. The later development CPU payload probe has a separate native-quantization-payload-probe-build.json receipt."
+}

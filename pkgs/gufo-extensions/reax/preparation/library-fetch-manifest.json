@@ -1,0 +1,1967 @@
+[
+  {
+    "id": "reax-1.4-release",
+    "files": [
+      {
+        "name": "ATTRIBUTION.md",
+        "path": "ATTRIBUTION.md",
+        "bytes": 2971,
+        "oid": "3eec187c97a82f7782877705baa2376591ce7acd986172a5aa29271fdffa6d6b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/ATTRIBUTION.md"
+      },
+      {
+        "name": "LICENSE",
+        "path": "LICENSE",
+        "bytes": 11343,
+        "oid": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/LICENSE"
+      },
+      {
+        "name": "NOTICE",
+        "path": "NOTICE",
+        "bytes": 3489,
+        "oid": "c68b614ed79f38ef3febc1b77e193476c118ad85645b40445df1611d128006ac",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/NOTICE"
+      },
+      {
+        "name": "README.md",
+        "path": "README.md",
+        "bytes": 8056,
+        "oid": "679113d571c40f346d67e9b184c5d4f54fe41795547178cc91e15cbfff1b3b4a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/README.md"
+      },
+      {
+        "name": "UPSTREAMS.json",
+        "path": "UPSTREAMS.json",
+        "bytes": 694,
+        "oid": "f899b44bdc486f6bb0aabfe94c5f5907499acc412fa8139c63520055334d62ed",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/UPSTREAMS.json"
+      },
+      {
+        "name": "engine/LICENSE",
+        "path": "engine/LICENSE",
+        "bytes": 1139,
+        "oid": "943c4ffb752a17cd3a2831efded8a5bf3a46da3a10323614d47c7e4ce7bc6889",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/LICENSE"
+      },
+      {
+        "name": "engine/LICENSES/Apache-2.0.txt",
+        "path": "engine/LICENSES/Apache-2.0.txt",
+        "bytes": 11554,
+        "oid": "561adc7696b191df9d4030782eba8f9968e88df4975c944212fc2dee8f27421c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/LICENSES/Apache-2.0.txt"
+      },
+      {
+        "name": "engine/LICENSES/Logits-Sigma-NOTICE.txt",
+        "path": "engine/LICENSES/Logits-Sigma-NOTICE.txt",
+        "bytes": 582,
+        "oid": "527870a0a5789a4bb4f019ab7126c3f75b643a7f1a23b9f0e128b2550177c5df",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/LICENSES/Logits-Sigma-NOTICE.txt"
+      },
+      {
+        "name": "engine/LICENSES/Turion-NOTICE.txt",
+        "path": "engine/LICENSES/Turion-NOTICE.txt",
+        "bytes": 194,
+        "oid": "63afded03291ad3ca3b6f587cd3222beef486f0d887949ea791cf2962b97c560",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/LICENSES/Turion-NOTICE.txt"
+      },
+      {
+        "name": "engine/NOTICE",
+        "path": "engine/NOTICE",
+        "bytes": 5500,
+        "oid": "a16186c88d7d910a876024ad0e99c6294b67d66e838b2de6e46ebd448976b48a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/NOTICE"
+      },
+      {
+        "name": "engine/bench/README.md",
+        "path": "engine/bench/README.md",
+        "bytes": 4779,
+        "oid": "c25dc89bcaea1489767ed46f03769e214d4a3563d2fa48120167fce0ab0cdc24",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/README.md"
+      },
+      {
+        "name": "engine/bench/__init__.py",
+        "path": "engine/bench/__init__.py",
+        "bytes": 0,
+        "oid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/__init__.py"
+      },
+      {
+        "name": "engine/bench/agreement.py",
+        "path": "engine/bench/agreement.py",
+        "bytes": 8671,
+        "oid": "f658c9556b13e1dfb4fd39329c0f992df041e9402405b0f8d1e4739326c4d69e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/agreement.py"
+      },
+      {
+        "name": "engine/bench/check_blink_prompt.py",
+        "path": "engine/bench/check_blink_prompt.py",
+        "bytes": 2817,
+        "oid": "d31bda5a527d7cd3ff6c009c4a7627884c821e03fe2f2141534c7d09278e29e0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/check_blink_prompt.py"
+      },
+      {
+        "name": "engine/bench/diag_huge.py",
+        "path": "engine/bench/diag_huge.py",
+        "bytes": 3520,
+        "oid": "cb967c5f1baf20dd468e75a22b0a804e2185698fe2125730da50b666bc27cc34",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/diag_huge.py"
+      },
+      {
+        "name": "engine/bench/field_accuracy.py",
+        "path": "engine/bench/field_accuracy.py",
+        "bytes": 2423,
+        "oid": "cad99d41254fb77b81a37079380376f57337a25ba7348baf975e09570a61e9ad",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/field_accuracy.py"
+      },
+      {
+        "name": "engine/bench/gemma4_parity.sh",
+        "path": "engine/bench/gemma4_parity.sh",
+        "bytes": 14515,
+        "oid": "d68327402d61d822a808315ecf6574f726324a633740428a898011f3ba62bbc3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/gemma4_parity.sh"
+      },
+      {
+        "name": "engine/bench/gemma4_parity_summary.py",
+        "path": "engine/bench/gemma4_parity_summary.py",
+        "bytes": 7536,
+        "oid": "d0cfcbeb7dbad8b7284819ec6f739c615716a88dd86c93d373ff38c9d116b5dc",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/gemma4_parity_summary.py"
+      },
+      {
+        "name": "engine/bench/gemma4_reference.py",
+        "path": "engine/bench/gemma4_reference.py",
+        "bytes": 15275,
+        "oid": "2af9d2f186617b8cc06103e1c3039204070325e2d2bbc19c920cc52052b433ef",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/gemma4_reference.py"
+      },
+      {
+        "name": "engine/bench/gguf_cpu_bench.py",
+        "path": "engine/bench/gguf_cpu_bench.py",
+        "bytes": 4951,
+        "oid": "38a53c2784e695bc58330c571c17090b8f6ab604fdd81f6e33ec50c058cdbcb0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/gguf_cpu_bench.py"
+      },
+      {
+        "name": "engine/bench/hfdi_speed.py",
+        "path": "engine/bench/hfdi_speed.py",
+        "bytes": 11489,
+        "oid": "4bc72aabac981c518db5205ecb00cda49ae8163de7542ea899432e6febd5e792",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/hfdi_speed.py"
+      },
+      {
+        "name": "engine/bench/karpo_author_run.py",
+        "path": "engine/bench/karpo_author_run.py",
+        "bytes": 3140,
+        "oid": "e13a6f3b2dacbd08e94ef325b6eb607f4b02e4e9854316e69515a4cc3e9e94e3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/karpo_author_run.py"
+      },
+      {
+        "name": "engine/bench/karpo_parity.sh",
+        "path": "engine/bench/karpo_parity.sh",
+        "bytes": 5709,
+        "oid": "6ef3a18fddbe75ff630c08bd18254e2dcc5a042af143c306192db19dde0d5311",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/karpo_parity.sh"
+      },
+      {
+        "name": "engine/bench/karpo_reference.py",
+        "path": "engine/bench/karpo_reference.py",
+        "bytes": 18723,
+        "oid": "9bd4516a00693524cde0436179cb41cc0a8206c1ac618beaaff7a8b7c93e3ad2",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/karpo_reference.py"
+      },
+      {
+        "name": "engine/bench/knowline_parity.sh",
+        "path": "engine/bench/knowline_parity.sh",
+        "bytes": 12385,
+        "oid": "3a075c64baf39ae566a9c1336cfa5054db70abeed5f9cda4d6aa9831f75c7d1c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/knowline_parity.sh"
+      },
+      {
+        "name": "engine/bench/knowline_reference.py",
+        "path": "engine/bench/knowline_reference.py",
+        "bytes": 32958,
+        "oid": "b9fa0c36458156e79530596094d4309630b4c66b1d3cc5374cf1e456aed1d52a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/knowline_reference.py"
+      },
+      {
+        "name": "engine/bench/loadgen.py",
+        "path": "engine/bench/loadgen.py",
+        "bytes": 5744,
+        "oid": "ae88c01327dc21420ef49e70bb41343236a0c07248fced870e276262bca94a3c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/loadgen.py"
+      },
+      {
+        "name": "engine/bench/native_gemma_candidate.py",
+        "path": "engine/bench/native_gemma_candidate.py",
+        "bytes": 1759,
+        "oid": "61a141bfa8cfc334f50c163f8e607205a5327db4e408a3ef329ac5bbadca98cb",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/native_gemma_candidate.py"
+      },
+      {
+        "name": "engine/bench/native_gemma_reference.py",
+        "path": "engine/bench/native_gemma_reference.py",
+        "bytes": 14023,
+        "oid": "b6622bb8e5c1bfb9238a41bcd84c580b004eefce9dd263042354d6aa6fcec632",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/native_gemma_reference.py"
+      },
+      {
+        "name": "engine/bench/native_gemma_render_smoke.jsonl",
+        "path": "engine/bench/native_gemma_render_smoke.jsonl",
+        "bytes": 600,
+        "oid": "7db2dae1ba31a261bab308893eeea7f189beb2f91721e5d0a857fe02b4c3ce3b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/native_gemma_render_smoke.jsonl"
+      },
+      {
+        "name": "engine/bench/natives_gates.py",
+        "path": "engine/bench/natives_gates.py",
+        "bytes": 5678,
+        "oid": "4abffea490d0981c9c40c9d602dc67320334a012a64224f11fd2c69c99d5e417",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/natives_gates.py"
+      },
+      {
+        "name": "engine/bench/natives_parity.py",
+        "path": "engine/bench/natives_parity.py",
+        "bytes": 18736,
+        "oid": "f48e3a031910baf90099379cc473e897e5fc4a409e76ccc042d37098255956a6",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/natives_parity.py"
+      },
+      {
+        "name": "engine/bench/natives_pod_parity.sh",
+        "path": "engine/bench/natives_pod_parity.sh",
+        "bytes": 8589,
+        "oid": "16676f7758015ee6537d4f3054c40b993637464ed1fd0bc8ff75e2c78cce925e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/natives_pod_parity.sh"
+      },
+      {
+        "name": "engine/bench/nv4_check.py",
+        "path": "engine/bench/nv4_check.py",
+        "bytes": 3900,
+        "oid": "9223ae77ba6da6e6c413318037a8091b2a37910bfa9e1b6b37660257ccdf96a5",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/nv4_check.py"
+      },
+      {
+        "name": "engine/bench/pod_run.sh",
+        "path": "engine/bench/pod_run.sh",
+        "bytes": 968,
+        "oid": "a17f75351f13fa94c00b6f3c340fa9cb069ce05fb495b4bffb688d8c6c3f9fd2",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/pod_run.sh"
+      },
+      {
+        "name": "engine/bench/pod_setup_hfdi.sh",
+        "path": "engine/bench/pod_setup_hfdi.sh",
+        "bytes": 3708,
+        "oid": "26f62e9c9c68662ea29c88e98ae6e2a1be62b0b7eeecc74ffef692c86d0ff86c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/pod_setup_hfdi.sh"
+      },
+      {
+        "name": "engine/bench/pod_validate.sh",
+        "path": "engine/bench/pod_validate.sh",
+        "bytes": 13474,
+        "oid": "587b4229d1b23a2396f3a1c14232fccb93ba1ec8dd786b5488d0eb035794d250",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/pod_validate.sh"
+      },
+      {
+        "name": "engine/bench/qwen38_parity.py",
+        "path": "engine/bench/qwen38_parity.py",
+        "bytes": 22567,
+        "oid": "09b1d7d9adbf86ce66c1383bed6ee52ac06b955f4079d15dc14b707a41e40f72",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/qwen38_parity.py"
+      },
+      {
+        "name": "engine/bench/qwen38_pod_parity.sh",
+        "path": "engine/bench/qwen38_pod_parity.sh",
+        "bytes": 10264,
+        "oid": "1c612c515502f39baaa359a44a235155cc19ea7e4aa169044c8f6ad3737e2bd1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/qwen38_pod_parity.sh"
+      },
+      {
+        "name": "engine/bench/reax14_parity.py",
+        "path": "engine/bench/reax14_parity.py",
+        "bytes": 12192,
+        "oid": "cae3fcc746dc7dc532eab5525c6e8ec0f85e53c74ee40d3f9d24429aa94d4e08",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/reax14_parity.py"
+      },
+      {
+        "name": "engine/bench/ref/quyet_ref_server.py",
+        "path": "engine/bench/ref/quyet_ref_server.py",
+        "bytes": 2808,
+        "oid": "720a52d50cf94e2a0cea8da68ea78e46725421440f1dfd0a137b7680e0318763",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/ref/quyet_ref_server.py"
+      },
+      {
+        "name": "engine/bench/replay_mix.py",
+        "path": "engine/bench/replay_mix.py",
+        "bytes": 2763,
+        "oid": "b4f37ee21a5fdd4edb11104351082d08f09d704b7fe432962e379d1e176d0ff3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/replay_mix.py"
+      },
+      {
+        "name": "engine/bench/router_equiv.py",
+        "path": "engine/bench/router_equiv.py",
+        "bytes": 13578,
+        "oid": "6e74c995b8dac4a4cd1b81954b13a79e6858316d75cb720c21e4b182540b2d42",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/router_equiv.py"
+      },
+      {
+        "name": "engine/bench/router_reference.py",
+        "path": "engine/bench/router_reference.py",
+        "bytes": 2076,
+        "oid": "b169a7ae4d5546e48fa92f784715c697f3bbc369144dae452b92f3f45808c7c6",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/router_reference.py"
+      },
+      {
+        "name": "engine/bench/sets.py",
+        "path": "engine/bench/sets.py",
+        "bytes": 4443,
+        "oid": "9fd2a2585409224c2c8a8e3bddb812fe917dfe319e428b581d28bf1875106818",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/sets.py"
+      },
+      {
+        "name": "engine/bench/stats.py",
+        "path": "engine/bench/stats.py",
+        "bytes": 2898,
+        "oid": "b45cbec586d84e4f04b8332244267274b6327fa244f972913b2972b68841e333",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/stats.py"
+      },
+      {
+        "name": "engine/bench/summarize.py",
+        "path": "engine/bench/summarize.py",
+        "bytes": 2639,
+        "oid": "3bf1bf15153f22b3cd325db4fa7ca77947b886233e1628b2efe623c90b22eb79",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/summarize.py"
+      },
+      {
+        "name": "engine/bench/table.py",
+        "path": "engine/bench/table.py",
+        "bytes": 2699,
+        "oid": "d64c41e64c5d263f93ba26525c6ba8b01112f596017468691c3a52bb046846a9",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/table.py"
+      },
+      {
+        "name": "engine/bench/turion_sigma_reference.py",
+        "path": "engine/bench/turion_sigma_reference.py",
+        "bytes": 13640,
+        "oid": "713987f0bca83e1b7fc2eead58ea2d86a722470dba8b917260990479599f73ea",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/turion_sigma_reference.py"
+      },
+      {
+        "name": "engine/bench/verify_snapshot.py",
+        "path": "engine/bench/verify_snapshot.py",
+        "bytes": 3946,
+        "oid": "c1041488a5ec1f353b82bedbb4dc877ea7223dcd7179bd73109f08ade76c1c00",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/bench/verify_snapshot.py"
+      },
+      {
+        "name": "engine/engine/__init__.py",
+        "path": "engine/engine/__init__.py",
+        "bytes": 0,
+        "oid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/__init__.py"
+      },
+      {
+        "name": "engine/engine/backends/__init__.py",
+        "path": "engine/engine/backends/__init__.py",
+        "bytes": 80,
+        "oid": "87f02e2a6265f6e432146112858c355cfa39e3b33870c8f7f21a17e04bc48eef",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/__init__.py"
+      },
+      {
+        "name": "engine/engine/backends/base.py",
+        "path": "engine/engine/backends/base.py",
+        "bytes": 4552,
+        "oid": "70a6efa29156131338cdce339b89a5dcfde1dd85e7f54e0d64ba753b5c34c091",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/base.py"
+      },
+      {
+        "name": "engine/engine/backends/common.py",
+        "path": "engine/engine/backends/common.py",
+        "bytes": 1586,
+        "oid": "1c1848c5aeeb4f13eec0a56b2fe167db4cbfbf9614f30d0c7e518d49d1358122",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/common.py"
+      },
+      {
+        "name": "engine/engine/backends/gguf_cpu.py",
+        "path": "engine/engine/backends/gguf_cpu.py",
+        "bytes": 8608,
+        "oid": "da44a64393dd09a7b7ada9e5ae04d2582a5a36153080bdf3478b18b67daebf4a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/gguf_cpu.py"
+      },
+      {
+        "name": "engine/engine/backends/gguf_readouts.py",
+        "path": "engine/engine/backends/gguf_readouts.py",
+        "bytes": 7007,
+        "oid": "64bb98815230797c7a39141af7584a32dbbef5b58f4d263b7ab43d1f8f3bc22b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/gguf_readouts.py"
+      },
+      {
+        "name": "engine/engine/backends/karpo_gemma.py",
+        "path": "engine/engine/backends/karpo_gemma.py",
+        "bytes": 14540,
+        "oid": "9e8eb3c2e47b56891f0761570f002673471be80aa7fa9ca404ce9ccabf3b6460",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/karpo_gemma.py"
+      },
+      {
+        "name": "engine/engine/backends/karpo_packed.py",
+        "path": "engine/engine/backends/karpo_packed.py",
+        "bytes": 25417,
+        "oid": "501f1a9d7bfc419f618c662133de494b47c04dd4264691b7e5b920ef55a046fe",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/karpo_packed.py"
+      },
+      {
+        "name": "engine/engine/backends/knowline.py",
+        "path": "engine/engine/backends/knowline.py",
+        "bytes": 19094,
+        "oid": "ccec2c4d08f04a78fd5833340ed11ba91cb1fdb276da02b1c7882d07c1914b00",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/knowline.py"
+      },
+      {
+        "name": "engine/engine/backends/native_gemma.py",
+        "path": "engine/engine/backends/native_gemma.py",
+        "bytes": 20594,
+        "oid": "e706dce61462fb48442f65c6a5198bf156d0301dff5b991c4366af8891dd0b7c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/native_gemma.py"
+      },
+      {
+        "name": "engine/engine/backends/onnx_heads.py",
+        "path": "engine/engine/backends/onnx_heads.py",
+        "bytes": 12473,
+        "oid": "77ae0a89ec7001fc4209dcdabffe6e814ba81e695805e03efab15c1b44fcec57",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/onnx_heads.py"
+      },
+      {
+        "name": "engine/engine/backends/qwen35.py",
+        "path": "engine/engine/backends/qwen35.py",
+        "bytes": 30560,
+        "oid": "04c5a7754d4d512e13ca5f878f91389b38906b394b8cb880925167db3c451195",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/qwen35.py"
+      },
+      {
+        "name": "engine/engine/backends/turion_sigma.py",
+        "path": "engine/engine/backends/turion_sigma.py",
+        "bytes": 23769,
+        "oid": "01734aedafb6c159185175eb1481e76a5ba2228aa3173640a728465a806dae0a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/turion_sigma.py"
+      },
+      {
+        "name": "engine/engine/backends/vllm_readout.py",
+        "path": "engine/engine/backends/vllm_readout.py",
+        "bytes": 72781,
+        "oid": "19d8e117cb7076157de581baeb400a9d3a9b8e91076e8c3658751f6ccd0b93fe",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/backends/vllm_readout.py"
+      },
+      {
+        "name": "engine/engine/compare.py",
+        "path": "engine/engine/compare.py",
+        "bytes": 1370,
+        "oid": "ebb14dbf317e183ab9320948da81725f6f962a0816ca9568e1f3483e49f06530",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/compare.py"
+      },
+      {
+        "name": "engine/engine/contracts/__init__.py",
+        "path": "engine/engine/contracts/__init__.py",
+        "bytes": 71,
+        "oid": "749adbf561e6829b78897689f216a1138fed476cfb212abfaad513e3e917fc77",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/contracts/__init__.py"
+      },
+      {
+        "name": "engine/engine/contracts/native_gemma.py",
+        "path": "engine/engine/contracts/native_gemma.py",
+        "bytes": 12844,
+        "oid": "b6544e864e5aec47a3379a26b3c1fa249a36617752bd95b6b2094fc7eb685fad",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/contracts/native_gemma.py"
+      },
+      {
+        "name": "engine/engine/contracts/safe_literals.py",
+        "path": "engine/engine/contracts/safe_literals.py",
+        "bytes": 3264,
+        "oid": "06632285c51439a96f509b0c9ff45a5d6e5860b94fe91de0f5992be74b78587e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/contracts/safe_literals.py"
+      },
+      {
+        "name": "engine/engine/d3_contract.py",
+        "path": "engine/engine/d3_contract.py",
+        "bytes": 11428,
+        "oid": "97d2f238848638bae8468385f9f1d2f729304ba8d8594661d4d6a849edc03d40",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/d3_contract.py"
+      },
+      {
+        "name": "engine/engine/fast_run.py",
+        "path": "engine/engine/fast_run.py",
+        "bytes": 5210,
+        "oid": "449d8f1d9f7a0ba31eaf150763c693530551fc70b14d1ab4c6741603602e79c1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/fast_run.py"
+      },
+      {
+        "name": "engine/engine/fp4.py",
+        "path": "engine/engine/fp4.py",
+        "bytes": 3991,
+        "oid": "ff04ab7472796f85ba680babd834314290c3d5fb98cec12257aba963bf5f5d4b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/fp4.py"
+      },
+      {
+        "name": "engine/engine/fp4_triton.py",
+        "path": "engine/engine/fp4_triton.py",
+        "bytes": 10015,
+        "oid": "35e29731daa0533f96a418aa1a152803d7e70540a1f358fbb9037c5aba0c40f1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/fp4_triton.py"
+      },
+      {
+        "name": "engine/engine/gemm_bench.py",
+        "path": "engine/engine/gemm_bench.py",
+        "bytes": 2531,
+        "oid": "3e7a8c761357140f114bf81bc4c4992723913f0916ca1c4f9283bd53ca3c089b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/gemm_bench.py"
+      },
+      {
+        "name": "engine/engine/head_files.py",
+        "path": "engine/engine/head_files.py",
+        "bytes": 14179,
+        "oid": "1a6518528157684d1202b9817092650667571e439769fc81144aaa48b9930e78",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_files.py"
+      },
+      {
+        "name": "engine/engine/head_sources/NOTICE",
+        "path": "engine/engine/head_sources/NOTICE",
+        "bytes": 1316,
+        "oid": "ce14f543d6c2686cc8b37540176d27535720a426759d4109e9f527ea9c31b9eb",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/NOTICE"
+      },
+      {
+        "name": "engine/engine/head_sources/cerno-27b-v1.1/decider_config.json",
+        "path": "engine/engine/head_sources/cerno-27b-v1.1/decider_config.json",
+        "bytes": 257,
+        "oid": "c883429a0ffa5b7f7e9cd933e03da00d84cc3b4af90b04bdeadc73e4fb6d0bee",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/cerno-27b-v1.1/decider_config.json"
+      },
+      {
+        "name": "engine/engine/head_sources/d3-ultra/decision_config.json",
+        "path": "engine/engine/head_sources/d3-ultra/decision_config.json",
+        "bytes": 9093,
+        "oid": "607d50a77332e19b45bb014f0ca3749b78f64a147d016bdec61f40167d08f784",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/d3-ultra/decision_config.json"
+      },
+      {
+        "name": "engine/engine/head_sources/jeffan-27b-1211/dm_config.json",
+        "path": "engine/engine/head_sources/jeffan-27b-1211/dm_config.json",
+        "bytes": 201,
+        "oid": "580d115f34fbff5c3eef547672b6e99f04b2508fbdde8a12ca7d46575e6f4a21",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/jeffan-27b-1211/dm_config.json"
+      },
+      {
+        "name": "engine/engine/head_sources/knowline-31b-gen1.5/temperatures.json",
+        "path": "engine/engine/head_sources/knowline-31b-gen1.5/temperatures.json",
+        "bytes": 18,
+        "oid": "463a46c5ea253649bd5f43809655637d2d41939e503c81ddd01b28355d736f62",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/knowline-31b-gen1.5/temperatures.json"
+      },
+      {
+        "name": "engine/engine/head_sources/knowline-31b-gen1/temperatures.json",
+        "path": "engine/engine/head_sources/knowline-31b-gen1/temperatures.json",
+        "bytes": 18,
+        "oid": "463a46c5ea253649bd5f43809655637d2d41939e503c81ddd01b28355d736f62",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/knowline-31b-gen1/temperatures.json"
+      },
+      {
+        "name": "engine/engine/head_sources/knowline-31b-gen2/temperatures.json",
+        "path": "engine/engine/head_sources/knowline-31b-gen2/temperatures.json",
+        "bytes": 18,
+        "oid": "9b4e8ed4e27a8f75047d6a19802180e45088105c5c0b7a56a44a93e57c990fe8",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/knowline-31b-gen2/temperatures.json"
+      },
+      {
+        "name": "engine/engine/head_sources/logits-sigma-1/merge.json",
+        "path": "engine/engine/head_sources/logits-sigma-1/merge.json",
+        "bytes": 869,
+        "oid": "bc4421144f938c10db37b021b289c652ef67c37b5bbf7e837d4061ac6292ab08",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/logits-sigma-1/merge.json"
+      },
+      {
+        "name": "engine/engine/head_sources/turion-jev-31b/calibration.json",
+        "path": "engine/engine/head_sources/turion-jev-31b/calibration.json",
+        "bytes": 597,
+        "oid": "1825117d4747b226bf2036ebefe2142dfe573b2e680b6f05d7b3eb4d08ee0820",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/turion-jev-31b/calibration.json"
+      },
+      {
+        "name": "engine/engine/head_sources/turion-jev-31b/prompt_config.json",
+        "path": "engine/engine/head_sources/turion-jev-31b/prompt_config.json",
+        "bytes": 69,
+        "oid": "f1b59802afc6b1842203ef8a12329c9fcb010a5980c4ec08ef2e5619486411e8",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/turion-jev-31b/prompt_config.json"
+      },
+      {
+        "name": "engine/engine/head_sources/wemm-jev-27b/decision_config.json",
+        "path": "engine/engine/head_sources/wemm-jev-27b/decision_config.json",
+        "bytes": 5503,
+        "oid": "fe87936d3fb4fe012b790098ea8b06e5fb74aca8cd985695706e8d5897129f03",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/head_sources/wemm-jev-27b/decision_config.json"
+      },
+      {
+        "name": "engine/engine/host_embed.py",
+        "path": "engine/engine/host_embed.py",
+        "bytes": 4329,
+        "oid": "0f2d95abbac7ce655f95a825047765477244cb823b48324fdb36e7058e5f6c89",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/host_embed.py"
+      },
+      {
+        "name": "engine/engine/karpo_contract.py",
+        "path": "engine/engine/karpo_contract.py",
+        "bytes": 20116,
+        "oid": "f3bcbb335370d00dbd86ac91875bbd2b6e3bb788100a1402df12f5ecbb49edb0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/karpo_contract.py"
+      },
+      {
+        "name": "engine/engine/loadgen.py",
+        "path": "engine/engine/loadgen.py",
+        "bytes": 2882,
+        "oid": "c4bd03a2c574e594aa94fa211b63e4452db676dea6ac09fcc13f31be87e5937c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/loadgen.py"
+      },
+      {
+        "name": "engine/engine/memtest.py",
+        "path": "engine/engine/memtest.py",
+        "bytes": 1751,
+        "oid": "31459277db9527c06a9f4d008366fc73fcd48799530298fe0cdc64a14f6ef732",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/memtest.py"
+      },
+      {
+        "name": "engine/engine/nv4_ct.py",
+        "path": "engine/engine/nv4_ct.py",
+        "bytes": 7971,
+        "oid": "d2e325b336b4e9e567708f81a04582230b38f755d50344dfd0ab86f1f2200fb7",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/nv4_ct.py"
+      },
+      {
+        "name": "engine/engine/plumb_engine.py",
+        "path": "engine/engine/plumb_engine.py",
+        "bytes": 19191,
+        "oid": "359a897b4368602549a2203e3111742b89a5039a7cba78808adc8b1f4364dcb0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/plumb_engine.py"
+      },
+      {
+        "name": "engine/engine/pplx_engine.py",
+        "path": "engine/engine/pplx_engine.py",
+        "bytes": 71937,
+        "oid": "1c8c9405ecd82724b2ebf84dc79a5bd9ad0d99dcbf0b17b308dbbe2e7bdce72a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/pplx_engine.py"
+      },
+      {
+        "name": "engine/engine/qev_contract.py",
+        "path": "engine/engine/qev_contract.py",
+        "bytes": 9253,
+        "oid": "0ba674ddde7b81d08308769d1f3f8846e0c67720998b27697e1a501e15a4e6f9",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/qev_contract.py"
+      },
+      {
+        "name": "engine/engine/qwen_natives.py",
+        "path": "engine/engine/qwen_natives.py",
+        "bytes": 31922,
+        "oid": "43a992bc857cf5a41d0967f8a511f74d4d35f4779727c243d810e8e8ee400e96",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/qwen_natives.py"
+      },
+      {
+        "name": "engine/engine/ref_run.py",
+        "path": "engine/engine/ref_run.py",
+        "bytes": 4422,
+        "oid": "7cab64a1fdc4ba4fa826060016ec28cfd5cfb614b0ba87b6318cb264b2d75e9f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/ref_run.py"
+      },
+      {
+        "name": "engine/engine/registry.py",
+        "path": "engine/engine/registry.py",
+        "bytes": 45224,
+        "oid": "3ac33ecc930dc2bebc93ac55354b252617f6c2bf7e4ab55b5d9fcd97bce53b3a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/registry.py"
+      },
+      {
+        "name": "engine/engine/scales/nvfp4-act-amax-max512.json",
+        "path": "engine/engine/scales/nvfp4-act-amax-max512.json",
+        "bytes": 4482,
+        "oid": "f5ed826121c981096308e094a68cd3ada1a318d710f6b9d8f086f5378e5f3ace",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/scales/nvfp4-act-amax-max512.json"
+      },
+      {
+        "name": "engine/engine/serve.py",
+        "path": "engine/engine/serve.py",
+        "bytes": 25546,
+        "oid": "ffea044ff3932bfe1ed4f2408d80b1b59b4d709565643c42f7448e0936cf86bf",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/serve.py"
+      },
+      {
+        "name": "engine/engine/server.py",
+        "path": "engine/engine/server.py",
+        "bytes": 27834,
+        "oid": "ec7cb4529c1672586d0ce04a55794bb5d484c2c2f65c96836f58b057841385bf",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/server.py"
+      },
+      {
+        "name": "engine/engine/setups.py",
+        "path": "engine/engine/setups.py",
+        "bytes": 15996,
+        "oid": "bb2b3e65c6623906713f001fdd84681ea1765ba427ea17d4c9be7f66facae63a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/setups.py"
+      },
+      {
+        "name": "engine/engine/stock_qwen.py",
+        "path": "engine/engine/stock_qwen.py",
+        "bytes": 15338,
+        "oid": "187b717b959ec134788a8dab3e6873b4ebc43cc701930ae2a4eaa2b6fdf4af74",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/stock_qwen.py"
+      },
+      {
+        "name": "engine/engine/vision_budget.py",
+        "path": "engine/engine/vision_budget.py",
+        "bytes": 1343,
+        "oid": "e5561c2ac79e420cacd6a83bec6bb9ad64a331e06a7389067d3e5130639da925",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/engine/vision_budget.py"
+      },
+      {
+        "name": "engine/reax13/Dockerfile",
+        "path": "engine/reax13/Dockerfile",
+        "bytes": 1839,
+        "oid": "2c19aa1728da1b1358ccd525c9ee47b70a6a1d646ef9b0d28d3b56a197607761",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/Dockerfile"
+      },
+      {
+        "name": "engine/reax13/Dockerfile.conv",
+        "path": "engine/reax13/Dockerfile.conv",
+        "bytes": 471,
+        "oid": "487491b4907eb6c382c1e276a7cb488754382214f64e4ba134ff86876587b98c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/Dockerfile.conv"
+      },
+      {
+        "name": "engine/reax13/LICENSE",
+        "path": "engine/reax13/LICENSE",
+        "bytes": 1122,
+        "oid": "6c6717154ca53121437292b4aaa544c0b54bc2b37bf4dffd9c0c9f320c071499",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/LICENSE"
+      },
+      {
+        "name": "engine/reax13/README.md",
+        "path": "engine/reax13/README.md",
+        "bytes": 9111,
+        "oid": "cd5f4d6454ddbd8b97486f6b96e7241dfe06353cc98f95fc242e19bfacb511b3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/README.md"
+      },
+      {
+        "name": "engine/reax13/SEALED-CONTRACT.md",
+        "path": "engine/reax13/SEALED-CONTRACT.md",
+        "bytes": 11176,
+        "oid": "53488fe635373a71d15a050e3658d08dcdb5c79f43681b525c8382b9750e72c7",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/SEALED-CONTRACT.md"
+      },
+      {
+        "name": "engine/reax13/SHA256SUMS.json",
+        "path": "engine/reax13/SHA256SUMS.json",
+        "bytes": 2144,
+        "oid": "b2414e38717f0194e200cf7b13396d7a5a644403d1a6a755da80c4f3563d1b3d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/SHA256SUMS.json"
+      },
+      {
+        "name": "engine/reax13/SHA256SUMS.shipped.json",
+        "path": "engine/reax13/SHA256SUMS.shipped.json",
+        "bytes": 3899,
+        "oid": "5007656ca0f7453d912fe882803c53d075522b188212a812b6d3fabaa8e4fc0f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/SHA256SUMS.shipped.json"
+      },
+      {
+        "name": "engine/reax13/THIRD_PARTY_NOTICES.md",
+        "path": "engine/reax13/THIRD_PARTY_NOTICES.md",
+        "bytes": 2422,
+        "oid": "93a6b264b7ccd1cd94d578b3d503e48d3e3d1cd707056881d87e0d85fb2860fe",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "name": "engine/reax13/autotune_guard.py",
+        "path": "engine/reax13/autotune_guard.py",
+        "bytes": 1783,
+        "oid": "88aeb73ab95b7571657337f24d8ff9474ef2376cd9e5cc069a2aede2cd66c5fe",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/autotune_guard.py"
+      },
+      {
+        "name": "engine/reax13/backend.py",
+        "path": "engine/reax13/backend.py",
+        "bytes": 12379,
+        "oid": "5b27379cab7af5e12f7f5c3b6cd74096fd07211935aa8ad1a070c92689d6d0da",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/backend.py"
+      },
+      {
+        "name": "engine/reax13/benchmark.py",
+        "path": "engine/reax13/benchmark.py",
+        "bytes": 4522,
+        "oid": "06b05053faa5c6a14d14cc1b3b06dccb5fc218fe735502e4a8ce901a16d0c8fc",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/benchmark.py"
+      },
+      {
+        "name": "engine/reax13/fast_fp8_gemm.py",
+        "path": "engine/reax13/fast_fp8_gemm.py",
+        "bytes": 6269,
+        "oid": "e7a36d9d9a3c12546a9758eda40e90d2fcb1d0603b610080c7e361f85ec0d8c3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/fast_fp8_gemm.py"
+      },
+      {
+        "name": "engine/reax13/probabilities.py",
+        "path": "engine/reax13/probabilities.py",
+        "bytes": 2309,
+        "oid": "ba5106fbae0662011cc63ffa989da74eb36f5776f585bce20cba771c0aa29e1d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/probabilities.py"
+      },
+      {
+        "name": "engine/reax13/reax13.json",
+        "path": "engine/reax13/reax13.json",
+        "bytes": 268,
+        "oid": "09eb15a244298378050ef5f09aa94e3b76c1cf54a5245b40102ae0da4f581706",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/reax13.json"
+      },
+      {
+        "name": "engine/reax13/reax13_engine.py",
+        "path": "engine/reax13/reax13_engine.py",
+        "bytes": 9605,
+        "oid": "9e1c3bc6386f23f8a63759b84b62c6ebbfcbc56c9c216c63a799980385e1c6ed",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/reax13_engine.py"
+      },
+      {
+        "name": "engine/reax13/serve.py",
+        "path": "engine/reax13/serve.py",
+        "bytes": 14337,
+        "oid": "b51bcd5af1ebcc75982b459e30e9ca1142e147306250c98ec862e0331088a628",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/serve.py"
+      },
+      {
+        "name": "engine/reax13/test_bundle.py",
+        "path": "engine/reax13/test_bundle.py",
+        "bytes": 21346,
+        "oid": "e3544f9fe7233e336ec0aed896bbea65a9b929a3041b907d07d02d0d2116c469",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/test_bundle.py"
+      },
+      {
+        "name": "engine/reax13/test_fast_fp8_gemm.py",
+        "path": "engine/reax13/test_fast_fp8_gemm.py",
+        "bytes": 1390,
+        "oid": "7faf334f074dbe5ad3c6d481c10daba2c83a4f2594561d83723d03996385be99",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/test_fast_fp8_gemm.py"
+      },
+      {
+        "name": "engine/reax13/test_probabilities.py",
+        "path": "engine/reax13/test_probabilities.py",
+        "bytes": 2265,
+        "oid": "b338c4855272e25f3695c87dc30f4f8ee10ef32e40a3d1e4b23706506f19c345",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/test_probabilities.py"
+      },
+      {
+        "name": "engine/reax13/test_serve.py",
+        "path": "engine/reax13/test_serve.py",
+        "bytes": 5933,
+        "oid": "d8164eacacaff6655a24e98f69c2f6fcafbc143bde451ac1f12547afea65b6e5",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/test_serve.py"
+      },
+      {
+        "name": "engine/reax13/third_party/SHA256SUMS.json",
+        "path": "engine/reax13/third_party/SHA256SUMS.json",
+        "bytes": 2114,
+        "oid": "8912d47515d8753e42bb59037c434cd1024e5720653b4ff16770fc481603c96b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/SHA256SUMS.json"
+      },
+      {
+        "name": "engine/reax13/third_party/d3/LICENSE",
+        "path": "engine/reax13/third_party/d3/LICENSE",
+        "bytes": 11357,
+        "oid": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/d3/LICENSE"
+      },
+      {
+        "name": "engine/reax13/third_party/d3/NOTICE",
+        "path": "engine/reax13/third_party/d3/NOTICE",
+        "bytes": 65,
+        "oid": "d7522881de6b8417b997953c9b82d54e1be61952571a163c2fcf77f1e199406d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/d3/NOTICE"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/LICENSE",
+        "path": "engine/reax13/third_party/finegrained-fp8/LICENSE",
+        "bytes": 11554,
+        "oid": "561adc7696b191df9d4030782eba8f9968e88df4975c944212fc2dee8f27421c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/LICENSE"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/__init__.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/__init__.py",
+        "bytes": 630,
+        "oid": "01f34c9fac58ce8646492c0b68ca1748c989bcf128fe9f0d806c4b407e426b39",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/__init__.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/_ops.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/_ops.py",
+        "bytes": 1151,
+        "oid": "e5895a4c4adaacb383c46d537dd05171664f1d85a2f291b2060e0d945d338212",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/_ops.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/_private_for_testing.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/_private_for_testing.py",
+        "bytes": 134,
+        "oid": "5ccf7e8e713659beb9d8603e5399f42cce95952b5a49c58a1f454855085fdfee",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/_private_for_testing.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/batched.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/batched.py",
+        "bytes": 21547,
+        "oid": "d59bbd36d2b9798e09a3a86f9f3002438f6e98eb005646170fdd39a75fc175ea",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/batched.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/bayesian_autotuner.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/bayesian_autotuner.py",
+        "bytes": 14805,
+        "oid": "8c1518bf27e9107b13060165a6dd93b397a6cfe092332be37354f151f64a56b8",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/bayesian_autotuner.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/fused_batched.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/fused_batched.py",
+        "bytes": 32075,
+        "oid": "e712ca6aff1d589a9162429d546c75e2e2fd168331a9e1c21153320407672034",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/fused_batched.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/fused_grouped.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/fused_grouped.py",
+        "bytes": 48538,
+        "oid": "55893766cd9c34a4fe9b56254f3c8cdb0de2cdb8128bb5766724c1cefa6f31d0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/fused_grouped.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/grouped.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/grouped.py",
+        "bytes": 26078,
+        "oid": "382b03b38f0d0531d4fc6d2ce5e7441576ff9b9a38f3e3200f616ac060c69206",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/grouped.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/matmul.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/matmul.py",
+        "bytes": 27598,
+        "oid": "0f668b5d9e0e7db0675ea4518052b9320830f64f2468f2ecbcae7d0876336807",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/matmul.py"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/metadata.json",
+        "path": "engine/reax13/third_party/finegrained-fp8/metadata.json",
+        "bytes": 1349,
+        "oid": "364d09ce040d25b30daf5dab953ffd3f2da4ea0ca29f36532e72b24531413607",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/metadata.json"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/metadata.json.sigstore",
+        "path": "engine/reax13/third_party/finegrained-fp8/metadata.json.sigstore",
+        "bytes": 10567,
+        "oid": "805119689a26b806e42b841fc1ab1136bbc52b4e7c751cc42ef28cd535b44126",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/metadata.json.sigstore"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/symbols.json",
+        "path": "engine/reax13/third_party/finegrained-fp8/symbols.json",
+        "bytes": 13079,
+        "oid": "664b5cff64e5597b9faff54fffb6d11a141c019b60b216799484ba2f00a551c4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/symbols.json"
+      },
+      {
+        "name": "engine/reax13/third_party/finegrained-fp8/utils.py",
+        "path": "engine/reax13/third_party/finegrained-fp8/utils.py",
+        "bytes": 41313,
+        "oid": "2cb87f98ab385e41c95fdf1e1bec777a25c8e0bb003a357a72c07a53c2b7b5d0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/finegrained-fp8/utils.py"
+      },
+      {
+        "name": "engine/reax13/third_party/knowline/LICENSE",
+        "path": "engine/reax13/third_party/knowline/LICENSE",
+        "bytes": 1076,
+        "oid": "ca64c7fa25098797fb01d2ade37443dd0f7e0f8527d3e7efdbeb4f75a3a7bf67",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/knowline/LICENSE"
+      },
+      {
+        "name": "engine/reax13/third_party/knowline/WEIGHT-LICENSE-Apache-2.0",
+        "path": "engine/reax13/third_party/knowline/WEIGHT-LICENSE-Apache-2.0",
+        "bytes": 11343,
+        "oid": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/knowline/WEIGHT-LICENSE-Apache-2.0"
+      },
+      {
+        "name": "engine/reax13/third_party/knowline/knowline_layout.py",
+        "path": "engine/reax13/third_party/knowline/knowline_layout.py",
+        "bytes": 12776,
+        "oid": "2e839fa24f1ad9c980898b2a9aa62e2154ba3f57618bd5f2fedb5756f61f062f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/knowline/knowline_layout.py"
+      },
+      {
+        "name": "engine/reax13/third_party/knowline/knowline_server.py",
+        "path": "engine/reax13/third_party/knowline/knowline_server.py",
+        "bytes": 62148,
+        "oid": "13ca50c4001fac0aa3899a35ff01e60f311132c571b17a8c3dc7aa6001ad2f3f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/knowline/knowline_server.py"
+      },
+      {
+        "name": "engine/reax13/third_party/knowline/temperatures.json",
+        "path": "engine/reax13/third_party/knowline/temperatures.json",
+        "bytes": 18,
+        "oid": "463a46c5ea253649bd5f43809655637d2d41939e503c81ddd01b28355d736f62",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax13/third_party/knowline/temperatures.json"
+      },
+      {
+        "name": "engine/reax14/Dockerfile",
+        "path": "engine/reax14/Dockerfile",
+        "bytes": 3838,
+        "oid": "5f481abb6713da0ce0425a849955567a30bc296391098b720bc2bd4631c8fcba",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/Dockerfile"
+      },
+      {
+        "name": "engine/reax14/HFDI-SPEED.md",
+        "path": "engine/reax14/HFDI-SPEED.md",
+        "bytes": 9596,
+        "oid": "5631f684274dfabbd7125c50b1681c6f4195364aa4c0eccc37f94de60e5753d0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/HFDI-SPEED.md"
+      },
+      {
+        "name": "engine/reax14/README.md",
+        "path": "engine/reax14/README.md",
+        "bytes": 10545,
+        "oid": "0a0b5167b7bedd96a75e4184f9e74d5d8a8bdd03079434296496fd5b19c83d8d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/README.md"
+      },
+      {
+        "name": "engine/reax14/SHA256SUMS",
+        "path": "engine/reax14/SHA256SUMS",
+        "bytes": 2039,
+        "oid": "89afcdbe3bbf5a1ddf510b4bed05bf367e683ab612a007484fe88e5600ec5116",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/SHA256SUMS"
+      },
+      {
+        "name": "engine/reax14/reax14-copernicus.json",
+        "path": "engine/reax14/reax14-copernicus.json",
+        "bytes": 1030,
+        "oid": "2aeee55e138ea58eca3ed6b2f5e8b1071fb89f444c2821d7d114cc370301d1ab",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14-copernicus.json"
+      },
+      {
+        "name": "engine/reax14/reax14-knowline.json",
+        "path": "engine/reax14/reax14-knowline.json",
+        "bytes": 1027,
+        "oid": "a6451294da638e2e33c0c3c07d30c5f4eddd15950c75059ae201746378bc3af1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14-knowline.json"
+      },
+      {
+        "name": "engine/reax14/reax14-release.json",
+        "path": "engine/reax14/reax14-release.json",
+        "bytes": 3893,
+        "oid": "6cc90fa166a647ed61805269c258bec3a91891a88945bef19c9e3ba6f70d2bf9",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14-release.json"
+      },
+      {
+        "name": "engine/reax14/reax14.json",
+        "path": "engine/reax14/reax14.json",
+        "bytes": 1694,
+        "oid": "6af22d19d333a129fc31901d69d0e5b28fdd5f9dc9677872abd4b32cfc5d2d5b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14.json"
+      },
+      {
+        "name": "engine/reax14/reax14_core.py",
+        "path": "engine/reax14/reax14_core.py",
+        "bytes": 26587,
+        "oid": "b0130731c904e9a99fc25dc001601f13bd5b90c323f26b12e1815d4193e7276c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14_core.py"
+      },
+      {
+        "name": "engine/reax14/reax14_engine.py",
+        "path": "engine/reax14/reax14_engine.py",
+        "bytes": 6183,
+        "oid": "cd7078de4481c7b02ccf3d3a677d0ad075ef0bf59a42c9a27d02dcbe9f953fae",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14_engine.py"
+      },
+      {
+        "name": "engine/reax14/reax14_latency.py",
+        "path": "engine/reax14/reax14_latency.py",
+        "bytes": 5131,
+        "oid": "770dabe83a322c67138b9987781a8c3ad055b525116c4c46e6c602548cf030c5",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14_latency.py"
+      },
+      {
+        "name": "engine/reax14/reax14_parts.py",
+        "path": "engine/reax14/reax14_parts.py",
+        "bytes": 9916,
+        "oid": "20d095c1236792e40574951cc4308d195121e74d5e5ab24a9e860d0dbe4e8a43",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14_parts.py"
+      },
+      {
+        "name": "engine/reax14/reax14_precision.py",
+        "path": "engine/reax14/reax14_precision.py",
+        "bytes": 8894,
+        "oid": "7fa18d5fd0bc619f28cd2c61eb2894b710af0ad069958bef081069cf81e98aab",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14_precision.py"
+      },
+      {
+        "name": "engine/reax14/reax14f-ab-karpo-frozen.json",
+        "path": "engine/reax14/reax14f-ab-karpo-frozen.json",
+        "bytes": 1176,
+        "oid": "88ccab57e40ca7ea080482cdcc0185121f279d8aa79451ddcfa3d46e689041be",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-ab-karpo-frozen.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-ab-karpo-standalone.json",
+        "path": "engine/reax14/reax14f-ab-karpo-standalone.json",
+        "bytes": 1591,
+        "oid": "a03a8ab7655f038c69daa9b2fa28f7a61e7d22121b37e35e5499a19fedf7740b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-ab-karpo-standalone.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-duo-2karpo.json",
+        "path": "engine/reax14/reax14f-duo-2karpo.json",
+        "bytes": 1146,
+        "oid": "3f0d79321bd29a2a15de243e5f63b78617eef62dccbcfe61cf3fd53590f77380",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-duo-2karpo.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-bf16.json",
+        "path": "engine/reax14/reax14f-flash-bf16.json",
+        "bytes": 644,
+        "oid": "e21286a1f32d4a70f8b60cca43d246378664036fb72b6a2182baea8b52b332b7",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-bf16.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-fp8.json",
+        "path": "engine/reax14/reax14f-flash-fp8.json",
+        "bytes": 731,
+        "oid": "184003c4086a40e1fa125c5851aa5d2321ade2f1c2ebb7314436a4653e0bf007",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-fp8.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-fp8rw.json",
+        "path": "engine/reax14/reax14f-flash-fp8rw.json",
+        "bytes": 779,
+        "oid": "4519a01fd1be8b7ed34d95fa28dd7a5ad8042cfd64813eb84f9a853c808f408e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-fp8rw.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-lean.json",
+        "path": "engine/reax14/reax14f-flash-lean.json",
+        "bytes": 724,
+        "oid": "19d03f04a325d69d5a2ba428923f20d01af7ae420e7f383f8027225d5cbbf47f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-lean.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-nv4-trioopts.json",
+        "path": "engine/reax14/reax14f-flash-nv4-trioopts.json",
+        "bytes": 1102,
+        "oid": "fa3aa4a1d9bbd1904e3169f609f75a1236371fc05c1430f4173ec7900b24a7f9",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-nv4-trioopts.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-nv4.json",
+        "path": "engine/reax14/reax14f-flash-nv4.json",
+        "bytes": 1171,
+        "oid": "104ff48c2e1dacb9bd86730e3104e41b3a52bb745745b4a7b9df53549161f206",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-nv4.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-nv4mlp.json",
+        "path": "engine/reax14/reax14f-flash-nv4mlp.json",
+        "bytes": 978,
+        "oid": "e3f0655d4aea4d5a0a7490804a7fd7167851c1536af462abdf372ac701ce7274",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-nv4mlp.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-nv4rtn.json",
+        "path": "engine/reax14/reax14f-flash-nv4rtn.json",
+        "bytes": 1146,
+        "oid": "e3d4d4ea67074be2695ecb7c72b3f1111c232fe700d8d710ac65114251ad3f7e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-nv4rtn.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-ref-bf16.json",
+        "path": "engine/reax14/reax14f-flash-ref-bf16.json",
+        "bytes": 557,
+        "oid": "8a68aeb27f021edef871f133155fa62b3d4a86732300a6f70e155c7d6aed663b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-ref-bf16.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash-ref-fp8.json",
+        "path": "engine/reax14/reax14f-flash-ref-fp8.json",
+        "bytes": 615,
+        "oid": "235d2c8e24a347e8f3076cccfa57a367b7d666c52e6c79c2f90539e9289210d8",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash-ref-fp8.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-flash.json",
+        "path": "engine/reax14/reax14f-flash.json",
+        "bytes": 1087,
+        "oid": "4e0e298e8c51e0fa905300c58c4a50da2ad5722c194fede0fc88d88a9ca8b37b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-flash.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-pro-rw-lean.json",
+        "path": "engine/reax14/reax14f-pro-rw-lean.json",
+        "bytes": 1553,
+        "oid": "28956b9467acbaf03eeaa2f9d3a975bb122786c3d598ac6b53c84f4f03b18f5a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-pro-rw-lean.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-pro-rw.json",
+        "path": "engine/reax14/reax14f-pro-rw.json",
+        "bytes": 1457,
+        "oid": "f22a09c802e2c174168570581a0af71e85df90693e6148af814982f600bd89d4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-pro-rw.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-pro-serial.json",
+        "path": "engine/reax14/reax14f-pro-serial.json",
+        "bytes": 1432,
+        "oid": "90b31693a9ce03b975922056ab20d5b7a5188f80c950f0968fd9eefcd648e0e3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-pro-serial.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-pro.json",
+        "path": "engine/reax14/reax14f-pro.json",
+        "bytes": 1534,
+        "oid": "a402b4f2990f596292f07447cb6b227943115529aa31776e093efeeabdcdfbd8",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-pro.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-lean.json",
+        "path": "engine/reax14/reax14f-trio-lean.json",
+        "bytes": 2720,
+        "oid": "b63ddb0f24edf0eea61daee266ce268d8d03c9490ac7a6615902f5e694da204e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-lean.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4-grouped.json",
+        "path": "engine/reax14/reax14f-trio-nv4-grouped.json",
+        "bytes": 3064,
+        "oid": "86100aead7c08c8a5f828c0b258c808641b0940f1c3b72888b9f6cc811f1bc00",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4-grouped.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4-par8k.json",
+        "path": "engine/reax14/reax14f-trio-nv4-par8k.json",
+        "bytes": 2446,
+        "oid": "a666c8fb923eda649ac6f5fa18e265bb19c638d55284eae48844160bdd243c24",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4-par8k.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4.json",
+        "path": "engine/reax14/reax14f-trio-nv4.json",
+        "bytes": 2578,
+        "oid": "96cd92409552ffbf46e8c0861070df843eceb80d9dc45fd44498eb31b52676b2",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4e.json",
+        "path": "engine/reax14/reax14f-trio-nv4e.json",
+        "bytes": 3245,
+        "oid": "77b11f6fdb1082ef160782f0c1e4323843be882d6a21a53eccbbda4de60d2c8c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4e.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4w.json",
+        "path": "engine/reax14/reax14f-trio-nv4w.json",
+        "bytes": 3285,
+        "oid": "e4b9914d99df21b2e586df767c190d564a122d274b515296cca0944e07698594",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4w.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4x2-grouped.json",
+        "path": "engine/reax14/reax14f-trio-nv4x2-grouped.json",
+        "bytes": 2779,
+        "oid": "fcf6470787c747c7bf3edc941005f3ccfc0e73fa1b5579354e97d0d746ddc678",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4x2-grouped.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio-nv4x2-par.json",
+        "path": "engine/reax14/reax14f-trio-nv4x2-par.json",
+        "bytes": 2509,
+        "oid": "7de0534c6865af72131ba647c09605e453ef3f19e8f9a8cbd1badbf59e26e333",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio-nv4x2-par.json"
+      },
+      {
+        "name": "engine/reax14/reax14f-trio.json",
+        "path": "engine/reax14/reax14f-trio.json",
+        "bytes": 1816,
+        "oid": "6451a9bbbd067326ef5633bcfc907945a02f179f7ae591cb7cf314a8659f5c7a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/reax14f-trio.json"
+      },
+      {
+        "name": "engine/reax14/serve.py",
+        "path": "engine/reax14/serve.py",
+        "bytes": 15387,
+        "oid": "b85754edae1a50a1705a5e815688c39588b015b91340162ec7f354ce17fe9047",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/reax14/serve.py"
+      },
+      {
+        "name": "engine/tests/test_nvfp4_standalone.py",
+        "path": "engine/tests/test_nvfp4_standalone.py",
+        "bytes": 4156,
+        "oid": "619867ea018c76638f508a96accc6c31c48a5c6faa1c403bc086737fa541503a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/tests/test_nvfp4_standalone.py"
+      },
+      {
+        "name": "engine/upstream/d3/LICENSE",
+        "path": "engine/upstream/d3/LICENSE",
+        "bytes": 11357,
+        "oid": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/d3/LICENSE"
+      },
+      {
+        "name": "engine/upstream/d3/NOTICE",
+        "path": "engine/upstream/d3/NOTICE",
+        "bytes": 100,
+        "oid": "61f4ea488e1fed0c3fce97171506a23152c2591116442f78f15827fb9e6af469",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/d3/NOTICE"
+      },
+      {
+        "name": "engine/upstream/jeffan/LICENSE",
+        "path": "engine/upstream/jeffan/LICENSE",
+        "bytes": 11340,
+        "oid": "9333c90f04b2c10a3f9a0ef41837261231b671970e13b4a886e37fe3b51ad2a1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/jeffan/LICENSE"
+      },
+      {
+        "name": "engine/upstream/jeffan/NOTICE",
+        "path": "engine/upstream/jeffan/NOTICE",
+        "bytes": 296,
+        "oid": "b39b01976293db14ff5539cf3c77043a249bbdeec60f2e4fd8bd540345c64602",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/jeffan/NOTICE"
+      },
+      {
+        "name": "engine/upstream/mammoth/LICENSE",
+        "path": "engine/upstream/mammoth/LICENSE",
+        "bytes": 1036,
+        "oid": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/mammoth/LICENSE"
+      },
+      {
+        "name": "engine/upstream/mammoth/MODEL-LICENSE.txt",
+        "path": "engine/upstream/mammoth/MODEL-LICENSE.txt",
+        "bytes": 21,
+        "oid": "3e0e15fa0c5cc81675bd69af8eb469d128a725c1a7bfc71f03b7877b7b650567",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/mammoth/MODEL-LICENSE.txt"
+      },
+      {
+        "name": "engine/upstream/mammoth/NOTICE",
+        "path": "engine/upstream/mammoth/NOTICE",
+        "bytes": 473,
+        "oid": "a278a875416c5ec7eb5333704c5895b504d22dc924692f428031c76fe75cdac7",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/mammoth/NOTICE"
+      },
+      {
+        "name": "engine/upstream/native-gemma/FLIDE-LICENSE",
+        "path": "engine/upstream/native-gemma/FLIDE-LICENSE",
+        "bytes": 11358,
+        "oid": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/native-gemma/FLIDE-LICENSE"
+      },
+      {
+        "name": "engine/upstream/native-gemma/NOTICE",
+        "path": "engine/upstream/native-gemma/NOTICE",
+        "bytes": 871,
+        "oid": "da8bd946bf0a35a85d043589e7e25dfc7a6350480e6f735e58d93f95467bdd51",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/native-gemma/NOTICE"
+      },
+      {
+        "name": "engine/upstream/native-gemma/SIEVE-LICENSE",
+        "path": "engine/upstream/native-gemma/SIEVE-LICENSE",
+        "bytes": 11348,
+        "oid": "6f11f9076e09fc1c0ffd1aaa7295bedea4fff14d93a008e0e2b42488d2f1ab30",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/native-gemma/SIEVE-LICENSE"
+      },
+      {
+        "name": "engine/upstream/quyet/LICENSE",
+        "path": "engine/upstream/quyet/LICENSE",
+        "bytes": 11343,
+        "oid": "94a76ccc05366e0573697e77623f19060778118352282404e8a84918f915ed32",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/quyet/LICENSE"
+      },
+      {
+        "name": "engine/upstream/quyet/NOTICE",
+        "path": "engine/upstream/quyet/NOTICE",
+        "bytes": 361,
+        "oid": "1db6c5973a4c698784667b1219d45ce8557ddb7e47807ae408bdac4d40c16efc",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/quyet/NOTICE"
+      },
+      {
+        "name": "engine/upstream/rune/LICENSE",
+        "path": "engine/upstream/rune/LICENSE",
+        "bytes": 11554,
+        "oid": "561adc7696b191df9d4030782eba8f9968e88df4975c944212fc2dee8f27421c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/LICENSE"
+      },
+      {
+        "name": "engine/upstream/rune/NOTICE",
+        "path": "engine/upstream/rune/NOTICE",
+        "bytes": 1012,
+        "oid": "810c0c9b459378e00f7b3336155b54e8741f6127bc2fa2949f6114ddbf62e79b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/NOTICE"
+      },
+      {
+        "name": "engine/upstream/rune/SOURCE-SHA256SUMS",
+        "path": "engine/upstream/rune/SOURCE-SHA256SUMS",
+        "bytes": 251,
+        "oid": "e51ad110da18544e04ba36abc96e71c489cf1637e29bb76d56fef98dfbcd802b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/SOURCE-SHA256SUMS"
+      },
+      {
+        "name": "engine/upstream/rune/SUBNET-COMMIT",
+        "path": "engine/upstream/rune/SUBNET-COMMIT",
+        "bytes": 41,
+        "oid": "4d5cf6f9fee2aa7a7b7eeeaa56225e85843d1449cf1a55232ec9395015081dbe",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/SUBNET-COMMIT"
+      },
+      {
+        "name": "engine/upstream/rune/chat_template_nospace.jinja",
+        "path": "engine/upstream/rune/chat_template_nospace.jinja",
+        "bytes": 18747,
+        "oid": "0caacecb55eea48deba3a5c4b647986158861020091f346a3daff53da1369971",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/chat_template_nospace.jinja"
+      },
+      {
+        "name": "engine/upstream/rune/rune_adapter.py",
+        "path": "engine/upstream/rune/rune_adapter.py",
+        "bytes": 11706,
+        "oid": "21fe9aa1c2741f92a1e8e4e7b158337e533a29088589b363122e2175260ce1ab",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/rune_adapter.py"
+      },
+      {
+        "name": "engine/upstream/rune/start.sh",
+        "path": "engine/upstream/rune/start.sh",
+        "bytes": 3455,
+        "oid": "fd684bab4dab452a79ae85b462ac87a811ef6b78d76b2a2b0c828477edeace37",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/engine/upstream/rune/start.sh"
+      },
+      {
+        "name": "part-d3u/LICENSE",
+        "path": "part-d3u/LICENSE",
+        "bytes": 11357,
+        "oid": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/LICENSE"
+      },
+      {
+        "name": "part-d3u/MODEL_MANIFEST.json",
+        "path": "part-d3u/MODEL_MANIFEST.json",
+        "bytes": 17521,
+        "oid": "4c2e1ce1e18d70fb3b5955040c3039def791507b8bac032b7cfe38da6e429b95",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/MODEL_MANIFEST.json"
+      },
+      {
+        "name": "part-d3u/NOTICE",
+        "path": "part-d3u/NOTICE",
+        "bytes": 65,
+        "oid": "d7522881de6b8417b997953c9b82d54e1be61952571a163c2fcf77f1e199406d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/NOTICE"
+      },
+      {
+        "name": "part-d3u/README.md",
+        "path": "part-d3u/README.md",
+        "bytes": 19641,
+        "oid": "c4c83c5d6ad9176da1a6c3d601c73abe9cde5f42765e9023c7d4c216deca9646",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/README.md"
+      },
+      {
+        "name": "part-d3u/chat_template.jinja",
+        "path": "part-d3u/chat_template.jinja",
+        "bytes": 8952,
+        "oid": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/chat_template.jinja"
+      },
+      {
+        "name": "part-d3u/config.json",
+        "path": "part-d3u/config.json",
+        "bytes": 3949,
+        "oid": "f57f7323226d242b0a960b15118ee8e73c87c28ba3556ec7e3dc59578293a523",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/config.json"
+      },
+      {
+        "name": "part-d3u/d3_compose.py",
+        "path": "part-d3u/d3_compose.py",
+        "bytes": 14007,
+        "oid": "d0bab5e6f400a198d39f4adae3b83a5ef06b64485f968aeca15d65be777be39e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_compose.py"
+      },
+      {
+        "name": "part-d3u/d3_engine.py",
+        "path": "part-d3u/d3_engine.py",
+        "bytes": 4413,
+        "oid": "086238942762df45047a32cd9a8e2bedd9b63167eb40be260c776de567979f53",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_engine.py"
+      },
+      {
+        "name": "part-d3u/d3_fast.py",
+        "path": "part-d3u/d3_fast.py",
+        "bytes": 22331,
+        "oid": "68a1fb9a2c3bde9ac2763bf504decae592ca12722698fbde1b39a31262955535",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_fast.py"
+      },
+      {
+        "name": "part-d3u/d3_format.py",
+        "path": "part-d3u/d3_format.py",
+        "bytes": 10235,
+        "oid": "5f3da74306e66224fe414128fa8307d73f58af94ff1eeebacb9825f728d50720",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_format.py"
+      },
+      {
+        "name": "part-d3u/d3_kernels.py",
+        "path": "part-d3u/d3_kernels.py",
+        "bytes": 16129,
+        "oid": "8f7534ca1e1846ebf7c4c73058002f3be4dbf0d5d426f0815150ae0cbe7677bd",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_kernels.py"
+      },
+      {
+        "name": "part-d3u/d3_runtime.py",
+        "path": "part-d3u/d3_runtime.py",
+        "bytes": 158638,
+        "oid": "db52a3dd03d3120e1a0de44a0843dedf05444696fa8e328eac06dce7a0ac388f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_runtime.py"
+      },
+      {
+        "name": "part-d3u/d3_server.py",
+        "path": "part-d3u/d3_server.py",
+        "bytes": 17705,
+        "oid": "766a20a69101e36ab0535a1ec683379db422380a83091f0eccd7e82edb6a02de",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/d3_server.py"
+      },
+      {
+        "name": "part-d3u/decision_config.json",
+        "path": "part-d3u/decision_config.json",
+        "bytes": 9093,
+        "oid": "607d50a77332e19b45bb014f0ca3749b78f64a147d016bdec61f40167d08f784",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/decision_config.json"
+      },
+      {
+        "name": "part-d3u/merges.txt",
+        "path": "part-d3u/merges.txt",
+        "bytes": 3353259,
+        "oid": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/merges.txt"
+      },
+      {
+        "name": "part-d3u/model-00001-of-00011.safetensors",
+        "path": "part-d3u/model-00001-of-00011.safetensors",
+        "bytes": 4997471976,
+        "oid": "58a8a3345ff967d60bb07b6d7518ec00ad6c7576d1693fbbade4d9028b00e8a5",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00001-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00002-of-00011.safetensors",
+        "path": "part-d3u/model-00002-of-00011.safetensors",
+        "bytes": 4965144568,
+        "oid": "ca4380db3fd1ca76580ed2a045006e94158b08eeb423741728b04c60ab2b06c0",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00002-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00003-of-00011.safetensors",
+        "path": "part-d3u/model-00003-of-00011.safetensors",
+        "bytes": 4933789248,
+        "oid": "f76dd766ab3900856d7229f32770ef1f4095e866afdff7ed53ad1b0e17f6632e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00003-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00004-of-00011.safetensors",
+        "path": "part-d3u/model-00004-of-00011.safetensors",
+        "bytes": 4965227496,
+        "oid": "8badeb33c5c7f6d0cec03cf2a839964bf413a3a66148a70a873bf0668b99fcad",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00004-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00005-of-00011.safetensors",
+        "path": "part-d3u/model-00005-of-00011.safetensors",
+        "bytes": 4974750552,
+        "oid": "9a3d5f1507ace3ad5ada1d3eb6bf83c04356205286cb78bd38f132a1ae7e2afb",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00005-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00006-of-00011.safetensors",
+        "path": "part-d3u/model-00006-of-00011.safetensors",
+        "bytes": 4924266240,
+        "oid": "4f6c78980569c9809d9cfe78ba2ef099bc31d16526b69c8cbf7aa3f9a264cef3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00006-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00007-of-00011.safetensors",
+        "path": "part-d3u/model-00007-of-00011.safetensors",
+        "bytes": 4974750560,
+        "oid": "171b8cba586f78f76ec14f09cecffbc3bd612f732f351c5ae63569d9d913b5c2",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00007-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00008-of-00011.safetensors",
+        "path": "part-d3u/model-00008-of-00011.safetensors",
+        "bytes": 4902229944,
+        "oid": "2b1b2f351cbcab8b8c40b1d6acb28b3a1aec9ff64157f8feca582f205a14e83a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00008-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00009-of-00011.safetensors",
+        "path": "part-d3u/model-00009-of-00011.safetensors",
+        "bytes": 4996786840,
+        "oid": "4562bf2ee02d4d98b11f5c702e349cd8fed4405d5207595ff74a6733db2485fc",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00009-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00010-of-00011.safetensors",
+        "path": "part-d3u/model-00010-of-00011.safetensors",
+        "bytes": 4902229960,
+        "oid": "05011d5a27526fcbacd18a7c7c48ee219840fbc99a2c7681b05b93a3bb24bdb9",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00010-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model-00011-of-00011.safetensors",
+        "path": "part-d3u/model-00011-of-00011.safetensors",
+        "bytes": 2634155256,
+        "oid": "4e873d792f70ec72b23fd75efaafc1941b496150284471b6e5b68ccbe2af048d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model-00011-of-00011.safetensors"
+      },
+      {
+        "name": "part-d3u/model.safetensors.index.json",
+        "path": "part-d3u/model.safetensors.index.json",
+        "bytes": 103954,
+        "oid": "dc39d771cb240f775399e1845b11d081d8e007f14eecae3b780bc6272b128a46",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/model.safetensors.index.json"
+      },
+      {
+        "name": "part-d3u/modeling_d3.py",
+        "path": "part-d3u/modeling_d3.py",
+        "bytes": 12538,
+        "oid": "d77b58c6c7834b7a6312560f88a2303ffe240fa4a4e515676cf90f3eb4b7b9a1",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/modeling_d3.py"
+      },
+      {
+        "name": "part-d3u/pipeline_d3.py",
+        "path": "part-d3u/pipeline_d3.py",
+        "bytes": 2936,
+        "oid": "4f9297c7c74e596e9b67df91a1e6823cfada48bf781336f141974ff6a2f1038e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/pipeline_d3.py"
+      },
+      {
+        "name": "part-d3u/preprocessor_config.json",
+        "path": "part-d3u/preprocessor_config.json",
+        "bytes": 390,
+        "oid": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/preprocessor_config.json"
+      },
+      {
+        "name": "part-d3u/readout.safetensors",
+        "path": "part-d3u/readout.safetensors",
+        "bytes": 5222480,
+        "oid": "a60b7a43b4d5698c426338695daf1ce02d6e8c536ce56a980664330246ee88d7",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/readout.safetensors"
+      },
+      {
+        "name": "part-d3u/requirements.txt",
+        "path": "part-d3u/requirements.txt",
+        "bytes": 723,
+        "oid": "de9defd71ae4e559a7f5bdcc935b23716f9788e8755f2ba6db1ab6862bcda12e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/requirements.txt"
+      },
+      {
+        "name": "part-d3u/tokenizer.json",
+        "path": "part-d3u/tokenizer.json",
+        "bytes": 12809320,
+        "oid": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/tokenizer.json"
+      },
+      {
+        "name": "part-d3u/tokenizer_config.json",
+        "path": "part-d3u/tokenizer_config.json",
+        "bytes": 17928,
+        "oid": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/tokenizer_config.json"
+      },
+      {
+        "name": "part-d3u/video_preprocessor_config.json",
+        "path": "part-d3u/video_preprocessor_config.json",
+        "bytes": 385,
+        "oid": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/video_preprocessor_config.json"
+      },
+      {
+        "name": "part-d3u/vocab.json",
+        "path": "part-d3u/vocab.json",
+        "bytes": 6722759,
+        "oid": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-d3u/vocab.json"
+      },
+      {
+        "name": "part-karpo/LICENSE",
+        "path": "part-karpo/LICENSE",
+        "bytes": 11353,
+        "oid": "f55746ffa4558bbf92895636f8efcf5afa73b8e549313618ec32f406c489f4ff",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/LICENSE"
+      },
+      {
+        "name": "part-karpo/NOTICE",
+        "path": "part-karpo/NOTICE",
+        "bytes": 841,
+        "oid": "d2476be1b1c92c2609a86f393496e6f83e454eb1976bd0bd238641b07c719563",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/NOTICE"
+      },
+      {
+        "name": "part-karpo/README.md",
+        "path": "part-karpo/README.md",
+        "bytes": 10406,
+        "oid": "34c34d3a352cf21d76f7be521bb000f3ec71d8880f3adaa8ddf8e37a474db344",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/README.md"
+      },
+      {
+        "name": "part-karpo/chat_template.jinja",
+        "path": "part-karpo/chat_template.jinja",
+        "bytes": 18683,
+        "oid": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/chat_template.jinja"
+      },
+      {
+        "name": "part-karpo/config.json",
+        "path": "part-karpo/config.json",
+        "bytes": 19405,
+        "oid": "29a65a41444257394d5272c88acfa685ccbb3ccc47133e6c8c64aacb4283dd62",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/config.json"
+      },
+      {
+        "name": "part-karpo/decision_config.json",
+        "path": "part-karpo/decision_config.json",
+        "bytes": 4602,
+        "oid": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/decision_config.json"
+      },
+      {
+        "name": "part-karpo/generation_config.json",
+        "path": "part-karpo/generation_config.json",
+        "bytes": 235,
+        "oid": "e59f735d042f9c7a517a8d0f092cee8438166fe184301b79e90c032f55b920e6",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/generation_config.json"
+      },
+      {
+        "name": "part-karpo/licenses/Gemma-4-LICENSE",
+        "path": "part-karpo/licenses/Gemma-4-LICENSE",
+        "bytes": 11358,
+        "oid": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/licenses/Gemma-4-LICENSE"
+      },
+      {
+        "name": "part-karpo/model-00001-of-00002.safetensors",
+        "path": "part-karpo/model-00001-of-00002.safetensors",
+        "bytes": 19996688014,
+        "oid": "8dfb3431f2b63cec14b61af99039546e20e6af2d2b319f9330db106d70ec2f6b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/model-00001-of-00002.safetensors"
+      },
+      {
+        "name": "part-karpo/model-00002-of-00002.safetensors",
+        "path": "part-karpo/model-00002-of-00002.safetensors",
+        "bytes": 450140434,
+        "oid": "af977bbfbc20b758a3ee20f7d03fd3766fa3c868a0cab499dcdc24de4712a645",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/model-00002-of-00002.safetensors"
+      },
+      {
+        "name": "part-karpo/model.safetensors.index.json",
+        "path": "part-karpo/model.safetensors.index.json",
+        "bytes": 254179,
+        "oid": "05e732576f5ff5f94cc1c3fa4a674dc1dbfc4114bfb07fa57335d671f753e2e5",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/model.safetensors.index.json"
+      },
+      {
+        "name": "part-karpo/readout.safetensors",
+        "path": "part-karpo/readout.safetensors",
+        "bytes": 5483600,
+        "oid": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/readout.safetensors"
+      },
+      {
+        "name": "part-karpo/recipe.yaml",
+        "path": "part-karpo/recipe.yaml",
+        "bytes": 257,
+        "oid": "1d28b11366aea66d02978479b4016d81c27afbe185786edd07fe00322624e9f3",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/recipe.yaml"
+      },
+      {
+        "name": "part-karpo/tokenizer.json",
+        "path": "part-karpo/tokenizer.json",
+        "bytes": 32169626,
+        "oid": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/tokenizer.json"
+      },
+      {
+        "name": "part-karpo/tokenizer_config.json",
+        "path": "part-karpo/tokenizer_config.json",
+        "bytes": 3727,
+        "oid": "ae79d5349f543e549ca2721755b030dbba92614e25585f4c7e9aaa3734dfa6ae",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-karpo/tokenizer_config.json"
+      },
+      {
+        "name": "part-utopia/LICENSE",
+        "path": "part-utopia/LICENSE",
+        "bytes": 11353,
+        "oid": "f55746ffa4558bbf92895636f8efcf5afa73b8e549313618ec32f406c489f4ff",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/LICENSE"
+      },
+      {
+        "name": "part-utopia/NOTICE",
+        "path": "part-utopia/NOTICE",
+        "bytes": 841,
+        "oid": "d2476be1b1c92c2609a86f393496e6f83e454eb1976bd0bd238641b07c719563",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/NOTICE"
+      },
+      {
+        "name": "part-utopia/README.md",
+        "path": "part-utopia/README.md",
+        "bytes": 92,
+        "oid": "179e2044cbea4261100c7980285db318c431efd8c886fdebe94a3e8be3ef977e",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/README.md"
+      },
+      {
+        "name": "part-utopia/chat_template.jinja",
+        "path": "part-utopia/chat_template.jinja",
+        "bytes": 18683,
+        "oid": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/chat_template.jinja"
+      },
+      {
+        "name": "part-utopia/config.json",
+        "path": "part-utopia/config.json",
+        "bytes": 5058,
+        "oid": "df331a6adf48a0c9af910d155be20a4143aeeb22e4a739da2d6b9190a6dc77fd",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/config.json"
+      },
+      {
+        "name": "part-utopia/decision_config.json",
+        "path": "part-utopia/decision_config.json",
+        "bytes": 4602,
+        "oid": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/decision_config.json"
+      },
+      {
+        "name": "part-utopia/licenses/Gemma-4-LICENSE",
+        "path": "part-utopia/licenses/Gemma-4-LICENSE",
+        "bytes": 11358,
+        "oid": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/licenses/Gemma-4-LICENSE"
+      },
+      {
+        "name": "part-utopia/model-00001-of-00012.safetensors",
+        "path": "part-utopia/model-00001-of-00012.safetensors",
+        "bytes": 5179883988,
+        "oid": "cae0f640e21efed271a0b5753b70476760f7047a8fe63ccd3c67b83f2ff10e3c",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00001-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00002-of-00012.safetensors",
+        "path": "part-utopia/model-00002-of-00012.safetensors",
+        "bytes": 5362123354,
+        "oid": "9e854000c89ccbcbc25260f089710bc0348d30f3b852824cb2e9e3eec71a6e3a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00002-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00003-of-00012.safetensors",
+        "path": "part-utopia/model-00003-of-00012.safetensors",
+        "bytes": 5307118276,
+        "oid": "d8336df27c42b9f6a11175f5c5a6b9a1887052260b961abd25a366f30d154626",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00003-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00004-of-00012.safetensors",
+        "path": "part-utopia/model-00004-of-00012.safetensors",
+        "bytes": 5218992802,
+        "oid": "781243fcef73a5774ae9e62a098ad384f63632b27d0f0cbaf78013ca899f8377",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00004-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00005-of-00012.safetensors",
+        "path": "part-utopia/model-00005-of-00012.safetensors",
+        "bytes": 5252065676,
+        "oid": "a2f331888b70a8c1ca9646d2f60ad1018b6fee1e2edf646d073e1b6bf8407806",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00005-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00006-of-00012.safetensors",
+        "path": "part-utopia/model-00006-of-00012.safetensors",
+        "bytes": 5163944082,
+        "oid": "f44c4bb59084a539f36904afe4a68ace1257ca71009919e8aa8ee69f1123562d",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00006-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00007-of-00012.safetensors",
+        "path": "part-utopia/model-00007-of-00012.safetensors",
+        "bytes": 5362123426,
+        "oid": "f5069d69294448f86258efbcf088546e722d25dc0de53cc2953915a70b60ed67",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00007-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00008-of-00012.safetensors",
+        "path": "part-utopia/model-00008-of-00012.safetensors",
+        "bytes": 5307118332,
+        "oid": "dc2b08fc8ad92cec581eb75f6682a5a4cc55a209bc565b7bd0296f9aaffec783",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00008-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00009-of-00012.safetensors",
+        "path": "part-utopia/model-00009-of-00012.safetensors",
+        "bytes": 5218992802,
+        "oid": "4e40ba16526caa05aaa95a6fb711b07ae5a35668ddb9d5fe091af87596777aea",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00009-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00010-of-00012.safetensors",
+        "path": "part-utopia/model-00010-of-00012.safetensors",
+        "bytes": 5362167060,
+        "oid": "32b5d50bfd5a57fbe38d8d4afe71f9a2ed8ce460cb01b565c344a96ff9e1cabe",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00010-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00011-of-00012.safetensors",
+        "path": "part-utopia/model-00011-of-00012.safetensors",
+        "bytes": 5163944074,
+        "oid": "6415f56883889d70d006cd6f84dbb11939e7590935d55c6a49297b4700fcc041",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00011-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model-00012-of-00012.safetensors",
+        "path": "part-utopia/model-00012-of-00012.safetensors",
+        "bytes": 4647855400,
+        "oid": "0f277ed8d34c22f7fe9e3955477501f407257e0dcad3edd8f958fb13b11ae0ab",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model-00012-of-00012.safetensors"
+      },
+      {
+        "name": "part-utopia/model.safetensors.index.json",
+        "path": "part-utopia/model.safetensors.index.json",
+        "bytes": 108310,
+        "oid": "333f56710f858b18770dbe4a8d65fbc0d47b315d560219cb41dba92c2ce15774",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/model.safetensors.index.json"
+      },
+      {
+        "name": "part-utopia/readout.safetensors",
+        "path": "part-utopia/readout.safetensors",
+        "bytes": 5483600,
+        "oid": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/readout.safetensors"
+      },
+      {
+        "name": "part-utopia/reax-lineage.json",
+        "path": "part-utopia/reax-lineage.json",
+        "bytes": 263,
+        "oid": "cd0107ee35d3cd7d479180b6b977e861c82293c35276d828fbc6e65a9a3d897a",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/reax-lineage.json"
+      },
+      {
+        "name": "part-utopia/tokenizer.json",
+        "path": "part-utopia/tokenizer.json",
+        "bytes": 32169626,
+        "oid": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/tokenizer.json"
+      },
+      {
+        "name": "part-utopia/tokenizer_config.json",
+        "path": "part-utopia/tokenizer_config.json",
+        "bytes": 3728,
+        "oid": "b8045a4576903e86903291d5cbdd4adfc8859e9ce3c98621bdbd957f73ed394b",
+        "url": "https://huggingface.co/decisionmodels/REAX-1.4/resolve/5fe7ccea482bc7d63c65296eae1df5763ce04564/part-utopia/tokenizer_config.json"
+      }
+    ]
+  }
+]

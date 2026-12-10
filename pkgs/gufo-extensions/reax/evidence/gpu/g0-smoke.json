@@ -1,0 +1,83 @@
+{
+ "step": "g0-smoke",
+ "started": "2026-12-10T11:36:30Z",
+ "ended": "2026-12-10T11:37:45Z",
+ "rc": 0,
+ "binary": "gufo-with-extensions-0.41.0 (v35scyj8...)",
+ "profile": "local-reference.json",
+ "context": 8192,
+ "requests": {
+  "future-reference-request.json (2 questions)": {
+   "wall_s": 39.5,
+   "decision_ms": 37895.5,
+   "checks_pass": true,
+   "choices": {
+    "route": "accept",
+    "timeliness": "on_time"
+   }
+  },
+  "g0-single.json (timeliness only)": {
+   "wall_s": 35.0,
+   "decision_ms": 34031.4,
+   "checks_pass": true,
+   "choices": {
+    "timeliness": "on_time"
+   }
+  }
+ },
+ "humps_gib_gtt": {
+  "note": "member order utopia, karpo, d3u per request; 1 Hz mem.tsv; load seconds = seconds from GTT start rise to peak (model loaded per request, per member, unloaded after)",
+  "req1": [
+   {
+    "member": "utopia",
+    "seconds": 15.4,
+    "load_s": 14.3,
+    "peak_gtt_gib": 58.1,
+    "min_avail_gib": 60.8
+   },
+   {
+    "member": "karpo",
+    "seconds": 12.2,
+    "load_s": 11.1,
+    "peak_gtt_gib": 58.1,
+    "min_avail_gib": 59.2
+   },
+   {
+    "member": "d3u",
+    "seconds": 9.1,
+    "load_s": 9.1,
+    "peak_gtt_gib": 48.3,
+    "min_avail_gib": 69.3
+   }
+  ],
+  "req2": [
+   {
+    "member": "utopia",
+    "seconds": 12.1,
+    "load_s": 12.1,
+    "peak_gtt_gib": 57.95,
+    "min_avail_gib": 59.6
+   },
+   {
+    "member": "karpo",
+    "seconds": 11.1,
+    "load_s": 11.1,
+    "peak_gtt_gib": 57.96,
+    "min_avail_gib": 58.6
+   },
+   {
+    "member": "d3u",
+    "seconds": 9.1,
+    "load_s": 9.1,
+    "peak_gtt_gib": 48.2,
+    "min_avail_gib": 69.0
+   }
+  ]
+ },
+ "peak_gtt_bytes": 62380187648,
+ "min_avail_kib": 61437296,
+ "gtt_after_unload": "each unload dropped to 0-0.02 GiB, or 2.8-3.0 GiB where next member load was already 1 s underway (1 Hz sampler cannot separate); GTT 17 MB on host after exit",
+ "kernel_excerpt": "no amdgpu/reset/oom lines (journal readable assumed; kernel.txt says none or not permitted)",
+ "contention": false,
+ "full_output": "strix-coordinator:/tmp/reax-gpu-qualification/out/g0-smoke-20261210T113630Z; NAS /mnt/nas/models/weights/reax-native-reference-fixtures/gpu-qualification-20261210/g0-smoke-20261210T113630Z"
+}

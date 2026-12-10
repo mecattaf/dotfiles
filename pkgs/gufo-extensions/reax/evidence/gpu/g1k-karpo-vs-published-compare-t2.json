@@ -1,0 +1,178 @@
+{
+ "preset": {
+  "checks": [
+   {
+    "check": "utopia: all",
+    "limit": null,
+    "rule": "part absent from both runs",
+    "status": "not_evaluated",
+    "value": null
+   },
+   {
+    "check": "karpo: mean |dp|",
+    "limit": 0.01,
+    "rule": "<=",
+    "status": "pass",
+    "value": 0.0015959811080982584
+   },
+   {
+    "check": "karpo: flip rate",
+    "limit": 0.015,
+    "rule": "<=",
+    "status": "pass",
+    "value": 0.011363636363636364
+   },
+   {
+    "check": "d3u: all",
+    "limit": null,
+    "rule": "part absent from both runs",
+    "status": "not_evaluated",
+    "value": null
+   },
+   {
+    "check": "mixed: argmax agreement",
+    "limit": 0.99,
+    "rule": ">=",
+    "status": "pass",
+    "value": 1.0
+   },
+   {
+    "check": "mixed: mean |dp|",
+    "limit": 0.004,
+    "rule": "<=",
+    "status": "pass",
+    "value": 0.003692622988331326
+   },
+   {
+    "check": "karpo: token counts equal",
+    "limit": 1.0,
+    "rule": "==",
+    "status": "pass",
+    "value": 1.0
+   }
+  ],
+  "doc": "native vs published release arithmetic",
+  "name": "T2"
+ },
+ "rows_compared": 40,
+ "rows_native_only": 0,
+ "rows_reference_only": 0,
+ "scopes": {
+  "karpo": {
+   "abs_dp": {
+    "max": 0.20358335229330954,
+    "mean": 0.0015959811080982584,
+    "p99": 0.031943859949857156
+   },
+   "argmax_agreement": 0.9886363636363636,
+   "argmax_agreement_wilson95": [
+    0.9384050610770144,
+    0.9979912146822955
+   ],
+   "flip_examples": [
+    {
+     "id": "25:GPQA-Diamond:GPQA-Diamond:test:50",
+     "question": "answer",
+     "reference_margin": 0.07054942560484628
+    }
+   ],
+   "flip_rate": 0.011363636363636364,
+   "flip_rate_wilson95": [
+    0.0020087853177044694,
+    0.061594938922985634
+   ],
+   "flips": 1,
+   "flips_by_reference_margin": {
+    "<0.05": 0,
+    "<0.10": 1,
+    "<0.20": 0,
+    ">=0.20": 0
+   },
+   "max_flip_reference_margin": 0.07054942560484628,
+   "mean_kl_ref_to_native": 0.003612282350898571,
+   "mean_unit_max_dp": 0.011892429306111256,
+   "per_benchmark": {
+    "all": {
+     "agreement": 0.9886363636363636,
+     "flips": 1,
+     "mean_abs_dp": 0.0015959811080982584,
+     "units": 88
+    }
+   },
+   "score_expectation_delta": {
+    "max": null,
+    "mean": null,
+    "n": 0
+   },
+   "units": 88,
+   "units_by_reference_margin": {
+    "<0.05": 0,
+    "<0.10": 2,
+    "<0.20": 1,
+    ">=0.20": 85
+   }
+  },
+  "mixed": {
+   "abs_dp": {
+    "max": 0.21291655553048294,
+    "mean": 0.003692622988331326,
+    "p99": 0.09469655017403189
+   },
+   "argmax_agreement": 1.0,
+   "argmax_agreement_wilson95": [
+    0.9581729333351078,
+    0.9999999999999999
+   ],
+   "flip_examples": [],
+   "flip_rate": 0.0,
+   "flip_rate_wilson95": [
+    0.0,
+    0.0418270666648922
+   ],
+   "flips": 0,
+   "flips_by_reference_margin": {
+    "<0.05": 0,
+    "<0.10": 0,
+    "<0.20": 0,
+    ">=0.20": 0
+   },
+   "max_flip_reference_margin": null,
+   "mean_kl_ref_to_native": 0.0314485482460639,
+   "mean_unit_max_dp": 0.027695289341284082,
+   "per_benchmark": {
+    "all": {
+     "agreement": 1.0,
+     "flips": 0,
+     "mean_abs_dp": 0.003692622988331326,
+     "units": 88
+    }
+   },
+   "score_expectation_delta": {
+    "max": null,
+    "mean": null,
+    "n": 0
+   },
+   "units": 88,
+   "units_by_reference_margin": {
+    "<0.05": 1,
+    "<0.10": 1,
+    "<0.20": 2,
+    ">=0.20": 84
+   }
+  }
+ },
+ "skipped_rows": {
+  "native": 0,
+  "reference": 0
+ },
+ "structural_problem_count": 0,
+ "structural_problems": [],
+ "token_counts": {
+  "karpo": {
+   "equal": 40,
+   "equal_fraction": 1.0,
+   "mismatch_examples": [],
+   "rows": 40
+  }
+ }
+}

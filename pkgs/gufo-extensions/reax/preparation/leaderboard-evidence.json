@@ -1,0 +1,73 @@
+{
+  "space_revision": "344ca60cb325e76ebcf7014e4347e334e5cf74a6",
+  "generated_utc": "2026-12-06T14:10:12Z",
+  "assets": [
+    {
+      "path": "index.html",
+      "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index/resolve/344ca60cb325e76ebcf7014e4347e334e5cf74a6/index.html",
+      "bytes": 227963,
+      "sha256": "2e65add99dedeabd8b4f28160006d988e5665e651f07b4c51de5ac93806cfc1e"
+    },
+    {
+      "path": "data/index.json",
+      "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index/resolve/344ca60cb325e76ebcf7014e4347e334e5cf74a6/data/index.json",
+      "bytes": 4954524,
+      "sha256": "67e8cd57283a21cff2e2d1f181772eed2733a476f780ad0de93379cd1504c1f0"
+    },
+    {
+      "path": "data/v03.json",
+      "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index/resolve/344ca60cb325e76ebcf7014e4347e334e5cf74a6/data/v03.json",
+      "bytes": 106217,
+      "sha256": "221788115fd9fed932757bade29582aa010044d31dbcd27235873dbdebe29070"
+    },
+    {
+      "path": "methodology.html",
+      "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index/resolve/344ca60cb325e76ebcf7014e4347e334e5cf74a6/methodology.html",
+      "bytes": 52197,
+      "sha256": "d909efacc573b174d00fc999674cb311e27d64bbe3bc66be16a652f839432174"
+    }
+  ],
+  "entry": {
+    "engine": "reax-1.4",
+    "name": "REAX 1.4",
+    "notes": [
+      "New in the 2026-12-02 PR batch (PR #541).",
+      "Replaces the earlier board entry reax-1.3 (newer version of the same model).",
+      "Submitted public 0.3 run adopted (kit rescore 75.63, equal to the claim). Private tests run by the lab on one RTX PRO 6000 with the author's serving (quantized as published); decision agreement with the submitted rows 99.85% on 831 rows (bar 96%).",
+      "Ensemble averaged per option over three parts: a third-party fine-tune of karpo-decision-31B, karpo-decision-31B in a third-party NVFP4 quantization, and vLLM-SR d3-ultra; requests over 32,768 tokens are answered by d3-ultra alone. No new training by the submitter.",
+      "Its parts are built from models on the board, which stay listed.",
+      "Served with quantized weights as in the submitted run, so the quantized agreement bar applies.",
+      "The ensemble weighting was chosen between two pre-declared options using the public suite (author-declared).",
+      "Training data of the component fine-tune undisclosed."
+    ],
+    "scores": {
+      "balanced_raw": 81.33,
+      "balanced_skill": 74.78,
+      "breadth_skill": 75.26,
+      "public_skill": 75.63
+    },
+    "v03": {
+      "engine": "reax-1.4",
+      "pub": 75.63,
+      "same_skills": 70.72,
+      "new_domains": 63.62,
+      "v": 74.78,
+      "lab": false,
+      "jev": false,
+      "rank_v": 1,
+      "rank_pub": 5,
+      "name": "REAX 1.4",
+      "eq": {
+        "S": 70.49,
+        "O": 81.22
+      },
+      "rank_tie": 1,
+      "tied": true,
+      "parts": {
+        "public": 0,
+        "same_skills": 42.29,
+        "new_domains": 32.49
+      }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+ "wp": "Q45",
+ "status": "partial",
+ "module": "/tmp/reax-gpu-qualification/ext-r1 (sha256 8cd40e65..., commit 8506d487)",
+ "serve_smoke": {
+  "job": "q45-serve-20261210T185231Z",
+  "route": "gufo serve decision --model /tmp/reax-release/REAX-1.4 --served-model-name reax-1.4 context 8192",
+  "spawn_to_ready_s": 63.133,
+  "gtt_at_ready_bytes": 84449017856,
+  "peak_gtt_bytes": 85135638528,
+  "requests": [
+   {
+    "id": "BANKING77:test:511",
+    "repeat": false,
+    "wall_s": 10.4736,
+    "http": 200
+   },
+   {
+    "id": "d3-appliance:code",
+    "repeat": false,
+    "wall_s": 4.2878,
+    "http": 200
+   },
+   {
+    "id": "d3-appliance:billing",
+    "repeat": false,
+    "wall_s": 4.291,
+    "http": 200
+   },
+   {
+    "id": "BANKING77:test:511",
+    "repeat": true,
+    "wall_s": 9.6455,
+    "http": 200
+   }
+  ],
+  "answers_bitwise_equal_to_e5_smoke_b": "4/4 (3 distinct rows + repeat of the first; answers dict equality on the same ids)",
+  "weights_reloaded": false
+ },
+ "karpo_packed_smain": {
+  "profile": "component-karpo-packed.json",
+  "context": 32768,
+  "rows_done": 133,
+  "rows_target": 344,
+  "prefix_minimum": 172,
+  "stopped_by": "flags/rc-wants-q45-stop (orchestrator moved the claim of record to q46), honoured at the chunk boundary after chunk 03; chunks 01-03 of 30 min each",
+  "errors": 0,
+  "tokens_equal_to_official": "133/133",
+  "units": 651,
+  "T2": {
+   "mean_abs_dp": 0.005139632845675355,
+   "p99": 0.10126717310286582,
+   "max": 0.3118499583156272,
+   "flips": 10,
+   "flip_rate": 0.015360983102918587,
+   "flip_rate_wilson95": [
+    0.008364797978454025,
+    0.028043188259360356
+   ],
+   "flips_by_reference_margin": {
+    "<0.05": 5,
+    "<0.10": 2,
+    "<0.20": 1,
+    ">=0.20": 2
+   },
+   "max_flip_margin": 0.4038810464940333,
+   "bars": {
+    "mean": 0.01,
+    "flip_rate": 0.015
+   },
+   "mean_verdict": "pass",
+   "flip_verdict": "FAIL by 0.04 points (10/651 = 1.536% against 1.5%; Wilson upper 2.80%)"
+  },
+  "timing_ext_r1_unfused_shared_host": {
+   "wall_total_s": 4821.7671,
+   "split_by_question_count": {
+    "single_question": {
+     "rows": 100,
+     "wall_s": 252.9547,
+     "mean_s_per_request": 2.529547,
+     "official_tokens": 83915,
+     "official_tokens_per_s": 331.7392402671308
+    },
+    "multi_question": {
+     "rows": 32,
+     "wall_s": 4563.2805,
+     "mean_s_per_request": 142.602515625,
+     "official_tokens": 145859,
+     "official_tokens_per_s": 31.96362792074693
+    }
+   },
+   "note": "single-question rows 2.53 s mean; multi-question rows 142.6 s mean"
+  }
+ },
+ "mixed": {
+  "rows": 133,
+  "units": 651,
+  "flips": 2,
+  "agreement": 0.9969278033794163,
+  "agreement_wilson95": [
+   0.9888683205416688,
+   0.9991570881812062
+  ],
+  "mean_abs_dp": 0.0027179267895829327,
+  "p99": 0.05183925444482207,
+  "max": 0.1165342021363951,
+  "bars": {
+   "agreement": 0.99,
+   "mean": 0.004
+  },
+  "verdict": "pass on the 133-row prefix (below the 172-row prefix_minimum, so provisional)",
+  "method": "offline official equal-weight mix (tests/reax-decision/mix.py) of G2b Utopia Q8 + D3 Q8 part probabilities and this run's packed Karpo, restricted to the Karpo prefix",
+  "flips_detail": [
+   {
+    "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:chunk0",
+    "question": "doc_27",
+    "published": "no",
+    "native": "yes",
+    "published_margin": 0.034710592190529965,
+    "driver": "karpo",
+    "member_own_flips": {
+     "utopia": false,
+     "karpo": false,
+     "d3u": false
+    }
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:441",
+    "question": "option_3",
+    "published": "no",
+    "native": "yes",
+    "published_margin": 0.06903689445267719,
+    "driver": "d3u",
+    "member_own_flips": {
+     "utopia": false,
+     "karpo": false,
+     "d3u": false
+    }
+   }
+  ]
+ },
+ "latency_ladder": "NOT RUN: the orchestrator's stop flag and lane-wants (q46-smain-01) moved the claim of record to the integrated q46 run with ext-r4on",
+ "payloads": [
+  "preparation/gpu/payloads/q45_smain.sh"
+ ],
+ "analysis": "evidence/gpu/q45-analyze.py"
+}

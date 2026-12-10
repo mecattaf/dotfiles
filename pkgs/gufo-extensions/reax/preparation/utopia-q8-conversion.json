@@ -1,0 +1,26 @@
+{
+  "command_argv": [
+    "/run/current-system/sw/bin/llama-quantize",
+    "--token-embedding-type",
+    "bf16",
+    "--tensor-type",
+    "^reax\\.readout\\.weight$=f32",
+    "/mnt/library/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+    "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf.part",
+    "Q8_0",
+    "4"
+  ],
+  "exit_code": 0,
+  "seconds": 885.9591052248143,
+  "host": "strix-coordinator",
+  "gpu_used": false,
+  "runtime_isolation": "runtime-test without GPU devices",
+  "source_sha256": "aed55492dbcf11a88170ee16f5efbe4e716a41168c2346c48ab73f8a1b7ab964",
+  "quantizer_source_revision": "ed8c26150e6b0ed6e2635cab75ace5ed121482ca",
+  "quantizer_binary_sha256": "41eee5721a6ce21aa732b1730ad8f6ece2c6e72b4ba9fa1f8b092b235d703bdb",
+  "output": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf.part",
+  "bytes": 33962369984,
+  "sha256": "1de8c2aced2b69669c227ff8288d37ba4bce0a95da71c76571204aec122a12de",
+  "qualified": false,
+  "policy": "Q8_0 dense projections, BF16 embedding; original F32 controls and trained head"
+}

@@ -1,0 +1,68 @@
+[
+{
+"catalog_id": 2,
+"coverage": "partial",
+"n_questions": 1,
+"order": 0,
+"payload_sha256": "050b49f2a846840c4d37e72861d42b6cb17eb1ae97a34173ad10088fd1a0e603",
+"proxy_tokens": 10807,
+"run_id": "2:ToolRet-retrieval:ToolRet-retrieval:apigen:apigen_query_103:chunk1",
+"stratum": "l-partial",
+"trace": false
+},
+{
+"catalog_id": 2,
+"coverage": "partial",
+"n_questions": 3,
+"order": 1,
+"payload_sha256": "bc0ddb9c5e23e3002978c9290ccab67529d4b94bfa4bcb2b06c186d2fc5e98d4",
+"proxy_tokens": 11999,
+"run_id": "2:ToolRet-retrieval:ToolRet-retrieval:apigen:apigen_query_234:chunk1",
+"stratum": "l-partial",
+"trace": false
+},
+{
+"catalog_id": 2,
+"coverage": "all",
+"n_questions": 32,
+"order": 2,
+"payload_sha256": "5fc60ab0910c3305862929b9f31bcb45941796b1906941423659e8e2fd49a545",
+"proxy_tokens": 13067,
+"run_id": "2:ToolRet-retrieval:ToolRet-retrieval:toolbench:toolbench_query_668:chunk0",
+"stratum": "l-gemma24k-32k",
+"trace": false
+},
+{
+"catalog_id": 36,
+"coverage": "all",
+"n_questions": 32,
+"order": 3,
+"payload_sha256": "770ce71762df5cf907b634d1e9e0e0f0a4a63cb532cc1447c4ceb57cb1eb053b",
+"proxy_tokens": 13253,
+"run_id": "36:BRIGHT-retrieval:BRIGHT-retrieval:robotics:56:chunk0",
+"stratum": "l-gemma24k-32k",
+"trace": false
+},
+{
+"catalog_id": 38,
+"coverage": "all",
+"n_questions": 64,
+"order": 4,
+"payload_sha256": "9fa2208d27c68ecd93891349fa72461b9f5efa2f491b921605cafa75a20609eb",
+"proxy_tokens": 8112,
+"run_id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_quad_test:line-413:group-2",
+"stratum": "l-gemma12k-16k",
+"trace": false
+},
+{
+"catalog_id": 36,
+"coverage": "all",
+"n_questions": 32,
+"order": 5,
+"payload_sha256": "c5474dbfd09b26109ff5e06d6af36f64470efa51a307988fc71fac51b835e0e6",
+"proxy_tokens": 6052,
+"run_id": "36:BRIGHT-retrieval:BRIGHT-retrieval:pony:63:chunk0",
+"stratum": "l-gemma12k-16k",
+"trace": false
+}
+]

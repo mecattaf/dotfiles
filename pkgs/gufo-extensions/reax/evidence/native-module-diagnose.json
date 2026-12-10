@@ -1,0 +1,172 @@
+{
+  "extensionApiVersion": "0.3.76",
+  "selectionMode": "lock",
+  "builtExtensions": [
+    {
+      "name": "deepseek41flash",
+      "version": "0.7.0",
+      "source": "src/models/deepseek41flash"
+    },
+    {
+      "name": "embedding_gemma2",
+      "version": "0.1.0",
+      "source": "src/models/embedding_gemma2"
+    },
+    {
+      "name": "inkling2",
+      "version": "0.1.0",
+      "source": "src/models/inkling2"
+    },
+    {
+      "name": "loom",
+      "version": "0.3.6",
+      "source": "src/models/loom"
+    },
+    {
+      "name": "minimax_h3",
+      "version": "0.1.0",
+      "source": "src/models/minimax_h3"
+    },
+    {
+      "name": "qwen",
+      "version": "0.1.0",
+      "source": "src/models/qwen"
+    },
+    {
+      "name": "qwen38_flash_next",
+      "version": "0.1.0",
+      "source": "src/models/qwen38_flash_next"
+    },
+    {
+      "name": "qwen3_asr",
+      "version": "0.1.0",
+      "source": "src/models/qwen3_asr"
+    },
+    {
+      "name": "qwen3_reranker",
+      "version": "0.1.0",
+      "source": "src/models/qwen3_reranker"
+    },
+    {
+      "name": "qwen3_tts",
+      "version": "0.1.0",
+      "source": "src/models/qwen3_tts"
+    },
+    {
+      "name": "qwen4_35b_a3b",
+      "version": "0.1.0",
+      "source": "src/models/qwen4_35b_a3b"
+    },
+    {
+      "name": "qwen_image_21",
+      "version": "0.1.0",
+      "source": "src/models/qwen_image_21"
+    },
+    {
+      "name": "reax",
+      "version": "0.0.1-prep",
+      "source": "module:/nix/store/30y2y88w7l7jx9jisyizgq5mwvcg2jrd-gufo-extension-modules-0.41.0/reax/modules/34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0.so"
+    }
+  ],
+  "excludedExtensions": [],
+  "providers": [
+    {
+      "id": "deepseek41",
+      "extension": "deepseek41flash",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "embeddinggemma-2",
+      "extension": "embedding_gemma2",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "inkling2",
+      "extension": "inkling2",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "loom-text",
+      "extension": "loom",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "minimax-h3",
+      "extension": "minimax_h3",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "qwen27-q4",
+      "extension": "qwen",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "flash-next-q4",
+      "extension": "qwen38_flash_next",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "qwen3-asr",
+      "extension": "qwen3_asr",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "qwen3-reranker",
+      "extension": "qwen3_reranker",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "qwen3-tts",
+      "extension": "qwen3_tts",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "qwen4-35b-a3b-q4",
+      "extension": "qwen4_35b_a3b",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "qwen-image-21",
+      "extension": "qwen_image_21",
+      "available": true,
+      "reason": ""
+    },
+    {
+      "id": "reax14",
+      "extension": "reax",
+      "available": true,
+      "reason": ""
+    }
+  ],
+  "sharedKeys": [
+    {
+      "key": "gguf:qwen4exp",
+      "capability": "text_generation",
+      "probeOrder": [
+        {
+          "id": "flash-next-q4",
+          "extension": "qwen38_flash_next",
+          "available": true,
+          "acceptsUnsizedTensors": false
+        },
+        {
+          "id": "qwen4-35b-a3b-q4",
+          "extension": "qwen4_35b_a3b",
+          "available": true,
+          "acceptsUnsizedTensors": false
+        }
+      ]
+    }
+  ]
+}

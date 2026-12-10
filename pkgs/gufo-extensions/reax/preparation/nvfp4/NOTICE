@@ -1,0 +1,15 @@
+The E4M3FN rounding/encoding and E2M1 decoding helpers in src/quantize.hpp are
+adapted from Gufo 06aea4c2a05a199eb053e10a14ec6ee4b858673f,
+src/models/deepseek41flash/kernels/rocm/ds41_v41.hip.cpp. Gufo is MIT,
+Copyright (c) 2026 gufo contributors; LICENSES/gufo.txt retains its licence.
+
+The E2M1 comparison thresholds, sign rule, operation order and swizzled scale
+addressing follow REAX Engine 2cccfee650459a3f49fdf33cef1080ac12ac55f6,
+engine/fp4_triton.py (_quant16 and _store) and engine/nv4_ct.py (xg reciprocal).
+MIT, Copyright (c) 2026 productivity-boost.com Betriebs UG
+(haftungsbeschränkt) & Co. KG, Passau, Germany. Licence retained under
+LICENSES/reax-engine.txt.
+
+This isolated preparation is not linked into the native REAX reference package
+and has not been run on a GPU. It does not implement Blackwell block-scaled
+FP4 matrix multiplication or fused activation/norm/residual kernels.

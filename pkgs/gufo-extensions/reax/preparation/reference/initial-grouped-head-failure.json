@@ -1,0 +1,7 @@
+{
+  "status": "failed",
+  "test": "pinned5.17_delta_grouped_heads",
+  "cause": "5.17 primitive expects Q/K heads already repeated to value-head count.5.23 adds internal expansion.",
+  "correction": "Follow shipped D3 StateOnce: repeat_interleave Q/K before calling pinned primitive.",
+  "gpu_used": false
+}

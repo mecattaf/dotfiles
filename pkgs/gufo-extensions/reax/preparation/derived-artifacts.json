@@ -1,0 +1,49 @@
+{
+  "schema": "reax-native-prepared-artifacts-v1",
+  "created_utc": "2026-12-10T03:24:15.874009+00:00",
+  "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "precision": "sequential-16bit-reference",
+  "qualified": false,
+  "verification": "Full converted files hashed on compute, then full copied NAS bytes independently hashed through compute NFS. Digests match.",
+  "artifacts": [
+    {
+      "part": "utopia",
+      "compute_staged_path": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+      "nas_path": "/mnt/nas/models/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+      "compute_library_path": "/mnt/library/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+      "bytes": 61418677184,
+      "sha256": "aed55492dbcf11a88170ee16f5efbe4e716a41168c2346c48ab73f8a1b7ab964",
+      "artifact_validation": "../evidence/utopia-artifact-validation.json",
+      "gpu_qualified": false
+    },
+    {
+      "part": "karpo",
+      "compute_staged_path": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+      "nas_path": "/mnt/nas/models/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+      "compute_library_path": "/mnt/library/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+      "bytes": 61418677600,
+      "sha256": "2041fc826a7dce991c24c20425956f7e032b74d29e5c00f8aa9f8274ad78c526",
+      "artifact_validation": "../evidence/karpo-artifact-validation.json",
+      "gpu_qualified": false
+    },
+    {
+      "part": "d3u",
+      "compute_staged_path": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf",
+      "nas_path": "/mnt/nas/models/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf",
+      "compute_library_path": "/mnt/library/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf",
+      "bytes": 51270712160,
+      "sha256": "2e4dff2a601f5925f55fde9d43b2bcc58b70e51abe6073ed22dc1df5aa64de97",
+      "artifact_validation": "../evidence/d3-artifact-validation.json",
+      "gpu_qualified": false
+    }
+  ],
+  "external_cpu_fixture": {
+    "nas_path": "/mnt/nas/models/weights/reax-native-reference-fixtures/boundary-reference.safetensors",
+    "compute_library_path": "/mnt/library/weights/reax-native-reference-fixtures/boundary-reference.safetensors",
+    "bytes": 7820508,
+    "sha256": "8808996416b77b148a4da3d807d505b93f92f9556b391d608a494c1579023d64",
+    "tensors": 44,
+    "contents": "Synthetic inputs and random weights, reference states and real-head-derived outputs; no actual trained weights"
+  },
+  "total_converted_bytes": 174108066944
+}
