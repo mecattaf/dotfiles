@@ -19,6 +19,11 @@
 //       packed projections are decoded on the host with nv4_ct semantics
 //       ((E2M1 x E4M3FN) x (1 / weight_global_scale) in FP32, then BF16 RNE),
 //       which is what the dequantized GGUF (and O2's 410 hashes) hold.
+//   release ROOT
+//       opens the Utopia and Karpo parts of a REAX-1.4 release at ROOT (CPU
+//       only, no weight payload read) and checks that each yields a decision
+//       source with weights, a tokenizer and a readout. Exit status 77 (ctest:
+//       skipped) when ROOT is empty.
 // Output: one JSON object on stdout. Exit status 0 only when everything matches.
 #include <gufo/ext/crypto.hpp>
 #include <gufo/ext/gguf_reader.hpp>
@@ -31,6 +36,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <future>
 #include <iostream>
@@ -107,6 +113,25 @@ class PeakSampler {
 };
 
 // ---- q8-selftest -------------------------------------------------------------
+
+int Release(const std::string& root) {
+  if (root.empty()) {
+    std::cout << "no model root (REAX_TEST_MODEL_ROOT); skipping\n";
+    return 77;
+  }
+  Value out = Value::object();
+  bool ok = true;
+  for (const auto& [name, part] : {std::pair{"part-utopia", reax::gemma::GemmaPart::kUtopia},
+                                   std::pair{"part-karpo", reax::gemma::GemmaPart::kKarpo}}) {
+    const auto source = reax::gemma::OpenPartSource(std::filesystem::path(root) / name, part);
+    const bool good = !source->Readout().empty() && source->CreateTokenizer() != nullptr;
+    out[name] = good;
+    ok = ok && good;
+  }
+  out["ok"] = ok;
+  std::cout << out.dump() << '\n';
+  return ok ? 0 : 1;
+}
 
 int Q8SelfTest() {
   Value out = Value::object();
@@ -708,6 +733,7 @@ int main(int argc, char** argv) {
   try {
     const std::vector<std::string> args(argv + 1, argv + argc);
     if (args.size() == 1 && args[0] == "q8-selftest") return Q8SelfTest();
+    if (args.size() == 2 && args[0] == "release") return Release(args[1]);
     if (args.size() == 3 && args[0] == "vocab") return Vocab(args[1], args[2]);
     if (args.size() == 4 && args[0] == "sources") return Sources(args[1], args[2], args[3]);
     if (args.size() >= 4 && args[0] == "tokens")
@@ -724,7 +750,7 @@ int main(int argc, char** argv) {
       }
       return Tensors(args[1], args[2], args[3], threads, limit, only_listed);
     }
-    std::cerr << "usage: loader_gemma_test q8-selftest | vocab PART GGUF | sources PART GGUF utopia|karpo | tokens PART GGUF JSONL... |"
+    std::cerr << "usage: loader_gemma_test q8-selftest | release ROOT | vocab PART GGUF | sources PART GGUF utopia|karpo | tokens PART GGUF JSONL... |"
                  " tensors PART utopia|karpo MANIFEST|o2:RECEIPT [--threads N] [--limit K] [--only-listed]\n";
     return 2;
   } catch (const std::exception& e) {

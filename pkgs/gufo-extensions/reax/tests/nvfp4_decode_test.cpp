@@ -20,6 +20,11 @@
 // compiler, without fast-math:
 //   c++ -std=c++20 -O2 -fno-fast-math -ffp-contract=off -pthread
 //       tests/nvfp4_decode_test.cpp -o nvfp4_decode_test
+// Fixture run (no model files; what ctest reax.nvfp4_decode runs):
+//   nvfp4_decode_test --selftest SCRATCH_DIR
+// decodes a synthetic one-row projection whose E2M1 codes, E4M3FN block scales
+// and global scale are chosen so every expected BF16 value is exact, checks
+// the scale and rounding helpers on known values, and compares the SHA-256.
 // Run: nvfp4_decode_test <part-karpo> <o2-equivalence.json> [--threads N]
 //        [--json OUT] [--limit N] [--extract DIR 0,29,59]
 // Exit 0 only when every recorded projection hash matches.
@@ -534,10 +539,68 @@ int LayerOf(std::string_view base) {
   return std::atoi(std::string(base.substr(at + 8)).c_str());
 }
 
+// A synthetic projection through the same decode as the release part.
+int SelfTest(const std::filesystem::path& scratch) {
+  const auto check = [](bool yes, const char* what) {
+    if (!yes) throw std::runtime_error(std::string("selftest: ") + what);
+  };
+  check(E4m3fn(0x38) == 1.0F && E4m3fn(0x30) == 0.5F && E4m3fn(0x40) == 2.0F &&
+            E4m3fn(0x7E) == 448.0F && E4m3fn(0xB8) == -1.0F && E4m3fn(0x01) == std::ldexp(1.0F, -9) &&
+            std::isnan(E4m3fn(0x7F)) && E4m3fn(0x00) == 0.0F,
+        "E4M3FN values");
+  check(Bf16Rne(1.0F) == 0x3F80 && Bf16Rne(std::bit_cast<float>(0x3F808000U)) == 0x3F80 &&
+            Bf16Rne(std::bit_cast<float>(0x3F818000U)) == 0x3F82 &&
+            Bf16Rne(std::bit_cast<float>(0x3F808001U)) == 0x3F81 &&
+            Bf16Rne(std::numeric_limits<float>::quiet_NaN()) == 0x7FC0,
+        "BF16 round to nearest even");
+
+  constexpr std::uint64_t kCols = 32;  // two 16-element blocks
+  std::vector<std::uint8_t> packed(kCols / 2);
+  for (std::size_t i = 0; i < packed.size(); ++i)
+    packed[i] = static_cast<std::uint8_t>(((2 * i) % 16) | (((2 * i + 1) % 16) << 4));
+  const std::uint8_t scales[2] = {0x38, 0x40};  // 1.0 and 2.0
+  std::filesystem::create_directories(scratch);
+  const auto packed_path = scratch / "packed.bin";
+  const auto scale_path = scratch / "scale.bin";
+  {
+    std::ofstream(packed_path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+    std::ofstream(scale_path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(scales), sizeof(scales));
+  }
+  Projection p;
+  p.base = "selftest.";
+  p.rows = 1;
+  p.cols = kCols;
+  p.packed = {"U8", {1, kCols / 2}, 0, kCols / 2, packed_path.string()};
+  p.scale = {"F8_E4M3", {1, 2}, 0, 2, scale_path.string()};
+  p.wgs = 0.5F;  // wg0 = 2
+  DecodeProjection(p);
+
+  // Expected: E2M1 value x block scale x 2, written out from the format.
+  static constexpr float kValue[8] = {0.0F, 0.5F, 1.0F, 1.5F, 2.0F, 3.0F, 4.0F, 6.0F};
+  std::vector<std::uint16_t> expected(kCols);
+  for (std::uint64_t j = 0; j < kCols; ++j) {
+    const unsigned code = static_cast<unsigned>(j % 16);
+    const float magnitude = kValue[code & 7U] * (j < 16 ? 1.0F : 2.0F) * 2.0F;
+    const float v = code >= 8 ? -magnitude : magnitude;
+    expected[j] = static_cast<std::uint16_t>(std::bit_cast<std::uint32_t>(v) >> 16);  // exact in BF16
+  }
+  Sha256 sha;
+  sha.Update(expected.data(), expected.size() * sizeof(std::uint16_t));
+  check(p.got == sha.Hex(), "decoded projection hash");
+  check(p.stats.bytes == 2 && p.stats.nan == 0 && p.stats.zero == 0, "scale statistics");
+  std::filesystem::remove(packed_path);
+  std::filesystem::remove(scale_path);
+  std::printf("nvfp4_decode_test selftest: ok\n");
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   try {
+    if (argc == 3 && std::string_view(argv[1]) == "--selftest") return SelfTest(argv[2]);
     if (argc < 3) {
       std::fprintf(stderr,
                    "usage: %s <part-karpo> <o2-equivalence.json> [--threads N] [--json OUT] "

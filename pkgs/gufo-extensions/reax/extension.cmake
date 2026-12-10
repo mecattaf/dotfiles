@@ -102,6 +102,7 @@ endif()
 # The REAX development tree adds cmake/dev.cmake (diagnostic profiles, layer
 # traces, a Nix compile pool); the released extension has none of it.
 include("${GUFO_EXTENSION_BUILD_ROOT}/cmake/dev.cmake" OPTIONAL)
+include("${GUFO_EXTENSION_BUILD_ROOT}/cmake/reax_tests.cmake")
 install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE"
   "${GUFO_EXTENSION_BUILD_ROOT}/NOTICE"
   DESTINATION share/licenses/gufo/extensions/reax)

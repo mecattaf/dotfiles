@@ -200,14 +200,25 @@ struct Rig {
 };
 }  // namespace
 
-int main() {
+// Usage: core_test [core|admission]. `core` runs the pure decision arithmetic;
+// `admission` runs the runner (creation, admission, arena, failure) sections.
+// No argument runs both.
+int main(int argc, char** argv) {
   using reax::Attention;
+  const std::string mode = argc > 1 ? argv[1] : "";
+  if (!mode.empty() && mode != "core" && mode != "admission") {
+    std::cerr << "usage: core_test [core|admission]\n";
+    return 2;
+  }
+  const bool run_core = mode != "admission";
+  const bool run_admission = mode != "core";
   const auto request = Json(R"({"state":"text","questions":{"q":{"type":"choice","criteria":{"z":"last","a":"first"}}}})");
   const auto questions = reax::Questions(request);
   const auto u = Json(R"({"q":{"a":0.6,"z":0.4}})");
   const auto k = Json(R"({"q":{"z":0.8,"a":0.2}})");
   const auto d = Json(R"({"q":{"a":0.4,"z":0.6}})");
   const std::vector<reax::PartResult> parts{{"utopia",1,u},{"karpo",1,k},{"d3u",1,d}};
+  if (run_core) {
   auto answer = reax::Mix(questions, parts);
   Near(answer.find("q")->find("probabilities")->find("z")->as_double(), 0.6);
   Check(answer.find("q")->member_str("choice") == "z");
@@ -242,6 +253,12 @@ int main() {
   Check(reax::PassArena::TakeBytes(0) == 0);
   Check(reax::PassArena::TakeBytes(1) == reax::PassArena::kAlignment);
   Check(reax::PassArena::TakeBytes(4 * reax::PassArena::kAlignment) == 4 * reax::PassArena::kAlignment);
+
+  }
+  if (!run_admission) {
+    std::cout << "REAX core checks passed\n";
+    return 0;
+  }
 
   // The resident release shape: weights as Config E (U 34, D 30, K 18 GiB),
   // passes as the 32,768-token Gemma and 24,576-token D3 design figures.

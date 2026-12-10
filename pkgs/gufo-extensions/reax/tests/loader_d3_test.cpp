@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: MIT
 // L2 CPU test of the D3-Ultra release-route loader (no GPU). Subcommands:
-//   selftest SCRATCH_DIR PART_DIR
-//       the value-head regrouping against preparation/reference/native-layout.json,
+//   selftest SCRATCH_DIR [PART_DIR]
+//       the value-head regrouping against the converter's native layout,
 //       the converter's FP32 exp, and that malformed or mismatched safetensors
 //       (header length, offsets past the end, byte lengths, overflowing
-//       shapes, traversal in an index, a wrong tensor shape in a part
-//       directory) are refused. Writes small files under SCRATCH_DIR only.
+//       shapes, traversal in an index, and with PART_DIR a wrong tensor shape
+//       in a part directory) are refused. Writes small files under SCRATCH_DIR
+//       only. Without PART_DIR the part-directory case is left out.
+//   release ROOT
+//       opens the D3-Ultra part of a REAX-1.4 release at ROOT (CPU only, no
+//       weight payload read) and checks it is a 100,000-token decision source.
+//       Exit status 77 (ctest: skipped) when ROOT is empty.
 //   tensors PART_DIR MANIFEST.json [--threads N] [--repeat] [--gguf GGUF]
 //       streams every tensor the part source produces, one at a time, and
 //       compares name, type, shape, size and SHA-256 with C1's manifest of the
@@ -223,6 +228,7 @@ int SelfTest(const std::filesystem::path& scratch, const std::filesystem::path& 
             R"({"weight_map":{"t":"../good.safetensors"}})");
   refused("index_traversal",
           Refusal([&] { (void)reax::common::SafetensorsFiles::FromIndex(traversal); }));
+  if (!part.empty()) {
   // A part directory whose embedding has the wrong shape: the real config,
   // decision config and readout, then one tiny shard.
   const auto fake = scratch / "part-d3u";
@@ -238,7 +244,24 @@ int SelfTest(const std::filesystem::path& scratch, const std::filesystem::path& 
   refused("part_tensor_shape", shape);
   expect("part_tensor_shape_names_tensor",
          shape.find("language_model.embed_tokens.weight") != std::string::npos);
+  }
   out["refusals"] = std::move(refusals);
+  out["ok"] = ok;
+  std::cout << out.dump() << '\n';
+  return ok ? 0 : 1;
+}
+
+// ---- release ----------------------------------------------------------------
+
+int Release(const std::string& root) {
+  if (root.empty()) {
+    std::cout << "no model root (REAX_TEST_MODEL_ROOT); skipping\n";
+    return 77;
+  }
+  const auto source = reax::d3::OpenPartSource(std::filesystem::path(root) / "part-d3u");
+  Value out = Value::object();
+  out["tensors"] = static_cast<double>(source->Tensors().size());
+  const bool ok = !source->Tensors().empty() && !source->Readout().empty();
   out["ok"] = ok;
   std::cout << out.dump() << '\n';
   return ok ? 0 : 1;
@@ -558,7 +581,9 @@ int Tokens(const std::string& part_dir, const std::string& gguf,
 int main(int argc, char** argv) {
   try {
     const std::vector<std::string> args(argv + 1, argv + argc);
+    if (args.size() == 2 && args[0] == "selftest") return SelfTest(args[1], {});
     if (args.size() == 3 && args[0] == "selftest") return SelfTest(args[1], args[2]);
+    if (args.size() == 2 && args[0] == "release") return Release(args[1]);
     if (args.size() >= 4 && args[0] == "tokens")
       return Tokens(args[1], args[2], std::vector<std::string>(args.begin() + 3, args.end()));
     if (args.size() >= 3 && args[0] == "tensors") {
@@ -573,7 +598,7 @@ int main(int argc, char** argv) {
       }
       return Tensors(args[1], args[2], threads, repeat, gguf);
     }
-    std::cerr << "usage: loader_d3_test selftest SCRATCH PART | tensors PART MANIFEST [--threads N]"
+    std::cerr << "usage: loader_d3_test selftest SCRATCH [PART] | release ROOT | tensors PART MANIFEST [--threads N]"
                  " [--repeat] [--gguf GGUF] | tokens PART GGUF JSONL...\n";
     return 2;
   } catch (const std::exception& e) {
