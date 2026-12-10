@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Prefill attention for Gemma 4 on the gfx1151 WMMA matrix cores.
 //
 // Tiling. A block of eight wave32 waves covers kRowBlocks row blocks of 16

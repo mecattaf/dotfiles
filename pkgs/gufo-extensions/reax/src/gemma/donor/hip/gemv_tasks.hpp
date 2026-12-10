@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Device helpers shared by the Gemma 4 decode GEMVs (gemv.hip.cpp) and the
 // routed expert GEMVs (moe.hip.cpp): one lane's unit of quantized weights
 // dequantized once and contracted with FP32 activations in a fixed FMA

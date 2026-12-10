@@ -32,6 +32,10 @@ newer tokenizer accepts optional literal spans (empty for this renderer).
 MoE files contain a newer nonfinite-routing fix; REAX selects dense 31B only.
 This does not claim that the registry reviewed the newer release.
 
+Every copied file now starts with `// SPDX-License-Identifier: MIT` (added
+by REAX, 2026-12-10, V1; the donor files carried no per-file identifier),
+as do REAX's own files in this directory unless they name Apache-2.0.
+
 Not copied (2026-12-10, V1): the donor's generative-engine headers that no
 REAX source includes, so the release tree carries no unused speculative
 decoding, draft tracing or chat-runner code: `engine.hpp`,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Gemma 4 26B-A4B routed experts for decode and verification: routing
 // (router logits, top-k softmax weights, expert groups), the grouped routed
 // projection over FP32 activations, and the mixture combine. Compiled with

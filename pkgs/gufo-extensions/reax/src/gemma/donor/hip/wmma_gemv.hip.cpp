@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Width-invariant WMMA projections (wmma_gemv.hpp states the arithmetic).
 //
 // A block computes 32, 64 or 128 weight rows (two, four or eight waves of

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "hip/kernels.hpp"
 
 #include <hip/hip_fp16.h>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // The activation pack of the WMMA verification projections (wmma_gemv.hpp),
 // shared by their PackKernel and by the kernels that produce an input and
 // pack it in place of a separate launch.

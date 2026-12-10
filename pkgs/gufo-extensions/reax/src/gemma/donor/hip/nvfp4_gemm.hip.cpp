@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // REAX: dense binary16-WMMA GEMMs over compressed-tensors NVFP4 weights.
 //
 // The kernel is half_gemm.hip.cpp's DenseF16GEMMKernel (the Gufo fork's

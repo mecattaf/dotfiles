@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef GUFO_MODELS_GEMMA4_CONFIG_HPP_
 #define GUFO_MODELS_GEMMA4_CONFIG_HPP_
 

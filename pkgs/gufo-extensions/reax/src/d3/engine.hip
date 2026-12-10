@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Derived from pplx-decider-gufo-extension ec304ff66d123e4a65353a1046555012a98ecbcf.
 // MIT, Copyright (c) 2026 Conjunction Creature. Donor notices in NOTICE.
 // Changes: text-only D3-Ultra shape, prefix-only shared context, trained FP32

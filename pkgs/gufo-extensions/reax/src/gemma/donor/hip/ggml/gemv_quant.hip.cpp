@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Excerpt of Gufo src/families/qwen/kernels/gemv_quant.hip at upstream
 // 1c75887b (gufo-org/gufo): the paths Gemma 4 dispatches for the formats its
 // loader accepts, in the gemma4 extension namespace.

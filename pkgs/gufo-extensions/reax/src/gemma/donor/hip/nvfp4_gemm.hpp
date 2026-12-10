@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // REAX: dense binary16-WMMA GEMMs over compressed-tensors NVFP4 weights
 // (Karpo), modelled on half_gemm's DenseF16Gemm / DenseF16GeGluGemm, with
 // the NVFP4 decode ported from Gufo 0.41.0's Inkling 2 Mini prefill

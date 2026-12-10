@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "hip/device_model.hpp"
 
 #include <hip/hip_runtime.h>

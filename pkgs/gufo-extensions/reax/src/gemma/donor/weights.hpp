@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef GUFO_MODELS_GEMMA4_WEIGHTS_HPP_
 #define GUFO_MODELS_GEMMA4_WEIGHTS_HPP_
 

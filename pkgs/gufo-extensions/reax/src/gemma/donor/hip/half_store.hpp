@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Binary16 copies of FP32 results for the binary16 prefill GEMMs.
 #ifndef GUFO_MODELS_GEMMA4_KERNELS_ROCM_HALF_STORE_HPP_
 #define GUFO_MODELS_GEMMA4_KERNELS_ROCM_HALF_STORE_HPP_

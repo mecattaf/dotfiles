@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Excerpt of the Gufo fork's feat/gemma (83b764b4)
 // src/models/qwen38_flash_next/kernels/rocm/kernels.hip.cpp: the binary16
 // dense and routed GEMMs, with Gemma 4's grouped Q8_0 layout, fused GeGLU

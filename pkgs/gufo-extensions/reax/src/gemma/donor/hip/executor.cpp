@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "hip/executor.hpp"
 #include "hip/attention_wmma.hpp"
 

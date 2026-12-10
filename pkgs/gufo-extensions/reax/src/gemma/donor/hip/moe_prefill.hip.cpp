@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Routed expert GEMM for prefill over binary16 activations for the K-quant
 // expert formats (Q4_K, Q5_K, Q6_K), and for the blockwise ones (Q4_0, Q5_0,
 // Q5_1, Q8_0, binary16). It reads the routing layout of half_gemm's routed

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Copied from Gufo src/models/qwen38_flash_next/mtp_sampling.hpp at upstream
 // 1c75887b (gufo-org/gufo), moved into the gemma4 extension namespace.
 #ifndef GUFO_MODELS_GEMMA4_MTP_SAMPLING_HPP_

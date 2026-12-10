@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // 16-bit multiplies. Copied from Gufo's internal (not extension API)
 // src/families/qwen/kernels/prefill_fp16.hip at f81a286 (MIT, Copyright (c)
 // 2026 gufo contributors) and cut down to what this model uses: Q8_0, Q4_K,

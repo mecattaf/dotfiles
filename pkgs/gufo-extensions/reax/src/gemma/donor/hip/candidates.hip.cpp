@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "hip/candidates.hpp"
 
 #include <hip/hip_runtime.h>

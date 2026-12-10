@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Autoregressive decode projections for Gemma 4's K-quant, Q4_0 and Q8_0
 // weights, and the batch-invariant binary16 small-batch projection.
 //
