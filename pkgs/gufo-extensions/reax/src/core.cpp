@@ -260,6 +260,10 @@ public:
       used[entry.member->Name()] = entry.weight / total;
     }
     provenance["coverage"] = plans.size() == members_.size() ? "all" : "partial";
+    provenance["precision"] = "sequential-16bit-reference";
+    provenance["qualified"] = false;
+    provenance["arithmetic"] =
+        "U/D BF16 stored weights and FP16 intermediates; Karpo NVFP4-dequantized W4A16; FP32 readouts";
     provenance["parts"] = statuses;
     provenance["weights_used"] = used;
     Value out = Value::object();
@@ -268,7 +272,7 @@ public:
     out["provenance"] = provenance;
     return out;
   }
-  std::string ModelId() const override { return "reax14"; }
+  std::string ModelId() const override { return "reax14-native-reference"; }
 private:
   std::vector<WeightedMember> members_;
   std::mutex mutex_;

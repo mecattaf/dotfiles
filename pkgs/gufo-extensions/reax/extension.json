@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "reax",
+  "version": "0.0.1-prep",
+  "api_version": ">= 0.3.76",
+  "entry": "reax_register",
+  "registration_target": "gufo_reax",
+  "depends": [],
+  "platforms": ["linux"],
+  "providers": [{
+    "id": "reax14",
+    "capability": "decision",
+    "keys": ["manifest:reax14-native-reference-v1"],
+    "model_ids": ["reax14-native-reference"],
+    "target": "gufo_reax_hip",
+    "entry": "reax_provider_register"
+  }],
+  "targets": {
+    "gufo_reax": {"requires": []},
+    "gufo_reax_d3": {"requires": []},
+    "gufo_reax_d3_hip": {"requires": ["hip"]},
+    "gufo_reax_gemma": {"requires": []},
+    "gufo_reax_gemma_hip": {"requires": ["hip"]},
+    "gufo_reax_hip": {"requires": ["hip"]}
+  },
+  "licenses": [
+    "LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt",
+    "LICENSES/reax-engine.txt", "LICENSES/pplx-decider.txt",
+    "LICENSES/pplx-decider-NOTICE.txt", "LICENSES/gemma4.txt",
+    "LICENSES/gufo-gemma4.txt"
+  ]
+}

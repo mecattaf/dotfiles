@@ -1,0 +1,7 @@
+{
+  "status": "header-preflight-passed",
+  "projection_count": 410,
+  "tensor_count": 2418,
+  "precision": "published-NVFP4-W4A4",
+  "gpu_used": false
+}

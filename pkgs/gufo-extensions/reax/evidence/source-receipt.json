@@ -1,0 +1,21 @@
+{
+  "donor_repository": "https://github.com/franzmoca/gemma4-gufo-extension",
+  "donor_revision": "a71716a9d739a000157202b603dd337272265db5",
+  "gufo_revision": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+  "files": {
+    "decision_contract.hpp": "dc375be139c41208b2654cf649923a2f8065745fa587798fbd61cafe0f5caa49",
+    "decision_contract.cpp": "ac231ad6325eb3818c97009010ab507c4bd20717f316ed101f03eceb279f2885",
+    "engine.hpp": "269480ff13f7e45bb5402afef7ca09994d6602c38dd27d6390d95b9b587e25bd",
+    "engine.cpp": "d19981d8346a3e4c060851f7184507c19024757ff9514c0f7bc4011ea4067dfe",
+    "protocol.hpp": "b23d3a2c05d711c85a636569b5374abf096c4da26f5ef309b7d76b33fabbd5a0",
+    "protocol.cpp": "cf0ab428244fe9f048022b5a86486257814b877f7c2b401c428d40fd6e5ca581",
+    "member.hpp": "e2a66629e4832f12af2b4a10c4dfc6e75e1143e4dc5f8177f55da9de34941d20",
+    "member.cpp": "1a515f07e6cc81bf2e702707adb2585ec0f8e4cf7e5fff0987a12e16a17c8053",
+    "donor/hip/executor.hpp": "42f44303e72b4c1fcefdc394c1388530e1b6080c571fd7ca953312b0dc4c9a9f",
+    "donor/hip/executor.cpp": "c5f237cc743e6385a0f285f72ec7a9d1911ef012a67a4fd668fffdb92b6b1596",
+    "test_contract.cpp": "2e02e9f1fcb7d9d746fdf132dcf284c4765d968849da8234e7b3a72df725f0bd",
+    "protocol_probe.cpp": "5e714a8ea2336c10ebd33d958fad19c307a2e781ff1e719d708aa226163d5a5a",
+    "validate_oracle.py": "0c4bc7895b15d314fe4690cb2c9fe60835a1a300dffa54927b62714c332e020f",
+    "validate_protocol.py": "95db6ab13ac4f07f6fb25b0a2c4860302be902aadaf49530b482856a8275059b"
+  }
+}

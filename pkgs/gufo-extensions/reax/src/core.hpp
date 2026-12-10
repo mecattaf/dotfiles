@@ -22,6 +22,10 @@ struct Question {
 // Request validation common to the three released text backends. Member
 // planners still validate their own template, tokenizer and capacity.
 std::vector<Question> Questions(const Value& request);
+// Match json.dumps(ensure_ascii=False) for parsed request values, including
+// integer-versus-float spelling. Describe leaves top-level strings verbatim.
+std::string PythonJson(const Value& value);
+std::string PythonDescribe(const Value& value);
 std::vector<double> Distribution(std::span<const double> probabilities,
                                  std::size_t options);
 // Gemma: cap=30, T=1. D3: cap=0, T=1.046 for one request question,

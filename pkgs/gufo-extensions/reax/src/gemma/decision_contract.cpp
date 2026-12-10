@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "decision_contract.hpp"
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <stdexcept>
+
+namespace reax::gemma {
+
+std::vector<VirtualBranch> Expand(const Layout& s) {
+  const auto n = s.tokens.size();
+  if (n == 0 || s.positions.size() != n || s.segments.size() != n ||
+      s.markers.empty()) {
+    throw std::invalid_argument("karpo layout has missing rows/markers");
+  }
+  std::size_t shared = 0;
+  while (shared < n && s.segments[shared] == 0) {
+    if (s.positions[shared] != shared) {
+      throw std::invalid_argument("karpo shared positions must start at zero");
+    }
+    ++shared;
+  }
+  if (shared == 0) {
+    throw std::invalid_argument("karpo layout needs a nonempty shared block");
+  }
+  std::vector<VirtualBranch> result;
+  const auto append = [&](std::size_t first, std::size_t end,
+                          std::uint32_t shared_rows) {
+    VirtualBranch out{};
+    out.shared_rows = shared_rows;
+    for (std::size_t row = 0; row < shared; ++row) {
+      out.source_rows.push_back(row);
+      out.tokens.push_back(s.tokens[row]);
+    }
+    for (auto row = first; row < end; ++row) {
+      if (s.positions[row] != shared + row - first) {
+        throw std::invalid_argument("karpo branch positions must restart after shared rows");
+      }
+      out.source_rows.push_back(row);
+      out.tokens.push_back(s.tokens[row]);
+    }
+    if (out.tokens.size() > 32768) {
+      throw std::invalid_argument("karpo virtual sequence exceeds32768; never truncate");
+    }
+    out.marker = static_cast<std::uint32_t>(out.tokens.size() - 1);
+    out.global_key_ends.assign(out.tokens.size(), static_cast<std::uint32_t>(out.tokens.size()));
+    if (shared_rows != 0) {
+      std::fill_n(out.global_key_ends.begin(), shared_rows, shared_rows);
+    }
+    result.push_back(std::move(out));
+  };
+  if (shared == n) {
+    if (s.markers.size() != 1 || s.markers[0] != n - 1) {
+      throw std::invalid_argument("single-question marker must be its last row");
+    }
+    append(n, n, 0);
+    return result;
+  }
+  std::size_t first = shared;
+  std::uint32_t expected_segment = 1;
+  while (first < n) {
+    if (s.segments[first] != expected_segment) {
+      throw std::invalid_argument("karpo branches must be contiguous numbered segments");
+    }
+    auto end = first + 1;
+    while (end < n && s.segments[end] == expected_segment) ++end;
+    if (result.size() >= s.markers.size() || s.markers[result.size()] != end - 1) {
+      throw std::invalid_argument("karpo marker must be each branch's last row");
+    }
+    append(first, end, static_cast<std::uint32_t>(shared));
+    first = end;
+    ++expected_segment;
+  }
+  if (result.size() != s.markers.size()) {
+    throw std::invalid_argument("karpo has extra markers");
+  }
+  return result;
+}
+
+std::vector<float> Readout(std::span<const float> hidden,
+                           std::span<const float> weight,
+                           std::uint32_t options, float cap, float temperature) {
+  if (hidden.empty() || options == 0 || options > 255 ||
+      weight.size() != 255 * hidden.size() || !std::isfinite(cap) || cap <= 0 ||
+      !std::isfinite(temperature) || temperature <= 0) {
+    throw std::invalid_argument("invalid karpo dedicated F32 readout shape/settings");
+  }
+  std::vector<float> logits(options);
+  std::vector<float> bf16(hidden.size());
+  for (std::size_t d = 0; d < hidden.size(); ++d) {
+    if (!std::isfinite(hidden[d])) throw std::invalid_argument("nonfinite final hidden state");
+    const auto bits = std::bit_cast<std::uint32_t>(hidden[d]);
+    const auto rounded = (bits + 0x7FFFU + ((bits >> 16U) & 1U)) & 0xFFFF0000U;
+    bf16[d] = std::bit_cast<float>(rounded);
+  }
+  for (std::uint32_t row = 0; row < options; ++row) {
+    float sum = 0;
+    for (std::size_t d = 0; d < hidden.size(); ++d) {
+      sum += bf16[d] * weight[row * hidden.size() + d];
+    }
+    logits[row] = cap * std::tanh(sum / cap) / temperature;
+    if (!std::isfinite(logits[row])) {
+      throw std::invalid_argument("nonfinite karpo readout");
+    }
+  }
+  const float maximum = *std::max_element(logits.begin(), logits.end());
+  float sum = 0;
+  for (float& value : logits) { value = std::exp(value - maximum); sum += value; }
+  for (float& value : logits) value /= sum;
+  return logits;
+}
+
+}  // namespace reax::gemma

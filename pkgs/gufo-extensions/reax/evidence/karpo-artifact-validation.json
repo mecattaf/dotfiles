@@ -1,0 +1,80 @@
+{
+  "status": "artifact-boundaries-passed",
+  "component": "karpo",
+  "gpu_used": false,
+  "model_inference_performed": false,
+  "file_bytes": 61418677600,
+  "tensor_count": 834,
+  "checks": [
+    {
+      "check": "all-F32-readout",
+      "values": 1370880,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "output_norm.weight",
+      "values": 5376,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "blk.0.attn_norm.weight",
+      "values": 5376,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "blk.5.attn_k_norm.weight",
+      "values": 512,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "embedding-source-BF16-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L0-attn_q-edge-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L0-attn_k-edge-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L0-ffn_down-edge-rows",
+      "values": 43008,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L5-attn_q-edge-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L5-attn_k-edge-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L5-ffn_down-edge-rows",
+      "values": 43008,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L59-attn_q-edge-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L59-attn_k-edge-rows",
+      "values": 10752,
+      "max_abs_difference": 0
+    },
+    {
+      "check": "L59-ffn_down-edge-rows",
+      "values": 43008,
+      "max_abs_difference": 0
+    }
+  ]
+}

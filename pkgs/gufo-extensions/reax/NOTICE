@@ -7,8 +7,35 @@ The upstream LICENSE is retained under LICENSES/reax-engine.txt.
 
 Gemma attention semantics follow the documented equations in REAX Engine's
 karpo_contract.py / backends/karpo_gemma.py at that revision. They describe the
-MachinePulseAI karpo decision implementation (Apache-2.0). No donor GPU kernels
-are copied into this preparation package.
+MachinePulseAI karpo decision implementation (Apache-2.0).
+
+src/d3/engine.hip, half.hip and half.hpp derive from the reviewed native
+pplx-decider-gufo-extension ec304ff66d123e4a65353a1046555012a98ecbcf, MIT,
+Copyright (c) 2026 Conjunction Creature. Its complete LICENSE and NOTICE are
+retained under LICENSES/pplx-decider.txt and pplx-decider-NOTICE.txt.
+The engine is reduced to text-only D3 geometry, with prefix-bidirectional
+visibility, trained FP32 readout and BF16 final-state rounding. Vision,
+locate and LoRA capabilities are removed. The copied 16-bit WMMA multiply
+and noncausal attention kernels retain their original upstream notices.
 
 Gufo public headers are linked from an external SDK source checkout at build
 time. Gufo is MIT, Copyright (c) 2026 gufo contributors.
+
+src/gemma/donor derives from gemma4-gufo-extension at
+a71716a9d739a000157202b603dd337272265db5 (published 0.2.2), MIT,
+Copyright (c) 2026 Francesco Moca. Its LICENSE and Gufo-kernel NOTICE are
+retained as LICENSES/gemma4.txt and LICENSES/gufo-gemma4.txt.
+The original copied Gufo kernel source revisions remain in each file header.
+The namespace is changed to reax::gemma::native_donor to avoid symbol
+collisions with the original extension. hip/executor.cpp and executor.hpp
+add the native decision forward and final-hidden-state extraction.
+Core dense attention/executor/device kernels at this donor revision match
+the registry's reviewed 0.2.0 revision 8dcfdbb8fe75cc98e4f44cf739bbb3b49ea41207
+before these local changes. The newer tokenizer adds optional literal spans;
+the newer MoE nonfinite routing guard is outside REAX's dense model path.
+
+src/gemma/{protocol,decision_contract,engine,member} and src/d3/protocol.cpp
+adapt decision contracts from the pinned REAX Engine and its retained
+MachinePulseAI karpo/vLLM Semantic Router D3 Apache-2.0 sources. These files
+retain their Apache-2.0 SPDX identifiers; the licence is included under
+LICENSES/Apache-2.0.txt. REAX Engine's MIT notice remains above.
