@@ -1,0 +1,730 @@
+{
+ "step": "o1-dev-module",
+ "gpu_used": false,
+ "qualified": false,
+ "source_commit": "4b353876668e1b4d1259b0c0c7b34bbcc2293f76",
+ "host": "strix-coordinator",
+ "module": {
+  "path": "/tmp/reax-gpu-qualification/ext/reax/modules/34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0.so",
+  "sha256": "97f51b772197ea3122c5fc98c82d553967230da6e478e5e8f1f8114faff8d49f",
+  "bytes": 24100384,
+  "gufo_build_id": "34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0",
+  "installed_digest": "9442fa94ba8ca62c7d7fac7bb091c1cedf548bc532a6ecbf4ed9b9cd2a4b0da0",
+  "extensions_dir": "/tmp/reax-gpu-qualification/ext",
+  "use": "GUFO_EXTENSIONS_DIR=/tmp/reax-gpu-qualification/ext /nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo decide|serve ..."
+ },
+ "build": {
+  "route": "incremental gufo extension install (BUILD.md) into a private GUFO_EXTENSIONS_DIR",
+  "argv": [
+   "/home/tom/.local/bin/runtime-test",
+   "--",
+   "env",
+   "GUFO_EXTENSIONS_DIR=/tmp/reax-gpu-qualification/ext",
+   "GUFO_SDK_DIR=/nix/store/lsmc924m7rcm3cq4n5i2yx6zyqp3mx2y-gufo-0.41.0-sdk/lib/gufo/sdk",
+   "CMAKE_BUILD_PARALLEL_LEVEL=8",
+   "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+   "extension",
+   "install",
+   "--yes",
+   "/tmp/reax-gpu-qualification/o1/module-src"
+  ],
+  "staged_source": "/tmp/reax-gpu-qualification/o1/module-src (the flake moduleSource filter: extension.cmake, extension.json, LICENSE, NOTICE, src/**, LICENSES/**)",
+  "started": "2026-12-10T11:31:15Z",
+  "ended": "2026-12-10T11:32:01Z",
+  "exit_code": 0,
+  "steps": 43,
+  "warnings_in_changed_files": 0,
+  "nix_build_used": false
+ },
+ "source_hashes": {
+  "count": 95,
+  "identical_to_commit": true,
+  "sha256": {
+   "extension.cmake": "a8e10c9a13a3b95c3bb37a360e1abece3e2527f9e1dedcc8201f80769d2dee53",
+   "extension.json": "6c76b0a9dc015b0ff7c12b9376898c775adf71eef3fb3a22093e02a2476fae32",
+   "LICENSE": "943c4ffb752a17cd3a2831efded8a5bf3a46da3a10323614d47c7e4ce7bc6889",
+   "LICENSES/Apache-2.0.txt": "c21c67c4a441715d7db9372f3a97295673541eb9dd39998f027fa0a5c523975c",
+   "LICENSES/gemma4.txt": "9a1cbc986186ee5155b104fb7893bfcf1c28d5f99be5310e06abbfb4e5f68705",
+   "LICENSES/gufo-gemma4.txt": "dc53ee4f56ce33a1587e64df04b0d9ace8abd3e875e2b00f6f9f292405bf1001",
+   "LICENSES/pplx-decider-NOTICE.txt": "d8f73b11598b0895656624f7484bcff7709d4eb5cfadc05abcb2d366733c301f",
+   "LICENSES/pplx-decider.txt": "69472ee8c7245d39ace908fc9816cd8081893c4308e82ecee31e1c95076ad6e9",
+   "LICENSES/reax-engine.txt": "943c4ffb752a17cd3a2831efded8a5bf3a46da3a10323614d47c7e4ce7bc6889",
+   "NOTICE": "6a8f7517d80d62c53ce33c15721414a6fdcc5c3054551d1ecc48a4fba1879b8b",
+   "src/core.cpp": "0ef53b2d422438b2bc28747c091d63bd1a4d0d2f5d6c17f124fb7bb37f03bab3",
+   "src/core.hpp": "ddb4b5148aac353f3c2ae245f44336ad0ab1d1b0366078f07bfad4adafb55256",
+   "src/d3/artifact.cpp": "86d5dda5c015b61510f7b823e631961d81c17ba1116287d636fc5b514410a78e",
+   "src/d3/artifact.hpp": "2998a53b9f97db4766e0ad4a1245bb6c2a49ef9dd83d88bc03a4ee2ebf1960d3",
+   "src/d3/engine.hip": "426e671dcfde323e6eff2ed50fa2da1b78ee1b65c4ec8c486cb77d17808f0994",
+   "src/d3/engine.hpp": "1a4dfdcee9e9317c594e3ab5b1441137324b6a3ebd3a9d4ebc2df4b20d1a6449",
+   "src/d3/half.hip": "c6bc347204d8fe9264f6a3c8d2b5450ec939a3b85de5572dd97ce37a754b34fb",
+   "src/d3/half.hpp": "cb539cb92815e70e301779cc0cd8542bac3c2e636d61e06339bb71b94191eda3",
+   "src/d3/member.cpp": "57e335bf6c250e2abcabe48ddf8112516ffa03e719f08dd3d12e8b6a2616710a",
+   "src/d3/member.hpp": "ef3480ad32d3e2a3a46684233e38fa448505739e050825507a91d26524248b9b",
+   "src/d3/protocol.cpp": "8261f92a713505b2b966bdb2c28c16abb793d67f63903d2bdb1ac84b06d1cbee",
+   "src/d3/protocol.hpp": "91a6e9ff72e97bd321fa70fd1b9d7e8f7e108c40f6de638e4c582eb3f291d59e",
+   "src/extension.cpp": "f015931506433ca281efef4ea6bc7b73459cad2693a041b9f612c8a8de4bb6f7",
+   "src/gemma/decision_contract.cpp": "9647334982f785ab3cb26972fe7c994dbc803acd1f00b09594e58aa9538a3892",
+   "src/gemma/decision_contract.hpp": "2aae0ba0df85edfd5031906584e5f8c66545bcf6a825369e78a1964f7409cd10",
+   "src/gemma/donor/chat_template.hpp": "bdbb22816fc1faec494988d626f16414fd96f77ee88b1721d70493a1b06a5dc2",
+   "src/gemma/donor/config.cpp": "fadad20282352c0e79626ef97d3de4317ecc98d1490caeafb32c23ecf19d3b87",
+   "src/gemma/donor/config.hpp": "33a1488e46b6159f453246128e76cbc43868256c32aeff33bc9ac53fd95ebb29",
+   "src/gemma/donor/continuation_adapter.hpp": "72ad86b2a2301e3458b287c48a7bd778f2fb2faa2203d1f75023c682dbf9c621",
+   "src/gemma/donor/continuation_hooks.hpp": "07d343aff4b92cc5274023b623a39bbea17953f8e994b13292ae77270ad44f35",
+   "src/gemma/donor/cycle_trace.hpp": "c965f38b337bebdf557f2dd3ae01a0c16cf513b50ac4228adc42ddec1ab1c30d",
+   "src/gemma/donor/draft_policy.hpp": "1e1861cae558285dfc502ba0eae8fc51e5d90d1ec6fa23ec8b56febf8e6024c9",
+   "src/gemma/donor/draft_vocab.cpp": "4fcabd2afff4e3a37200432b81d1b90f0fa3843d361617534b59b0cb30001297",
+   "src/gemma/donor/draft_vocab.hpp": "58196aeccfd140f374b6cd5af2d1593f19e2f50217b4aaf34c433ac5faa562d0",
+   "src/gemma/donor/engine.hpp": "2822f4cd964affd5a2f2582c1b4a5bc33a961d9f274615562c5f6d6e00f7c431",
+   "src/gemma/donor/hip/attention_wmma.hip.cpp": "2733ee19248e43ebd9b0e21b9a4450274d87f7a9bf1c29b8a63cf25d394951c3",
+   "src/gemma/donor/hip/attention_wmma.hpp": "361d78b5c85c4c8728fa515e24046fa0c83f5b612a7916c558cde922e9db4eb2",
+   "src/gemma/donor/hip/candidates.hip.cpp": "177174d2a01020d3aea832b29b8cde4b6521a429c6cf6eb7f958939d20fae34b",
+   "src/gemma/donor/hip/candidates.hpp": "1a214687bed69bbd7c5b22cf9cdee5a0204b36d29c8464126c20c9f57a24b063",
+   "src/gemma/donor/hip/device_model.cpp": "3ae7578d8d91373faaf950f0bc6c95fc2b405fea40fe90902b48ec30014d7eb8",
+   "src/gemma/donor/hip/device_model.hpp": "9e34ffb90e1cff429f2cd695ab6107159eb254d92e33aaac2cea723d75821290",
+   "src/gemma/donor/hip/executor.cpp": "0150d05790ba5dbefb9e6d87654930e79c1a8b6506cbce8c3df166a173a33256",
+   "src/gemma/donor/hip/executor.hpp": "1b0086f8a3c5d1ef8704f7ea1a004ab28b6929adc0dec2d2777b621af4a503a7",
+   "src/gemma/donor/hip/gemv.hip.cpp": "e0a02b21451c04e760283d9d6ea02cd790fa2417334b36ef0461f76331ec6c54",
+   "src/gemma/donor/hip/gemv.hpp": "8be3f1eaf97e4ff5e61cd5d2d2aece3580bd318ad98c886ba1739610075933d0",
+   "src/gemma/donor/hip/gemv_tasks.hpp": "2c227b6b14dc9f78bdbfb13ff91b5305e02888bab64a7c29b4c4becb1c1d6b27",
+   "src/gemma/donor/hip/ggml/argmax.hip.cpp": "c400c14afdacfc271d961b3dfa689620f2507ace2e4bf9808a7086709285829a",
+   "src/gemma/donor/hip/ggml/gemm.hpp": "51e5dcc050716d3389646eef859aa6c198e35d695906de557268068b710ec7db",
+   "src/gemma/donor/hip/ggml/gemv.hip.cpp": "54623468ab0222c050dcbdea4533f73a486e2dc4c8b0bd356be41349dbde9a3d",
+   "src/gemma/donor/hip/ggml/gemv_quant.hip.cpp": "e8629cba3a06162817d88c62687d5b8d0c432031a4df2a3cb10f277d21142ba0",
+   "src/gemma/donor/hip/ggml/prefill_embed.hip.cpp": "ca9779759654be7de8b8b29ba0b5f64ea6ac5e8b919deadb8147b7096c0b4151",
+   "src/gemma/donor/hip/ggml/prefill_quant_gemm.hip.cpp": "0c697ce8cc2c73200825e1dc7bb1bc93ea829218f4674b4b97cd479e3c890289",
+   "src/gemma/donor/hip/ggml/prefill_quant_gemm.hpp": "8b58b06b8cf397dde15c94f005e37e36eed4c0f8fc2f56bbaadb18828e6f871d",
+   "src/gemma/donor/hip/ggml/prefill_quant_wave64.hip.cpp": "1f6b2b772dc47a9a89cb905ef342668ba4d2b6b5649cef940b28572e1d067df4",
+   "src/gemma/donor/hip/ggml/quant_ops.hpp": "d829a41f9465f3068eab7e84462c1518a111f452321a0efa7abeb0d86db95c2d",
+   "src/gemma/donor/hip/ggml/small_batch_gemm.hpp": "13ee59b0782a62f72fe6e3c77135d3f1e0bb2e702dcb8276c7bdc79fdc3e5af7",
+   "src/gemma/donor/hip/ggml/token.hpp": "fc9c9e95afc52e905c776449bae8dac76cb8ae7a1ac326c810838029e396ec6d",
+   "src/gemma/donor/hip/half_gemm.hip.cpp": "bbd886255ee1fb9b224dca4a7446e32274decc06bd8962590f8c9fb5d620d047",
+   "src/gemma/donor/hip/half_gemm.hpp": "b2bde7f5e2063700553c91a6c0849cdf59ebdc9bd4a580d270b80d18ade6d182",
+   "src/gemma/donor/hip/half_store.hpp": "b0d5c90f2e1c92a50009f6b5b7d5e90b47b9eae61428f843dc41929db2a89720",
+   "src/gemma/donor/hip/kernels.hip.cpp": "287911d003c84fa599d80680fa4c6caaaabe283e6666f43c796492d38e83916b",
+   "src/gemma/donor/hip/kernels.hpp": "7aaf9b13fc12236dc7dea04c261cbba148265a2979bf476d8fb8749c702625cd",
+   "src/gemma/donor/hip/moe.hip.cpp": "852a192b86f96a7c9c31756c3a66ec0d5d4c6d6604d776e56b9e4a30f12e8dfb",
+   "src/gemma/donor/hip/moe.hpp": "4d8ef7ed521f3bd3581df5f4eb7e6ce3c10b01379d295014a49c38b604497be4",
+   "src/gemma/donor/hip/moe_prefill.hip.cpp": "1b4e9936cdc2b758e829bacff076c4409ced0aa77e859e01bc0b97f48d4855f3",
+   "src/gemma/donor/hip/wmma_gemv.hip.cpp": "8d812e64990e0cd6971ca6019decf129de7b137881a2210969dd8efb37144fd8",
+   "src/gemma/donor/hip/wmma_gemv.hpp": "c8989290c1e058126dfbc5a4dcf49032ad34d930793af0d7a2e67f9c8df36c2f",
+   "src/gemma/donor/hip/wmma_pack.hpp": "21843fe998691f8cd31ba6d4bfbb26a1e9204b4a931d9da32e739e16d8c84cc9",
+   "src/gemma/donor/mtp_sampling.hpp": "d0c6d4856ec02930e1187f8a9c28b68c168eb620ef0d850f1fc3e369869651b4",
+   "src/gemma/donor/prefill_weights.hpp": "c7133cabdae804c16b8310655f3f93de59aa5815ef9b4137ace68b2ae6fb7e19",
+   "src/gemma/donor/probe.hpp": "caaca6f13a721ff0b3b64e486824305c0084052171a1a402bae012381622c518",
+   "src/gemma/donor/prompt_lookup.hpp": "d226d68d085214644168763902ae0c2573b17699ed94f4897aaea127defe53ea",
+   "src/gemma/donor/proposal_sampler.hpp": "d64405ab9dc99926ab9433eef0eeb4eaef1fb68af3ebacbe7be31136bbf5289c",
+   "src/gemma/donor/provider_options.hpp": "953a8392a2814d5768695a10e7c87efb0d456e048f7d0d3bea2aac703e2db913",
+   "src/gemma/donor/reference.hpp": "5bc2558f11bcc49def54da9f05b5609206f14c12d82a76da326fa0350b59bb93",
+   "src/gemma/donor/runner.hpp": "d9d3454ba2a3fe48eeb3d0aac408c89ce0440de6f67ab2d788845e9713190daf",
+   "src/gemma/donor/sibling_verification.hpp": "901ddf727b561477d247e1437272e9eede8e5419da655f64ebdf0bbab2c3c864",
+   "src/gemma/donor/text_contract.hpp": "9c3282ba8cc0b93966b9340d002414fb6574e460c1707a6d5596d51510c6f6cd",
+   "src/gemma/donor/tokenizer.cpp": "e89f2b5d3eb046f68ac7517fe101a4d3fc5ce0906377d0188b86ec1e2c6d1aed",
+   "src/gemma/donor/tokenizer.hpp": "1953c7cd7e9da9d7a03da5fff1b29c91adc9289f134014618162bb1f278bd3aa",
+   "src/gemma/donor/tool_syntax.hpp": "5f39bd000af0c6b0abcc3162f40d22a745bb6d49a9fc0f13798f98dc2bc03548",
+   "src/gemma/donor/VENDORED.md": "e1fa0a1759aa84534294f444167e4fc45f35cdcdf82796f5fcff9f3e168e47a6",
+   "src/gemma/donor/weights.cpp": "9ab26b1277dafd45f4bb0ded0b402839bfefc5faba64704104ec1062d22159ed",
+   "src/gemma/donor/weights.hpp": "48e1e188c48bdc6ef0797f1cc2b36a7cb383fb692b20b34698bb6457fa6f1ddc",
+   "src/gemma/engine.cpp": "0b2f03fb9c22f816d381c169bde43d4a6eeffc4cac38f97cb6686b05761b1b9a",
+   "src/gemma/engine.hpp": "6d36f91262a63c22404250348f29955bf1ebcd5899cb5748434d9fb7590fef19",
+   "src/gemma/member.cpp": "6b483fe944a8217d0254b4e8d457969a2f311477b8e77830ed9581995d955912",
+   "src/gemma/member.hpp": "7576e68a3ae0731cd5ff55273e231986830ba263f1b587759694b0404819d752",
+   "src/gemma/protocol.cpp": "ad29ed312d690b25ee78863873901c23682c3a7823ce72ffa5f62de291145503",
+   "src/gemma/protocol.hpp": "37649585619057f5515c5fa88508321be19fb1e5a2d52f9618a5da186d8528bd",
+   "src/json_python.cpp": "f59c1c93d0563cb08b0705fcbbcea6b3c35b9ff124af6a90ad4204b8157bd5da",
+   "src/profile.cpp": "ebc4dfff9b9114bbb8d40494ea27d65aac46c593b02ec445a3cefdbc19ff4921",
+   "src/profile.hpp": "27560a99cb66d390195062bf77dc9ee13ea567e137b39ea1c56a0b7ea5e36042",
+   "src/provider.cpp": "86aafd277ff2882431871cde27a47622a0b93d35a3ab46859cb8ad156ddf861b",
+   "src/TRACES.md": "e210f6471cf399cacb02717f1d6ed306ae8690dd849a3ec65531ce0be5d69519"
+  }
+ },
+ "diagnose": {
+  "argv": [
+   "/home/tom/.local/bin/runtime-test",
+   "--",
+   "env",
+   "GUFO_EXTENSIONS_DIR=/tmp/reax-gpu-qualification/ext",
+   "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+   "diagnose",
+   "--section",
+   "extensions",
+   "--json"
+  ],
+  "exit_code": 0,
+  "reax": {
+   "extensionApiVersion": "0.3.76",
+   "selectionMode": "lock",
+   "builtExtensions": [
+    {
+     "name": "reax",
+     "version": "0.0.1-prep",
+     "source": "module:/tmp/reax-gpu-qualification/ext/reax/modules/34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0.so"
+    }
+   ],
+   "providers": [
+    {
+     "id": "reax14",
+     "extension": "reax",
+     "available": true,
+     "reason": ""
+    }
+   ],
+   "other_extensions": 12
+  },
+  "model_ids_note": "Gufo 0.41.0 diagnose reports providers, not model IDs; these IDs were found compiled into the module bytes",
+  "model_ids_in_module": [
+   "reax14-native-reference",
+   "reax14-native-d3-q8-candidate",
+   "reax14-native-ud-q8-candidate",
+   "reax14-component-utopia-reference",
+   "reax14-component-karpo-reference",
+   "reax14-component-d3u-reference",
+   "reax14-component-utopia-q8",
+   "reax14-component-d3u-q8"
+  ],
+  "keys_in_module": [
+   "manifest:reax14-native-reference-v1",
+   "manifest:reax14-native-component-v1"
+  ]
+ },
+ "unit_tests": {
+  "runner": "tests/cpu_unit_checks.sh under runtime-test (no GPU). SDK source /tmp/reax-gufo-sdk (Gufo 06aea4c2); its JSON parser links the gufo-json crate built as a staticlib (cargo --offline) into /tmp/reax-gpu-qualification/o1/cargo-target, because the earlier Rust archive lives under an excluded path",
+  "results": {
+   "reax_core_test": "REAX core checks passed",
+   "reax_profile_test": "REAX profile checks passed without opening model weight data",
+   "reax_gemma_contract_test": "karpo decision contract: all CPU checks passed",
+   "ctest": "2/2 passed"
+  },
+  "differential_core": {
+   "cases": 160,
+   "upstream": "/mnt/library/weights/reax-1.4-release/engine/reax14/reax14_core.py",
+   "max_absolute_error": 8.881784197001252e-16,
+   "pass": true
+  },
+  "not_rerun": "tests/differential_sidecar.py: it needs Gufo core/platform archives that exist only under an excluded path. The sidecar code is unchanged, and ValidateSidecar ran on the real artifacts during construction."
+ },
+ "construction": {
+  "runner": "tests/cpu_profile_construction.py under runtime-test (no GPU): gufo decide --model P --context 8192 --jsonl with empty stdin",
+  "all_passed": true,
+  "cases": [
+   {
+    "label": "construct:local-reference.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/local-reference.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.75,
+    "passed": true,
+    "stderr": "",
+    "first_attempt": {
+     "exit_code": 1,
+     "stderr": "Error: missing local model artifact: /tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf",
+     "note": "S1 was still copying the local D3 BF16 GGUF; rerun after the copy finished (51,270,712,160 bytes)"
+    },
+    "profile_json": {
+     "schema": "reax14-native-reference-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "utopia": {
+       "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      },
+      "karpo": {
+       "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+      },
+      "d3u": {
+       "weights": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:local-d3-q8.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/local-d3-q8.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 1.74,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-reference-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-d3-q8_0-candidate",
+     "parts": {
+      "utopia": {
+       "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      },
+      "karpo": {
+       "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+      },
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:local-ud-q8.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/local-ud-q8.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 21.99,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-reference-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-ud-q8_0-candidate",
+     "parts": {
+      "utopia": {
+       "weights": "/mnt/library/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      },
+      "karpo": {
+       "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+      },
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:component-utopia-reference.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/component-utopia-reference.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.83,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "utopia": {
+       "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:component-karpo-reference.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/component-karpo-reference.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.72,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "karpo": {
+       "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:component-d3u-reference.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/component-d3u-reference.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.24,
+    "passed": true,
+    "stderr": "",
+    "first_attempt": {
+     "exit_code": 1,
+     "stderr": "Error: missing local model artifact: /tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf",
+     "note": "S1 was still copying the local D3 BF16 GGUF; rerun after the copy finished (51,270,712,160 bytes)"
+    },
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "d3u": {
+       "weights": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:component-utopia-q8.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/component-utopia-q8.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.75,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-ud-q8_0-candidate",
+     "parts": {
+      "utopia": {
+       "weights": "/mnt/library/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:component-d3u-q8.json",
+    "profile": "/tmp/reax-gpu-qualification/profiles/component-d3u-q8.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 1.27,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-d3-q8_0-candidate",
+     "parts": {
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "construct:component-d3u-reference-nfs",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/d3u-reference-nfs.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 3.04,
+    "passed": true,
+    "stderr": "",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:d3u-reference-on-q8",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/d3u-ref-on-q8.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 0.12,
+    "passed": true,
+    "stderr": "Error: invalid D3 reference tensor shape or precision: blk.0.ffn_gate.weight",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:d3u-q8-on-bf16",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/d3u-q8-on-bf16.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 0.17,
+    "passed": true,
+    "stderr": "Error: invalid D3 reference tensor shape or precision: blk.0.ffn_gate.weight",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-d3-q8_0-candidate",
+     "parts": {
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:utopia-reference-on-q8",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/u-ref-on-q8.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 0.2,
+    "passed": true,
+    "stderr": "Error: Gemma reference artifact contains an unqualified weight precision",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "utopia": {
+       "weights": "/mnt/library/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:utopia-q8-on-bf16",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/u-q8-on-bf16.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 0.14,
+    "passed": true,
+    "stderr": "Error: Gemma Q8 candidate requires a Q8_0 projection: blk.0.attn_k.weight",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-ud-q8_0-candidate",
+     "parts": {
+      "utopia": {
+       "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:karpo-under-d3-q8",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/k-d3q8.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 0.1,
+    "passed": true,
+    "stderr": "Error: Karpo has no Q8 artifact policy; use the reference precision",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-d3-q8_0-candidate",
+     "parts": {
+      "karpo": {
+       "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:utopia-under-d3-q8",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/u-d3q8.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 0.12,
+    "passed": true,
+    "stderr": "Error: the D3 Q8 policy keeps Utopia at the reference; use the reference precision",
+    "profile_json": {
+     "schema": "reax14-native-component-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-d3-q8_0-candidate",
+     "parts": {
+      "utopia": {
+       "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      }
+     }
+    }
+   },
+   {
+    "label": "guard:ensemble-reference-on-d3-q8",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/ensemble-ref-on-d3q8.json",
+    "expected_exit_zero": false,
+    "exit_code": 1,
+    "seconds": 1.4,
+    "passed": true,
+    "stderr": "Error: invalid D3 reference tensor shape or precision: blk.0.ffn_gate.weight",
+    "profile_json": {
+     "schema": "reax14-native-reference-v1",
+     "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+     "precision": "sequential-16bit-reference",
+     "parts": {
+      "utopia": {
+       "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+      },
+      "karpo": {
+       "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+       "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+      },
+      "d3u": {
+       "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+      }
+     }
+    }
+   },
+   {
+    "label": "refusal:d3u",
+    "profile": "/tmp/reax-gpu-qualification/o1/guard-profiles/d3u-reference-nfs.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.4,
+    "passed": true,
+    "stderr": "Decision: 0.495474 ms\nDecision: 0.396467 ms",
+    "responses": [
+     {
+      "model": "reax14-component-d3u-reference",
+      "error": {
+       "type": "unsupported",
+       "message": "unsupported question type: bogus"
+      },
+      "provenance": {
+       "component": "d3u",
+       "precision": "sequential-16bit-reference",
+       "qualified": false,
+       "arithmetic": "D3 BF16 stored weights and FP16 intermediates; FP32 readout",
+       "coverage": "none",
+       "parts": {
+        "d3u": {
+         "status": "unsupported",
+         "reason": "unsupported question type: bogus"
+        }
+       }
+      }
+     },
+     {
+      "model": "reax14-component-d3u-reference",
+      "error": {
+       "type": "unsupported",
+       "message": "D3 maximum context length exceeded; input is never truncated"
+      },
+      "provenance": {
+       "component": "d3u",
+       "precision": "sequential-16bit-reference",
+       "qualified": false,
+       "arithmetic": "D3 BF16 stored weights and FP16 intermediates; FP32 readout",
+       "coverage": "none",
+       "parts": {
+        "d3u": {
+         "status": "unsupported",
+         "reason": "D3 maximum context length exceeded; input is never truncated"
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "label": "refusal:karpo",
+    "profile": "/tmp/reax-gpu-qualification/profiles/component-karpo-reference.json",
+    "expected_exit_zero": true,
+    "exit_code": 0,
+    "seconds": 0.44,
+    "passed": true,
+    "stderr": "Decision: 0.06918 ms\nDecision: 0.222339 ms",
+    "responses": [
+     {
+      "model": "reax14-component-karpo-reference",
+      "error": {
+       "type": "unsupported",
+       "message": "unsupported question type: bogus"
+      },
+      "provenance": {
+       "component": "karpo",
+       "precision": "sequential-16bit-reference",
+       "qualified": false,
+       "arithmetic": "Karpo NVFP4-dequantized W4A16 with FP16 intermediates; FP32 readout",
+       "coverage": "none",
+       "parts": {
+        "karpo": {
+         "status": "unsupported",
+         "reason": "unsupported question type: bogus"
+        }
+       }
+      }
+     },
+     {
+      "model": "reax14-component-karpo-reference",
+      "error": {
+       "type": "unsupported",
+       "message": "karpo question exceeds capacity; never truncate"
+      },
+      "provenance": {
+       "component": "karpo",
+       "precision": "sequential-16bit-reference",
+       "qualified": false,
+       "arithmetic": "Karpo NVFP4-dequantized W4A16 with FP16 intermediates; FP32 readout",
+       "coverage": "none",
+       "parts": {
+        "karpo": {
+         "status": "unsupported",
+         "reason": "karpo question exceeds capacity; never truncate"
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "component_profiles": {
+  "directory": "/tmp/reax-gpu-qualification/profiles",
+  "profiles": {
+   "component-d3u-q8.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-d3-q8_0-candidate",
+    "parts": {
+     "d3u": {
+      "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+     }
+    }
+   },
+   "component-d3u-reference.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-16bit-reference",
+    "parts": {
+     "d3u": {
+      "weights": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf"
+     }
+    }
+   },
+   "component-karpo-reference.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-16bit-reference",
+    "parts": {
+     "karpo": {
+      "weights": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+      "decision_config": "/tmp/reax-gpu-qualification/profiles/part-karpo/decision_config.json"
+     }
+    }
+   },
+   "component-utopia-q8.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-ud-q8_0-candidate",
+    "parts": {
+     "utopia": {
+      "weights": "/mnt/library/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+      "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+     }
+    }
+   },
+   "component-utopia-reference.json": {
+    "schema": "reax14-native-component-v1",
+    "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+    "precision": "sequential-16bit-reference",
+    "parts": {
+     "utopia": {
+      "weights": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+      "decision_config": "/tmp/reax-gpu-qualification/profiles/part-utopia/decision_config.json"
+     }
+    }
+   }
+  }
+ },
+ "trace_boundaries": "pkgs/gufo-extensions/reax/src/TRACES.md",
+ "unverified": [
+  "No GPU execution: resident engine reuse, trace files, equality of traced and untraced results, and per-part probabilities are untested on the device",
+  "Resident capacity is the declared --context. That results do not depend on engine capacity (versus the per-request engine sized to the request) is argued from the kernels, not measured",
+  "provenance.parts.tokens follows the official item-token definition. Gemma split points equal the official ones only with --context >= 32768 or when no split occurs"
+ ]
+}
