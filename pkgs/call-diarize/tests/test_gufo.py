@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import io
+import importlib.machinery
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import threading
+import types
 import unittest
 import wave
 from contextlib import contextmanager, redirect_stdout
@@ -196,7 +199,9 @@ class GufoTests(unittest.TestCase):
         legacy.write_text("Existing final evidence")
         with server(value) as (endpoint, _, _):
             self.assertEqual(self.execute(self.args(endpoint)), 2)
-            with self.assertRaisesRegex(RuntimeError, "verified GPU"):
+            # A new canonical attempt cannot replace the earlier candidate's
+            # different immutable HTTP receipt, even with --force.
+            with self.assertRaisesRegex(RuntimeError, "different existing Gufo candidate"):
                 self.execute(self.args(endpoint, "--gufo-output-dir", str(self.call_dir), "--force"))
         self.assertEqual(legacy.read_text(), "Existing final evidence")
         self.assertFalse((self.call_dir / "transcript.json").exists())
@@ -273,7 +278,7 @@ class GufoTests(unittest.TestCase):
         del value["raw_model_text"]
         with server(value) as (endpoint, _, _):
             self.assertEqual(self.execute(self.args(endpoint)), 2)
-            with self.assertRaisesRegex(RuntimeError, "native raw decoder text"):
+            with self.assertRaisesRegex(RuntimeError, "different existing Gufo candidate"):
                 self.execute(self.args(endpoint, "--gufo-output-dir", str(self.call_dir), "--force"))
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
@@ -553,10 +558,12 @@ class GufoTests(unittest.TestCase):
                 (self.call_dir / "mix.wav").write_bytes(self.source_bytes)
             with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
                 with server(value) as (endpoint, _, _):
-                    with self.assertRaisesRegex(RuntimeError, "complete alignment.*verified GPU"):
-                        self.execute(self.args(endpoint))
+                    self.assertEqual(self.execute(self.args(endpoint)), 2)
             self.assertFalse((self.call_dir / "transcript.md").exists())
             self.assertFalse((self.call_dir / "transcript.json").exists())
+            candidate = self.call_dir / "gufo-candidate"
+            self.assertTrue((candidate / "transcript.md").is_file())
+            self.assertFalse(load_json(candidate / "transcript.json")["manifest"]["qualified"])
 
     def test_pinned_evidence_can_resume_after_remote_scratch_directory_changes(self):
         with server(response()) as (endpoint, received, _):
@@ -566,6 +573,178 @@ class GufoTests(unittest.TestCase):
             self.call_dir = relocated
             self.assertEqual(self.execute(self.args(endpoint)), 0)
             self.assertEqual(len(received), 1)
+
+    def speakerless_response(self):
+        value = response()
+        value["words"] = []
+        value["segments"].append({"start": 1.8, "end": 1.9, "text": "[Unintelligible Speech]"})
+        value["text"] += " [Unintelligible Speech]"
+        value["raw_model_text"] += " [Unintelligible Speech]"
+        return value
+
+    def canonical_snapshot(self):
+        original = {"transcript.md": b"Original canonical transcript\n",
+                    "review-queue.md": b"Original canonical review\n",
+                    "transcript.json": b'{"original": true}\n'}
+        for name, payload in original.items():
+            (self.call_dir / name).write_bytes(payload)
+        return original
+
+    def assert_canonical_snapshot(self, original):
+        for name, payload in original.items():
+            self.assertEqual((self.call_dir / name).read_bytes(), payload)
+        self.assertEqual((self.call_dir / "mix.wav").read_bytes(), self.source_bytes)
+
+    def test_unqualified_canonical_retains_exact_selected_raw_evidence_as_candidate(self):
+        original = self.canonical_snapshot()
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(self.speakerless_response()) as (endpoint, received, body):
+                args = self.args(endpoint)
+                self.assertEqual(self.execute(args), 2)
+                self.assertEqual(self.execute(args), 2)
+                self.assertEqual(len(received), 1)
+        self.assert_canonical_snapshot(original)
+        candidate = self.call_dir / "gufo-candidate"
+        retained = load_json(candidate / "transcript.json")
+        self.assertFalse(retained["manifest"]["qualified"])
+        self.assertIn("no speaker attribution", " ".join(retained["manifest"]["review_reasons"]))
+        self.assertNotIn("speaker", retained["segments"][-1])
+        self.assertIn("[Unintelligible Speech]", (candidate / "transcript.md").read_text())
+        self.assertIn("Speaker unavailable", (candidate / "transcript.md").read_text())
+        canonical_raw = self.call_dir / "asr-raw-gufo"
+        candidate_raw = candidate / "asr-raw"
+        body_name = retained["manifest"]["http"]["body_file"]
+        self.assertEqual((candidate_raw / body_name).read_bytes(), body)
+        selected = {"run-config.json", "mix.response.json", body_name}
+        self.assertEqual({entry.name for entry in candidate_raw.iterdir()}, selected | {"manifest.json"})
+        for name in selected:
+            self.assertEqual((candidate_raw / name).read_bytes(), (canonical_raw / name).read_bytes())
+
+    def test_conflicting_candidate_is_refused_before_any_copy_even_with_force(self):
+        original = self.canonical_snapshot()
+        candidate = self.call_dir / "gufo-candidate"
+        candidate.mkdir()
+        (candidate / "transcript.md").write_bytes(b"Another candidate\n")
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(self.speakerless_response()) as (endpoint, _, _):
+                with self.assertRaisesRegex(RuntimeError, "different existing Gufo candidate"):
+                    self.execute(self.args(endpoint, "--force"))
+        self.assert_canonical_snapshot(original)
+        self.assertEqual((candidate / "transcript.md").read_bytes(), b"Another candidate\n")
+        self.assertFalse((candidate / "asr-raw").exists())
+        self.assertFalse((candidate / "transcript.json").exists())
+
+    def test_candidate_conflict_after_raw_copy_is_not_overwritten_by_canonical_force(self):
+        from call_diarize.gufo import _copy_candidate_evidence
+        original = self.canonical_snapshot()
+        candidate = self.call_dir / "gufo-candidate"
+
+        def competing_writer(*args):
+            _copy_candidate_evidence(*args)
+            (candidate / "transcript.md").write_bytes(b"Concurrent candidate\n")
+
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(self.speakerless_response()) as (endpoint, _, _):
+                with mock.patch("call_diarize.gufo._copy_candidate_evidence", side_effect=competing_writer):
+                    with self.assertRaisesRegex(RuntimeError, "refusing to overwrite existing file"):
+                        self.execute(self.args(endpoint, "--force"))
+        self.assert_canonical_snapshot(original)
+        self.assertEqual((candidate / "transcript.md").read_bytes(), b"Concurrent candidate\n")
+
+    def test_partial_candidate_render_failure_never_changes_canonical_outputs(self):
+        from call_diarize.gufo import write_text_final
+        original = self.canonical_snapshot()
+        writes = []
+
+        def interrupted(path, text, force):
+            writes.append(path)
+            if len(writes) == 2:
+                raise OSError("simulated interrupted candidate pair")
+            return write_text_final(path, text, force)
+
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(self.speakerless_response()) as (endpoint, received, body):
+                args = self.args(endpoint)
+                with mock.patch("call_diarize.gufo.write_text_final", side_effect=interrupted):
+                    with self.assertRaisesRegex(OSError, "interrupted candidate"):
+                        self.execute(args)
+                self.assert_canonical_snapshot(original)
+                self.assertEqual(self.execute(args), 2)
+                self.assertEqual(len(received), 1)
+        self.assert_canonical_snapshot(original)
+        candidate = self.call_dir / "gufo-candidate"
+        receipt = load_json(candidate / "asr-raw/mix.response.json")
+        self.assertEqual((candidate / "asr-raw" / receipt["http"]["body_file"]).read_bytes(), body)
+
+    def test_actual_dispatch_returns_unqualified_canonical_candidate_without_publishing(self):
+        source = os.environ.get("CALL_DIARIZE_REMOTE_SCRIPT", str(
+            Path(__file__).resolve().parents[3] / "home/dot_local/bin/call-diarize-remote"))
+        dispatch = types.ModuleType("candidate_dispatch")
+        dispatch.__file__ = source
+        importlib.machinery.SourceFileLoader(dispatch.__name__, source).exec_module(dispatch)
+        original = self.canonical_snapshot()
+        remote = self.call_dir.parent / "compute-copy"
+        commands = []
+
+        with server(self.speakerless_response()) as (endpoint, _, body):
+            def run(command, *, check):
+                self.assertTrue(check)
+                commands.append(command)
+                if command[0] == "rsync" and command[-2] == str(self.call_dir) + "/":
+                    shutil.copytree(self.call_dir, remote)
+                elif command[0] == "fleet-exec":
+                    args = self.args(endpoint)
+                    args.call_dir = remote
+                    args.gufo_publish = True
+                    status = self.execute(args)
+                    self.assertEqual(status, 2)
+                    raise subprocess.CalledProcessError(status, command)
+                elif command[0] == "rsync" and command[-1] == str(self.call_dir) + "/":
+                    shutil.copytree(remote, self.call_dir, dirs_exist_ok=True,
+                                    ignore=shutil.ignore_patterns("mix.wav", "near.wav", "far.wav"))
+                elif command[-2].endswith("/recording-transcript-stage"):
+                    self.fail("an unqualified candidate must not invoke the NAS publisher")
+
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                dispatch.dispatch(self.call_dir, ["--asr-backend", "gufo"], run)
+            self.assertEqual(raised.exception.returncode, 2)
+        self.assert_canonical_snapshot(original)
+        self.assertEqual([command[0] for command in commands], ["ssh", "rsync", "fleet-exec", "rsync", "ssh"])
+        candidate = self.call_dir / "gufo-candidate"
+        receipt = load_json(candidate / "asr-raw/mix.response.json")
+        self.assertEqual((candidate / "asr-raw" / receipt["http"]["body_file"]).read_bytes(), body)
+        self.assertIn("no speaker attribution", " ".join(load_json(candidate / "transcript.json")["manifest"]["review_reasons"]))
+
+    def test_candidate_raw_receipts_require_byte_identity_even_with_force(self):
+        original = self.canonical_snapshot()
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(self.speakerless_response()) as (endpoint, received, _):
+                args = self.args(endpoint, "--force")
+                self.assertEqual(self.execute(args), 2)
+                candidate = self.call_dir / "gufo-candidate/asr-raw"
+                cache = load_json(candidate / "mix.response.json")
+                for name in ("run-config.json", "mix.response.json", cache["http"]["body_file"]):
+                    path = candidate / name
+                    before = path.read_bytes()
+                    path.write_bytes(before + b"\n")
+                    with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "different existing Gufo candidate evidence"):
+                        self.execute(args)
+                    self.assertEqual(path.read_bytes(), before + b"\n")
+                    path.write_bytes(before)
+                self.assertEqual(len(received), 1)
+        self.assert_canonical_snapshot(original)
+
+    def test_automatic_candidate_cannot_be_a_symlink_to_canonical_directory(self):
+        original = self.canonical_snapshot()
+        (self.call_dir / "gufo-candidate").symlink_to(self.call_dir, target_is_directory=True)
+        with server(self.speakerless_response()) as (endpoint, received, _):
+            for publication in ("true", "false"):
+                with self.subTest(publication=publication), mock.patch.dict(
+                        os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": publication}):
+                    with self.assertRaisesRegex(RuntimeError, "symlinked Gufo candidate"):
+                        self.execute(self.args(endpoint, "--force"))
+            self.assertEqual(len(received), 1)
+        self.assert_canonical_snapshot(original)
 
 
 if __name__ == "__main__":

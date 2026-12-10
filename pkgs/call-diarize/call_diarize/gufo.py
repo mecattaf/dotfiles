@@ -273,6 +273,30 @@ def _write_once(path: Path, value: Any) -> None:
         write_json_exclusive(path, value)
 
 
+def _copy_candidate_evidence(original: Path, candidate: Path, cached: dict[str, Any]) -> None:
+    """Retain the exact selected request/cache/body without copying other attempts."""
+    body_name = cached["http"]["body_file"]
+    names = ("run-config.json", "mix.response.json", body_name)
+    if len(set(names)) != 3 or Path(body_name).name != body_name:
+        raise RuntimeError("invalid Gufo candidate raw evidence names")
+    evidence = {name: (original / name).read_bytes() for name in names}
+    if (json.loads(evidence["run-config.json"]) != cached["request"]
+            or json.loads(evidence["mix.response.json"]) != cached
+            or hashlib.sha256(evidence[body_name]).hexdigest() != cached["http"]["body_sha256"]
+            or json.loads(evidence[body_name]) != cached["response"]):
+        raise RuntimeError("Gufo raw evidence changed before candidate retention")
+    for name, payload in evidence.items():
+        target = candidate / name
+        if target.is_symlink() or (target.exists() and target.read_bytes() != payload):
+            raise RuntimeError(f"refusing different existing Gufo candidate evidence: {target}")
+    candidate.mkdir(parents=True, exist_ok=True)
+    for name, payload in evidence.items():
+        target = candidate / name
+        if not target.exists():
+            with target.open("xb") as destination:
+                destination.write(payload)
+
+
 def structured_payload_sha256(payload: dict[str, Any]) -> str:
     """Bind only transcript data; the embedded manifest contains this digest."""
     fields = {key: payload[key] for key in ("text", "segments", "words", "raw_model_text")}
@@ -320,6 +344,7 @@ def execute(args, hotwords: str) -> int:
     output = args.gufo_output_dir.expanduser().resolve() if args.gufo_output_dir else (
         call_dir if args.gufo_publish else call_dir / "gufo-candidate"
     )
+    output = output.resolve()
     raw_root = output / ("asr-raw-gufo" if output == call_dir else "asr-raw")
     source = source_identity(audio)
     endpoint = transcriptions_url(args.asr_endpoint)
@@ -453,19 +478,38 @@ def execute(args, hotwords: str) -> int:
     rendered = {name: "\n".join(lines).rstrip() + "\n"
                 for name, lines in (("review-queue.md", review), ("transcript.md", transcript))}
     manifest["artifacts"] = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in rendered.items()}
-    _write_once(raw_root / "manifest.json", manifest)
+    write_force = args.force
     if output == call_dir and not qualified:
-        raise RuntimeError("Gufo publication requires complete alignment, native raw decoder text and verified GPU execution; use --gufo-output-dir for candidate review")
+        # A valid response can fail the quality/publication gate. Return its
+        # review artifacts without touching any canonical lexical output.
+        candidate = call_dir / "gufo-candidate"
+        candidate_raw = candidate / "asr-raw"
+        if candidate.is_symlink() or candidate_raw.is_symlink():
+            raise RuntimeError("refusing a symlinked Gufo candidate directory")
+        # Refuse the whole conflicting candidate before copying or rendering
+        # anything, including when --force was intended for canonical output.
+        for name, text in rendered.items():
+            target = candidate / name
+            if target.is_symlink() or (target.exists() and target.read_text() != text):
+                raise RuntimeError(f"refusing different existing Gufo candidate: {target}")
+        for target, expected in ((candidate_raw / "manifest.json", manifest),
+                                 (candidate / "transcript.json", {**payload, "manifest": manifest})):
+            if target.is_symlink() or (target.exists() and load_json(target) != expected):
+                raise RuntimeError(f"refusing different existing Gufo candidate: {target}")
+        _copy_candidate_evidence(raw_root, candidate_raw, cached)
+        output, raw_root = candidate, candidate_raw
+        write_force = False
+    _write_once(raw_root / "manifest.json", manifest)
     # Check every existing final before publishing any lexical output. The
     # manifest hashes also let the NAS publisher reject an interrupted pair.
     for name, text in rendered.items():
         path = output / name
-        if path.exists() and path.read_text() != text and not args.force:
+        if path.exists() and path.read_text() != text and not write_force:
             raise RuntimeError(f"refusing to overwrite existing file: {path}")
     _write_once(output / "transcript.json", {**payload, "manifest": manifest})
     for name, text in rendered.items():
         path = output / name
         if not path.exists() or path.read_text() != text:
-            write_text_final(path, text, args.force)
+            write_text_final(path, text, write_force)
     print(f"call-diarize: wrote Gufo {'qualified' if qualified else 'candidate'} artifacts: {output}", flush=True)
     return 0 if qualified else 2
