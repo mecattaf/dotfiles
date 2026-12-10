@@ -21,6 +21,8 @@ struct Packed {
 struct Plan final : MemberPlan {
   std::vector<Packed> packs;
   float temperature;
+  // Tokens of the longest pack: the rows one pass must hold.
+  std::size_t capacity = 0;
 };
 std::vector<float> Flat(const std::vector<std::vector<float>>& rows) {
   std::vector<float> out;
@@ -29,13 +31,12 @@ std::vector<float> Flat(const std::vector<std::vector<float>>& rows) {
 }
 class NativeMember final : public reax::Member {
 public:
-  NativeMember(std::shared_ptr<const gufo::core::GgufReader> reader,
+  NativeMember(std::shared_ptr<const WeightSource> source,
                  std::unique_ptr<gufo::tokenization::QwenTokenizer> tokenizer,
                  std::vector<std::string> codes, std::size_t maximum,
-                 ArtifactPrecision precision, bool resident)
-      : reader_(std::move(reader)), tokenizer_(std::move(tokenizer)),
-        codes_(std::move(codes)), maximum_(maximum), precision_(precision),
-        resident_(resident) {}
+                 bool resident)
+      : source_(std::move(source)), tokenizer_(std::move(tokenizer)),
+        codes_(std::move(codes)), maximum_(maximum), resident_(resident) {}
   std::string Name() const override { return "d3u"; }
   std::unique_ptr<MemberPlan> Plan(const Value& request) override {
     const auto rows = Encode(request,*tokenizer_,codes_,maximum_);
@@ -66,29 +67,59 @@ public:
       pack.ends.push_back(static_cast<std::uint32_t>(pack.ids.size()));
       pack.questions.push_back(row.question);
     }
+    for (const auto& pack:plan->packs) plan->capacity=std::max(plan->capacity,pack.ids.size());
+    // A pass PassBytes cannot size is refused here, as partial coverage.
+    if (plan->capacity==0 || plan->capacity>Engine::kMaximumTokens)
+      throw std::invalid_argument("D3 pass needs 1..100000 tokens; input is never truncated");
     return plan;
   }
+  std::uint64_t ResidentBytes() const override {
+    if (!resident_) return 0;
+    if (engine_) return engine_->ResidentBytes();
+    // Before the load: the tensors' bytes as the engine uploads them.
+    std::uint64_t bytes=0;
+    for (const auto& tensor:source_->Tensors()) bytes+=tensor.size_bytes;
+    return bytes;
+  }
+  void Load() override {
+    if (!resident_ || engine_) return;
+    engine_=std::make_unique<Engine>(source_);  // weights only, once
+    ++engine_loads_;
+  }
+  std::uint64_t PassBytes(const MemberPlan& abstract) const override {
+    const auto& plan=dynamic_cast<const ::reax::d3::Plan&>(abstract);
+    // One Take of Engine::PassBytes, which the arena rounds to whole pages.
+    return resident_ && pass_ ? PassArena::TakeBytes(Engine::PassBytes(plan.capacity)) : 0;
+  }
+  void SetPassAllocator(PassAllocator* allocator) override { pass_=allocator; }
   Value Run(const MemberPlan& abstract) override {
     const auto& plan=dynamic_cast<const ::reax::d3::Plan&>(abstract);
-    std::size_t capacity=0;
-    for (const auto& pack:plan.packs) capacity=std::max(capacity,pack.ids.size());
+    const std::size_t capacity=plan.capacity;
     // A scoped engine owns every GPU weight and activation allocation.
     // Scores() synchronously copies readouts to host; destruction releases
     // them before the ensemble begins another member, and a later request
-    // reloads this member. A resident member keeps one engine instead.
+    // reloads this member. A resident member keeps its weights instead.
     std::unique_ptr<Engine> scoped;
     Engine* engine=nullptr;
     if (resident_) {
-      if (!engine_ || engine_capacity_<capacity) {
-        engine_.reset();  // release before any re-upload
-        const auto wanted=std::max(capacity,maximum_);
-        engine_=std::make_unique<Engine>(reader_,wanted,precision_);
-        engine_capacity_=wanted;
-        ++engine_loads_;
+      Load();
+      if (pass_) {
+        // Under a runner: this pass's workspace is one Take from the shared
+        // arena, exactly PassBytes(plan), taken again on every Run.
+        engine_->Reserve(capacity,*pass_);
+        ++workspace_reserves_;
+      } else if (engine_->Capacity()<capacity) {
+        // Component runner: the engine owns the workspace. Grow-only tiers:
+        // 8,192 rows, the ordinary pack cap (24,576), then the pack itself.
+        // Weights stay; only the workspace is re-reserved.
+        const std::size_t wanted=capacity<=8192 ? 8192
+            : capacity<=24576 ? 24576 : capacity;
+        engine_->Reserve(wanted);
+        ++workspace_reserves_;
       }
       engine=engine_.get();
     } else {
-      scoped=std::make_unique<Engine>(reader_,capacity,precision_);
+      scoped=std::make_unique<Engine>(source_,capacity);
       engine=scoped.get();
     }
     const bool traced=!plan.trace.empty();
@@ -132,8 +163,14 @@ public:
   Value Residency() const override {
     if (!resident_) return {};
     Value out=Value::object();
-    out["capacity_tokens"]=engine_capacity_;
+    const std::size_t rows=engine_ ? engine_->Capacity() : 0;
+    out["capacity_tokens"]=rows;
     out["engine_loads"]=engine_loads_;
+    out["workspace_reserves"]=workspace_reserves_;
+    out["pass_bytes"]=Engine::PassBytes(rows);
+    out["resident_bytes"]=static_cast<std::size_t>(ResidentBytes());
+    out["pass_memory"]=pass_ ? "runner arena" : "engine";
+    out["source"]=source_->Describe();
     return out;
   }
 private:
@@ -168,34 +205,34 @@ private:
     unit["logits"]=WriteTraceArray(plan.trace,stem+"-logits.f32",Flat(logits),{questions,255});
     return unit;
   }
-  std::shared_ptr<const gufo::core::GgufReader> reader_;
+  std::shared_ptr<const WeightSource> source_;
   std::unique_ptr<gufo::tokenization::QwenTokenizer> tokenizer_;
   std::vector<std::string> codes_;
   std::size_t maximum_;
-  ArtifactPrecision precision_;
   bool resident_;
+  PassAllocator* pass_=nullptr;
   std::unique_ptr<Engine> engine_;
-  std::size_t engine_capacity_=0;
   std::size_t engine_loads_=0;
+  std::size_t workspace_reserves_=0;
 };
 }  // namespace
 
-std::unique_ptr<reax::Member> CreateMember(std::string weights,
-    std::size_t maximum_context_tokens, ArtifactPrecision precision, bool resident) {
+std::unique_ptr<reax::Member> CreateMember(std::shared_ptr<const WeightSource> source,
+    std::size_t maximum_context_tokens, bool resident) {
   if (maximum_context_tokens==0 || maximum_context_tokens>131072)
     throw std::invalid_argument("D3 reference context must be 1..131072");
-  std::string error;
-  auto reader=gufo::core::GgufReader::OpenFile(weights,&error);
-  if (!reader) throw std::runtime_error(error);
-  ValidateArtifact(*reader,precision);
-  auto tokenizer=gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader,&error);
-  if (!tokenizer) throw std::runtime_error(error);
-  std::vector<std::string> codes;
-  std::set<std::uint32_t> ids;
-  const auto trained_ids=IntegerMetadata(*reader,"reax.answer_token_ids");
+  if (!source) throw std::invalid_argument("D3 member needs a weight source");
+  // The source validated the artifact (ValidateArtifact for a GGUF; the
+  // part's config, decision sidecar, readout and tensors for a directory).
+  auto tokenizer=source->CreateTokenizer();
+  if (!tokenizer) throw std::runtime_error("D3 member has no tokenizer");
+  const auto& contract=source->Contract();
+  const auto& trained_ids=contract.token_ids;
   if(trained_ids.size()!=255)
     throw std::runtime_error("D3 artifact must carry its trained readout token ids");
-  for (const auto code:reader->GetMetadataStringArray("reax.answer_codes")) {
+  std::vector<std::string> codes;
+  std::set<std::uint32_t> ids;
+  for (const auto& code:contract.codes) {
     const auto encoded=tokenizer->Encode(code);
     if (encoded.size()!=1 || !ids.insert(encoded[0]).second ||
         codes.size()>=trained_ids.size() || encoded[0]!=trained_ids[codes.size()])
@@ -203,7 +240,7 @@ std::unique_ptr<reax::Member> CreateMember(std::string weights,
     codes.emplace_back(code);
   }
   if (codes.size()!=255) throw std::runtime_error("D3 artifact must carry 255 trained answer codes");
-  return std::make_unique<NativeMember>(std::move(reader),std::move(tokenizer),
-      std::move(codes),maximum_context_tokens,precision,resident);
+  return std::make_unique<NativeMember>(std::move(source),std::move(tokenizer),
+      std::move(codes),maximum_context_tokens,resident);
 }
 }  // namespace reax::d3

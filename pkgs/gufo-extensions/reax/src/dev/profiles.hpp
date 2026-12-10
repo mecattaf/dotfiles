@@ -23,8 +23,15 @@ std::string EnsembleModelId(Precision precision);
 std::string EnsembleArithmetic(Precision precision);
 
 struct PartArtifact {
+  // A converted GGUF file, or an official part directory of the release
+  // (part-utopia, part-karpo, part-d3u), which the member reads as released:
+  // Utopia and D3 quantized to Q8_0 at load, Karpo's packed NVFP4 verbatim.
   std::filesystem::path weights;
   std::filesystem::path decision_config;
+  [[nodiscard]] bool directory() const {
+    std::error_code error;
+    return std::filesystem::is_directory(weights, error);
+  }
 };
 struct NativeProfile {
   std::filesystem::path path;
@@ -32,6 +39,11 @@ struct NativeProfile {
   PartArtifact utopia, karpo, d3u;
   // Empty for the ensemble; otherwise the one member a component profile names.
   std::string component;
+  // Ensemble only, optional "resident": true. The three members then load
+  // when the runner is created and stay on the device, sharing the runner's
+  // pass arena, as in the release route. Absent or false keeps one scoped
+  // engine per member Run (members that cannot be resident together).
+  bool resident = false;
 };
 // The artifact policy a member runs under an ensemble precision, exactly as
 // the ensemble applies it: Utopia is Q8 only under the U/D candidate, D3 under

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <gufo/ext/experimental/ggml_dequant.hpp>
 #include <gufo/ext/experimental/managed_alloc.hpp>
 #include <gufo/ext/experimental/weight_upload.hpp>
@@ -108,6 +109,11 @@ struct Uploader {
     std::string name;
   };
   std::vector<ScaleCheck> nv_scale_checks{};
+  /// Produces a derived tensor's bytes (DeviceModel::Materializer); null on
+  /// the reader route, which has none.
+  const DeviceModel::Materializer* materialize{nullptr};
+  /// The one host buffer derived tensors pass through.
+  std::vector<std::uint8_t> staging{};
 
   void Fail(const std::string& message) {
     if (ok && error != nullptr) {
@@ -136,13 +142,29 @@ struct Uploader {
   /// Copies tensor `t`'s `size` bytes at t.data to `device`: through the
   /// stager by shard and offset when t.data lies in the mapped files (the
   /// GGUF route, unchanged), else straight from host memory at t.data (a
-  /// caller's buffer). A derived tensor is refused: materialise it first.
+  /// caller's buffer). A derived tensor is produced by `materialize` into
+  /// the staging buffer and copied from there; without one it is refused.
   bool CopyTensor(const TensorRef& t, std::size_t size, void* device) {
     if (t.shard == kDerivedShard) {
-      Fail(std::string(t.name) +
-           " is a derived tensor (shard 0xFFFFFFFF): materialise it before "
-           "upload");
-      return false;
+      if (materialize == nullptr || !*materialize) {
+        Fail(std::string(t.name) +
+             " is a derived tensor (shard 0xFFFFFFFF): materialise it before "
+             "upload");
+        return false;
+      }
+      try {
+        staging.resize(size);
+        (*materialize)(t, std::span<std::uint8_t>(staging.data(), size));
+      } catch (const std::exception& e) {
+        Fail("materialising " + std::string(t.name) + " failed: " + e.what());
+        return false;
+      }
+      if (hipMemcpy(device, staging.data(), size, hipMemcpyHostToDevice) !=
+          hipSuccess) {
+        Fail("upload failed for " + std::string(t.name));
+        return false;
+      }
+      return true;
     }
     const bool copied =
         Mapped(t.data, size)
@@ -468,9 +490,6 @@ std::unique_ptr<DeviceModel> DeviceModel::Upload(
     const DraftWeights* draft, const ::gufo::core::GgufReader* draft_reader,
     std::span<const std::int32_t> draft_order, PrefillWeights prefill_weights,
     std::string* error_msg) {
-  std::unique_ptr<DeviceModel> m(new DeviceModel());
-  m->config_ = weights.config;
-  m->vocab_ = weights.vocab_size;
   const auto regions = reader.GetMappedRegions();
   std::vector<::gufo::core::GgufMappedRegion> shards(regions.begin(), regions.end());
   const auto shard_count = static_cast<std::uint32_t>(shards.size());
@@ -484,20 +503,47 @@ std::unique_ptr<DeviceModel> DeviceModel::Upload(
     const auto extra = draft_reader->GetMappedRegions();
     shards.insert(shards.end(), extra.begin(), extra.end());
   }
-  auto stager = ::gufo::hip::WeightUpload::Create(shards, error_msg);
-  if (!stager) {
-    return nullptr;
-  }
   // The placement is decided once, from the mapped files: they hold every
   // tensor this upload copies.
   std::uint64_t file_bytes = 0;
   for (const auto& shard : shards) {
     file_bytes += shard.size;
   }
-  const ::gufo::hip::WeightAllocator placement(file_bytes);
+  return UploadShards(weights, shards, shard_count, file_bytes, nullptr, draft,
+                      draft_order, prefill_weights, error_msg);
+}
+
+std::unique_ptr<DeviceModel> DeviceModel::Upload(
+    const ModelWeights& weights,
+    std::span<const ::gufo::core::GgufMappedRegion> regions,
+    std::uint64_t weight_bytes, const Materializer& materialize,
+    PrefillWeights prefill_weights, std::string* error_msg) {
+  const std::vector<::gufo::core::GgufMappedRegion> shards(regions.begin(),
+                                                          regions.end());
+  return UploadShards(weights, shards,
+                      static_cast<std::uint32_t>(shards.size()), weight_bytes,
+                      &materialize, nullptr, {}, prefill_weights, error_msg);
+}
+
+std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
+    const ModelWeights& weights,
+    const std::vector<::gufo::core::GgufMappedRegion>& shards,
+    std::uint32_t shard_count, std::uint64_t placement_bytes,
+    const Materializer* materialize, const DraftWeights* draft,
+    std::span<const std::int32_t> draft_order, PrefillWeights prefill_weights,
+    std::string* error_msg) {
+  std::unique_ptr<DeviceModel> m(new DeviceModel());
+  m->config_ = weights.config;
+  m->vocab_ = weights.vocab_size;
+  auto stager = ::gufo::hip::WeightUpload::Create(shards, error_msg);
+  if (!stager) {
+    return nullptr;
+  }
+  const ::gufo::hip::WeightAllocator placement(placement_bytes);
   Uploader up{*stager,   placement,    m->allocations_,
               m->bytes_, m->max_cols_, error_msg};
   up.regions = shards;
+  up.materialize = materialize;
   m->token_embd_ = up.Copy(weights.token_embd);
   m->output_ = weights.TiedOutput() ? m->token_embd_ : up.Copy(weights.output);
   m->output_norm_ = up.Copy(weights.output_norm);

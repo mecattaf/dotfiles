@@ -3,6 +3,7 @@
 #include "decision_contract.hpp"
 #include "hip/decision_pass.hpp"
 #include "pass_allocator.hpp"
+#include "source.hpp"
 #include <gufo/ext/gguf_reader.hpp>
 #include <cstdint>
 #include <memory>
@@ -29,10 +30,18 @@ struct BranchTrace {
 // workspace, so capacity changes never reload weights.
 class Engine {
  public:
-  // Converted Gemma4 GGUF must carry exact REAX checkpoint metadata and its
-  // dedicated F32 reax.readout.weight; there is no tied-LM-head substitute.
-  // Uploads the weights only: Forward needs a Reserve first.
+  // Uploads the weights of `source` only: Forward needs a Reserve first. The
+  // source is an official part directory (OpenPartSource: Utopia quantized to
+  // Q8_0 one tensor at a time, Karpo's packed NVFP4 verbatim) or a converted
+  // GGUF (OpenGgufSource). There is no tied-LM-head substitute for the
+  // source's dedicated F32 readout.
+  explicit Engine(std::shared_ptr<const WeightSource> source);
+  // The same over a converted GGUF, which must carry exact REAX checkpoint
+  // metadata: Engine(OpenGgufSource(reader, its reax.part)).
   explicit Engine(std::shared_ptr<const gufo::core::GgufReader> reader);
+  // Uploads the weights and reserves `max_tokens` rows of engine-owned pass
+  // memory (Reserve(max_tokens)).
+  Engine(std::shared_ptr<const WeightSource> source, std::uint32_t max_tokens);
   // Uploads the weights and reserves `max_tokens` rows of engine-owned pass
   // memory (Reserve(max_tokens)).
   explicit Engine(const std::string& model, std::uint32_t max_tokens = 4096);
@@ -63,6 +72,9 @@ class Engine {
   [[nodiscard]] std::uint32_t capacity() const;
   // Device bytes of the uploaded weights.
   [[nodiscard]] std::uint64_t ResidentBytes() const;
+  // The device bytes an upload of `source` will hold, from tensor metadata
+  // alone (no payload read): what ResidentBytes() returns after the load.
+  [[nodiscard]] static std::uint64_t WeightBytes(const WeightSource& source);
 
   // One whole original karpo layout; output order matches source.markers.
   // With trace, also one BranchTrace per marker; probabilities are unchanged.

@@ -474,7 +474,10 @@ std::uint16_t ToBf16(float x) {
 
 struct Engine::Impl {
   // Weights: uploaded once by the constructor; Reserve never touches them.
-  std::shared_ptr<const gufo::core::GgufReader> reader;
+  // The source is a converted GGUF (OpenGgufSource) or the official part
+  // directory (OpenPartSource), which derives tensors at load.
+  std::shared_ptr<const WeightSource> source;
+  std::vector<std::uint8_t> staging;  // one derived tensor at a time
   std::vector<void*> owned;  // weight allocations
   std::uint64_t resident_bytes = 0;
   std::unique_ptr<gufo::hip::WeightUpload> upload;
@@ -592,12 +595,10 @@ struct Engine::Impl {
   // Every Reserve: one Take of exactly PassBytes(rows), after the device has
   // finished whatever another member queued on that memory.
   void Reserve(std::size_t rows, reax::PassAllocator& allocator);
-  void LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
-                 ArtifactPrecision precision);
+  void LoadModel(std::shared_ptr<const WeightSource> from);
 
-  const gufo::core::GgufTensorInfo& Find(const std::string& name,
-                                         std::size_t elements) {
-    const auto* info = reader->FindTensor(name);
+  const SourceTensor& Find(const std::string& name, std::size_t elements) {
+    const auto* info = source->Find(name);
     if (!info || info->ElementCount() != elements)
       throw std::runtime_error("missing or misshapen tensor: " + name);
     return *info;
@@ -617,8 +618,16 @@ struct Engine::Impl {
           "; this extension reads Q4_K, Q5_K, Q6_K, Q8_0 and BF16 weights");
     Weight w{info.type, Allocate(info.size_bytes)};
     std::string error;
-    if (!upload->CopyMapped(info.data, info.size_bytes, w.data, &error))
-      throw std::runtime_error(error);
+    if (info.mapped) {
+      if (!upload->CopyMapped(info.mapped, info.size_bytes, w.data, &error))
+        throw std::runtime_error(error);
+    } else {
+      // Derived at load (release route): one tensor of host memory at a time.
+      staging.resize(info.size_bytes);
+      source->Materialize(info, staging);
+      HIP_CHECK(hipMemcpy(w.data, staging.data(), info.size_bytes,
+                          hipMemcpyHostToDevice));
+    }
     return w;
   }
 
@@ -901,40 +910,29 @@ std::size_t CheckedTokens(std::size_t tokens) {
 }  // namespace
 
 // Uploads every weight once. Allocates no activation memory.
-void Engine::Impl::LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
-                             ArtifactPrecision precision) {
+void Engine::Impl::LoadModel(std::shared_ptr<const WeightSource> from) {
   Impl& m = *this;
-  m.reader = std::move(from);
-  ValidateArtifact(*m.reader, precision);
-  const auto width = m.reader->GetMetadataUint64("qwen35.embedding_length");
-  if (width != Shape27B::kHidden ||
-      m.reader->GetMetadataString("reax.checkpoint") != "d3-ultra" ||
-      m.reader->GetMetadataString("reax.attention") != "prefix_bidir" ||
-      m.reader->GetMetadataUint64("reax.layer_executions") != 64)
-    throw std::runtime_error("not the pinned REAX D3-Ultra layout");
+  if (!from)
+    throw std::invalid_argument("D3 engine needs a weight source");
+  // OpenGgufSource ran ValidateArtifact and the qwen35.* geometry checks;
+  // OpenPartSource checked config.json, decision_config.json and every
+  // tensor's name, dtype and shape.
+  m.source = std::move(from);
   m.s = SizesOf<Shape27B>();
-  // The layer pattern the code assumes: attention every fourth layer.
-  if (m.reader->GetMetadataUint64("qwen35.block_count") != m.s.layers ||
-      m.reader->GetMetadataUint64("qwen35.feed_forward_length") != m.s.ffn ||
-      m.reader->GetMetadataUint64("qwen35.attention.head_count") != m.s.heads ||
-      m.reader->GetMetadataUint64("qwen35.ssm.time_step_rank") !=
-          m.s.value_heads ||
-      m.reader->GetMetadataUint64("qwen35.full_attention_interval") != 4)
-    throw std::runtime_error("the model's sizes do not match its width");
   m.layers.resize(m.s.layers);
   std::string error;
-  m.upload =
-      gufo::hip::WeightUpload::Create(m.reader->GetMappedRegions(), &error);
+  m.upload = gufo::hip::WeightUpload::Create(m.source->Regions(), &error);
   if (!m.upload)
     throw std::runtime_error(error);
   const auto& readout = m.Find("reax.readout.weight", 255 * m.s.hidden);
   if (readout.type != gufo::core::GgmlType::kF32 ||
       readout.dimensions != std::vector<std::uint64_t>{m.s.hidden, 255})
     throw std::runtime_error("reax.readout.weight must be FP32 [255,5120]");
-  m.readout = static_cast<const float*>(readout.data);
-  m.output_norm =
-      static_cast<const float*>(m.Find("output_norm.weight", m.s.hidden).data);
-  const auto* embedding = m.reader->FindTensor("token_embd.weight");
+  m.readout = m.source->Readout().data();
+  if (m.Find("output_norm.weight", m.s.hidden).type != gufo::core::GgmlType::kF32)
+    throw std::runtime_error("output_norm.weight must be FP32");
+  m.output_norm = m.source->OutputNorm().data();
+  const auto* embedding = m.source->Find("token_embd.weight");
   if (!embedding || embedding->type != gufo::core::GgmlType::kBF16 ||
       embedding->dimensions != std::vector<std::uint64_t>{m.s.hidden, 248320})
     throw std::runtime_error("token_embd.weight must be BF16 [248320,5120]");
@@ -946,19 +944,31 @@ void Engine::Impl::LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
   // Every copy has landed. Its 16 pinned staging buffers and reader threads
   // would otherwise stay with the resident weights for the engine's life.
   m.upload.reset();
+  std::vector<std::uint8_t>().swap(m.staging);
+}
+
+Engine::Engine(std::shared_ptr<const WeightSource> source)
+    : impl_(std::make_unique<Impl>()) {
+  impl_->LoadModel(std::move(source));
+}
+
+Engine::Engine(std::shared_ptr<const WeightSource> source, std::size_t max_tokens)
+    : impl_(std::make_unique<Impl>()) {
+  CheckedTokens(max_tokens);  // before the weights, as a refusal is cheap
+  impl_->LoadModel(std::move(source));
+  Reserve(max_tokens);
 }
 
 Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
                ArtifactPrecision precision)
-    : impl_(std::make_unique<Impl>()) {
-  impl_->LoadModel(std::move(reader), precision);
-}
+    : Engine(std::shared_ptr<const WeightSource>(
+          OpenGgufSource(std::move(reader), precision))) {}
 
 Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
                std::size_t max_tokens, ArtifactPrecision precision)
     : impl_(std::make_unique<Impl>()) {
   CheckedTokens(max_tokens);  // before the weights, as a refusal is cheap
-  impl_->LoadModel(std::move(reader), precision);
+  impl_->LoadModel(OpenGgufSource(std::move(reader), precision));
   Reserve(max_tokens);
 }
 

@@ -13,6 +13,7 @@
 
 #include "../pass_allocator.hpp"
 #include "artifact.hpp"
+#include "source.hpp"
 
 namespace reax::d3 {
 struct LayerTrace {
@@ -120,7 +121,13 @@ constexpr PassLayout Layout(std::size_t rows) {
 class Engine {
 public:
   static constexpr std::size_t kMaximumTokens = pass::kMaximumTokens;
-  // Uploads the weights only. Reserve before the first Scores/TraceScores.
+  // Uploads the weights of `source` only (a converted GGUF through
+  // OpenGgufSource, or the official part directory through OpenPartSource,
+  // which derives tensors one at a time). Reserve before the first Scores.
+  explicit Engine(std::shared_ptr<const WeightSource> source);
+  // The weights, then Reserve(maximum_tokens) in memory the engine owns.
+  Engine(std::shared_ptr<const WeightSource> source, std::size_t maximum_tokens);
+  // The same over a converted GGUF: Engine(OpenGgufSource(reader, precision)).
   explicit Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
                   ArtifactPrecision precision = ArtifactPrecision::kReference16);
   // The weights, then Reserve(maximum_tokens) in memory the engine owns.

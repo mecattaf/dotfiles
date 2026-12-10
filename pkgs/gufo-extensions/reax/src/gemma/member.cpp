@@ -3,42 +3,29 @@
 #include "engine.hpp"
 #include "protocol.hpp"
 #include "weights.hpp"
-#include <gufo/ext/gguf_reader.hpp>
 #include <algorithm>
 #include <stdexcept>
 
 namespace reax::gemma {
 namespace {
-struct GemmaPlan final : MemberPlan { std::vector<Sequence> sequences; };
+struct GemmaPlan final : MemberPlan {
+  std::vector<Sequence> sequences;
+  // Rows the largest virtual branch of the plan needs.
+  std::uint32_t capacity = 0;
+};
 class GemmaMember final : public Member {
  public:
-  GemmaMember(std::string name,std::string model,const Value& config,std::uint32_t maximum,
-                ArtifactPrecision precision,bool resident)
-      : name_(std::move(name)),model_(std::move(model)),maximum_(maximum),resident_(resident) {
-    std::string error;
-    reader_=gufo::core::GgufReader::OpenFile(model_,&error);
-    if(!reader_)throw std::runtime_error(error);
-    if(reader_->GetMetadataString("reax.part")!=name_ ||
-       reader_->GetMetadataString("reax.release_revision")!="5fe7ccea482bc7d63c65296eae1df5763ce04564")
-      throw std::runtime_error("Gemma member identity/revision does not match the pinned release");
-    ValidateSidecar(*reader_, config);
-    // Validate the complete text model while startup is still CPU-only.
-    const auto weights = native_donor::ModelWeights::Bind(*reader_, &error);
-    if (!weights) throw std::runtime_error(error);
-    const auto& geometry = weights->config;
-    if (geometry.num_layers != 60 || geometry.hidden_size != 5376 ||
-        geometry.ffn_size != 21504 || geometry.num_heads != 32 ||
-        geometry.head_dim_global != 512 || geometry.head_dim_sliding != 256 ||
-        geometry.sliding_window != 1024 || geometry.final_logit_softcap != 30.0F ||
-        geometry.HasExperts())
-      throw std::runtime_error("Gemma member does not have the released dense 31B geometry");
-    const auto* head = reader_->FindTensor("reax.readout.weight");
-    if (!head || head->type != gufo::core::GgmlType::kF32 ||
-        head->dimensions != std::vector<std::uint64_t>{5376, 255})
-      throw std::runtime_error("missing trained Gemma FP32 readout");
-    ValidateArtifactPrecision(*reader_, precision);
-    tokenizer_=reax::gemma::native_donor::Tokenizer::CreateFromGguf(*reader_,&error);
-    if(!tokenizer_)throw std::runtime_error(error);
+  GemmaMember(std::string name,std::shared_ptr<const WeightSource> source,const Value& config,
+                std::uint32_t maximum,ArtifactPrecision precision,bool resident)
+      : name_(std::move(name)),source_(std::move(source)),maximum_(maximum),resident_(resident) {
+    if(!source_)throw std::invalid_argument("Gemma member needs a weight source");
+    // The source validated the member identity, the complete text model, the
+    // released geometry and the trained FP32 head while startup is CPU-only.
+    ValidateReleasedGeometry(source_->Weights().config);
+    source_->ValidateDecisionConfig(config);
+    source_->ValidatePrecision(precision);
+    tokenizer_=source_->CreateTokenizer();
+    if(!tokenizer_)throw std::runtime_error("Gemma member has no tokenizer");
     protocol_=std::make_unique<Protocol>(*tokenizer_,config);
   }
   std::string Name() const override { return name_; }
@@ -46,37 +33,69 @@ class GemmaMember final : public Member {
     auto plan=std::make_unique<GemmaPlan>();
     plan->sequences=protocol_->Encode(request,maximum_);
     // The official per-part count: every planned sequence's whole length.
-    for(const auto& sequence:plan->sequences)plan->tokens+=sequence.layout.tokens.size();
+    for(const auto& sequence:plan->sequences) {
+      plan->tokens+=sequence.layout.tokens.size();
+      for(const auto position:sequence.layout.positions)
+        plan->capacity=std::max(plan->capacity,position+1);
+    }
+    // A pass PassBytes cannot size is refused here, as partial coverage.
+    if(plan->capacity==0 || plan->capacity>32768)
+      throw std::invalid_argument("Gemma request needs 1..32768 rows; input is never truncated");
     return plan;
   }
+  std::uint64_t ResidentBytes() const override {
+    if(!resident_)return 0;
+    return engine_?engine_->ResidentBytes():Engine::WeightBytes(*source_);
+  }
+  void Load() override {
+    if(!resident_ || engine_)return;
+    engine_=std::make_unique<Engine>(source_);  // weights only, once
+    ++engine_loads_;
+  }
+  std::uint64_t PassBytes(const MemberPlan& base) const override {
+    const auto* plan=dynamic_cast<const GemmaPlan*>(&base);
+    if(!plan)throw std::invalid_argument("wrong native Gemma member plan");
+    // Engine::PassBytes is already whole 2 MiB takes (PassArena::TakeBytes).
+    return resident_ && pass_?Engine::PassBytes(plan->capacity):0;
+  }
+  void SetPassAllocator(PassAllocator* allocator) override { pass_=allocator; }
   Value Run(const MemberPlan& base) override {
     const auto* plan=dynamic_cast<const GemmaPlan*>(&base);
     if(!plan)throw std::invalid_argument("wrong native Gemma member plan");
-    std::uint32_t capacity = 0;
-    for (const auto& sequence : plan->sequences)
-      for (const auto position : sequence.layout.positions)
-        capacity = std::max(capacity, position + 1);
-    // Keep the validated mapping: reopening the path could load a replacement
+    const std::uint32_t capacity=plan->capacity;
+    // Keep the validated source: reopening the path could load a replacement
     // checkpoint while retaining the old tokenizer and sidecar validation.
     std::unique_ptr<Engine> scoped;
     Engine* engine=nullptr;
+    // Drops a pass workspace built in the runner's arena before the runner
+    // rewinds it; the weights stay.
+    struct ArenaWorkspace {
+      Engine* engine=nullptr;
+      ~ArenaWorkspace() { if(engine)engine->Release(); }
+    } arena;
     if(resident_) {
-      if(!engine_) {
-        engine_=std::make_unique<Engine>(reader_);  // weights only, once
-        ++engine_loads_;
-      }
-      // Capacity growth rebuilds only the pass workspace: a narrow tier of
-      // min(maximum, 8192) rows, then the declared maximum once a request
-      // needs more. The weights stay resident.
-      const auto narrow=std::min(maximum_,std::uint32_t{8192});
-      if(engine_->capacity()<capacity || engine_->capacity()==0) {
-        engine_->Reserve(capacity<=narrow?narrow:std::max(capacity,maximum_));
-        engine_capacity_=engine_->capacity();
+      Load();
+      if(pass_) {
+        // Under a runner: this pass's workspace comes from the shared arena,
+        // exactly PassBytes(plan), and is taken again on every Run.
+        engine_->Reserve(capacity,*pass_);
+        arena.engine=engine_.get();
+        engine_capacity_=capacity;
         ++workspace_builds_;
+      } else {
+        // Component runner: the engine owns a workspace that only grows, a
+        // narrow tier of min(maximum, 8192) rows, then the declared maximum
+        // once a request needs more. The weights stay resident.
+        const auto narrow=std::min(maximum_,std::uint32_t{8192});
+        if(engine_->capacity()<capacity || engine_->capacity()==0) {
+          engine_->Reserve(capacity<=narrow?narrow:std::max(capacity,maximum_));
+          engine_capacity_=engine_->capacity();
+          ++workspace_builds_;
+        }
       }
       engine=engine_.get();
     } else {
-      scoped=std::make_unique<Engine>(reader_,capacity);
+      scoped=std::make_unique<Engine>(source_,capacity);
       engine=scoped.get();
     }
     const bool traced=!plan->trace.empty();
@@ -116,6 +135,9 @@ class GemmaMember final : public Member {
     out["engine_loads"]=engine_loads_;
     out["workspace_builds"]=workspace_builds_;
     out["pass_bytes"]=engine_capacity_==0?std::size_t{0}:static_cast<std::size_t>(Engine::PassBytes(engine_capacity_));
+    out["resident_bytes"]=static_cast<std::size_t>(ResidentBytes());
+    out["pass_memory"]=pass_?"runner arena":"engine";
+    out["source"]=source_->Describe();
     return out;
   }
  private:
@@ -143,22 +165,23 @@ class GemmaMember final : public Member {
       units.push_back(std::move(unit));
     }
   }
-  std::string name_,model_;
+  std::string name_;
+  std::shared_ptr<const WeightSource> source_;
   std::uint32_t maximum_;
   bool resident_;
+  PassAllocator* pass_=nullptr;
   std::unique_ptr<Engine> engine_;
   std::uint32_t engine_capacity_=0;
   std::size_t engine_loads_=0;
   std::size_t workspace_builds_=0;
-  std::shared_ptr<const gufo::core::GgufReader> reader_;
   std::unique_ptr<reax::gemma::native_donor::Tokenizer> tokenizer_;
   std::unique_ptr<Protocol> protocol_;
 };
 } // namespace
-std::unique_ptr<Member> CreateMember(std::string name,std::string model,
+std::unique_ptr<Member> CreateMember(std::string name,std::shared_ptr<const WeightSource> source,
     const Value& config,std::uint32_t maximum, ArtifactPrecision precision, bool resident) {
   if((name!="utopia" && name!="karpo") || maximum==0 || maximum>32768)
     throw std::invalid_argument("Gemma member must be utopia/karpo with capacity1..32768");
-  return std::make_unique<GemmaMember>(std::move(name),std::move(model),config,maximum,precision,resident);
+  return std::make_unique<GemmaMember>(std::move(name),std::move(source),config,maximum,precision,resident);
 }
 } // namespace reax::gemma

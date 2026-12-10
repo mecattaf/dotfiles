@@ -72,19 +72,62 @@ void LogInfo(const std::string& message) {
   gufo::server::Logger::Log(gufo::server::LogLevel::kInfo, "reax", message);
 }
 
-std::shared_ptr<const gufo::core::GgufReader> CheckedCapacity(
-    std::shared_ptr<const gufo::core::GgufReader> reader, std::uint32_t max_tokens) {
+template <typename T>
+T CheckedCapacity(T source, std::uint32_t max_tokens) {
   // Refuse before the upload, not after it.
   if (max_tokens == 0 || max_tokens > 32768)
     throw std::invalid_argument("karpo max_tokens must be1..32768");
-  return reader;
+  return source;
+}
+
+// The dev route's source for a reader: the part is the one the GGUF names.
+std::shared_ptr<const WeightSource> SourceOf(
+    std::shared_ptr<const gufo::core::GgufReader> reader) {
+  if (!reader) throw std::invalid_argument("Gemma engine needs the validated artifact reader");
+  const auto part = reader->GetMetadataString("reax.part");
+  if (part != "utopia" && part != "karpo")
+    throw std::runtime_error("GGUF is not a REAX Gemma member checkpoint");
+  return OpenGgufSource(std::move(reader),
+                        part == "utopia" ? GemmaPart::kUtopia : GemmaPart::kKarpo);
+}
+
+// Every weight allocation carries this zeroed tail (device_model.cpp).
+constexpr std::uint64_t kUploadTail = 4096;
+
+std::uint64_t Align256(std::uint64_t bytes) { return (bytes + 255) / 256 * 256; }
+
+// The uploader's layout of one projection group (one tensor, or the fused
+// q|k|v or gate|up rows), or of any other tensor.
+std::uint64_t GroupBytes(std::initializer_list<const donor::TensorRef*> parts) {
+  const donor::TensorRef& first = **parts.begin();
+  if (first.nv_scales == nullptr) {
+    std::uint64_t bytes = 0;
+    for (const auto* t : parts) bytes += t->SizeBytes();
+    return bytes + kUploadTail;
+  }
+  // compressed-tensors NVFP4: packed nibbles and block scales, then one FP32
+  // 1 / weight_global_scale per row on a 256-byte boundary.
+  std::uint64_t rows = 0;
+  for (const auto* t : parts) rows += t->rows;
+  return Align256(rows * (first.cols / 2) + rows * (first.cols / 16)) +
+         rows * sizeof(float) + kUploadTail;
+}
+bool Fuses(std::initializer_list<const donor::TensorRef*> parts) {
+  const donor::TensorRef& first = **parts.begin();
+  for (const auto* t : parts) {
+    if (t->empty() || t->cols != first.cols || t->experts != 1 ||
+        (t->nv_scales != nullptr) != (first.nv_scales != nullptr) ||
+        (first.nv_scales == nullptr &&
+         (t->type != first.type || t->type == gufo::core::GgmlType::kF32)))
+      return false;
+  }
+  return true;
 }
 }  // namespace
 
 // Capacity-independent: uploaded once per Engine.
 struct Engine::Weights {
-  std::shared_ptr<const gufo::core::GgufReader> reader;
-  std::unique_ptr<donor::ModelWeights> model;
+  std::shared_ptr<const WeightSource> source;
   std::unique_ptr<donor::rocm::DeviceModel> device;
   std::span<const float> readout;
 };
@@ -130,40 +173,42 @@ Engine::Engine(const std::string& model, std::uint32_t max_tokens)
 
 Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
                  std::uint32_t max_tokens)
-    : Engine(CheckedCapacity(std::move(reader), max_tokens)) {
+    : Engine(SourceOf(CheckedCapacity(std::move(reader), max_tokens)), max_tokens) {}
+
+Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader)
+    : Engine(SourceOf(std::move(reader))) {}
+
+Engine::Engine(std::shared_ptr<const WeightSource> source, std::uint32_t max_tokens)
+    : Engine(CheckedCapacity(std::move(source), max_tokens)) {
   Reserve(max_tokens);
 }
 
-Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader)
+Engine::Engine(std::shared_ptr<const WeightSource> source)
     : impl_(std::make_unique<Impl>()) {
   auto& m = impl_->weights;
   std::string error;
-  m.reader = std::move(reader);
-  if (!m.reader) throw std::invalid_argument("Gemma engine needs the validated artifact reader");
-  if (m.reader->GetMetadataString("reax.template") != "karpo-blocks-v1" ||
-      m.reader->GetMetadataString("reax.attention") != "bidirectional")
-    throw std::runtime_error("GGUF is not an explicit bidirectional karpo decision checkpoint");
-  const auto* readout = m.reader->FindTensor("reax.readout.weight");
-  if (!readout || readout->type != gufo::core::GgmlType::kF32 ||
-      readout->dimensions != std::vector<std::uint64_t>{5376, 255})
-    throw std::runtime_error("reax.readout.weight must be dedicated F32[255,5376]");
-  m.readout = {static_cast<const float*>(readout->data), 255 * 5376};
-  auto weights = donor::ModelWeights::Bind(*m.reader, &error);
-  if (!weights) throw std::runtime_error(error);
-  m.model = std::make_unique<donor::ModelWeights>(std::move(*weights));
-  const auto& c = m.model->config;
-  if (c.num_layers != 60 || c.hidden_size != 5376 || c.ffn_size != 21504 ||
-      c.num_heads != 32 || c.head_dim_global != 512 || c.head_dim_sliding != 256 ||
-      c.sliding_window != 1024 || c.final_logit_softcap != 30.0F || c.HasExperts())
-    throw std::runtime_error("REAX karpo requires dense31B exact geometry");
+  m.source = std::move(source);
+  if (!m.source) throw std::invalid_argument("Gemma engine needs a weight source");
+  // The source bound and validated the tensors, the released dense 31B
+  // geometry and the dedicated FP32 head (and, for a GGUF, the explicit
+  // bidirectional karpo-blocks checkpoint metadata).
+  const auto& weights = m.source->Weights();
+  ValidateReleasedGeometry(weights.config);
+  m.readout = m.source->Readout();
+  if (m.readout.size() != std::size_t{255} * 5376)
+    throw std::runtime_error("the Gemma readout must be dedicated F32[255,5376]");
   const auto started = std::chrono::steady_clock::now();
-  m.device = donor::rocm::DeviceModel::Upload(*m.model, *m.reader, nullptr, nullptr,
-                                             {}, donor::PrefillWeights::kOff, &error);
+  const donor::rocm::DeviceModel::Materializer materialize =
+      [&](const donor::TensorRef& tensor, std::span<std::uint8_t> out) {
+        m.source->Materialize(tensor, out);
+      };
+  m.device = donor::rocm::DeviceModel::Upload(weights, m.source->Regions(),
+      WeightBytes(*m.source), materialize, donor::PrefillWeights::kOff, &error);
   if (!m.device) throw std::runtime_error(error);
   const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                       std::chrono::steady_clock::now() - started).count();
   LogInfo("gemma weights uploaded: bytes=" + std::to_string(m.device->resident_bytes()) +
-      " ms=" + std::to_string(ms));
+      " ms=" + std::to_string(ms) + " source=" + m.source->Describe());
 }
 Engine::~Engine() = default;
 
@@ -193,6 +238,33 @@ std::uint32_t Engine::capacity() const {
 
 std::uint64_t Engine::ResidentBytes() const {
   return impl_->weights.device->resident_bytes();
+}
+
+std::uint64_t Engine::WeightBytes(const WeightSource& source) {
+  // DeviceModel::Upload's allocations, in its own order: one per tensor or
+  // fused projection group, each with its zeroed tail.
+  const auto& w = source.Weights();
+  const auto one = [](const donor::TensorRef& t) {
+    return t.empty() ? std::uint64_t{0} : GroupBytes({&t});
+  };
+  std::uint64_t bytes = one(w.token_embd);
+  if (!w.TiedOutput()) bytes += one(w.output);
+  bytes += one(w.output_norm);
+  bytes += w.rope_factors.values.size() * sizeof(float) + kUploadTail;
+  for (const auto& l : w.layers) {
+    if (!l.attn_k.empty() && !l.attn_v.empty() && Fuses({&l.attn_q, &l.attn_k, &l.attn_v}))
+      bytes += GroupBytes({&l.attn_q, &l.attn_k, &l.attn_v});
+    else if (!l.attn_k.empty() && Fuses({&l.attn_q, &l.attn_k}))
+      bytes += GroupBytes({&l.attn_q, &l.attn_k}) + one(l.attn_v);
+    else
+      bytes += one(l.attn_q) + one(l.attn_k) + one(l.attn_v);
+    bytes += Fuses({&l.ffn_gate, &l.ffn_up}) ? GroupBytes({&l.ffn_gate, &l.ffn_up})
+                                             : one(l.ffn_gate) + one(l.ffn_up);
+    for (const auto* t : {&l.attn_norm, &l.attn_q_norm, &l.attn_k_norm, &l.attn_output,
+                          &l.post_attn_norm, &l.ffn_norm, &l.ffn_down, &l.post_ffn_norm})
+      bytes += one(*t);
+  }
+  return bytes;
 }
 
 std::vector<std::vector<float>> Engine::Forward(

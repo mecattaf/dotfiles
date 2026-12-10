@@ -26,6 +26,11 @@ class GgufSource final : public WeightSource {
       throw std::runtime_error(
           "Gemma member identity/revision does not match the pinned release");
     }
+    if (reader_->GetMetadataString("reax.template") != "karpo-blocks-v1" ||
+        reader_->GetMetadataString("reax.attention") != "bidirectional") {
+      throw std::runtime_error(
+          "GGUF is not an explicit bidirectional karpo decision checkpoint");
+    }
     std::string error;
     auto weights = native_donor::ModelWeights::Bind(*reader_, &error);
     if (!weights) {

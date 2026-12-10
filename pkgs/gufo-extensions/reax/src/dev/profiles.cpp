@@ -30,13 +30,26 @@ std::filesystem::path File(const Value& object, const char* name,
     throw std::invalid_argument("missing local model artifact: " + path.string());
   return path;
 }
+// A member's weights: a GGUF file or an official part directory.
+std::filesystem::path Weights(const Value& object, const std::filesystem::path& parent) {
+  std::filesystem::path path = String(object, "weights");
+  if (path.is_relative()) path = parent / path;
+  path = path.lexically_normal();
+  std::error_code error;
+  if (std::filesystem::is_directory(path, error)) {
+    if (!std::filesystem::is_regular_file(path / "decision_config.json", error))
+      throw std::invalid_argument("not an official REAX part directory: " + path.string());
+    return path;
+  }
+  return File(object, "weights", parent);
+}
 PartArtifact Part(const Value& parts, const char* name,
                     const std::filesystem::path& parent, bool gemma) {
   const auto& value = Field(parts, name);
   if (!value.is_object() || value.size() != (gemma ? 2 : 1))
     throw std::invalid_argument(std::string("profile part needs weights") +
                                 (gemma ? " and decision_config: " : ": ") + name);
-  PartArtifact out{File(value, "weights", parent), {}};
+  PartArtifact out{Weights(value, parent), {}};
   if (gemma) out.decision_config = File(value, "decision_config", parent);
   return out;
 }
@@ -86,6 +99,12 @@ NativeProfile ReadProfile(const std::filesystem::path& path) {
   const bool component = schema == kComponentProfileSchema;
   if (!component && schema != kProfileSchema)
     throw std::invalid_argument("not the pinned REAX 1.4 native profile");
+  bool resident = false;
+  if (const auto* flag = value.find("resident")) {
+    if (!flag->is_bool() || component)
+      throw std::invalid_argument("profile field resident must be a boolean of an ensemble profile");
+    resident = flag->as_bool();
+  }
   const auto& parts = Field(value, "parts");
   if (component && (!parts.is_object() || parts.size() != 1))
     throw std::invalid_argument("a REAX 1.4 component profile names exactly one of utopia, karpo and d3u");
@@ -112,6 +131,7 @@ NativeProfile ReadProfile(const std::filesystem::path& path) {
     part = Part(parts, out.component.c_str(), parent, gemma);
     return out;
   }
+  out.resident = resident;
   out.utopia = Part(parts, "utopia", parent, true);
   out.karpo = Part(parts, "karpo", parent, true);
   out.d3u = Part(parts, "d3u", parent, false);

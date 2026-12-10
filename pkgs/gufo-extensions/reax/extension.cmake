@@ -3,7 +3,8 @@ gufo_extension_target(
   NAME gufo_reax
   SOURCES src/core.cpp src/json_python.cpp src/profile.cpp src/release_layout.cpp
     src/extension.cpp
-  LINK_LIBRARIES gufo_ext_runtime
+    src/common/q8_quantize.cpp src/common/safetensors_files.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
 )
 if(TARGET gufo_reax)
   target_include_directories(gufo_reax PUBLIC "${GUFO_EXTENSION_BUILD_ROOT}/src")
@@ -15,6 +16,7 @@ endif()
 gufo_extension_target(
   NAME gufo_reax_d3
   SOURCES src/d3/artifact.cpp src/d3/protocol.cpp
+    src/d3/source.cpp src/d3/source_safetensors.cpp
   LINK_LIBRARIES gufo_reax gufo::qwen_family gufo_ext_core gufo_ext_runtime
 )
 gufo_extension_target(
@@ -32,6 +34,8 @@ gufo_extension_target(
     src/gemma/decision_contract.cpp src/gemma/protocol.cpp
     src/gemma/donor/config.cpp src/gemma/donor/weights.cpp
     src/gemma/donor/tokenizer.cpp src/gemma/donor/draft_vocab.cpp
+    src/gemma/source.cpp src/gemma/source_safetensors.cpp
+    src/gemma/tokenizer_json.cpp
   LINK_LIBRARIES gufo_reax gufo_ext_runtime gufo_ext_core
 )
 if(TARGET gufo_reax_gemma)
@@ -88,6 +92,13 @@ foreach(_reax_target gufo_reax_d3 gufo_reax_d3_hip gufo_reax_gemma
       "${GUFO_EXTENSION_BUILD_ROOT}/src")
   endif()
 endforeach()
+# The provider opens the members' weight sources (gemma/source.hpp reads the
+# donor's weight and tokenizer headers).
+if(TARGET gufo_reax_hip)
+  target_include_directories(gufo_reax_hip PRIVATE
+    "${GUFO_EXTENSION_BUILD_ROOT}/src/gemma"
+    "${GUFO_EXTENSION_BUILD_ROOT}/src/gemma/donor")
+endif()
 # The REAX development tree adds cmake/dev.cmake (diagnostic profiles, layer
 # traces, a Nix compile pool); the released extension has none of it.
 include("${GUFO_EXTENSION_BUILD_ROOT}/cmake/dev.cmake" OPTIONAL)

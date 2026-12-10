@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <gufo/ext/gguf_reader.hpp>
 #include <memory>
 #include <span>
@@ -97,6 +98,22 @@ public:
       std::span<const std::int32_t> draft_order, PrefillWeights prefill_weights,
       std::string* error_msg = nullptr);
 
+  /// Writes the SizeBytes() bytes of a derived tensor (TensorRef::shard ==
+  /// 0xFFFFFFFF: bytes that exist in no file) into the buffer. May throw.
+  using Materializer =
+      std::function<void(const TensorRef&, std::span<std::uint8_t>)>;
+  /// REAX weight sources (src/gemma/source.hpp). Tensors whose bytes lie in
+  /// `regions` are staged from disk as in the reader overload; a derived
+  /// tensor is produced by `materialize` into one reused host buffer and
+  /// copied from there, one tensor at a time. `weight_bytes` is what the
+  /// upload will hold on the device: it decides the placement, since the
+  /// mapped files of a part directory are not the uploaded bytes.
+  [[nodiscard]] static std::unique_ptr<DeviceModel> Upload(
+      const ModelWeights& weights,
+      std::span<const ::gufo::core::GgufMappedRegion> regions,
+      std::uint64_t weight_bytes, const Materializer& materialize,
+      PrefillWeights prefill_weights, std::string* error_msg = nullptr);
+
   [[nodiscard]] const Config& config() const noexcept { return config_; }
   [[nodiscard]] std::uint32_t vocab_size() const noexcept { return vocab_; }
   [[nodiscard]] const DeviceTensor& token_embd() const noexcept {
@@ -150,6 +167,13 @@ public:
 
 private:
   DeviceModel() = default;
+  [[nodiscard]] static std::unique_ptr<DeviceModel> UploadShards(
+      const ModelWeights& weights,
+      const std::vector<::gufo::core::GgufMappedRegion>& shards,
+      std::uint32_t shard_count, std::uint64_t placement_bytes,
+      const Materializer* materialize, const DraftWeights* draft,
+      std::span<const std::int32_t> draft_order, PrefillWeights prefill_weights,
+      std::string* error_msg);
 
   Config config_;
   std::uint32_t vocab_{0};
