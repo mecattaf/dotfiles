@@ -36,6 +36,8 @@ def main():
     parser.add_argument("--vibevoice-noise-seed", type=int)
     parser.add_argument("--vibevoice-noise-mode", choices=("sample", "mean"))
     parser.add_argument("--vibevoice-attention-mode", choices=("eager", "math", "aotriton"))
+    parser.add_argument("--vibevoice-draft", type=Path,
+                        help="Optional compatible native DFlash2 safetensors or checkpoint directory")
     parser.add_argument("--call-package", type=Path, required=True)
     parser.add_argument("--client-program", type=Path,
                         help="Exercise the actual packaged call-diarize launcher instead of the source function")
@@ -69,13 +71,16 @@ def main():
         argv += ["--vibevoice-noise-mode", args.vibevoice_noise_mode]
     if args.vibevoice_attention_mode:
         argv += ["--vibevoice-attention-mode", args.vibevoice_attention_mode]
+    if args.vibevoice_draft is not None:
+        argv += ["--vibevoice-draft", str(args.vibevoice_draft)]
     receipt = {"argv": argv, "binary_sha256": sha256(args.binary),
                "audio_sha256": sha256(args.audio), "prompt": args.prompt,
                "configured_revision": revision, "duration": duration,
                "decoder_precision": args.decoder_precision, "context": args.context,
                "served_model": args.served_model, "vibevoice_noise_seed": args.vibevoice_noise_seed,
                "vibevoice_noise_mode": args.vibevoice_noise_mode,
-               "vibevoice_attention_mode": args.vibevoice_attention_mode}
+               "vibevoice_attention_mode": args.vibevoice_attention_mode,
+               "vibevoice_draft": str(args.vibevoice_draft) if args.vibevoice_draft is not None else None}
     server_env = None
     ready_url = f"http://127.0.0.1:{port}/ready"
     if args.proxy_program:

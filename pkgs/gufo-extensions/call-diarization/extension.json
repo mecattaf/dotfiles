@@ -111,6 +111,28 @@
         "testing"
       ],
       "role": "test"
+    },
+    "vibevoice_dflash_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_attention_modes_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_dflash_runtime_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "packages": [
@@ -170,7 +192,19 @@
         "vibevoice-asr",
         "vibevoice-asr-streaming"
       ],
-      "help": "Native decoder attention: eager (BF16 intermediate rounding), math (FP32 scores/probabilities), or aotriton (FlashAttention via AOTriton). Default eager; offline mean plus AOTriton has separate task qualification. Streaming four-speaker quality is unqualified."
+      "help": "Native decoder attention: eager (BF16 intermediate rounding), math (FP32 scores/probabilities), or aotriton (FlashAttention via AOTriton). Offline default aotriton; Streaming default eager. Streaming four-speaker quality is unqualified."
+    },
+    {
+      "name": "--vibevoice-draft",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr"
+      ],
+      "help": "Optional compatible DFlash2 safetensors file or checkpoint directory. Empty/off disables it. Requires AOTriton and exact full-vocabulary target verification; preserves target tokens."
     }
   ],
   "licenses": [
@@ -201,6 +235,11 @@
     {
       "target": "vibevoice_model_files_test",
       "ctest": "call_diarization.vibevoice_model_files",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_dflash_test",
+      "ctest": "call_diarization.vibevoice_dflash",
       "check_pr": true
     }
   ],
@@ -264,6 +303,19 @@
             "LICENSE*",
             "NOTICE*",
             "README.md"
+          ]
+        },
+        {
+          "role": "draft",
+          "option": "--vibevoice-draft",
+          "install": "optional",
+          "entry": "model.safetensors",
+          "source": {
+            "hf": "Ar4ikov/VibeVoice-ASR-DFlash2-Drafter",
+            "revision": "795e2a5df698ecf54b99bd629aca50758d062be9"
+          },
+          "include": [
+            "model.safetensors"
           ]
         }
       ]

@@ -145,6 +145,23 @@
             "sha256": "64029a57ca4f977c2f50fe95dda323a923d4b5f9e31836257610c0362c8e683c"
           }
         ]
+      },
+      "draft": {
+        "source": {
+          "hf": "Ar4ikov/VibeVoice-ASR-DFlash2-Drafter",
+          "revision": "795e2a5df698ecf54b99bd629aca50758d062be9"
+        },
+        "include": [
+          "model.safetensors"
+        ],
+        "exclude": [],
+        "files": [
+          {
+            "path": "model.safetensors",
+            "size": 1662770416,
+            "sha256": "68e8e7471c01ffae182a4578bb7f6abc246ae9293cc3b9d9b74c2cf368f9fbd9"
+          }
+        ]
       }
     },
     "vibevoice-asr-streaming-7b": {

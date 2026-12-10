@@ -18,12 +18,13 @@ if(TARGET nemotron_transcribe_runner_test)
   set_tests_properties(nemotron_transcribe.runner PROPERTIES LABELS "nemotron-transcribe;cpu")
 endif()
 
-# Native Microsoft decoder and dual audio encoders. This target is being
-# qualified independently; model installation is declared after the gates pass.
+# Native Microsoft decoder, dual audio encoders and optional exact-target draft.
+# Provider/model installation and task-quality status are tracked separately.
 gufo_extension_target(
   NAME gufo_call_diarization_vibevoice_hip
   SOURCES
     src/vibevoice/model_files.cpp
+    src/vibevoice/dflash_model.cpp
     src/vibevoice/tokenizer.cpp
     src/vibevoice/transcript.cpp
     src/vibevoice/runner.cpp
@@ -35,6 +36,7 @@ gufo_extension_target(
     src/vibevoice/streaming_provider.cpp
     src/vibevoice/hip/audio_encoder.cpp
     src/vibevoice/hip/text_decoder.cpp
+    src/vibevoice/hip/dflash.cpp
     src/vibevoice/hip/blas.cpp
   LINK_LIBRARIES
     gufo_ext_runtime gufo_ext_core gufo_ext_hip gufo::qwen_family
@@ -49,8 +51,35 @@ if(TARGET gufo_call_diarization_vibevoice_hip)
   set_target_properties(gufo_call_diarization_vibevoice_hip PROPERTIES HIP_STANDARD 20 HIP_STANDARD_REQUIRED YES)
   gufo_extension_hip_sources(gufo_call_diarization_vibevoice_hip
     SOURCES src/vibevoice/hip/audio_ops.hip src/vibevoice/hip/text_ops.hip
-      src/vibevoice/hip/aot_attention.hip)
+      src/vibevoice/hip/aot_attention.hip src/vibevoice/hip/dflash_ops.hip)
 endif()
+
+gufo_extension_target(
+  NAME vibevoice_dflash_test
+  SOURCES tests/vibevoice/dflash_test.cpp src/vibevoice/dflash_model.cpp
+    src/vibevoice/model_files.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
+)
+if(TARGET vibevoice_dflash_test)
+  add_test(NAME call_diarization.vibevoice_dflash COMMAND vibevoice_dflash_test)
+  set_tests_properties(call_diarization.vibevoice_dflash PROPERTIES
+    LABELS "call-diarization;vibevoice;cpu;speculation")
+endif()
+
+foreach(_vibevoice_probe IN ITEMS attention_modes dflash_runtime)
+  gufo_extension_target(
+    NAME vibevoice_${_vibevoice_probe}_test
+    SOURCES tests/vibevoice/${_vibevoice_probe}_test.cpp
+    LINK_LIBRARIES gufo_call_diarization_vibevoice_hip
+      gufo_ext_runtime gufo_ext_core gufo_ext_hip gufo::qwen_family
+      hip::host roc::hipblas roc::hipblaslt
+  )
+  if(TARGET vibevoice_${_vibevoice_probe}_test)
+    target_compile_definitions(vibevoice_${_vibevoice_probe}_test PRIVATE ENGINE_ENABLE_HIP=1)
+    install(TARGETS vibevoice_${_vibevoice_probe}_test
+      RUNTIME DESTINATION libexec/call-diarization)
+  endif()
+endforeach()
 
 gufo_extension_target(
   NAME vibevoice_streaming_test
