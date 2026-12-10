@@ -324,11 +324,21 @@ that generation still runs.
 1. Branch, gates, merge:
    - `nix eval` on the NAS;
    - the `scheduled` and `scheduled-vm` checks on strix-coordinator,
-     after `df -h /`;
+     after `df -h /nix`;
    - the NAS toplevel build;
    - `switch-to-configuration dry-activate` on the NAS.
 2. Switch the NAS, attended. After the switch the timer runs, but
    `ConditionPathIsDirectory` skips every tick until `~/.agency` exists.
+   On a host where `~/.agency` and enabled items already exist (as on the
+   NAS), the switch is not inert: the first hourly tick after it finds
+   the records waiting in the inbox and starts
+   `agency-floor-nudge.service` once. The floor then takes the newest
+   record of each item and moves the older ones to `.done/` unrun.
+   Before switching, check what waits:
+
+   ```sh
+   ls ~/.agency/state/master/inbox/scheduled
+   ```
 3. Install the floor plugin into the Agency core (outside dotfiles) and
    run `agency floor.nudge` once by hand. Its scheduled Source reads
    `<stateDir>/inbox/scheduled` unless its `inbox` setting names another.
@@ -479,8 +489,14 @@ the floor is stopped.
 ## State at install
 
 Nix installs no item. `scheduled new` always writes `"enabled": false`,
-and an item placed by hand starts the same way. The heartbeat ticks,
-writes no record and starts nothing, so nothing runs unattended before an
-item is enabled. The items in `pkgs/scheduled/test/fixtures/master/` are
+and an item placed by hand starts the same way. On a host with no enabled
+item and an empty inbox, the heartbeat ticks, writes no record and starts
+nothing, so nothing runs unattended before an item is enabled. A host
+where `~/.agency` and enabled items already exist (as on the NAS) is not
+in that state: the first hourly tick after the switch finds the records
+waiting and starts `agency-floor-nudge.service` once, so the floor takes
+the newest record of each item and moves the older ones to `.done/`
+unrun. Check what waits with `ls ~/.agency/state/master/inbox/scheduled`
+before switching. The items in `pkgs/scheduled/test/fixtures/master/` are
 synthetic examples for the tests, not copies of real ones: real items
 live only in their agency's `.agency/scheduled/`.
