@@ -2,14 +2,14 @@
  "package": "C5",
  "gufo": "0.41.0 (06aea4c2)",
  "exported_tree": {
-  "commit": "2c359206 (reax/c5 before the payload commit)",
-  "export_tree_digest": "sha256:bb96a88c8d9ee8cc3bb4af8d3f79f7b09294f6ef6fb05992d330c2184190bebe",
-  "files": 151,
+  "commit": "export of reax/c5 rebased on prep 524c6699 plus the gemma_prefix commit",
+  "export_tree_digest": "sha256:19899a3861da6904d5de222e3dee29a234d01a7b6970c8a8b6302bde0e620f2e",
+  "files": 152,
   "command": "python3 release/export_release.py <commit> <dir>"
  },
  "build": {
   "how": "cmake configure of a Gufo 0.41.0 source copy with GUFO_EXTENSION_DIRS=<exported tree>, GUFO_EXTENSIONS=reax, BUILD_TESTING=ON, ENGINE_ENABLE_HIP=ON, RelWithDebInfo, inside the cached `checked` development shell; ninja -j4 over the extension's targets",
-  "result": "all 9 test targets and the 6 library targets built, 0 errors",
+  "result": "all 10 test targets and the 6 library targets built, 0 errors (second build of the final export: 104 s)",
   "seconds_first_build": 343
  },
  "labels": {
@@ -24,11 +24,12 @@
   "reax.loader_gemma_release": "reax;cpu;loader;release",
   "reax.loader_d3": "reax;cpu;loader",
   "reax.loader_d3_release": "reax;cpu;loader;release",
-  "reax.gpu.smoke": "reax;gpu;smoke;gfx1151"
+  "reax.gpu.smoke": "reax;gpu;smoke;gfx1151",
+  "reax.gemma_prefix": "reax;cpu;gemma;prefix"
  },
  "ctest_L_reax_LE_gpu_without_model_root": {
-  "tests": 11,
-  "passed": 9,
+  "tests": 12,
+  "passed": 10,
   "skipped": 2,
   "failed": 0,
   "per_test": {
@@ -42,15 +43,22 @@
    "reax.loader_gemma": "passed",
    "reax.loader_gemma_release": "skipped (exit 77, no REAX_TEST_MODEL_ROOT)",
    "reax.loader_d3": "passed",
-   "reax.loader_d3_release": "skipped (exit 77, no REAX_TEST_MODEL_ROOT)"
-  }
+   "reax.loader_d3_release": "skipped (exit 77, no REAX_TEST_MODEL_ROOT)",
+   "reax.gemma_prefix": "passed"
+  },
+  "note": "measured on the previous export (11 tests); reax.gemma_prefix is CPU only and needs no model root"
  },
  "ctest_L_reax_LE_gpu_with_model_root": {
   "model_root": "release snapshot decisionmodels/REAX-1.4@5fe7ccea (part directories read for metadata only)",
-  "tests": 11,
-  "passed": 11,
+  "tests": 12,
+  "passed": 12,
   "skipped": 0,
-  "failed": 0
+  "failed": 0,
+  "per_test_seconds": {
+   "reax.gemma_prefix": 25.9,
+   "reax.loader_gemma": 66.3,
+   "reax.loader_gemma_release": 1.4
+  }
  },
  "gpu_smoke_without_model_root": {
   "test": "reax.gpu.smoke",
@@ -59,6 +67,6 @@
  "host_paths_in_test_sources": 0,
  "grep": "grep -rnE '/home/|/tmp/|/mnt/|/nix/store|/var/tmp|strix' tests cmake/reax_tests.cmake -> 0 lines",
  "lint_release_tests_findings": 0,
- "registry": "registry.py index and check on a copy of the registry with the reax entry (zero digest): PASS 27 entries; release/extension.json tests/targets entries conform to schemas/extension.schema.json (12 tests, 15 targets, test_labels [reax])",
+ "registry": "registry.py index and check on a copy of the registry with the reax entry (zero digest): PASS 27 entries; release/extension.json tests/targets entries conform to schemas/extension.schema.json (13 tests, 16 targets, test_labels [reax])",
  "slowest": "reax.loader_gemma (the Q8_0 rounding sweep over 4.0M blocks) 36-75 s"
 }
