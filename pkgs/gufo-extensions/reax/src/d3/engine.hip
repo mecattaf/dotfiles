@@ -48,6 +48,18 @@ template<class S>
 constexpr std::size_t QkvOf = (2 * kKeyHeads * kDim) + InnerOf<S>;
 // gate_values holds the attention gate or the recurrent gate.
 static_assert(AttentionOf<Shape27B> == InnerOf<Shape27B>);
+// The pass layout in engine.hpp is sized from the same shape.
+static_assert(pass::kHidden == Shape27B::kHidden &&
+              pass::kFfn == Shape27B::kFfn &&
+              pass::kAttention == AttentionOf<Shape27B> &&
+              pass::kKeysValues == kKvHeads * kHeadDim &&
+              pass::kValueHeads == Shape27B::kValueHeads &&
+              pass::kRecurrentSize == kDim &&
+              pass::kInner == InnerOf<Shape27B> &&
+              pass::kQkv == QkvOf<Shape27B>);
+static_assert(sizeof(gufo::models::qwen::vision::DeviceRope) <=
+              pass::kRopeBytes);
+static_assert(pass::kFfnChunkRows % pass::kTileRows == 0);
 
 
 // The same sizes, for code that runs once per load.
@@ -461,18 +473,28 @@ std::uint16_t ToBf16(float x) {
 }  // namespace
 
 struct Engine::Impl {
+  // Weights: uploaded once by the constructor; Reserve never touches them.
   std::shared_ptr<const gufo::core::GgufReader> reader;
-  std::size_t capacity;
-  std::size_t maximum;
-  std::vector<void*> owned;
+  std::vector<void*> owned;  // weight allocations
+  std::uint64_t resident_bytes = 0;
   std::unique_ptr<gufo::hip::WeightUpload> upload;
   Weight embedding;
   Sizes s{};
   std::vector<Layer> layers;
   const float* output_norm = nullptr;
   const float* readout = nullptr;
+
+  // Workspace: one pass's activation buffers, all carved from one block by
+  // Reserve at the offsets of Engine::Layout. Nothing below is a weight.
+  std::size_t maximum = 0;   // tokens a pass may hold; 0 before Reserve
+  std::size_t capacity = 0;  // maximum rounded up to whole tiles
+  std::size_t ffn_rows = 0;  // rows of ffn_gate and ffn_up
+  void* own_block = nullptr;  // the block when no allocator is given
+  std::size_t own_bytes = 0;
   std::uint32_t* ids = nullptr;
-  float *x, *y, *q, *k, *v, *gate_values, *wide, *mixed, *alpha, *beta;
+  float *x = nullptr, *y = nullptr, *q = nullptr, *k = nullptr, *v = nullptr,
+        *gate_values = nullptr, *wide = nullptr, *mixed = nullptr,
+        *alpha = nullptr, *beta = nullptr;
   _Float16* packed = nullptr;  // keys, then values
   float* ffn_gate = nullptr;
   _Float16* ffn_up = nullptr;  // already gated, so 16-bit
@@ -493,17 +515,61 @@ struct Engine::Impl {
     upload.reset();
     for (void* p : owned)
       gufo::hip::LogCleanupError(hipFree(p));
+    if (own_block)
+      gufo::hip::LogCleanupError(hipFree(own_block));
   }
 
+  // Device memory for a weight, owned for the engine's lifetime.
   void* Allocate(std::size_t bytes) {
     void* p = nullptr;
     HIP_CHECK(hipMalloc(&p, bytes));
     owned.push_back(p);
+    resident_bytes += bytes;
     return p;
   }
-  float* Buffer(std::size_t width) {
-    return static_cast<float*>(Allocate(capacity * width * sizeof(float)));
+
+  // Points every workspace buffer into block, laid out for up to rows tokens.
+  void Carve(void* block, std::size_t rows) {
+    const PassLayout at = Engine::Layout(rows);
+    // Gufo sizes the 8-bit input itself; the layout's 16-bit size covers it.
+    if (gufo::hip::QuantizedActivationBytes(at.rows, s.inner) >
+        at.rows * s.attention * sizeof(_Float16))
+      throw std::logic_error("D3 pass layout: 8-bit input does not fit");
+    auto* base = static_cast<std::uint8_t*>(block);
+    const auto f32 = [&](std::size_t offset) {
+      return reinterpret_cast<float*>(base + offset);
+    };
+    ids = reinterpret_cast<std::uint32_t*>(base + at.ids);
+    x = f32(at.x);
+    y = f32(at.y);
+    q = f32(at.q);
+    k = f32(at.k);
+    v = f32(at.v);
+    gate_values = f32(at.gate_values);
+    wide = f32(at.wide);
+    mixed = f32(at.mixed);
+    alpha = f32(at.alpha);
+    beta = f32(at.beta);
+    packed = reinterpret_cast<_Float16*>(base + at.packed);
+    ffn_gate = f32(at.ffn_gate);
+    ffn_up = reinterpret_cast<_Float16*>(base + at.ffn_up);
+    input = base + at.input;
+    segments = reinterpret_cast<int*>(base + at.segments);
+    starts = reinterpret_cast<int*>(base + at.starts);
+    spans = reinterpret_cast<int*>(base + at.spans);
+    memory = f32(at.memory);
+    positions = reinterpret_cast<std::int32_t*>(base + at.positions);
+    rope = reinterpret_cast<gufo::models::qwen::vision::DeviceRope*>(
+        base + at.rope);
+    maximum = rows;
+    capacity = at.rows;
+    ffn_rows = at.ffn_rows;
   }
+  void Unreserve() {
+    maximum = capacity = ffn_rows = 0;
+  }
+  void LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
+                 ArtifactPrecision precision);
 
   const gufo::core::GgufTensorInfo& Find(const std::string& name,
                                          std::size_t elements) {
@@ -645,13 +711,20 @@ struct Engine::Impl {
     MultiplyQ8(l.out, y, n, kHidden, kInner);
   }
 
+  // At most ffn_rows tokens at a time: one piece up to the ordinary pack cap.
+  // Chunks start on whole 256-row tiles, so every token keeps its place in
+  // its GEMM tile and gets the same bits as in one piece.
   template<class S>
   void Feedforward(const Layer& l, std::size_t n) {
     constexpr std::size_t kHidden = S::kHidden, kFfn = S::kFfn;
-    Multiply(l.ffn_gate, input, ffn_gate, n, kFfn, kHidden);
-    HalfMultiply(l.ffn_up.type, l.ffn_up.data, input, ffn_up, n, kFfn,
-                 kHidden, ffn_gate);
-    Multiply(l.ffn_down, ffn_up, y, n, kHidden, kFfn);
+    for (std::size_t first = 0; first < n; first += ffn_rows) {
+      const std::size_t rows = std::min(ffn_rows, n - first);
+      const auto* in = static_cast<const _Float16*>(input) + (first * kHidden);
+      Multiply(l.ffn_gate, in, ffn_gate, rows, kFfn, kHidden);
+      HalfMultiply(l.ffn_up.type, l.ffn_up.data, in, ffn_up, rows, kFfn,
+                   kHidden, ffn_gate);
+      Multiply(l.ffn_down, ffn_up, y + (first * kHidden), rows, kHidden, kFfn);
+    }
   }
 
   // Sets the isolated layout for a pass: ends holds the context's end, then
@@ -714,8 +787,16 @@ struct Engine::Impl {
                  std::vector<LayerTrace>* trace) {
     constexpr std::size_t kLayers = S::kLayers, kHidden = S::kHidden;
     const std::size_t n = prompt.size();
-    if (n == 0 || n > maximum)
+    if (n == 0)
       throw std::invalid_argument("the prompt does not fit");
+    // The caller sizes the workspace for its largest pass, so this is a
+    // sizing error, not an input the member could refuse.
+    if (maximum == 0)
+      throw std::runtime_error("D3 pass memory is not reserved");
+    if (n > maximum)
+      throw std::runtime_error("a D3 pass of " + std::to_string(n) +
+                               " tokens exceeds the reserved " +
+                               std::to_string(maximum));
     if (std::ranges::any_of(prompt, [](std::uint32_t token) { return token >= 248320; }))
       throw std::invalid_argument("a D3 token is outside the vocabulary");
     Isolate(ends, n);
@@ -787,16 +868,20 @@ struct Engine::Impl {
 
 };
 
-Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
-               std::size_t max_tokens, ArtifactPrecision precision)
-    : impl_(std::make_unique<Impl>()) {
-  Impl& m = *impl_;
-  m.reader = std::move(reader);
-  ValidateArtifact(*m.reader, precision);
-  if (max_tokens == 0 || max_tokens > 100000)
+namespace {
+std::size_t CheckedTokens(std::size_t tokens) {
+  if (tokens == 0 || tokens > Engine::kMaximumTokens)
     throw std::invalid_argument("D3 engine capacity must be 1..100000 tokens");
-  m.maximum = max_tokens;
-  m.capacity = (max_tokens + 255) / 256 * 256;  // gufo works in tiles
+  return tokens;
+}
+}  // namespace
+
+// Uploads every weight once. Allocates no activation memory.
+void Engine::Impl::LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
+                             ArtifactPrecision precision) {
+  Impl& m = *this;
+  m.reader = std::move(from);
+  ValidateArtifact(*m.reader, precision);
   const auto width = m.reader->GetMetadataUint64("qwen35.embedding_length");
   if (width != Shape27B::kHidden ||
       m.reader->GetMetadataString("reax.checkpoint") != "d3-ultra" ||
@@ -834,35 +919,62 @@ Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
     m.LoadLayer(i);
   if (!m.upload->Finish(&error))
     throw std::runtime_error(error);
-  m.ids = static_cast<std::uint32_t*>(m.Allocate(m.capacity * 4));
-  m.x = m.Buffer(m.s.hidden);
-  m.y = m.Buffer(m.s.hidden);
-  m.q = m.Buffer(m.s.attention);
-  m.k = m.Buffer(kKvHeads * kHeadDim);
-  m.v = m.Buffer(kKvHeads * kHeadDim);
-  m.gate_values = m.Buffer(m.s.attention);
-  m.wide = m.Buffer(2 * m.s.attention);
-  m.mixed = m.Buffer(m.s.qkv);
-  m.alpha = m.Buffer(m.s.value_heads);
-  m.beta = m.Buffer(m.s.value_heads);
-  m.packed = static_cast<_Float16*>(
-      m.Allocate(m.capacity * 2 * kKvHeads * kHeadDim * sizeof(_Float16)));
-  m.ffn_gate = m.Buffer(m.s.ffn);
-  m.ffn_up = static_cast<_Float16*>(
-      m.Allocate(m.capacity * m.s.ffn * sizeof(_Float16)));
-  // Widest 16-bit input is the attention gate's output; 8-bit is m.s.inner.
-  m.input = m.Allocate(
-      std::max(m.capacity * m.s.attention * sizeof(_Float16),
-               gufo::hip::QuantizedActivationBytes(m.capacity, m.s.inner)));
-  m.segments = static_cast<int*>(m.Allocate(m.capacity * sizeof(int)));
-  m.starts = static_cast<int*>(m.Allocate(m.capacity * sizeof(int)));
-  m.spans = static_cast<int*>(m.Allocate((m.capacity + 1) * 2 * sizeof(int)));
-  m.memory = static_cast<float*>(
-      m.Allocate(m.s.value_heads * kDim * kDim * sizeof(float)));
-  m.positions = static_cast<std::int32_t*>(
-      m.Allocate(m.capacity * 3 * sizeof(std::int32_t)));
-  m.rope = static_cast<gufo::models::qwen::vision::DeviceRope*>(
-      m.Allocate(sizeof(gufo::models::qwen::vision::DeviceRope)));
+}
+
+Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
+               ArtifactPrecision precision)
+    : impl_(std::make_unique<Impl>()) {
+  impl_->LoadModel(std::move(reader), precision);
+}
+
+Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
+               std::size_t max_tokens, ArtifactPrecision precision)
+    : impl_(std::make_unique<Impl>()) {
+  CheckedTokens(max_tokens);  // before the weights, as a refusal is cheap
+  impl_->LoadModel(std::move(reader), precision);
+  Reserve(max_tokens);
+}
+
+void Engine::Reserve(std::size_t rows, reax::PassAllocator& allocator) {
+  const std::size_t bytes = PassBytes(CheckedTokens(rows));
+  Impl& m = *impl_;
+  m.Unreserve();
+  // Another member may still have work queued on this memory on its stream.
+  HIP_CHECK(hipDeviceSynchronize());
+  if (m.own_block) {
+    HIP_CHECK(hipFree(m.own_block));
+    m.own_block = nullptr;
+    m.own_bytes = 0;
+  }
+  void* block = allocator.Take(bytes);
+  if (!block)
+    throw std::runtime_error("the pass allocator returned no D3 workspace");
+  m.Carve(block, rows);
+}
+
+void Engine::Reserve(std::size_t rows) {
+  const std::size_t bytes = PassBytes(CheckedTokens(rows));
+  Impl& m = *impl_;
+  m.Unreserve();
+  if (m.own_bytes < bytes) {
+    if (m.own_block) {
+      HIP_CHECK(hipDeviceSynchronize());
+      HIP_CHECK(hipFree(m.own_block));
+      m.own_block = nullptr;
+      m.own_bytes = 0;
+    }
+    HIP_CHECK(hipMalloc(&m.own_block, bytes));
+    m.own_bytes = bytes;
+  }
+  m.Carve(m.own_block, rows);
+}
+
+std::size_t Engine::Capacity() const {
+  return impl_->maximum;
+}
+
+std::uint64_t Engine::ResidentBytes() const {
+  return impl_->resident_bytes;
 }
 
 Engine::~Engine() = default;
