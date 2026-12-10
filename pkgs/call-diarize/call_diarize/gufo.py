@@ -511,5 +511,10 @@ def execute(args, hotwords: str) -> int:
         path = output / name
         if not path.exists() or path.read_text() != text:
             write_text_final(path, text, write_force)
-    print(f"call-diarize: wrote Gufo {'qualified' if qualified else 'candidate'} artifacts: {output}", flush=True)
-    return 0 if qualified else 2
+    canonical = qualified and output == call_dir
+    label = "qualified canonical" if canonical else "qualified candidate" if qualified else "candidate"
+    print(f"call-diarize: wrote Gufo {label} artifacts: {output}", flush=True)
+    # Exit0 is the dispatcher's permission to publish the canonical call.
+    # Qualified research evidence is still a candidate, independent of whether
+    # its directory was selected explicitly or by the manual default.
+    return 0 if canonical else 2

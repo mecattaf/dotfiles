@@ -3,6 +3,7 @@ import json
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import os
+import shutil
 import subprocess
 from pathlib import Path
 import tempfile
@@ -50,6 +51,44 @@ class TranscriptPublicationTests(unittest.TestCase):
         second = publisher.publish(self.source, self.output)
         self.assertNotEqual(first, second)
         self.assertIn('Tom: hello.', (first / 'transcript.md').read_text())
+
+    def test_raw_gufo_attempt_does_not_shadow_finished_legacy_completion(self):
+        raw = self.source / 'asr-raw-gufo'
+        raw.mkdir()
+        (raw / 'run-config.json').write_text('{"backend":"gufo"}')
+        (raw / 'attempt.body').write_text('{"error":"incomplete experiment"}')
+        result = publisher.publish(self.source, self.output)
+        self.assertEqual(json.loads((result / 'manifest.json').read_text())['asr_model'],
+                         'VibeVoice-ASR-Streaming-7B')
+        self.assertFalse((result / 'transcript.json').exists())
+        self.assertEqual((raw / 'attempt.body').read_text(), '{"error":"incomplete experiment"}')
+
+    def test_partial_or_bad_gufo_completion_markers_never_fall_back_to_legacy(self):
+        for kind in ('typed-only', 'unqualified-manifest', 'bad-manifest',
+                     'broken-manifest', 'broken-typed'):
+            with self.subTest(kind=kind):
+                source = self.root / kind
+                shutil.copytree(self.source, source)
+                raw = source / 'asr-raw-gufo'
+                if kind != 'broken-typed':
+                    raw.mkdir()
+                if kind == 'typed-only':
+                    (source / 'transcript.json').write_text('{}')
+                elif kind == 'unqualified-manifest':
+                    (raw / 'manifest.json').write_text(json.dumps({
+                        'schema': 2, 'backend': 'gufo', 'qualified': False,
+                        'all_inference_gpu_backed': True}))
+                    (source / 'transcript.json').write_text('{}')
+                elif kind == 'bad-manifest':
+                    (raw / 'manifest.json').write_text('invalid completed Gufo JSON')
+                    (source / 'transcript.json').write_text('{}')
+                elif kind == 'broken-manifest':
+                    (raw / 'manifest.json').symlink_to(source / 'missing-manifest')
+                else:
+                    (source / 'transcript.json').symlink_to(source / 'missing-transcript')
+                with self.assertRaises((OSError, ValueError)):
+                    publisher.publish(source, self.output)
+                self.assertFalse(self.output.exists())
 
     def test_concurrent_duplicate_events_converge_without_partial_directories(self):
         with ThreadPoolExecutor(max_workers=2) as workers:

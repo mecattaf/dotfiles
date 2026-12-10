@@ -57,8 +57,8 @@ def dispatch(source, extra, run=subprocess.run):
         # artifacts, with their review/provenance. No timer or new inference.
         # Resolve the sibling through the NAS's existing out-of-store link:
         # new raw files need not have a Home Manager PATH link yet.
-        # A qualified candidate can exit zero too. An explicit child directory
-        # requests evidence return only; '.' keeps canonical publication.
+        # Gufo candidates return2 even when technically qualified. Keep the
+        # explicit path check as well; '.' requests canonical publication.
         if candidate_error is None and requested_output in (None, '.'):
             publisher = Path(__file__).resolve().with_name('recording-transcript-stage')
             checked([sys.executable, str(publisher), str(source)])

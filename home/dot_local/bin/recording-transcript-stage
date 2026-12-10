@@ -65,7 +65,18 @@ def publish(source, root=None):
     for folder in ("asr-raw", "asr-raw-gufo"):
         if (source / folder).is_symlink():
             raise ValueError("ASR completion directory must not be a symlink")
-    gufo = (source / "asr-raw-gufo").exists()
+    # Raw attempts can coexist with an unchanged, finished legacy result.
+    # Only canonical Gufo completion markers own that result. Broken links
+    # count as markers too: the regular-file checks must reject them rather
+    # than fall back to another backend's old transcript.
+    canonical_gufo_manifest = os.path.lexists(source / "asr-raw-gufo/manifest.json")
+    typed_gufo_result = os.path.lexists(source / "transcript.json")
+    if (typed_gufo_result and not canonical_gufo_manifest
+            and os.path.lexists(source / "asr-raw/manifest.json")):
+        candidate_manifest = json.loads(read_regular(source / "asr-raw/manifest.json"))
+        if isinstance(candidate_manifest, dict) and candidate_manifest.get("backend") == "gufo":
+            raise ValueError("Gufo candidate artifacts are not canonical call completion")
+    gufo = canonical_gufo_manifest or typed_gufo_result
     files = GUFO_FILES if gufo else FILES
     manifest_name = "asr-raw-gufo/manifest.json" if gufo else "asr-raw/manifest.json"
     contents = {name: read_regular(source / name) for name in files}

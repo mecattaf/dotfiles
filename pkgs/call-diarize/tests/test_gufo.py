@@ -157,7 +157,7 @@ class GufoTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia",
                                              "CALL_DIARIZE_ASR_MODEL_REVISIONS": json.dumps({
                                                  "vibevoice-asr": "microsoft-mean-aotriton"})}):
-                self.assertEqual(self.execute(args), 0)
+                self.assertEqual(self.execute(args), 2)
                 self.assertIsNone(args.asr_revision)
                 config = load_json(self.call_dir / "gufo-candidate/asr-raw/run-config.json")
                 self.assertEqual(config["configured_revision"], "microsoft-mean-aotriton")
@@ -170,8 +170,8 @@ class GufoTests(unittest.TestCase):
     def test_whole_mix_http_preserves_overlapping_anonymous_speakers_and_raw_body(self):
         with server(response()) as (endpoint, received, body):
             args = self.args(endpoint)
-            self.assertEqual(self.execute(args), 0)
-            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(self.execute(args), 2)
+            self.assertEqual(self.execute(args), 2)
         self.assertEqual(len(received), 1)
         self.assertEqual(received[0][0], "/v1/audio/transcriptions")
         self.assertIn(self.source_bytes, received[0][1])
@@ -233,7 +233,7 @@ class GufoTests(unittest.TestCase):
         value = response()
         value["words"][0]["end"] = value["words"][0]["start"]
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
         self.assertEqual(artifact["words"], value["words"])
@@ -247,7 +247,7 @@ class GufoTests(unittest.TestCase):
     def test_structured_payload_is_digest_bound_and_resumed_tampering_is_rejected(self):
         with server(response()) as (endpoint, received, _):
             args = self.args(endpoint)
-            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(self.execute(args), 2)
             output = self.call_dir / "gufo-candidate"
             artifact = load_json(output / "transcript.json")
             digest = artifact["manifest"]["structured_payload_sha256"]
@@ -263,7 +263,7 @@ class GufoTests(unittest.TestCase):
         value = response()
         value["raw_model_text"] = "<spk:9> café ``` exact raw tags\n"
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
         self.assertEqual(artifact["raw_model_text"], value["raw_model_text"])
@@ -301,7 +301,7 @@ class GufoTests(unittest.TestCase):
         value.update(text="", words=[], segments=[])
         del value["raw_model_text"]
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
         self.assertIsNone(artifact["raw_model_text"])
@@ -314,7 +314,7 @@ class GufoTests(unittest.TestCase):
     def test_config_and_same_size_same_mtime_input_mutation_cannot_reuse_evidence(self):
         with server(response()) as (endpoint, received, _):
             args = self.args(endpoint)
-            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(self.execute(args), 2)
             with self.assertRaisesRegex(RuntimeError, "different inputs/options"):
                 self.execute(self.args(endpoint, "--hotwords", "Different context"))
             audio = self.call_dir / "mix.wav"
@@ -338,7 +338,7 @@ class GufoTests(unittest.TestCase):
             preserved = attempt.read_bytes()
             self.assertEqual(load_json(attempt)["error"]["type"], "KeyboardInterrupt")
             self.assertFalse((self.call_dir / "gufo-candidate/transcript.md").exists())
-            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(self.execute(args), 2)
             self.assertEqual(attempt.read_bytes(), preserved)
             self.assertEqual(len(received), 1)
 
@@ -355,7 +355,7 @@ class GufoTests(unittest.TestCase):
     def test_cached_response_must_still_match_raw_body(self):
         with server(response()) as (endpoint, received, _):
             args = self.args(endpoint)
-            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(self.execute(args), 2)
             raw = self.call_dir / "gufo-candidate/asr-raw"
             cache_path = raw / "mix.response.json"
             cached = load_json(cache_path)
@@ -395,7 +395,7 @@ class GufoTests(unittest.TestCase):
                           {"start": 0.7, "end": 1.0, "speaker": "slot:1", "word": "three"},
                           {"start": 0.8, "end": 1.4, "speaker": "slot:0", "word": "four"}]
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         text = (output / "transcript.md").read_text()
         timed = text.split("## Timed transcript\n", 1)[1].split("## Raw model text", 1)[0]
@@ -439,7 +439,7 @@ class GufoTests(unittest.TestCase):
         value["words"] = []
         del value["word_timestamp_source"]
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
         self.assertTrue(artifact["manifest"]["qualified"])
@@ -463,7 +463,7 @@ class GufoTests(unittest.TestCase):
         event = {"start": 1.8, "end": 2.0, "text": "[Footsteps]"}
         value["segments"].append(event)
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
         self.assertEqual(artifact["segments"][-1], event)
@@ -485,7 +485,7 @@ class GufoTests(unittest.TestCase):
         event = {"start": 1.8, "end": 1.8, "text": "[Human Sounds]"}
         value["segments"].append(event)
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         artifact = load_json(self.call_dir / "gufo-candidate/transcript.json")
         self.assertEqual(artifact["segments"][-1], event)
         self.assertTrue(artifact["manifest"]["qualified"])
@@ -510,7 +510,7 @@ class GufoTests(unittest.TestCase):
         value = response()
         value["words"] = list(reversed(value["words"]))
         with server(value) as (endpoint, _, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
         self.assertEqual(load_json(self.call_dir / "gufo-candidate/transcript.json")["words"], value["words"])
 
     def test_revision_mismatch_is_unqualified_and_unpinned_results_are_not_reused(self):
@@ -541,7 +541,7 @@ class GufoTests(unittest.TestCase):
         other = self.call_dir / "explicit-research"
         with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
             with server(response()) as (endpoint, _, _):
-                self.assertEqual(self.execute(self.args(endpoint, "--gufo-output-dir", str(other))), 0)
+                self.assertEqual(self.execute(self.args(endpoint, "--gufo-output-dir", str(other))), 2)
         self.assertTrue((other / "asr-raw/manifest.json").is_file())
 
     def test_production_publication_never_creates_lexical_outputs_for_partial_or_cpu_results(self):
@@ -567,11 +567,11 @@ class GufoTests(unittest.TestCase):
 
     def test_pinned_evidence_can_resume_after_remote_scratch_directory_changes(self):
         with server(response()) as (endpoint, received, _):
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
             relocated = self.call_dir.parent / "new-compute-scratch"
             shutil.copytree(self.call_dir, relocated)
             self.call_dir = relocated
-            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
             self.assertEqual(len(received), 1)
 
     def speakerless_response(self):
@@ -714,6 +714,50 @@ class GufoTests(unittest.TestCase):
         receipt = load_json(candidate / "asr-raw/mix.response.json")
         self.assertEqual((candidate / "asr-raw" / receipt["http"]["body_file"]).read_bytes(), body)
         self.assertIn("no speaker attribution", " ".join(load_json(candidate / "transcript.json")["manifest"]["review_reasons"]))
+
+    def test_default_qualified_candidate_dispatch_never_publishes_stale_legacy_completion(self):
+        source = os.environ.get("CALL_DIARIZE_REMOTE_SCRIPT", str(
+            Path(__file__).resolve().parents[3] / "home/dot_local/bin/call-diarize-remote"))
+        dispatch = types.ModuleType("qualified_candidate_dispatch")
+        dispatch.__file__ = source
+        importlib.machinery.SourceFileLoader(dispatch.__name__, source).exec_module(dispatch)
+        original = self.canonical_snapshot()
+        legacy = self.call_dir / "asr-raw"
+        legacy.mkdir()
+        (legacy / "manifest.json").write_text(json.dumps({
+            "schema": 1, "all_inference_gpu_backed": True,
+            "asr_model": "VibeVoice-ASR-Streaming-7B"}))
+        remote = self.call_dir.parent / "qualified-compute-copy"
+        commands = []
+        with server(response()) as (endpoint, _, body):
+            def run(command, *, check):
+                self.assertTrue(check)
+                commands.append(command)
+                if command[0] == "rsync" and command[-2] == str(self.call_dir) + "/":
+                    shutil.copytree(self.call_dir, remote)
+                elif command[0] == "fleet-exec":
+                    args = self.args(endpoint)
+                    args.call_dir = remote
+                    args.gufo_publish = False
+                    status = self.execute(args)
+                    self.assertEqual(status, 2)
+                    raise subprocess.CalledProcessError(status, command)
+                elif command[0] == "rsync" and command[-1] == str(self.call_dir) + "/":
+                    shutil.copytree(remote, self.call_dir, dirs_exist_ok=True,
+                                    ignore=shutil.ignore_patterns("mix.wav", "near.wav", "far.wav"))
+                elif command[-2].endswith("/recording-transcript-stage"):
+                    self.fail("a qualified candidate must not publish the older legacy completion")
+
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                dispatch.dispatch(self.call_dir, ["--asr-backend", "gufo"], run)
+            self.assertEqual(raised.exception.returncode, 2)
+        self.assert_canonical_snapshot(original)
+        self.assertFalse((self.call_dir / "asr-raw-gufo").exists())
+        self.assertEqual([command[0] for command in commands], ["ssh", "rsync", "fleet-exec", "rsync", "ssh"])
+        candidate = self.call_dir / "gufo-candidate"
+        self.assertTrue(load_json(candidate / "transcript.json")["manifest"]["qualified"])
+        receipt = load_json(candidate / "asr-raw/mix.response.json")
+        self.assertEqual((candidate / "asr-raw" / receipt["http"]["body_file"]).read_bytes(), body)
 
     def test_candidate_raw_receipts_require_byte_identity_even_with_force(self):
         original = self.canonical_snapshot()
