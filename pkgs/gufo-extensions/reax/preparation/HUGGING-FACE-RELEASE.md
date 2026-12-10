@@ -27,7 +27,9 @@ Required evidence includes:
   The private Full score cannot be recreated from public fixtures.
 - Multi-question behavior, coverage boundaries, long-input refusals/partial
   results, and repeated load/unload operation.
-- Measured peak memory and latency. For Tom's stated quality-first target,
+- Measured peak memory and latency with the same storage/staging policy and
+  separate cold-load, warm-load and steady execution results. For Tom's
+  stated quality-first target,
   a smaller or faster artifact does not win by itself.
 - A recorded comparison with the published FP8/NVFP4 serving arithmetic.
   Integer Q8 is different; a higher storage bit count does not prove a better

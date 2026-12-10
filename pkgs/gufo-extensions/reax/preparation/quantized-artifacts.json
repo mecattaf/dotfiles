@@ -1,0 +1,55 @@
+{
+  "schema": "reax-native-quantized-artifacts-v1",
+  "recorded_utc": "2026-12-10T05:10:58.923833+00:00",
+  "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "qualified": false,
+  "artifacts": [
+    {
+      "part": "d3u",
+      "nas_path": "/mnt/nas/models/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf",
+      "compute_library_path": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf",
+      "compute_local_path": "/tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf",
+      "bytes": 29879761760,
+      "sha256": "26fddf36dc00aba8396e6db7e74997cb5da4fcd2d23b95cbbd03756f9e204b6b",
+      "archive_verification": "Full copied NAS bytes SHA256-read on compute equals conversion output",
+      "quantizer_source_revision": "ed8c26150e6b0ed6e2635cab75ace5ed121482ca",
+      "policy": "Q8_0 projections, BF16 embedding/ssm_alpha/ssm_beta/ssm_out; original F32 controls and trained head",
+      "gpu_qualified": false
+    },
+    {
+      "part": "utopia",
+      "nas_path": "/mnt/nas/models/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+      "compute_library_path": "/mnt/library/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+      "compute_local_path": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf",
+      "bytes": 33962369984,
+      "sha256": "1de8c2aced2b69669c227ff8288d37ba4bce0a95da71c76571204aec122a12de",
+      "archive_verification": "Full copied NAS bytes SHA256-read on compute equals conversion output",
+      "quantizer_source_revision": "ed8c26150e6b0ed6e2635cab75ace5ed121482ca",
+      "policy": "Q8_0 dense projections, BF16 embedding; original F32 controls and trained head",
+      "gpu_qualified": false
+    }
+  ],
+  "unchanged_karpo_reference": {
+    "bytes": 61418677600,
+    "sha256": "2041fc826a7dce991c24c20425956f7e032b74d29e5c00f8aa9f8274ad78c526",
+    "precision": "published NVFP4 weights decoded to BF16; W4A16"
+  },
+  "profiles_with_all_paths_verified": [
+    {
+      "file": "library-native-benchmark.json",
+      "precision": "sequential-16bit-reference"
+    },
+    {
+      "file": "library-native-d3-q8-benchmark.json",
+      "precision": "sequential-d3-q8_0-candidate"
+    },
+    {
+      "file": "library-native-ud-q8-benchmark.json",
+      "precision": "sequential-ud-q8_0-candidate"
+    }
+  ],
+  "ensemble_weight_file_bytes_with_ud_q8": 125260809344,
+  "largest_member_weight_file_bytes": 61418677600,
+  "selection_status": "Comparison candidates only; not established as best for Strix. Retained 16-bit native reference remains primary. No Hugging Face upload.",
+  "no_gpu_inference": true
+}

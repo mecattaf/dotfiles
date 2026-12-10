@@ -1,0 +1,18 @@
+{
+  "schema": "reax14-native-reference-v1",
+  "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "precision": "sequential-ud-q8_0-candidate",
+  "parts": {
+    "utopia": {
+      "weights": "/mnt/library/weights/reax-utopia-native-q8-candidate/utopia-Q8_0-f32readout.gguf",
+      "decision_config": "/mnt/library/weights/reax-1.4-release/part-utopia/decision_config.json"
+    },
+    "karpo": {
+      "weights": "/mnt/library/weights/reax-karpo-native-reference/karpo-NVFP4-dequant-BF16-f32readout.gguf",
+      "decision_config": "/mnt/library/weights/reax-1.4-release/part-karpo/decision_config.json"
+    },
+    "d3u": {
+      "weights": "/mnt/library/weights/reax-d3u-native-q8-candidate/d3-ultra-Q8_0-conservative-f32readout.gguf"
+    }
+  }
+}

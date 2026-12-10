@@ -53,8 +53,13 @@ Q8 projection; it does not admit an arbitrary mixed-precision fallback.
 
 D3 has 352 Q8_0 /145 BF16 /354 F32 tensors, totaling 29,879,761,760 bytes.
 Utopia's completed artifact has 410 Q8_0 /1 BF16 /423 F32 tensors. Its size is
-33,962,369,984 bytes. The artifact receipts record completed output sizes and
-hashes. These are file sizes, not measured GPU memory budgets.
+33,962,369,984 bytes. The [artifact inventory](preparation/quantized-artifacts.json) records completed
+output sizes, hashes, verified persistent Library copies and unactivated profiles. These are file sizes, not measured GPU memory budgets. With sequential
+execution and Karpo unchanged, the largest member's weight-file size is still
+61.42 GB. These Q8 candidates reduce U/D storage and weight traffic; they do
+not by themselves lower that largest-member budget or prove a speed benefit.
+The quality-first target therefore does not require choosing Q8 merely to have
+a quantized release.
 
 Karpo remains unchanged because its BF16 container already holds values decoded
 from the published four-bit checkpoint. Quantizing those again introduces
@@ -83,6 +88,8 @@ with `--dry-run`, and retain the output inventory and hashes. The
 [policy inspector](tools/inspect_quantization_policy.py) reuses Gufo's parser,
 compares metadata/tokenizer/tensor layout, and verifies the trained head's raw
 bytes. The standalone C++ probes independently use the actual native binders.
+A separate probe uses Gufo's own CPU dequantizer on sampled trained rows. Its
+weight-error statistics do not bound answer changes or establish model quality.
 The latest package build receipt is
 [`native-quantization-package-build.json`](evidence/native-quantization-package-build.json);
 the earlier receipt records the original reference-only build.
@@ -97,7 +104,9 @@ requests to evaluate its resulting quantization.
 No GPU run is queued. Use the existing [manual qualification procedure](preparation/GPU-QUALIFICATION.md)
 when ownership is released, selecting the matching built package, profile and
 served model ID. Compare native component probabilities before ensemble/task
-scores; then measure memory, unload/reload and latency. CPU artifact validation
+scores; then measure memory, unload/reload and latency. Use the same storage
+and staging policy for every contender, and report loading separately from
+steady execution with cold/warm conditions stated. CPU artifact validation
 and compilation establish none of those GPU or quality properties.
 
 The [Hugging Face release conditions](preparation/HUGGING-FACE-RELEASE.md)
