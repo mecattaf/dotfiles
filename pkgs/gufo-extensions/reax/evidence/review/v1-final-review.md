@@ -29,11 +29,11 @@ GeGLU rows into `gate_` (which holds `mlp_rows x 2 x ffn` FP32, more than the
 NVFP4. Decision MLP chunks are whole up to 4,096 rows and at least 1,921 rows
 past that, so only virtual branches of 17-95 rows keep the unfused route.
 
-## Open (not fixed here)
+## Open (not fixed here, or fixed by another package)
 
 | # | Where | Finding | Why not fixed / risk |
 | --- | --- | --- | --- |
-| O1 | `tests/cpu_profile_construction.py`, `tests/differential_sidecar.py` | Export lint: HOSTPATH (9), HOSTNAME (3), PROFILEID (8) in dev-only Python checks. | `tests/` belongs to C5 (running in parallel; its step "remove host paths from tests"). The src/ findings are all fixed; see the lint result below. |
+| O1 | `tests/cpu_profile_construction.py`, `tests/differential_sidecar.py` | Export lint: HOSTPATH (9), HOSTNAME (3), PROFILEID (8) in dev-only Python checks. | Resolved by C5 (`651ede78` moved them to `tools/dev-tests/`, which the export omits). The export of the freeze candidate lints clean. |
 | O2 | `src/d3/member.cpp:109` | Under the runner the D3 engine keeps its activation pointers into the arena after `Run` returns (the Gemma member drops its workspace with an RAII guard, `gemma/member.cpp:72`). | Safe as written: every `Run` reserves before `Scores`, `Impl::Reserve` unreserves before its `Take` (`d3/engine.hip:975`), and `Forward` refuses when nothing is reserved. Only `Residency()` (dev diagnostics) reports the stale capacity. Low. |
 | O3 | `src/gemma/member.cpp:54`, `src/d3/member.cpp:79` | Load admission uses a pre-load figure (Gemma `Engine::WeightBytes`, a formula that mirrors the uploader; D3 the sum of source tensor sizes). Equality with the uploaded bytes is not asserted. | D3's figure includes the host-side readout and output norm (about 5.2 MB more than uploaded: conservative). A Gemma miss is bounded by the 2 GiB margin and shows as an upload allocation failure, not a crash. Low. |
 | O4 | `src/gemma/donor/hip/device_model.cpp:286` | A fused NVFP4 group (q|k|v, gate|up) keeps only its first segment's `input_global_scale`. | Unused: W4A16 ships (`static_assert`, `provider.cpp:49`) and no A4 code exists. Must become per segment if W4A4 is ever enabled. Informational. |
@@ -44,29 +44,38 @@ past that, so only virtual branches of 17-95 rows keep the unfused route.
 
 ## R4 shared-prefix reuse (brief review)
 
-R4 landed as `644fbed3`, `c70f4919`, `524c6699` and `804c5763`, with
-`kGemmaPrefixReuse = false` (`src/release_defaults.hpp:17`).
+R4 landed as `644fbed3`, `c70f4919`, `524c6699` and `804c5763` with
+`kGemmaPrefixReuse = false`. `e4120076` then shipped it on
+(`src/release_defaults.hpp:20`), within T3 on 85 Utopia and 33 Karpo
+multi-question rows, with M9 (bitwise or at most 1e-6) not met.
 
-- Off is inert by reading. `GemmaMember::Plan` takes
-  `max(capacity, Engine::PassRows(layout, false))`, and `PassRows` without
-  reuse is the longest virtual branch, which the positions already gave
-  (`gemma/member.cpp:45-49`). `Engine::Forward` enters the shared pass only
-  when the runtime flag is set. With one decision segment, `ForwardImpl`
-  computes the same key ends (S for shared rows, n for the rest), the same
-  `key_limit` n and the same row-0 offsets as before; the 16-row WMMA branch
-  needs a segment of 16 rows or fewer, which `ForwardDecision` refuses first.
-  R4 measured Utopia 10/10 and Karpo 8/8 rows bitwise against ext-r1 with
-  reuse off, and the V1 GPU job below covers U, K and D on the 12 P-set rows.
-- On (not shipped): per layer, each branch writes its K/V at positions
-  [S, S+b) of the single K and V slabs and attends before the next branch
-  overwrites them, on one stream: the ordering is correct. Admission
-  reserves S + sum(b) rows, and the pass falls back to Expand when tracing
-  or when a virtual branch has fewer than 96 rows.
+- On, the shipped path. Each layer runs the shared rows and then each
+  branch. Each branch writes its K/V at positions [S, S+b) of the single K
+  and V slabs and attends before the next branch overwrites them, all on one
+  stream, so the order is correct. Global key ends are S for the shared rows
+  and S+b for a branch's rows, and `key_limit` is the segment end. Sliding
+  layers keep their causal window by position, and the ring (window + rows)
+  never wraps inside one pass. `GemmaMember::Plan` reserves and admits
+  S + sum(b) rows through `Engine::PassRows` (`gemma/member.cpp:45-49`).
+  `Engine::Forward` takes the shared pass only when that fits the
+  workspace and every virtual branch has at least 96 rows. Otherwise, and
+  for traced forwards, it runs the per-question passes. The markers are
+  layout rows, so each is read out exactly as before.
+- Off was inert by reading. With one decision segment, `ForwardImpl`
+  computes the same key ends, `key_limit` and row offsets as before. R4
+  measured Utopia 10/10 and Karpo 8/8 rows bitwise against ext-r1.
+- Fused GeGLU with reuse. R4's Karpo reuse evidence predates the fused
+  GeGLU. The shared pass runs MLP chunks of at least 96 rows, so the fused
+  route is taken there and in every per-question pass the reuse rule
+  admits. The V1 GPU job (below) checks the combination against R4's
+  reuse-on Karpo rows.
 
 | # | Where | Finding | Status |
 | --- | --- | --- | --- |
-| R1 | `src/gemma/engine.hpp:88` | The comment says the reuse probabilities "are meant to be bitwise". R4 measured 37/85 Utopia and 6/20 Karpo multi-question rows bitwise (within T3; M9 missed, cause open). | Open, nit. Correct the comment when the default is reconsidered. |
-| R2 | `src/gemma/engine.hpp:90`, `src/gemma/engine.cpp` | `Engine::SetPrefixReuse` and `prefix_reuse()` have no caller, so the runtime flag always equals the constant. | Open, nit: unused API that a reviewer may ask about. Harmless. |
+| R1 | `src/gemma/engine.hpp:80` | The comment said the reuse probabilities "are meant to be bitwise". R4 measured 37/85 Utopia and 6/20 Karpo rows bitwise, all within T3. | Fixed: the comment states the measured result (V1 commit "reuse is the build constant only"). |
+| R2 | `src/gemma/engine.{hpp,cpp}` | `Engine::SetPrefixReuse` and `prefix_reuse()` had no caller, so the runtime flag always equalled the constant. | Fixed: removed. `Forward` reads `kGemmaPrefixReuse`, and every request takes the same branch as before. |
+| R3 | `tests/profile_test.cpp:157` | After `e4120076`, `reax.profile` aborted in both builds ("release metadata assertion failed"): the test still required the default to be off. | Fixed: it asserts the shipped default. The test is C5's path; V1 fixed it because C5 had finished and the freeze needs green tests. |
+| R4 | `src/gemma/donor/hip/executor.cpp` | The cause of the non-bitwise reuse results is open (R4's blocker). It is deterministic, it depends on the layout and not the member, and it is not in the member GEMMs. | Open, not a correctness defect: within T3, and the decision was made with numbers. |
 
 ## Reviewed, no finding
 
@@ -84,7 +93,7 @@ In the order the package asked for:
   with a device synchronize, unmap at the end, also on exceptions (`End` syncs
   before `ReleaseTransient`). `Take` cannot underflow (`offset <= size`).
   Gemma takes exactly `PassBytes` (two whole 2 MiB takes, `CountedPass` check
-  at `gemma/engine.cpp:164`); D3 one take of `PassBytes`, admitted as
+  at `gemma/engine.cpp:163`); D3 one take of `PassBytes`, admitted as
   `TakeBytes` (`d3/member.cpp:92`). ScratchArena carves at 2 MiB.
 - KV aliasing (`decision_pass.hpp:118`, `executor.cpp` `CreateDecisionCache`).
   One K slab and one V slab for all layers: a layer writes positions [0, n)
