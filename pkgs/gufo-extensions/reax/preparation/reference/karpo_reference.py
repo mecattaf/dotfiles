@@ -151,6 +151,7 @@ def make_backend_class(torch, nv4_ct, opts):
             anon_before = proc_status_bytes("RssAnon")
             sampler = AnonSampler()
             if dev.type == "cuda":
+                torch.cuda.init()            # reset_peak_memory_stats does not lazy-init: "Invalid device argument" otherwise
                 torch.cuda.reset_peak_memory_stats(dev)
                 base_alloc = torch.cuda.memory_allocated(dev)
             # from_pretrained(device_map=...) needs `accelerate`, which the compute Torch closure lacks (ValueError in
@@ -376,6 +377,19 @@ def main():
     if transformers.__version__ != "5.17.0":
         raise SystemExit(f"Transformers {transformers.__version__}: the pinned 5.17.0 overlay was not selected")
     torch.set_num_threads(a.threads)
+    if a.run_gpu:
+        # ROCm gfx1151: the default SDPA dispatch picks the memory-efficient kernel for the 512-wide global-attention heads
+        # (hipErrorProfilerNotInitialized, measured G1k 2026-12-10; flash has no kernel). The MATH backend is correct there
+        # (max |err| 0.0156 = one BF16 ulp vs an FP64 reference). Heads of width <= 256 keep the default dispatch.
+        from torch.nn.attention import sdpa_kernel, SDPBackend
+        _sdpa = torch.nn.functional.scaled_dot_product_attention
+
+        def _sdpa_wide_math(q, k, v, *args, **kw):
+            if q.shape[-1] > 256:
+                with sdpa_kernel(SDPBackend.MATH):
+                    return _sdpa(q, k, v, *args, **kw)
+            return _sdpa(q, k, v, *args, **kw)
+        torch.nn.functional.scaled_dot_product_attention = _sdpa_wide_math
     from engine import nv4_ct
     import nvfp4_torch_emulation as emu
     device = "cuda:0" if a.run_gpu else "cpu"
@@ -394,6 +408,7 @@ def main():
             "precision": ("W4A16: released NVFP4 weights decoded to BF16, BF16 activations" if a.activation == "bf16"
                           else f"W4A4-emulated (activation rounding only), GEMM {a.a4_gemm}"),
             "not_original_bf16_karpo": True,
+            "sdpa_head_dim_gt_256_backend": "MATH" if a.run_gpu else "default",
             "backend": "KarpoGemmaBackend kernel=reference dtype=bf16 attn=sdpa (registry karpo-decision-31b), NVFP4 weights",
             "transformers": transformers.__version__, "torch": torch.__version__, "torch_hip": getattr(torch.version, "hip", None),
             "python": platform.python_version(), "requests": len(requests), "host": socket.gethostname(),
