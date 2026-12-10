@@ -943,6 +943,9 @@ void Engine::Impl::LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,
     m.LoadLayer(i);
   if (!m.upload->Finish(&error))
     throw std::runtime_error(error);
+  // Every copy has landed. Its 16 pinned staging buffers and reader threads
+  // would otherwise stay with the resident weights for the engine's life.
+  m.upload.reset();
 }
 
 Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,
