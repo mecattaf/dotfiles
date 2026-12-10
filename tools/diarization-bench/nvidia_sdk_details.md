@@ -35,6 +35,26 @@ is emitted only after checked graph work has executed. Tokenization,
 resampling and CTC alignment bookkeeping remain CPU preprocessing and
 postprocessing, outside the neural execution claim.
 
+Strict decoder fallback is a terminal error for that loaded engine. The pinned
+CPU backend polls `llama_context_params.abort_callback` after each operation
+and propagates `GGML_STATUS_ABORTED`; it can finish the observed CPU operation
+before stopping. Vulkan provides no corresponding abort hook. Evaluation
+boundaries therefore also check the sticky fallback flag immediately before
+and after every decode/prepare/launch, before partial outputs are consumed.
+Speculative processing boundaries receive the same check. Subsequent requests
+fail before encoding or recurrent/KV state work, with an explicit quarantine
+and unload/reload-required error. The flag is never reset on a possibly
+corrupted engine. No retry or model fallback is introduced. Successful GPU
+arithmetic, sampling, prompts, quantization and non-strict behavior are unchanged.
+
+The CPU GGML scheduler test exercises the actual native abort hook, verifies
+that a nominal scheduler success without that hook still cannot expose partial
+outputs, checks that a quarantined engine never enters its next evaluation,
+and checks unchanged non-strict computation. It links only GGML CPU/base,
+initializes only the CPU backend and uses no model or GPU. The SDK's Nix
+installed-package check builds and runs this test alongside its public CMake
+consumer compile/link check.
+
 CPU preparation completed on strix-coordinator through runtime-test:
 
 - Patched Vulkan SDK built and installed under
@@ -47,7 +67,8 @@ CPU preparation completed on strix-coordinator through runtime-test:
   failed execution evidence, invalid bounds/input and cancellation checks.
 - The Gufo version command reports the provider available without HIP.
 
-Actual GPU execution, numerical comparison, cancellation latency and call
-publication remain qualification work; CPU compilation and fake ABI tests do
-not establish those claims. The root agent owns serialized GPU execution and
-the production integration.
+This document records CPU preparation. Actual GPU execution, numerical
+comparison and call publication are recorded separately in
+`docs/nemotron-call-transcription.md`; CPU compilation and fake ABI tests do
+not establish those claims. Cancellation plumbing is tested, while measured
+real-request cancellation latency remains a separate qualification.

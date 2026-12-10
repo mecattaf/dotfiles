@@ -466,43 +466,36 @@ index deac300..e556edd 100644
              auto ms = [](auto a, auto b) {
                  return std::chrono::duration<double, std::milli>(b - a).count();
 diff --git a/src/speechlm/salm_engine.cpp b/src/speechlm/salm_engine.cpp
-index f8cdd44..b8d64f7 100644
+index f8cdd44..a56bc50 100644
 --- a/src/speechlm/salm_engine.cpp
 +++ b/src/speechlm/salm_engine.cpp
-@@ -169,6 +169,32 @@ constexpr size_t kEncoderAhead = 256;
+@@ -32,6 +32,7 @@
+ #include "pee/timestamp_alignment.h"
+ #include "runtime.h"
+ #include "salm_guards.h"
++#include "salm_gpu_guard.h"
+ #include "salm_policy.h"
+ #include "speculative.h"
+ #include "types.h"
+@@ -169,6 +170,7 @@ constexpr size_t kEncoderAhead = 256;
  
  struct SalmEngine::Impl {
      SalmConfig cfg;
-+    std::atomic<uint64_t> decoder_gpu_nodes{0};
-+    std::atomic<bool> decoder_cpu_fallback{false};
-+    static bool verify_decoder_node(ggml_tensor* tensor, bool ask, void* data) {
-+        auto* self = static_cast<Impl*>(data);
-+        if (!ask)
-+            return !self->decoder_cpu_fallback.load();
-+        if ((tensor->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 || tensor->op == GGML_OP_NONE ||
-+            (tensor->op == GGML_OP_VIEW || tensor->op == GGML_OP_RESHAPE ||
-+             tensor->op == GGML_OP_PERMUTE || tensor->op == GGML_OP_TRANSPOSE))
-+            return false;
-+        const ggml_tensor* storage = tensor;
-+        while (storage->view_src)
-+            storage = storage->view_src;
-+        auto* type = storage->buffer ? ggml_backend_buffer_get_type(storage->buffer) : nullptr;
-+        auto* device = type ? ggml_backend_buft_get_device(type) : nullptr;
-+        const auto kind = device ? ggml_backend_dev_type(device) : GGML_BACKEND_DEVICE_TYPE_CPU;
-+        const bool gpu = (kind == GGML_BACKEND_DEVICE_TYPE_GPU || kind == GGML_BACKEND_DEVICE_TYPE_IGPU)
-+                         && !ggml_backend_buft_is_host(type);
-+        if (!gpu) {
-+            self->decoder_cpu_fallback.store(true);
-+            // Observe this node so the callback can stop the graph immediately after it.
-+            return true;
-+        }
-+        self->decoder_gpu_nodes.fetch_add(1);
-+        return false;
-+    }
++    DecoderGpuGuard decoder_guard;
      std::vector<llama_model_tensor_buft_override> buft_overrides;  // null-terminated when set
      std::vector<std::string> cpu_moe_patterns;   // the n_cpu_moe overrides' patterns, owned here
      ggml_backend_dev_t decoder_devices[2] = {};  // the decoder's GPU (null-terminated list)
-@@ -460,7 +486,7 @@ struct SalmEngine::Impl {
+@@ -355,7 +357,8 @@ struct SalmEngine::Impl {
+     bool prepare_ok = false;
+ 
+     explicit Impl(SalmConfig c)
+-        : cfg(std::move(c)), bm(make_params(cfg)), pee(bm, cfg.encoder_path, false, cfg.ctc_path) {
++        : cfg(std::move(c)), decoder_guard(cfg.require_gpu_compute), bm(make_params(cfg)),
++          pee(bm, cfg.encoder_path, false, cfg.ctc_path) {
+ #if SALM_FAST_PATH
+         // the serving kernels need an NVIDIA GPU of compute capability 8.0 or newer, and every
+         // decoder weight on it
+@@ -460,7 +463,7 @@ struct SalmEngine::Impl {
              mp.split_mode = LLAMA_SPLIT_MODE_NONE;
              mp.main_gpu = 0;
          }
@@ -511,20 +504,33 @@ index f8cdd44..b8d64f7 100644
              if (!decoder_devices[0])
                  throw std::runtime_error("embedding GPU device not found");
              buft_overrides.push_back(
-@@ -524,6 +550,12 @@ struct SalmEngine::Impl {
+@@ -524,6 +527,14 @@ struct SalmEngine::Impl {
          cp.n_ubatch = fast ? cfg.n_batch : std::min(cfg.n_batch, kUpstreamUbatch);
          cp.n_threads = cfg.threads;
          cp.n_threads_batch = cfg.threads;
 +        if (cfg.require_gpu_compute) {
 +            if (cfg.gpu < 0 || cfg.n_cpu_moe != 0)
 +                throw std::invalid_argument("strict GPU inference requires GPU and zero CPU MoE layers");
-+            cp.cb_eval = &Impl::verify_decoder_node;
-+            cp.cb_eval_user_data = this;
++            cp.cb_eval = &DecoderGpuGuard::eval_callback;
++            cp.cb_eval_user_data = &decoder_guard;
++            cp.abort_callback = &DecoderGpuGuard::abort_callback;
++            cp.abort_callback_data = &decoder_guard;
 +        }
          // One KV pool on every path: a sequence may use cells up to max_context while the pool
          // holds them (the batched path's ragged batches need it too).
          cp.kv_unified = true;
-@@ -901,6 +933,7 @@ struct SalmEngine::Impl {
+@@ -834,7 +845,9 @@ struct SalmEngine::Impl {
+             tok_batch.n_tokens = static_cast<int32_t>(n);
+             decode(tok_batch);
+             if (spec)
+-                common_speculative_process(spec, tok_batch);  // the drafter ingests the prefix too
++                decoder_guard.evaluate([&] {
++                    return common_speculative_process(spec, tok_batch);  // drafter ingests prefix too
++                });
+             n = 0;
+         };
+         for (const auto& e : todo) {
+@@ -901,6 +914,7 @@ struct SalmEngine::Impl {
      static ggml_runtime::Params make_params(const SalmConfig& c) {
          ggml_runtime::Params p;
          p.use_gpu = c.gpu >= 0;
@@ -532,10 +538,105 @@ index f8cdd44..b8d64f7 100644
          p.gpu_device_idx = std::max(c.gpu, 0);
          return p;
      }
-@@ -2844,6 +2877,23 @@ SalmEngine::batched() const {
+@@ -1209,14 +1223,14 @@ struct SalmEngine::Impl {
+             dft_pos[i] = tok_batch.pos[i] - s->dft_offset;
+         }
+         view.pos = dft_pos.data();
+-        common_speculative_process(spec, view);
++        decoder_guard.evaluate([&] { return common_speculative_process(spec, view); });
+     }
+ 
+     void decode(llama_batch& b) {
+         char tag[64];
+         std::snprintf(tag, sizeof(tag), "llama_decode n=%d%s", b.n_tokens, b.embd ? " embd" : "");
+         ggml_nvtx::range nvtx_r(tag);
+-        const int rc = llama_decode(ctx, b);
++        const int rc = decoder_guard.evaluate([&] { return llama_decode(ctx, b); });
+         if (rc != 0)
+             throw std::runtime_error("llama_decode failed with " + std::to_string(rc));
+     }
+@@ -1299,7 +1313,7 @@ struct SalmEngine::Impl {
+             if (!deferred.empty()) {
+                 {
+                     ggml_nvtx::range nvtx_p("llama_decode_prepare");
+-                    prepared = llama_decode_prepare(ctx, tok_batch) == 0;
++                    prepared = decoder_guard.evaluate([&] { return llama_decode_prepare(ctx, tok_batch); }) == 0;
+                 }
+                 sample(deferred);
+             }
+@@ -1307,7 +1321,9 @@ struct SalmEngine::Impl {
+                 char tag[64];
+                 std::snprintf(tag, sizeof(tag), "llama_decode_launch n=%zu", n);
+                 ggml_nvtx::range nvtx_l(tag);
+-                const int rc = llama_decode_launch(ctx, nullptr, static_cast<int32_t>(n));
++                const int rc = decoder_guard.evaluate([&] {
++                    return llama_decode_launch(ctx, nullptr, static_cast<int32_t>(n));
++                });
+                 if (rc != 0)
+                     throw std::runtime_error(
+                         "llama_decode_launch failed with " + std::to_string(rc));
+@@ -1857,8 +1873,9 @@ struct SalmEngine::Impl {
+             std::snprintf(tag2, sizeof(tag2), "llama_decode n=%zu launch", lanes.size());
+             ggml_nvtx::range nvtx_l(tag2);
+ #if SALM_FAST_PATH
+-            const int rc =
+-                llama_decode_launch(ctx, pend_tok.data(), static_cast<int32_t>(pend_tok.size()));
++            const int rc = decoder_guard.evaluate([&] {
++                return llama_decode_launch(ctx, pend_tok.data(), static_cast<int32_t>(pend_tok.size()));
++            });
+             if (rc != 0)
+                 throw std::runtime_error("llama_decode_launch failed with " + std::to_string(rc));
+ #endif
+@@ -1896,7 +1913,7 @@ struct SalmEngine::Impl {
+                 }
+                 tok_batch.n_tokens = static_cast<int32_t>(n);
+                 ggml_nvtx::range nvtx_p("llama_decode_prepare");
+-                if (llama_decode_prepare(ctx, tok_batch) == 0) {
++                if (decoder_guard.evaluate([&] { return llama_decode_prepare(ctx, tok_batch); }) == 0) {
+                     for (Slot* s : next) s->pos++;
+                     pend_lanes = std::move(next);
+                     pend_ready = true;
+@@ -1929,7 +1946,10 @@ struct SalmEngine::Impl {
+                 /* .result   = */ &s->draft,
+             };
+         }
+-        common_speculative_draft(spec);
++        decoder_guard.evaluate([&] {
++            common_speculative_draft(spec);
++            return 0;
++        });
+         // Drafting extended the draft context with the candidate tokens; process()
+         // will re-decode the verified rows at those positions, so drop them first
+         // (the server does the same right after drafting).
+@@ -1980,7 +2000,10 @@ struct SalmEngine::Impl {
+                 llama_memory_seq_rm(mem, s->seq_id, cut, -1);
+                 llama_memory_seq_rm(llama_get_memory(ctx_dft), s->seq_id, cut - s->dft_offset, -1);
+             }
+-            common_speculative_accept(spec, s->seq_id, static_cast<uint16_t>(n_acc));
++            decoder_guard.evaluate([&] {
++                common_speculative_accept(spec, s->seq_id, static_cast<uint16_t>(n_acc));
++                return 0;
++            });
+             s->pos += static_cast<llama_pos>(accepted.size());
+             s->last = accepted.back();
+             s->pending = std::move(accepted);
+@@ -2031,6 +2054,7 @@ struct SalmEngine::Impl {
+     // Request rows are recycled once their result has been handed out, so a long
+     // serve() holds only in-flight requests.
+     void serve(const SalmPull& pull, const SalmDone& done, SalmStats* stats) {
++        decoder_guard.require_healthy();
+         ggml_nvtx::range run_range("salm.run");
+         SalmStats st;
+         timestamp_ready.clear();
+@@ -2844,6 +2868,27 @@ SalmEngine::batched() const {
      return impl_->fast;
  }
  
++void
++SalmEngine::require_healthy() const {
++    impl_->decoder_guard.require_healthy();
++}
++
 +SalmGpuProvenance
 +SalmEngine::gpu_provenance() const {
 +    SalmGpuProvenance out;
@@ -548,8 +649,7 @@ index f8cdd44..b8d64f7 100644
 +    out.decoder_backend = registry ? ggml_backend_reg_name(registry) : "";
 +    out.decoder_device = decoder ? ggml_backend_dev_description(decoder) : "";
 +    out.encoder_verified = impl_->cfg.require_gpu_compute && impl_->bm.verified_gpu_nodes() > 0;
-+    out.decoder_verified = impl_->cfg.require_gpu_compute && impl_->decoder_gpu_nodes.load() > 0 &&
-+                           !impl_->decoder_cpu_fallback.load();
++    out.decoder_verified = impl_->decoder_guard.verified();
 +    return out;
 +}
 +
@@ -557,7 +657,7 @@ index f8cdd44..b8d64f7 100644
  SalmEngine::sample_rate() const {
      return impl_->pee.cfg().sample_rate;
 diff --git a/src/speechlm/salm_engine.h b/src/speechlm/salm_engine.h
-index ce25836..01a8ee8 100644
+index ce25836..8d3206b 100644
 --- a/src/speechlm/salm_engine.h
 +++ b/src/speechlm/salm_engine.h
 @@ -35,6 +35,7 @@ struct SalmConfig {
@@ -580,16 +680,18 @@ index ce25836..01a8ee8 100644
  class SalmEngine {
     public:
      explicit SalmEngine(SalmConfig cfg);
-@@ -182,6 +188,7 @@ class SalmEngine {
+@@ -182,6 +188,9 @@ class SalmEngine {
      // The batched serving path (patched ggml, CUDA, Nemotron-H MoE decoder) rather than upstream
      // llama.cpp behavior.
      bool batched() const;
 +    SalmGpuProvenance gpu_provenance() const;
++    // Thread-safe: a strict decoder fallback quarantines this engine until unload.
++    void require_healthy() const;
  
      // The first special token of the decoder's tokenizer that `text` tokenizes into (the added
      // tokens: control or user-defined), other than the audio locator and the speaker, event and
 diff --git a/src/speechlm/salm_recognizer.cpp b/src/speechlm/salm_recognizer.cpp
-index f9f38da..bc6d82d 100644
+index f9f38da..b7ce2ad 100644
 --- a/src/speechlm/salm_recognizer.cpp
 +++ b/src/speechlm/salm_recognizer.cpp
 @@ -78,6 +78,7 @@ engine_config(const asr::RecognizerConfig& c) {
@@ -600,7 +702,15 @@ index f9f38da..bc6d82d 100644
      return out;
  }
  
-@@ -143,7 +144,11 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+@@ -104,6 +105,7 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+     asr::Result recognize(
+         const float* samples, size_t n, asr::AsrRequestOptions opts, const std::string& language,
+         int rate) override {
++        engine_.require_healthy();
+         if (opts.needs_word_timings() && engine_.config().ctc_path.empty())
+             throw std::invalid_argument(
+                 "SALM word timestamps and diarization need the CTC timestamp head, which this "
+@@ -143,7 +145,11 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
          const double seconds = static_cast<double>(n) / rate;
          if (const auto error = policy::duration_limit_error(seconds))
              throw std::invalid_argument(*error);
@@ -613,7 +723,7 @@ index f9f38da..bc6d82d 100644
          if (n == 0)
              return {};
          // Near-digital silence: an empty transcript, no encoder or decoder work and no usage.
-@@ -232,6 +237,14 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+@@ -232,6 +238,14 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
          details->prompt_tokens = static_cast<int>(usage->prompt_tokens);
          details->audio_tokens = static_cast<int>(usage->audio_tokens.value_or(0));
          details->completion_tokens = static_cast<int>(usage->completion_tokens);
@@ -628,3 +738,232 @@ index f9f38da..bc6d82d 100644
          auto result = to_asr_result(raw, opts, language, postproc_);
          result.speechlm = std::move(details);
          return result;
+diff --git a/tests/cpp/speechlm/CMakeLists.txt b/tests/cpp/speechlm/CMakeLists.txt
+index a3d2f4f..1e8fee6 100644
+--- a/tests/cpp/speechlm/CMakeLists.txt
++++ b/tests/cpp/speechlm/CMakeLists.txt
+@@ -1,5 +1,9 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++add_executable(test_salm_gpu_guard test_salm_gpu_guard.cpp)
++target_include_directories(test_salm_gpu_guard PRIVATE ${CMAKE_SOURCE_DIR}/src/speechlm)
++target_link_libraries(test_salm_gpu_guard PRIVATE ggml-cpu ggml-base)
++add_test(NAME salm_gpu_guard COMMAND test_salm_gpu_guard)
+ foreach(name test_pee_parity test_ctc_timestamp test_salm_recognizer test_salm_guards)
+     add_executable(${name} ${name}.cpp)
+     target_link_libraries(${name} PRIVATE nemo_speech_speechlm)
+diff --git a/src/speechlm/salm_gpu_guard.h b/src/speechlm/salm_gpu_guard.h
+new file mode 100644
+index 0000000..0355d2d
+--- /dev/null
++++ b/src/speechlm/salm_gpu_guard.h
+@@ -0,0 +1,84 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <atomic>
++#include <cstdint>
++#include <stdexcept>
++#include <utility>
++
++#include "ggml-backend.h"
++
++namespace nemo_speech::speechlm {
++
++// CPU fallback can leave recurrent/KV state partially updated. Quarantine is
++// intentionally permanent for this engine; only unloading it creates clean state.
++class DecoderGpuGuard {
++   public:
++    explicit DecoderGpuGuard(bool enabled) : enabled_(enabled) {}
++
++    void require_healthy() const {
++        if (quarantined())
++            throw std::runtime_error(
++                "strict GPU inference: decoder runner quarantined after CPU/unassigned arithmetic; "
++                "unload/reload the model before another request");
++    }
++
++    template <class Evaluate>
++    int evaluate(Evaluate&& evaluate) {
++        require_healthy();
++        int rc;
++        try {
++            rc = std::forward<Evaluate>(evaluate)();
++        }
++        catch (...) {
++            require_healthy();
++            throw;
++        }
++        // A scheduler callback's false return alone can report SUCCESS after
++        // stopping only one split. Never let the caller use partial outputs.
++        require_healthy();
++        return rc;
++    }
++
++    bool quarantined() const { return enabled_ && cpu_fallback_.load(); }
++    bool verified() const { return enabled_ && gpu_nodes_.load() > 0 && !quarantined(); }
++
++    static bool abort_callback(void* data) {
++        return static_cast<DecoderGpuGuard*>(data)->quarantined();
++    }
++
++    static bool eval_callback(ggml_tensor* tensor, bool ask, void* data) {
++        auto& self = *static_cast<DecoderGpuGuard*>(data);
++        if (!self.enabled_)
++            return false;
++        if (!ask)
++            return !self.quarantined();
++        if ((tensor->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 || tensor->op == GGML_OP_NONE ||
++            tensor->op == GGML_OP_VIEW || tensor->op == GGML_OP_RESHAPE ||
++            tensor->op == GGML_OP_PERMUTE || tensor->op == GGML_OP_TRANSPOSE)
++            return false;
++        const ggml_tensor* storage = tensor;
++        while (storage->view_src)
++            storage = storage->view_src;
++        auto* type = storage->buffer ? ggml_backend_buffer_get_type(storage->buffer) : nullptr;
++        auto* device = type ? ggml_backend_buft_get_device(type) : nullptr;
++        const auto kind = device ? ggml_backend_dev_type(device) : GGML_BACKEND_DEVICE_TYPE_CPU;
++        const bool gpu = (kind == GGML_BACKEND_DEVICE_TYPE_GPU || kind == GGML_BACKEND_DEVICE_TYPE_IGPU)
++                         && !ggml_backend_buft_is_host(type);
++        if (!gpu) {
++            self.cpu_fallback_.store(true);
++            // The CPU backend's native abort hook stops after this operation.
++            // Other backends still have the explicit evaluation-boundary check.
++            return true;
++        }
++        self.gpu_nodes_.fetch_add(1);
++        return false;
++    }
++
++   private:
++    const bool enabled_;
++    std::atomic<std::uint64_t> gpu_nodes_{0};
++    std::atomic<bool> cpu_fallback_{false};
++};
++
++}  // namespace nemo_speech::speechlm
+diff --git a/tests/cpp/speechlm/test_salm_gpu_guard.cpp b/tests/cpp/speechlm/test_salm_gpu_guard.cpp
+new file mode 100644
+index 0000000..a20ed72
+--- /dev/null
++++ b/tests/cpp/speechlm/test_salm_gpu_guard.cpp
+@@ -0,0 +1,119 @@
++// SPDX-License-Identifier: Apache-2.0
++#include "salm_gpu_guard.h"
++
++#include <iostream>
++#include <stdexcept>
++#include <string>
++
++#include "ggml-cpu.h"
++
++using nemo_speech::speechlm::DecoderGpuGuard;
++
++namespace {
++void require(bool condition, const char* message) {
++    if (!condition)
++        throw std::runtime_error(message);
++}
++
++struct CpuGraph {
++    ggml_context* context = nullptr;
++    ggml_backend_t backend = nullptr;
++    ggml_backend_sched_t scheduler = nullptr;
++    ggml_cgraph* graph = nullptr;
++    ggml_tensor* output = nullptr;
++
++    CpuGraph() {
++        context = ggml_init({64 * 1024, nullptr, true});
++        require(context != nullptr, "CPU test context allocation failed");
++        auto* left = ggml_new_tensor_1d(context, GGML_TYPE_F32, 1);
++        auto* right = ggml_new_tensor_1d(context, GGML_TYPE_F32, 1);
++        ggml_set_input(left);
++        ggml_set_input(right);
++        output = ggml_mul(context, ggml_add(context, left, right), right);
++        ggml_set_output(output);
++        graph = ggml_new_graph_custom(context, 16, false);
++        ggml_build_forward_expand(graph, output);
++        // Initialize only the CPU backend: this test never enumerates a GPU.
++        backend = ggml_backend_cpu_init();
++        require(backend != nullptr, "CPU backend creation failed");
++        ggml_backend_cpu_set_n_threads(backend, 1);
++        scheduler = ggml_backend_sched_new(&backend, nullptr, 1, 16, false, false);
++        require(scheduler != nullptr && ggml_backend_sched_alloc_graph(scheduler, graph),
++                "CPU graph allocation failed");
++        const float a = 2, b = 3;
++        ggml_backend_tensor_set(left, &a, 0, sizeof(a));
++        ggml_backend_tensor_set(right, &b, 0, sizeof(b));
++    }
++    ~CpuGraph() {
++        if (scheduler)
++            ggml_backend_sched_free(scheduler);
++        if (backend)
++            ggml_backend_free(backend);
++        if (context)
++            ggml_free(context);
++    }
++};
++
++void exercise(bool strict, bool native_abort) {
++    CpuGraph graph;
++    DecoderGpuGuard guard(strict);
++    ggml_backend_sched_set_eval_callback(graph.scheduler, &DecoderGpuGuard::eval_callback, &guard);
++    if (native_abort)
++        ggml_backend_cpu_set_abort_callback(graph.backend, &DecoderGpuGuard::abort_callback, &guard);
++    int status = -999;
++    bool output_consumed = false;
++    std::string error;
++    try {
++        guard.evaluate([&] {
++            status = ggml_backend_sched_graph_compute(graph.scheduler, graph.graph);
++            return status;
++        });
++        output_consumed = true;
++    }
++    catch (const std::runtime_error& failure) {
++        error = failure.what();
++    }
++    if (!strict) {
++        float result = 0;
++        ggml_backend_tensor_get(graph.output, &result, 0, sizeof(result));
++        require(status == GGML_STATUS_SUCCESS && output_consumed && error.empty() && result == 15,
++                "non-strict CPU evaluation changed");
++        require(!guard.quarantined(), "non-strict evaluation quarantined a runner");
++        return;
++    }
++    require(status == (native_abort ? GGML_STATUS_ABORTED : GGML_STATUS_SUCCESS),
++            "native CPU abort or scheduler callback behavior changed");
++    require(!output_consumed && guard.quarantined() && !guard.verified(),
++            "strict fallback exposed partial output or GPU proof");
++    require(error.find("quarantined") != std::string::npos &&
++                error.find("unload/reload") != std::string::npos,
++            "strict failure did not explain required reload");
++    bool next_evaluation_entered = false;
++    try {
++        guard.evaluate([&] {
++            next_evaluation_entered = true;
++            return 0;
++        });
++        throw std::logic_error("quarantined runner accepted another evaluation");
++    }
++    catch (const std::runtime_error&) {
++    }
++    require(!next_evaluation_entered && guard.quarantined(),
++            "quarantine was reset or failed to reject the next evaluation");
++}
++}  // namespace
++
++int main() {
++    try {
++        exercise(true, true);
++        exercise(true, false);
++        exercise(false, true);
++        std::cout << "strict GPU guard: native CPU abort, partial-success rejection, sticky quarantine, "
++                     "and unchanged non-strict computation passed\n";
++        return 0;
++    }
++    catch (const std::exception& failure) {
++        std::cerr << failure.what() << '\n';
++        return 1;
++    }
++}

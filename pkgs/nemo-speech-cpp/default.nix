@@ -102,6 +102,13 @@ stdenv.mkDerivation {
     find_package(NeMoSpeech 0.3.1 EXACT CONFIG REQUIRED COMPONENTS ASR)
     add_executable(sdk_consumer sdk_consumer.cpp)
     target_link_libraries(sdk_consumer PRIVATE NeMoSpeech::ASR)
+    add_executable(sdk_gpu_guard "''${NEMO_GUARD_TEST_SOURCE_DIR}/tests/cpp/speechlm/test_salm_gpu_guard.cpp")
+    target_include_directories(sdk_gpu_guard PRIVATE
+      "''${NEMO_GUARD_TEST_SOURCE_DIR}/src/speechlm"
+      "''${NEMO_GUARD_TEST_SOURCE_DIR}/llama.cpp/ggml/include")
+    find_library(GGML_CPU_LIBRARY NAMES ggml-cpu PATHS "''${NEMO_SDK_LIBDIR}" NO_DEFAULT_PATH REQUIRED)
+    find_library(GGML_BASE_LIBRARY NAMES ggml-base PATHS "''${NEMO_SDK_LIBDIR}" NO_DEFAULT_PATH REQUIRED)
+    target_link_libraries(sdk_gpu_guard PRIVATE "''${GGML_CPU_LIBRARY}" "''${GGML_BASE_LIBRARY}")
     EOF
     cat > "$TMPDIR/nemo-sdk-consumer/sdk_consumer.cpp" <<'EOF'
     #include <nemo_speech/asr.h>
@@ -109,9 +116,14 @@ stdenv.mkDerivation {
     int main() { return nemo_speech_asr_sdk_abi_version() != 3; }
     EOF
     cmake -S "$TMPDIR/nemo-sdk-consumer" -B "$TMPDIR/nemo-sdk-consumer/build" \
-      -DNeMoSpeech_DIR="$out/lib/cmake/NeMoSpeech"
+      -DNeMoSpeech_DIR="$out/lib/cmake/NeMoSpeech" \
+      -DNEMO_GUARD_TEST_SOURCE_DIR="$NIX_BUILD_TOP/$sourceRoot" \
+      -DNEMO_SDK_LIBDIR="$out/lib"
     # Compile/link the public consumer without loading a model or probing a GPU.
     cmake --build "$TMPDIR/nemo-sdk-consumer/build" --parallel 1
+    # This executable links only GGML CPU/base, never loads a model, and verifies
+    # the pinned native abort behavior before checking quarantine boundaries.
+    "$TMPDIR/nemo-sdk-consumer/build/sdk_gpu_guard"
     runHook postInstallCheck
   '';
 
