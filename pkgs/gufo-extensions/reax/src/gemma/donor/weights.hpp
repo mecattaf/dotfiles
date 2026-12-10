@@ -25,6 +25,11 @@ struct TensorRef {
   std::uint64_t file_offset{0};  ///< Byte offset inside the owning shard.
   std::uint32_t shard{0};        ///< Mapped region index in the reader.
   std::string_view name;
+  // compressed-tensors NVFP4 (Karpo). Set iff nv_scales != nullptr; then `data` is the
+  // packed E2M1 nibble array [rows][cols/2] (element 2i low nibble, 2i+1 high nibble).
+  const void* nv_scales{nullptr};      // E4M3FN block scales [rows][cols/16]
+  float nv_weight_global_scale{0.0F};  // FP32 scalar weight_global_scale
+  float nv_input_global_scale{0.0F};   // FP32 scalar input_global_scale (A4 only)
 
   [[nodiscard]] bool empty() const noexcept { return data == nullptr; }
   /// Encoded bytes of one row (`cols` elements) in this format.
