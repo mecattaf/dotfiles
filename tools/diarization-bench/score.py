@@ -9,12 +9,12 @@ from pathlib import Path
 from prepare import json_bytes, normalize_text, sha256
 
 
-def validate_rows(rows, duration):
+def validate_rows(rows, duration, *, allow_point=False):
     for row in rows:
         start, end = row["start"], row["end"]
         if not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (start, end)):
             raise ValueError("non-finite or non-numeric segment boundary")
-        if not 0 <= start < end <= duration + 1e-6:
+        if not (0 <= start <= end <= duration + 1e-6) or (start == end and not allow_point):
             raise ValueError(f"segment outside fixture or empty: {row}")
         if not isinstance(row["speaker"], str) or not row["speaker"].strip():
             raise ValueError("speaker must be a non-empty string")
@@ -63,8 +63,10 @@ def score(reference, hypothesis):
         raise ValueError("complete output must account for the full input including silence")
     validate_rows(reference["segments"], duration)
     validate_rows(hypothesis["segments"], duration)
-    validate_rows(reference.get("words", []), duration)
-    validate_rows(hypothesis.get("words", []), duration)
+    # CTC can emit a word at a single instant. Keep the native point rather
+    # than inventing a duration; speech-activity intervals still must be nonempty.
+    validate_rows(reference.get("words", []), duration, allow_point=True)
+    validate_rows(hypothesis.get("words", []), duration, allow_point=True)
     fixture_id = reference["fixture_id"]
     ref = annotation(reference["segments"], fixture_id)
     hyp = annotation(hypothesis["segments"], fixture_id)
@@ -97,6 +99,7 @@ def score(reference, hypothesis):
         "metric_versions": {name: version(name) for name in
                             ("pyannote.metrics", "pyannote.core", "meeteval", "numpy", "scipy")},
         "word_metrics": None,
+        "point_word_timestamps": sum(row["start"] == row["end"] for row in hypothesis.get("words", [])),
     }
     text_rows = hypothesis.get("words") or hypothesis["segments"]
     has_text = any(normalize_text(row.get("text", "")) for row in text_rows)

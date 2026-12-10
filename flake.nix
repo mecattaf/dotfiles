@@ -673,6 +673,14 @@
             ;
           # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
           gufo = inputs.gufo.packages.${system}.release;
+          nemo-speech-cpp =
+            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage ./pkgs/nemo-speech-cpp
+              { };
+          gufo-nemotron-speech = pkgs.callPackage ./pkgs/gufo-nemotron-speech.nix {
+            gufo = inputs.gufo.packages.${system}.default;
+            nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
+            extensionRevision = self.rev or self.narHash or "unknown";
+          };
           d3-torch-rocm = strixAi.torch-rocm.override {
             wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
           };

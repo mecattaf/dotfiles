@@ -44,7 +44,7 @@ def normalize(raw, fixture_id, duration, metadata):
     for w in overlap_words:
         start, end = float(w["start"]), float(w["end"])
         if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < duration
-                and start < end <= duration + 0.1):
+                and start <= end <= duration + 0.1):
             raise ValueError(f"Invalid native word interval: {w!r}")
         speaker = f"slot:{w['speaker_slot']}" if w.get("speaker_slot", -1) >= 0 else "unknown"
         missing_speakers += speaker == "unknown"

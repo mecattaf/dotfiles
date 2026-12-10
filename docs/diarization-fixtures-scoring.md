@@ -32,7 +32,10 @@ fleet-exec strix-coordinator --cwd /tmp/gufo-diarization-bench/dotfiles/tools/di
 Downloads and fixtures are outside Git. Every source hash is checked; existing
 receipts and references cannot be replaced with different bytes. Per-fixture
 `reference.json` records WAV geometry, input hash, source offset, word and
-diarization boundaries. Files use seconds, half-open intervals `[start,end)`.
+diarization boundaries. Speech activity uses seconds and nonempty half-open
+intervals `[start,end)`. Aligned words may also have native point timestamps
+(`start == end`); those points are counted and retained without inventing a
+duration. They participate in cpWER and in the pinned MeetEval tcpWER metric.
 
 The adapter contract is JSON with `schema_version: 1`, `fixture_id`, `model`,
 `audio_duration`, `covered_until`, `status` (`complete`, `partial`, `failed`),

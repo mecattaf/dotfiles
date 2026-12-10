@@ -1,0 +1,39 @@
+{
+  "nemotron-3.5-transcribe-iq4-nl-reference": {
+    "kind": "model",
+    "maker": "NVIDIA",
+    "quantization": "IQ4_NL",
+    "notes": "NVIDIA Nemotron 3.5 Transcribe IQ4_NL decoder and matching F16 encoder; OpenMDW-1.1. Same artifact ID/files as the bounded reference comparison; Gufo route is opt-in and awaits qualification.",
+    "source": {
+      "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+      "revision": "6a0b4021f8a4d09d2cbc48ef27193564b0c21510",
+      "primary": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+      "files": [
+        {
+          "path": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+          "bytes": 1670410080,
+          "oid": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+          "hash": "sha256-mLl+O1kaJoIpdi/tObfLsmoyKqiaFfC77knTQLvfb+E="
+        },
+        {
+          "path": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "bytes": 20352805856,
+          "oid": "001bea92194596abe971528cf903efe2970f766ac809e4b46381d8567e2dfa30",
+          "hash": "sha256-ABvqkhlFlqvpcVKM+QPv4pcPdmrICeS0Y4HYVn4t+jA="
+        },
+        {
+          "path": "LICENSE",
+          "bytes": 2694,
+          "oid": "18c3a96fd1ee779263aa9210e3d962d5899511890254f3f3efd70ece81d89866",
+          "hash": "sha256-GMOpb9Hud5JjqpIQ49li1YmVEYkCVPPz79cOzoHYmGY="
+        },
+        {
+          "path": "README.md",
+          "bytes": 12856,
+          "oid": "04902eeb3f90434033aca1b07e0023bc829e74f252b095faf436927d39624e2d",
+          "hash": "sha256-BJAu6z+QQ0AzrKGwfgAjvIKedPJSsJX69DaSfTliTi0="
+        }
+      ]
+    }
+  }
+}

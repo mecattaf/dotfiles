@@ -203,6 +203,7 @@ let
             // (builtins.fromJSON (builtins.readFile ./gufo-models.json))
             // (builtins.fromJSON (builtins.readFile ./decision-models.json))
             // (builtins.fromJSON (builtins.readFile ./embedding-models.json))
+            // (builtins.fromJSON (builtins.readFile ./nemotron-speech-models.json))
             // {
               "qwen3-tts-1.7b-base-q8-0" = mkSingleFileArtifact {
                 maker = "Qwen";

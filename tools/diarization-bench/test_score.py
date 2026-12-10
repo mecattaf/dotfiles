@@ -75,6 +75,17 @@ class ScoringTests(unittest.TestCase):
         rows = [row(299, 302, "A"), row(301, 303, "B"), row(600, 601, "C")]
         self.assertEqual(clip_rows(rows, 300, 600), [row(0, 2, "A"), row(1, 3, "B")])
 
+    def test_native_word_points_are_retained_without_empty_activity(self):
+        ref = reference([row(0, 2, "A")], words=[row(0.5, 1, "A", "hello")])
+        hyp = hypothesis([row(0, 2, "a")], words=[row(0.75, 0.75, "a", "hello")])
+        result = score(ref, hyp)
+        self.assertEqual(result["point_word_timestamps"], 1)
+        self.assertEqual(result["word_metrics"]["cpwer"]["error_rate"], 0)
+        self.assertEqual(result["word_metrics"]["tcpwer"]["error_rate"], 0)
+        self.assertEqual(hyp["words"][0]["start"], hyp["words"][0]["end"])
+        with self.assertRaises(ValueError):
+            validate_rows([row(0.75, 0.75, "a")], 8)
+
 
 if __name__ == "__main__":
     unittest.main()
