@@ -5,6 +5,10 @@
 //   vocab  PART_DIR VOCAB_ONLY.gguf
 //       the vocabulary built from tokenizer.json equals the converter's GGUF
 //       vocabulary: tokens, types, merges, bos/eos/pad/unk, add_bos.
+//   sources PART_DIR CONVERTED.gguf utopia|karpo
+//       the part source binds the same configuration, tensor layout, layer
+//       scalars and readout as the GGUF dev route, and its decision-config and
+//       precision hooks accept the release and reject a tampered config.
 //   tokens PART_DIR VOCAB_ONLY.gguf REQUESTS.jsonl...
 //       every request encodes to identical layouts (ids, positions, segments,
 //       markers, option counts) or fails identically with both tokenizers.
@@ -35,6 +39,8 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#include <sys/mman.h>
 
 #include "common/q8_quantize.hpp"
 #include "common/safetensors_files.hpp"
@@ -507,6 +513,15 @@ int Tensors(const std::string& part_dir, const std::string& which, const std::st
         }
       }
       decode_s += Seconds(start);
+      // Drop this tensor's mapped pages (test-side hygiene; the file stays cached).
+      const auto release = [](const void* data, std::size_t bytes) {
+        const std::size_t page = gufo::platform::SystemPageSize();
+        const auto begin = (reinterpret_cast<std::uintptr_t>(data) + page - 1) / page * page;
+        const auto end = (reinterpret_cast<std::uintptr_t>(data) + bytes) / page * page;
+        if (end > begin) (void)::madvise(reinterpret_cast<void*>(begin), end - begin, MADV_DONTNEED);
+      };
+      release(t.data, std::size_t{t.rows} * t.cols / 2);
+      release(t.nv_scales, std::size_t{t.rows} * t.cols / 16);
       flush();
       pending = std::async(std::launch::async, [&buffer] { return HashBytes(buffer); });
       pending_index = i;
@@ -571,6 +586,122 @@ int Tensors(const std::string& part_dir, const std::string& which, const std::st
   return ok ? 0 : 1;
 }
 
+// ---- sources: part directory vs the converted GGUF (dev route) ----------------
+
+int Sources(const std::string& part_dir, const std::string& gguf, const std::string& which) {
+  const auto part = which == "utopia" ? reax::gemma::GemmaPart::kUtopia : reax::gemma::GemmaPart::kKarpo;
+  const auto st = reax::gemma::OpenPartSource(part_dir, part);
+  const auto gg = reax::gemma::OpenGgufSource(OpenGguf(gguf), part);
+  const auto& a = st->Weights();
+  const auto& b = gg->Weights();
+  std::vector<std::string> diffs;
+  const auto diff = [&](bool equal, const std::string& what) {
+    if (!equal) diffs.push_back(what);
+  };
+  const auto& x = a.config;
+  const auto& y = b.config;
+  diff(x.num_layers == y.num_layers, "num_layers");
+  diff(x.hidden_size == y.hidden_size, "hidden_size");
+  diff(x.ffn_size == y.ffn_size, "ffn_size");
+  diff(x.context_length == y.context_length, "context_length");
+  diff(std::bit_cast<std::uint32_t>(x.rms_eps) == std::bit_cast<std::uint32_t>(y.rms_eps), "rms_eps");
+  diff(x.num_heads == y.num_heads, "num_heads");
+  diff(x.kv_heads == y.kv_heads, "kv_heads");
+  diff(x.sliding == y.sliding, "sliding");
+  diff(x.head_dim_global == y.head_dim_global, "head_dim_global");
+  diff(x.head_dim_sliding == y.head_dim_sliding, "head_dim_sliding");
+  diff(x.rope_dim_global == y.rope_dim_global, "rope_dim_global");
+  diff(x.rope_dim_sliding == y.rope_dim_sliding, "rope_dim_sliding");
+  diff(x.rope_theta_global == y.rope_theta_global, "rope_theta_global");
+  diff(x.rope_theta_sliding == y.rope_theta_sliding, "rope_theta_sliding");
+  diff(x.sliding_window == y.sliding_window, "sliding_window");
+  diff(x.final_logit_softcap == y.final_logit_softcap, "final_logit_softcap");
+  diff(x.num_experts == y.num_experts && x.experts_used == y.experts_used &&
+           x.expert_ffn_size == y.expert_ffn_size, "experts");
+  diff(x.target_hidden_size == y.target_hidden_size && x.shared_kv_layers == y.shared_kv_layers,
+       "draft fields");
+  diff(a.vocab_size == b.vocab_size, "vocab_size");
+  diff(a.rope_factors.values == b.rope_factors.values, "rope_factors");
+  diff(a.TiedOutput() == b.TiedOutput(), "tied output");
+  const auto same = [&](const TensorRef& t, const TensorRef& u, bool compare_type) {
+    if (t.empty() != u.empty()) return t.empty() ? std::string("absent in part") : std::string("absent in gguf");
+    if (t.empty()) return std::string();
+    if (t.name != u.name) return "name " + std::string(t.name) + " vs " + std::string(u.name);
+    if (t.rows != u.rows || t.cols != u.cols) return "shape " + std::string(t.name);
+    if (compare_type && t.type != u.type) return "type " + std::string(t.name);
+    return std::string();
+  };
+  std::size_t tensors = 0, packed = 0;
+  const auto check = [&](const TensorRef& t, const TensorRef& u) {
+    ++tensors;
+    const bool is_packed = t.nv_scales != nullptr;
+    packed += is_packed;
+    const auto why = same(t, u, !is_packed);
+    if (!why.empty()) diffs.push_back(why);
+  };
+  check(a.token_embd, b.token_embd);
+  check(a.output, b.output);
+  check(a.output_norm, b.output_norm);
+  diff(a.layers.size() == b.layers.size(), "layer count");
+  for (std::size_t l = 0; l < std::min(a.layers.size(), b.layers.size()); ++l) {
+    const auto& L = a.layers[l];
+    const auto& M = b.layers[l];
+    check(L.attn_norm, M.attn_norm); check(L.attn_q, M.attn_q); check(L.attn_k, M.attn_k);
+    check(L.attn_v, M.attn_v); check(L.attn_q_norm, M.attn_q_norm); check(L.attn_k_norm, M.attn_k_norm);
+    check(L.attn_output, M.attn_output); check(L.post_attn_norm, M.post_attn_norm);
+    check(L.ffn_norm, M.ffn_norm); check(L.ffn_gate, M.ffn_gate); check(L.ffn_up, M.ffn_up);
+    check(L.ffn_down, M.ffn_down); check(L.post_ffn_norm, M.post_ffn_norm);
+    check(L.router, M.router); check(L.gate_up_exps, M.gate_up_exps);
+    diff(std::bit_cast<std::uint32_t>(L.output_scale) == std::bit_cast<std::uint32_t>(M.output_scale),
+         "output_scale layer " + std::to_string(l));
+  }
+  const auto ra = st->Readout();
+  const auto rb = gg->Readout();
+  diff(ra.size() == rb.size() && std::memcmp(ra.data(), rb.data(), ra.size_bytes()) == 0, "readout");
+  // The decision sidecar and the precision policy, through both routes.
+  const auto decision = reax::common::ReadJsonFile(std::filesystem::path(part_dir) / "decision_config.json", 1 << 22);
+  const auto run = [&](const char* what, auto&& f) {
+    try { f(); return std::string("ok"); } catch (const std::exception& e) { return std::string(what) + ": " + e.what(); }
+  };
+  Value hooks = Value::object();
+  hooks["part_decision_config"] = run("part", [&] { st->ValidateDecisionConfig(decision); });
+  hooks["gguf_decision_config"] = run("gguf", [&] { gg->ValidateDecisionConfig(decision); });
+  const auto good = part == reax::gemma::GemmaPart::kUtopia ? reax::gemma::ArtifactPrecision::kQ8Candidate
+                                                         : reax::gemma::ArtifactPrecision::kReference16;
+  const auto bad = part == reax::gemma::GemmaPart::kUtopia ? reax::gemma::ArtifactPrecision::kReference16
+                                                        : reax::gemma::ArtifactPrecision::kQ8Candidate;
+  hooks["part_precision_accepts"] = run("part", [&] { st->ValidatePrecision(good); });
+  hooks["part_precision_rejects_other"] = run("part", [&] { st->ValidatePrecision(bad); }) != "ok";
+  // A tampered decision config must be rejected by the part route.
+  auto tampered = decision;
+  bool tamper_rejected = false;
+  if (auto* codes = tampered.find("codes"); codes != nullptr && codes->is_array() && codes->size() > 0) {
+    std::vector<Value> items(codes->items().begin(), codes->items().end());
+    std::swap(items.front(), items.back());
+    Value swapped = Value::array();
+    for (auto& v : items) swapped.push_back(std::move(v));
+    tampered["codes"] = std::move(swapped);
+    tamper_rejected = run("part", [&] { st->ValidateDecisionConfig(tampered); }) != "ok";
+  }
+  hooks["part_rejects_tampered_codes"] = tamper_rejected;
+  Value list = Value::array();
+  for (const auto& d : diffs) list.push_back(d);
+  Value out = Value::object();
+  out["part"] = which;
+  out["tensor_refs_compared"] = tensors;
+  out["packed_refs"] = packed;
+  out["differences"] = std::move(list);
+  out["hooks"] = hooks;
+  out["part_describe"] = st->Describe();
+  const bool ok = diffs.empty() && hooks["part_decision_config"].str() == "ok" &&
+                  hooks["gguf_decision_config"].str() == "ok" &&
+                  hooks["part_precision_accepts"].str() == "ok" &&
+                  hooks["part_precision_rejects_other"].as_bool() && tamper_rejected;
+  out["ok"] = ok;
+  std::cout << out.dump() << '\n';
+  return ok ? 0 : 1;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -578,6 +709,7 @@ int main(int argc, char** argv) {
     const std::vector<std::string> args(argv + 1, argv + argc);
     if (args.size() == 1 && args[0] == "q8-selftest") return Q8SelfTest();
     if (args.size() == 3 && args[0] == "vocab") return Vocab(args[1], args[2]);
+    if (args.size() == 4 && args[0] == "sources") return Sources(args[1], args[2], args[3]);
     if (args.size() >= 4 && args[0] == "tokens")
       return Tokens(args[1], args[2], std::vector<std::string>(args.begin() + 3, args.end()));
     if (args.size() >= 4 && args[0] == "tensors") {
@@ -592,7 +724,7 @@ int main(int argc, char** argv) {
       }
       return Tensors(args[1], args[2], args[3], threads, limit, only_listed);
     }
-    std::cerr << "usage: loader_gemma_test q8-selftest | vocab PART GGUF | tokens PART GGUF JSONL... |"
+    std::cerr << "usage: loader_gemma_test q8-selftest | vocab PART GGUF | sources PART GGUF utopia|karpo | tokens PART GGUF JSONL... |"
                  " tensors PART utopia|karpo MANIFEST|o2:RECEIPT [--threads N] [--limit K] [--only-listed]\n";
     return 2;
   } catch (const std::exception& e) {
