@@ -9,34 +9,30 @@ The heartbeat is a nudger. Each tick:
 - reads the item files at `<agency>/.agency/scheduled/<item>.jsonc` (one
   item per file; the master agency is `~`);
 - decodes their cron times against the present hour;
-- links one occurrence record per due item into the superagent's inbox;
-- starts the floor's systemd user unit, named by `SCHEDULED_FLOOR_UNIT`,
-  when records wait and the unit is stopped or failed. While no unit is
-  named it wakes nothing ([No floor configured](#no-floor-configured)).
+- links one occurrence record per due item into the floor's inbox;
+- starts the floor unit, `agency-floor-nudge.service` (named by
+  `SCHEDULED_FLOOR_UNIT`), when records wait and the unit is stopped or
+  failed. That oneshot runs `agency floor.nudge` once. With the nudge
+  switched off the tick wakes nothing ([The nudge off](#the-nudge-off)).
 
-It holds no superagent logic. The floor's scheduled Source turns each
-record into work, and the floor decides what, if anything, to do. The
-heartbeat never:
+It holds no floor logic. The floor's scheduled Source turns each record
+into work, and the floor decides what runs. The heartbeat never:
 - stops, restarts, reloads or masks the floor unit, or waits for it;
-- calls the floor's HTTP API;
-- opens `orchestrator.sqlite`;
+- talks to the Agency core (only the nudge unit does, through `agency`);
 - runs a command from an item.
 
 The floor itself stays free of clocks ("NO SCHEDULES EVER"): this
 heartbeat is the one clock, and it only links records and starts one
-unit. Workflow scripts start on the floor, never from an item. The floor
-meant for it is the factory-floor plugin of the Agency core, installed into
-the core with `agency install_bundle` and not declared here. The old
-standalone floor (`factory-floor.service`, `home/factory-floor.nix`) was
-retired on 2026-12-08; the Master superagent on dshd before it
-(`dshd@floor`) was retired on 2026-11-26, with dshd and the Master dsh
-profiles.
+unit. The floor is the factory-floor plugin of the Agency core, installed
+into the core with `agency install_bundle` and not declared here; the
+dotfiles declare only its nudge. Its scheduled Source reads the inbox on
+a nudge, never on a timer of its own.
 
 ## From the seat: the first item
 
 Run these on the NAS as the user who owns the agencies. The `scheduled`
-program and the environment it needs (`SCHEDULED_INBOX`, and
-`SCHEDULED_FLOOR_UNIT` once a floor unit is named) come together: the
+program and the environment it needs (`SCHEDULED_INBOX` and
+`SCHEDULED_FLOOR_UNIT`) come together: the
 installed command carries them as defaults (a wrapper), so Claude Code, a
 Herdr or hc pane and a plain shell all reach the same inbox and floor
 with nothing exported. Herdr panes and Claude Code never run a login
@@ -55,8 +51,8 @@ scheduled set master:weekly-review enabled true   # arm it
 1. `new` writes `~/.agency/scheduled/weekly-review.jsonc` with
    `"enabled": false`. A new item is always off.
 2. `run` writes one manual record into the inbox and starts the floor
-   unit if one is named and it is stopped. It does not wait for the work.
-   With no floor unit it says so, and the record waits in the inbox.
+   unit if it is stopped or failed. It does not wait for the work. With
+   the nudge off it says so, and the record waits in the inbox.
 3. Read the result where the work went
    ([Where the results are](#where-the-results-are)).
 4. When the trial run did what was meant, arm the item. The first
@@ -120,8 +116,10 @@ that tried to do this are errors that name where their intent now goes:
 - `job.cwd` (the agency folder is the working directory), `job.timeout`.
 
 `model`, `profile`, `priority`, `pair`, `env` and `secrets` are refused:
-scheduled work runs on the floor's default pair, and priority is the
-superagent's judgement. `workflow` is refused too; to run a workflow
+scheduled work runs in one Category of the floor's compute, its scheduled
+Source's `scheduledCategory` setting (default `high frontier`), and it is
+ranked by its agency's place in the floor's agency index. `workflow` is
+refused too; to run a workflow
 script on a schedule, see [Starting a workflow from an
 item](#starting-a-workflow-from-an-item).
 
@@ -148,14 +146,15 @@ is skipped or repeated at a DST change.
 4. **The wake.** If records wait and the floor unit is stopped (or
    failed), the tick runs `systemctl --user start --no-block <unit>`.
    It queues the start job and does not wait for it. It never stops,
-   restarts or reloads the unit. With no floor unit named, nothing is
-   woken and the record waits.
-5. **The floor.** Its scheduled Source reads the inbox, turns each
-   record into one Trigger, and moves the file to `.done/` (or to `.bad/`
-   with a `.error` beside it).
-6. **The judgement and the work** are the floor's: its superagent
-   assesses the Trigger, and accepts it as work in the agency folder or
-   ignores it when the prompt itself says it no longer applies. See the
+   restarts or reloads the unit. With the nudge off, nothing is woken
+   and the record waits.
+5. **The nudge.** `agency-floor-nudge.service` runs `agency floor.nudge`
+   once: the floor reads its Intent folders and the scheduled inbox,
+   then runs its Drain. Its scheduled Source turns each record into one
+   Ticket marked scheduled, in the record's agency, and moves the file to
+   `.done/` (or to `.bad/` with a `.error` beside it).
+6. **The work** is the floor's: the Ticket runs in the agency folder,
+   listed outside the sequence of work to completion. See the
    factory-floor plugin's own documentation.
 
 An edit to an item takes effect at the next hourly pass, never sooner.
@@ -178,16 +177,18 @@ Nothing retries and nothing pages. Work that fails is the floor's to
 show; the next due occurrence arrives as its own record. A record the
 Source refused is in `.bad/` and in `scheduled history`. The heartbeat
 itself exits 1 only when it cannot hand off or wake the floor, which the
-user-unit tripwire surfaces ([Failure table](#failure-table)). With no
-floor unit named, a waiting record is not a fault: the tick exits 0.
+user-unit tripwire surfaces ([Failure table](#failure-table)). A nudge
+that fails (the Agency core down, say) leaves `agency-floor-nudge.service`
+failed; the next tick that finds records waiting logs it, starts the unit
+again and exits 1. With the nudge off, a waiting record is not a fault:
+the tick exits 0.
 
 ## Starting a workflow from an item
 
-A workflow script is not an item and has no key in one. It starts on a
-request to the floor's superagent that names the script and the
-directory, on a floor that offers `orchestrator_workflow_start`. An item
-is such a request when its prompt says so, which is also how a workflow
-runs on a schedule:
+A workflow is not an item and has no key in one. An item starts one the
+way a person does, with `agency floor.workflow.start` written in its
+prompt: the occurrence becomes a scheduled Ticket in the item's agency,
+and that Ticket runs the command.
 
 ```jsonc
 // ~/work/acme/.agency/scheduled/release-notes.jsonc
@@ -196,16 +197,28 @@ runs on a schedule:
   "on": { "schedule": [{ "cron": "0 6 * * 5", "timezone": "Europe/Paris" }] },
   "job": {
     "prompt": [
-      "This is a request to you, the superagent, not work for a worker. Do not accept it as a ticket.",
-      "Call orchestrator_workflow_start with script /home/me/work/acme/release-notes.workflow.js and cwd /home/me/work/acme.",
-      "Then ignore this trigger with the reason: started workflow <the run id you got>."
+      "Run: agency floor.workflow.start /home/me/work/acme/release-notes.workflow.js --agency work/acme --scheduled",
+      "Then report the workflow id and the Tickets it printed. Change nothing else."
     ]
   }
 }
 ```
 
-`scheduled run work/acme:release-notes` starts it now, once a floor
-reads the inbox.
+`agency floor.workflow.start <file> --agency <id> [--category NAME] [--args JSON] [--scheduled]`:
+
+- `<file>` is the full path of a `.json` plan or a `.js` workflow. The
+  verb runs in the Agency core, so a relative path is refused. Each node
+  becomes a queued Ticket, and each call makes a new workflow id.
+- `--agency <id>` is the agency for a file that names none (repeat it for
+  several). The id is the folder's path under `~` (`work/acme`; the home
+  folder is `master`), and the floor must see it in its agency index.
+- `--category NAME` is the Category for the prompt nodes that name none;
+  `--args JSON` is the value a `.js` workflow reads as `args`.
+- `--scheduled` lists the started nodes "scheduled, outside the
+  sequence", as the occurrence's own Ticket is listed.
+
+`scheduled run work/acme:release-notes` starts it now: it writes the
+record and starts the nudge.
 
 ## The pieces
 
@@ -215,20 +228,18 @@ reads the inbox.
 | Inbox, written by the heartbeat and by `scheduled run` | `<stateDir>/inbox/scheduled/*.json`, through `.tmp/` |
 | Inbox, owned by the floor's Source | `.done/` (received), `.bad/` (refused, with `<name>.error`) |
 | Heartbeat state (`heartbeat.json`, `intake.json`, `.tick.lock`) | `~/.local/state/scheduled` (systemd `StateDirectory`) |
-| The floor | a systemd user unit named by `SCHEDULED_FLOOR_UNIT`, with its suffix (none tonight; a oneshot that runs `agency floor.nudge` once one is declared) |
+| The floor unit | `agency-floor-nudge.service`, a oneshot that runs `agency floor.nudge` once (`home/scheduled.nix`), named by `SCHEDULED_FLOOR_UNIT`; `services.scheduledHeartbeat.floorNudge = false` names none |
 | The skill | `scheduled`, kept outside dotfiles since 2026-12-08 ([below](#the-skill)) |
 
 `<stateDir>` is `~/.agency/state/master`, written literally in
-`home/scheduled.nix`. It was the Master profile's dsh-superagent
-`stateDir` until that profile was retired on 2026-11-26; the path stays,
-so the records Tom's items produce are where a floor's Source can be
-pointed. `home/scheduled.nix` passes `SCHEDULED_INBOX` to the service, and
-`SCHEDULED_FLOOR_UNIT` only when a floor unit is named. The installed
+`home/scheduled.nix`; it is the floor's scheduled Source's default
+`inbox`. `home/scheduled.nix` passes `SCHEDULED_INBOX` and
+`SCHEDULED_FLOOR_UNIT` to the service. The installed
 `scheduled` command carries the same values as defaults (a wrapper),
 because Home Manager's session variables reach no NAS shell, Herdr or
 Claude Code. A variable set by hand still wins. `tests/scheduled` asserts
-the inbox path and the floor variable, and `checks.scheduled-vm` runs
-`scheduled run` with no environment.
+the inbox path, the floor variable and the nudge unit, and evaluates the
+nudge off; `checks.scheduled-vm` runs `scheduled run` with no environment.
 
 ## A tick
 
@@ -273,18 +284,18 @@ the inbox path and the floor variable, and `checks.scheduled-vm` runs
    floor until Tom enables an item or runs one by hand.
 
    The unit name must be a full unit name with a `.service` or `.target`
-   suffix (`factory-floor.service`); a glob, a path or a name starting
+   suffix (`agency-floor-nudge.service`); a glob, a path or a name starting
    with `-` is refused before systemctl runs (`error=invalid-unit-name`),
    because `systemctl start` expands globs and turns a path into a mount
    unit.
 
-## No floor configured
+## The nudge off
 
-This is the NAS's mode from 2026-11-26 until a floor unit is declared
-(a later change; the standalone floor's `heartbeatWake` option went with
-`home/factory-floor.nix` on 2026-12-08):
-`home/scheduled.nix` sets `floorUnit = null` and names no floor unit, so the service and the
-installed command carry no `SCHEDULED_FLOOR_UNIT`.
+`services.scheduledHeartbeat.floorNudge` (`home/scheduled.nix`, default
+`true`) is the one switch for the wake. Set it `false` and switch: the
+heartbeat names no floor unit, the service and the installed command
+carry no `SCHEDULED_FLOOR_UNIT`, and `agency-floor-nudge.service` is not
+declared. `tests/scheduled` evaluates this mode.
 
 - A due tick links its record into the inbox, logs no `floor` line,
   runs no systemctl and exits 0. The record waits.
@@ -295,8 +306,8 @@ installed command carry no `SCHEDULED_FLOOR_UNIT`.
 - Waiting records accumulate, one per item per due instant, until a
   floor reads the inbox.
 
-To try a floor unit by hand without changing the host, pass it:
-`scheduled run ID --floor-unit factory-floor.service`.
+To have the floor read the inbox once without changing the host, run
+`agency floor.nudge` by hand.
 
 Record names are `<namespace>~<item>@<yyyymmddThhmmZ>.json` for a
 schedule and `<namespace>~<item>@run~<ULID>.json` for a manual run. A `/`
@@ -318,9 +329,9 @@ that generation still runs.
    - `switch-to-configuration dry-activate` on the NAS.
 2. Switch the NAS, attended. After the switch the timer runs, but
    `ConditionPathIsDirectory` skips every tick until `~/.agency` exists.
-3. Declare the floor unit (none exists since the standalone floor was
-   retired) and start it once by hand. Its scheduled Source reads `<stateDir>/inbox/scheduled` only
-   when its host config says so.
+3. Install the floor plugin into the Agency core (outside dotfiles) and
+   run `agency floor.nudge` once by hand. Its scheduled Source reads
+   `<stateDir>/inbox/scheduled` unless its `inbox` setting names another.
 4. Place the master items, every one with `"enabled": false`. Each is
    `~/.agency/scheduled/<item>.jsonc`, item v1 (`scheduled schema`); an
    item written for an earlier layout is not v1, so rewrite a copy of it
@@ -343,13 +354,10 @@ that generation still runs.
    ```
 
    Expect a `pass` line, no `<3>` line, and `heartbeat.json` written.
-6. `scheduled run master:<item> --floor-unit factory-floor.service`
-   once. One record appears in the inbox, the floor unit starts if it was
-   stopped, and the record moves to `.done/`. `scheduled history` lists
-   it.
-7. Tom turns the heartbeat wake on, which names the floor unit to the
-   heartbeat. Only Tom does this.
-8. Tom enables an item. Only Tom does this.
+6. `scheduled run master:<item>` once. One record appears in the inbox,
+   `agency-floor-nudge.service` starts, and the record moves to
+   `.done/`. `scheduled history` lists it.
+7. Tom enables an item. Only Tom does this.
 
 ## Everyday commands
 
@@ -377,8 +385,8 @@ the current revision (the 12 hex `ls` and `show` print). A conflict exits
 3 and nothing is written.
 
 `run` works on a disabled item: `enabled: false` cancels only scheduled
-occurrences. It does not wait for the work. The superagent's own record
-(its Thread and Ticket) is where the work is followed.
+occurrences. It does not wait for the work. The floor's own record (its
+scheduled Ticket, `agency floor.ls`) is where the work is followed.
 
 `run` and `history` take the inbox from `SCHEDULED_INBOX`, and `run` takes
 the floor unit from `SCHEDULED_FLOOR_UNIT`. The installed command defaults
@@ -386,9 +394,7 @@ them; set them, or pass `--inbox DIR --floor-unit NAME` to `run`, to
 override. Without an inbox, `run` exits 2 and names both ways to give one.
 Without a floor unit (unset, or `SCHEDULED_FLOOR_UNIT=` set empty), it
 writes the record, prints `floor: none` and says on stderr that it woke no
-floor; the record waits in the inbox. The old `SCHEDULED_FLOOR_INSTANCE`,
-`--floor-instance` and `SCHEDULED_DSHD` were removed with dshd on
-2026-11-26 (scheduled 0.3.0), with no alias.
+floor; the record waits in the inbox.
 
 Exit codes: 0 ok, 1 refused or a fault, 2 usage, 3 revision conflict.
 
@@ -404,7 +410,7 @@ units and this document stay here.
 
 ```sh
 journalctl --user -u scheduled-heartbeat -n 20 -o cat
-journalctl --user -u factory-floor.service     # the floor unit, once one is named
+journalctl --user -u agency-floor-nudge       # the nudge: what agency floor.nudge printed
 ```
 
 Lines carry an sd-daemon priority prefix, which journald strips into
@@ -414,11 +420,11 @@ tick; `reason=manual` means it ran any other way. A healthy tick:
 
 ```
 <6>decode item=master:weekly-review due=2026-11-16T06:00:00.000Z result=created
-<5>floor action=start unit=factory-floor.service state=stopped waiting=1 result=queued
+<5>floor action=start unit=agency-floor-nudge.service state=stopped waiting=1 result=queued
 <6>pass reason=timer took_ms=412 discover_ms=48 agencies=1 items=3 waiting=1
 ```
 
-With no floor unit named, the same tick has no `floor` line.
+With the nudge off, the same tick has no `floor` line.
 
 ## Failure table
 
@@ -439,9 +445,9 @@ With no floor unit named, the same tick has no `floor` line.
 | `<3>guard machine-id differs: state from another host` | `~/.local/state/scheduled` came from a different machine | Restore the local state; never share it between hosts |
 | `<4>clock went back` | The clock is behind `lastTick` | Nothing is handed off; `lastTick` is kept |
 | `scheduled tick: --now needs an explicit --state-dir` | A `--now` pass would commit its `lastTick` into the heartbeat's own state | Pass a scratch `--state-dir` |
-| records stay in the inbox | No floor reads them: none is named ([No floor configured](#no-floor-configured)), or its Source is off | `scheduled history`; the floor's own status; the Source moves each record to `.done/` or `.bad/` |
+| records stay in the inbox | No floor reads them: the nudge is off ([The nudge off](#the-nudge-off)), the nudge fails, or the floor's Source is off | `scheduled history`; `journalctl --user -u agency-floor-nudge`; `agency floor.status`; the Source moves each record to `.done/` or `.bad/` |
 | `.bad/<name>.error` | The Source refused a record | `scheduled history ID` shows the error |
-| `done` in history, but no work | The floor ignored the occurrence, or it waits for a judgement | The floor's own record of its decision |
+| `done` in history, but no work | A newer record of the item superseded it (latest only), or its Ticket waits on the floor | `agency floor.ls` |
 
 The user-unit tripwire sees the heartbeat's exit 1 as a failed start job,
 so a refused tick surfaces. The tick never runs `reset-failed`.
@@ -454,20 +460,18 @@ Any step back is the previous NixOS generation, and it does not leave
 `~/.agency/state/master`; items under `.agency/scheduled/` are ignored
 until you roll forward.
 
-A generation from before 2026-11-26 runs scheduled 0.2.0, whose tick
-knows only the retired dshd floor: it starts `dshd@floor` (on loopback
-3082) whenever a record waits. Before rolling back across that line,
-stop `scheduled-heartbeat.timer` if another floor holds 3082.
+A generation from before `agency-floor-nudge.service` names no floor
+unit: its tick links records and wakes nothing.
 
 To quiet things without a generation switch, use one of these:
 - `scheduled set ID enabled false` for an item;
 - stop the timer through Home Manager;
-- `systemctl --user stop <unit>`, which holds only until a tick finds a
-  waiting record: the heartbeat starts a stopped floor unit, even one
-  stopped by intent, and `scheduled run` starts it at once. To keep the
-  floor down, set the items `enabled false` first, mask the unit (the
-  tick then logs `<4>floor masked`), or name no floor unit to the
-  heartbeat ([No floor configured](#no-floor-configured)).
+- turn the nudge off ([The nudge off](#the-nudge-off)) and switch.
+
+Do not mask `agency-floor-nudge.service`: its file is a Home Manager link
+in `~/.config/systemd/user`, so a plain mask refuses to replace it and a
+forced one fights the next activation. A oneshot has nothing to stop: a
+tick that finds records waiting starts it again.
 
 Waiting records of a disabled item are withdrawn at the next tick while
 the floor is stopped.
