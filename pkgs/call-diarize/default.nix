@@ -19,6 +19,7 @@
   defaultAsrBackend ? "vibevoice",
   defaultAsrEndpoint ? "",
   defaultAsrRevision ? "",
+  defaultAsrModelRevisions ? { },
   defaultGufoPublish ? false,
   includePythonReference ? true,
 }:
@@ -27,6 +28,13 @@ assert lib.elem defaultAsrBackend [
   "gufo"
 ];
 assert includePythonReference || defaultAsrBackend == "gufo";
+assert builtins.isAttrs defaultAsrModelRevisions;
+assert lib.all (
+  model:
+  model != ""
+  && builtins.isString defaultAsrModelRevisions.${model}
+  && defaultAsrModelRevisions.${model} != ""
+) (builtins.attrNames defaultAsrModelRevisions);
 let
   version = "2.0.0";
   callRecord = ../../home/dot_local/bin/call-record;
@@ -201,6 +209,7 @@ stdenvNoCC.mkDerivation {
       --set-default CALL_DIARIZE_ASR_BACKEND ${lib.escapeShellArg defaultAsrBackend} \
       --set-default CALL_DIARIZE_ASR_URL ${lib.escapeShellArg defaultAsrEndpoint} \
       --set-default CALL_DIARIZE_ASR_REVISION ${lib.escapeShellArg defaultAsrRevision} \
+      --set-default CALL_DIARIZE_ASR_MODEL_REVISIONS ${lib.escapeShellArg (builtins.toJSON defaultAsrModelRevisions)} \
       --set-default CALL_DIARIZE_GUFO_PUBLISH ${lib.escapeShellArg (lib.boolToString defaultGufoPublish)} \
       --set CALL_DIARIZE_ENVIRONMENT_ID ${lib.escapeShellArg environmentId} \
       --set CALL_DIARIZE_PROJECT "$out/libexec/call-diarize" \

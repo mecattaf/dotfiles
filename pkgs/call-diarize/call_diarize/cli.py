@@ -71,8 +71,8 @@ def parser() -> argparse.ArgumentParser:
     )
     result.add_argument("--asr-model", default="nemotron-3.5-transcribe")
     result.add_argument(
-        "--asr-revision", default=os.environ.get("CALL_DIARIZE_ASR_REVISION", ""),
-        help="Configured checkpoint/Gufo/extension revision identity; required for evidence reuse and qualified publication",
+        "--asr-revision", default=None,
+        help="Explicit checkpoint/Gufo/extension revision (empty leaves output unpinned); otherwise use the selected model's configured revision",
     )
     result.add_argument("--asr-timeout", type=int, default=3600)
     result.add_argument(

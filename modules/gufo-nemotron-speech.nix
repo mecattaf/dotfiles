@@ -27,6 +27,69 @@ let
     context = 73728;
     maxRequestBytes = 536870912;
   };
+  microsoftProfiles = {
+    offline = {
+      artifact = "vibevoice-asr-hf-reference";
+      servedModelName = "vibevoice-asr";
+      provider = "vibevoice-asr";
+    };
+    streaming = {
+      artifact = "vibevoice-asr-streaming-7b-bf16";
+      servedModelName = "vibevoice-asr-streaming-7b";
+      provider = "vibevoice-asr-streaming";
+    };
+  };
+  microsoftRevision =
+    name: profile:
+    let
+      mode = cfg.microsoft.${name};
+      checkpoint = catalog.artifacts.${profile.artifact}.source;
+    in
+    "${cfg.package}|${checkpoint.hfUrl}@${checkpoint.revision}|context=${toString mode.context}"
+    + "|attention=${if name == "offline" then mode.attentionMode else "eager"}:native-hip"
+    + "|noise=${
+      if name == "offline" then mode.noiseMode else "sample"
+    }:seed=${toString mode.noiseSeed}";
+  microsoftOptions =
+    name: defaults:
+    {
+      enable = lib.mkEnableOption "the optional native Microsoft ${name} ASR route (quality qualification is separate)";
+      context = lib.mkOption {
+        type = lib.types.ints.between 2 131072;
+        default = defaults.context;
+        description = "Native provider context capacity; changing it requires separate task qualification.";
+      };
+      noiseSeed = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = defaults.seed;
+        description = "Native acoustic VAE sampling seed; recorded in this profile's revision.";
+      };
+      revision = lib.mkOption {
+        type = lib.types.str;
+        readOnly = true;
+        internal = true;
+        description = "Configured package/checkpoint/mode identity for explicit client cache receipts; not execution proof.";
+      };
+    }
+    // lib.optionalAttrs (name == "offline") {
+      attentionMode = lib.mkOption {
+        type = lib.types.enum [
+          "eager"
+          "math"
+          "aotriton"
+        ];
+        default = "aotriton";
+        description = "Actual native offline attention selector. Mean plus AOTriton passed the bounded primary fixture; broader gates remain separate. The Streaming profile retains its measured eager default.";
+      };
+      noiseMode = lib.mkOption {
+        type = lib.types.enum [
+          "sample"
+          "mean"
+        ];
+        default = "mean";
+        description = "Official deterministic encoder mean (the bounded qualified configuration), or original acoustic VAE sampling for explicit comparison.";
+      };
+    };
   launcher = pkgs.writeShellScript "gufo-demand-nemotron-speech" ''
     set -eu
     GUFO_DEMAND_PORT="$1"
@@ -43,6 +106,16 @@ in
       defaultText = lib.literalExpression "inputs.self.packages.\${system}.gufo-call-diarization";
     };
     useForCalls = lib.mkEnableOption "Gufo whole-recording transcription and qualified publication after calls";
+    microsoft = {
+      offline = microsoftOptions "offline" {
+        context = 73728;
+        seed = 0;
+      };
+      streaming = microsoftOptions "streaming" {
+        context = 65536;
+        seed = 42;
+      };
+    };
     command = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
@@ -54,12 +127,19 @@ in
   config = lib.mkMerge [
     {
       services.gufo-nemotron-speech.command = command;
+      services.gufo-nemotron-speech.microsoft = lib.mapAttrs (name: profile: {
+        revision = microsoftRevision name profile;
+      }) microsoftProfiles;
       assertions = [
         {
           assertion = !cfg.useForCalls || cfg.enable;
           message = "Gufo call transcription requires services.gufo-nemotron-speech.enable.";
         }
-      ];
+      ]
+      ++ lib.mapAttrsToList (name: _: {
+        assertion = !cfg.microsoft.${name}.enable || cfg.enable;
+        message = "The Microsoft ${name} route requires the existing call-diarization bundle opt-in.";
+      }) microsoftProfiles;
     }
     (lib.mkIf cfg.enable {
       assertions = [
@@ -69,6 +149,32 @@ in
         }
       ];
       services.local-models.requirements.gufo-nemotron-speech = [ artifactId ];
+      # Both optional vendors use the existing deployment renderer, selected
+      # bundle metadata and the same default max-one llama-swap supervisor.
+      # These rows never select a Microsoft default for calls/publication.
+      services.gufo.models = lib.mapAttrs' (
+        name: profile:
+        let
+          mode = cfg.microsoft.${name};
+        in
+        lib.nameValuePair profile.servedModelName {
+          inherit (profile) artifact servedModelName;
+          modality = "asr";
+          idleSeconds = 120;
+          responseHeaderSeconds = 3600;
+          serve = {
+            gufoPackage = cfg.package;
+            inherit (profile) provider;
+            inherit (mode) context;
+            maxRequestBytes = 536870912;
+            vibevoiceNoiseSeed = mode.noiseSeed;
+            vibevoiceAttentionMode = if name == "offline" then mode.attentionMode else "eager";
+          }
+          // lib.optionalAttrs (name == "offline") {
+            vibevoiceNoiseMode = mode.noiseMode;
+          };
+        }
+      ) (lib.filterAttrs (name: _: cfg.microsoft.${name}.enable) microsoftProfiles);
       # v240 parses uploads on a request copy. Its native request boundary must
       # release multipart spill files after forwarding, including failed calls.
       services.llama-swap.package = lib.mkForce (
@@ -91,6 +197,12 @@ in
               defaultAsrBackend = "gufo";
               defaultAsrEndpoint = endpoint;
               defaultAsrRevision = revision;
+              defaultAsrModelRevisions = {
+                ${servedModel} = revision;
+              }
+              // lib.mapAttrs' (
+                name: profile: lib.nameValuePair profile.servedModelName cfg.microsoft.${name}.revision
+              ) (lib.filterAttrs (name: _: cfg.microsoft.${name}.enable) microsoftProfiles);
               defaultGufoPublish = true;
               includePythonReference = false;
             };

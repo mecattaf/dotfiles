@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from call_diarize.cli import execute, parser
-from call_diarize.gufo import output_token_budget, structured_payload_sha256, transcriptions_url, validate_response
+from call_diarize.gufo import configured_revision, output_token_budget, structured_payload_sha256, transcriptions_url, validate_response
 from call_diarize.pipeline import load_json
 
 
@@ -66,6 +66,45 @@ def server(value, status=200):
         thread.join()
 
 
+class RevisionSelectionTests(unittest.TestCase):
+    def test_selected_model_uses_exact_mapping_before_legacy_default(self):
+        environment = {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia",
+                       "CALL_DIARIZE_ASR_MODEL_REVISIONS": json.dumps({
+                           "nemotron-3.5-transcribe": "current-nvidia",
+                           "vibevoice-asr": "microsoft-mean-aotriton",
+                           "vibevoice-asr-streaming-7b": "microsoft-eager-sample42"})}
+        self.assertEqual(configured_revision("nemotron-3.5-transcribe", None, environment), "current-nvidia")
+        self.assertEqual(configured_revision("vibevoice-asr", None, environment), "microsoft-mean-aotriton")
+        self.assertEqual(configured_revision("vibevoice-asr-streaming-7b", None, environment), "microsoft-eager-sample42")
+
+    def test_only_nvidia_can_use_historical_single_revision(self):
+        environment = {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia"}
+        self.assertEqual(configured_revision("nemotron-3.5-transcribe", None, environment), "legacy-nvidia")
+        for model in ("vibevoice-asr", "vibevoice-asr-streaming-7b", "unknown-model"):
+            with self.subTest(model=model):
+                self.assertEqual(configured_revision(model, None, environment), "")
+
+    def test_explicit_revision_and_explicit_empty_override_configuration(self):
+        environment = {"CALL_DIARIZE_ASR_MODEL_REVISIONS": "invalid JSON"}
+        self.assertEqual(configured_revision("vibevoice-asr", "manual-control", environment), "manual-control")
+        self.assertEqual(configured_revision("vibevoice-asr", "", environment), "")
+
+    def test_malformed_mapping_never_silently_falls_back_to_nvidia(self):
+        values = ("{", "[]", "null", '{"vibevoice-asr": null}',
+                  '{"vibevoice-asr": 123}', '{"vibevoice-asr": ""}',
+                  '{"vibevoice-asr": "  "}', '{"": "revision"}')
+        for value in values:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "MODEL_REVISIONS"):
+                configured_revision("nemotron-3.5-transcribe", None,
+                                    {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia",
+                                     "CALL_DIARIZE_ASR_MODEL_REVISIONS": value})
+
+    def test_parser_retains_unset_revision_for_request_time_selection(self):
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia"}):
+            args = parser().parse_args(["call", "--asr-model", "vibevoice-asr"])
+        self.assertIsNone(args.asr_revision)
+
+
 class GufoTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -88,6 +127,42 @@ class GufoTests(unittest.TestCase):
             status = execute(args)
             local_gpu.assert_not_called()
             return status
+
+    def test_changed_model_without_mapping_cannot_inherit_nvidia_publication_identity(self):
+        value = response()
+        value["inference_provenance"].pop("revision")
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia",
+                                         "CALL_DIARIZE_ASR_MODEL_REVISIONS": "{}"}):
+            with server(value) as (endpoint, received, _):
+                args = parser().parse_args([str(self.call_dir), "--asr-backend", "gufo",
+                                           "--asr-endpoint", endpoint, "--asr-model", "vibevoice-asr"])
+                self.assertEqual(self.execute(args), 2)
+                config = load_json(self.call_dir / "gufo-candidate/asr-raw/run-config.json")
+                self.assertEqual(config["configured_revision"], "")
+                manifest = load_json(self.call_dir / "gufo-candidate/asr-raw/manifest.json")
+                self.assertFalse(manifest["qualified"])
+                with self.assertRaisesRegex(RuntimeError, "requires --asr-revision"):
+                    self.execute(args)
+                self.assertEqual(len(received), 1)
+
+    def test_selected_revision_mapping_qualifies_and_mode_change_refuses_stale_cache(self):
+        value = response()
+        value["inference_provenance"]["revision"] = "microsoft-mean-aotriton"
+        with server(value) as (endpoint, received, _):
+            args = parser().parse_args([str(self.call_dir), "--asr-backend", "gufo",
+                                       "--asr-endpoint", endpoint, "--asr-model", "vibevoice-asr"])
+            with mock.patch.dict(os.environ, {"CALL_DIARIZE_ASR_REVISION": "legacy-nvidia",
+                                             "CALL_DIARIZE_ASR_MODEL_REVISIONS": json.dumps({
+                                                 "vibevoice-asr": "microsoft-mean-aotriton"})}):
+                self.assertEqual(self.execute(args), 0)
+                self.assertIsNone(args.asr_revision)
+                config = load_json(self.call_dir / "gufo-candidate/asr-raw/run-config.json")
+                self.assertEqual(config["configured_revision"], "microsoft-mean-aotriton")
+            with mock.patch.dict(os.environ, {"CALL_DIARIZE_ASR_MODEL_REVISIONS": json.dumps({
+                    "vibevoice-asr": "microsoft-sample-eager"})}):
+                with self.assertRaisesRegex(RuntimeError, "different inputs/options"):
+                    self.execute(args)
+            self.assertEqual(len(received), 1)
 
     def test_whole_mix_http_preserves_overlapping_anonymous_speakers_and_raw_body(self):
         with server(response()) as (endpoint, received, body):
@@ -397,6 +472,25 @@ class GufoTests(unittest.TestCase):
         value["segments"].append({"start": 1.8, "end": 2.0, "text": "[Unknown emitted words]"})
         with server(value) as (endpoint, _, _):
             self.assertEqual(self.execute(self.args(endpoint)), 2)
+
+    def test_native_event_points_survive_without_admitting_point_speech(self):
+        value = response()
+        value["words"] = []
+        value["text"] += " [Human Sounds]"
+        event = {"start": 1.8, "end": 1.8, "text": "[Human Sounds]"}
+        value["segments"].append(event)
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        artifact = load_json(self.call_dir / "gufo-candidate/transcript.json")
+        self.assertEqual(artifact["segments"][-1], event)
+        self.assertTrue(artifact["manifest"]["qualified"])
+        for text, provenance in (("Actual spoken words", "native"),
+                                 ("[Unknown event]", "native"),
+                                 ("[Human Sounds]", "chunk_bounds")):
+            value["segments"][-1] = {**event, "text": text}
+            value["segment_timestamp_source"] = provenance
+            with self.subTest(text=text, provenance=provenance), self.assertRaisesRegex(ValueError, "bounds"):
+                validate_response(value, 2)
 
     def test_missing_or_duplicated_timed_lexical_output_requires_review(self):
         for index, words in enumerate((response()["words"][:-1], response()["words"] * 2)):

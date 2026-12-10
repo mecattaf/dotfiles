@@ -72,6 +72,11 @@ let
             else
               cfg.demand.textIdleSeconds;
         };
+        responseHeaderSeconds = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = 1200;
+          description = "Native llama-swap response-header timeout for this deployment.";
+        };
         serve = lib.mkOption {
           type = lib.types.attrsOf lib.types.anything;
           default = { };
@@ -166,8 +171,12 @@ in
         cmd = "${launcher id m} \${PORT}";
         checkEndpoint = "/ready";
         ttl = m.idleSeconds;
+        timeouts.responseHeader = m.responseHeaderSeconds;
+      }
+      # Matching ASR IDs require no multipart-body rewrite. Preserve existing
+      # text/other-modality behavior and explicit aliases.
+      // lib.optionalAttrs (m.modality != "asr" || m.servedModelName != id) {
         useModelName = m.servedModelName;
-        timeouts.responseHeader = 1200;
       }
       // lib.optionalAttrs (m.modality == "llm") {
         capabilities = {

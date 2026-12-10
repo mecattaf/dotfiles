@@ -1,0 +1,112 @@
+{
+  "vibevoice-asr-hf-reference": {
+    "kind": "model",
+    "maker": "Microsoft",
+    "quantization": "BF16",
+    "notes": "Original offline VibeVoice-ASR-HF snapshot for the optional native Gufo route. Runtime/quality qualification and deployment are recorded separately. The distinct Streaming-7B artifact is unchanged.",
+    "source": {
+      "hfUrl": "https://huggingface.co/microsoft/VibeVoice-ASR-HF",
+      "revision": "f22241c2062b3b25272bf117397e03d73381037a",
+      "layout": "snapshot",
+      "primary": "config.json",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 21790,
+          "oid": "0dd08a10759eb29dea227c17b763a1db111853a1a73be7c8de2efaadf6784ed5",
+          "hash": "sha256-DdCKEHWesp3qInwXt2Oh2xEYU6GnO+fI3i76rfZ4TtU="
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 1243,
+          "oid": "facaa74472ce1cc68fd19be60062e202ec5ce8b7b87c28a28a7d27f6adfef58d",
+          "hash": "sha256-+sqnRHLOHMaP0ZvmAGLiAuxc6Le4fCiiin0n9q3+9Y0="
+        },
+        {
+          "path": "config.json",
+          "bytes": 2920,
+          "oid": "89e5f9e4932e72cd8ace355e80b8c5c0e4ac6f6a92e97bf47e8b8ffdca1035e0",
+          "hash": "sha256-ieX55JMucs2KzjVegLjFwOSsb2qS6Xv0fouP/coQNeA="
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 281,
+          "oid": "0d18916d2ae79a3cebc7b05d99fd66203c6180a64dfeb4586856c104bcd46e32",
+          "hash": "sha256-DRiRbSrnmjzrx7Bdmf1mIDxhgKZN/rRYaFbBBLzUbjI="
+        },
+        {
+          "path": "model-00001-of-00008.safetensors",
+          "bytes": 2488346304,
+          "oid": "580189757a1c737ecc6fad16e633b922bc73220268356e31362c24365f081095",
+          "hash": "sha256-WAGJdXocc37Mb60W5jO5IrxzIgJoNW4xNiwkNl8IEJU="
+        },
+        {
+          "path": "model-00002-of-00008.safetensors",
+          "bytes": 2389316008,
+          "oid": "65e419d28fc8c87d6938ec611c7b425b38e391c80a2df59c2b4935f6fd65c7c2",
+          "hash": "sha256-ZeQZ0o/IyH1pOOxhHHtCWzjjkcgKLfWcK0k19v1lx8I="
+        },
+        {
+          "path": "model-00003-of-00008.safetensors",
+          "bytes": 2466376400,
+          "oid": "30f574c764550d26c654cc3f5dd000b90b0c3305db955267c577001c1013fdf7",
+          "hash": "sha256-MPV0x2RVDSbGVMw/XdAAuQsMMwXblVJnxXcAHBAT/fc="
+        },
+        {
+          "path": "model-00004-of-00008.safetensors",
+          "bytes": 2466376432,
+          "oid": "8fa3d9350f0a8cc97524617ff582e451159bfdba2ef0b2e372a627518ef681b1",
+          "hash": "sha256-j6PZNQ8KjMl1JGF/9YLkURWb/bou8LLjcqYnUY72gbE="
+        },
+        {
+          "path": "model-00005-of-00008.safetensors",
+          "bytes": 2499431160,
+          "oid": "5015ecacc86d897d20d5e42ba52ef83355d42f587d3b158ff897ec94847bd083",
+          "hash": "sha256-UBXsrMhtiX0g1eQrpS74M1XUL1h9OxWP+JfslIR70IM="
+        },
+        {
+          "path": "model-00006-of-00008.safetensors",
+          "bytes": 1831435704,
+          "oid": "7463d75607185c118925cea6a60a5698aaa6f428e626bcee774572bdc28ef55d",
+          "hash": "sha256-dGPXVgcYXBGJJc6mpgpWmKqm9CjmJrzud0VyvcKO9V0="
+        },
+        {
+          "path": "model-00007-of-00008.safetensors",
+          "bytes": 2482226384,
+          "oid": "b52aa2fab9640bcac5201a278f540b018c439ed4e99516d9ff30ea1ae399525e",
+          "hash": "sha256-tSqi+rlkC8rFIBonj1QLAYxDntTplRbZ/zDqGuOZUl4="
+        },
+        {
+          "path": "model-00008-of-00008.safetensors",
+          "bytes": 37262376,
+          "oid": "a66ced85b619507e1970dc51be45786ff55803ccc63658765e412ea23d9a8ace",
+          "hash": "sha256-pmzthbYZUH4ZcNxRvkV4b/VYA8zGNlh2XkEuoj2ais4="
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 91965,
+          "oid": "c807b82f9bb711f0fd3cc9cc138abccb3bcb1e27a002605cc4fbb3c113d322f3",
+          "hash": "sha256-yAe4L5u3EfD9PMnME4q8yzvLHiegAmBcxPuzwRPTIvM="
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 537,
+          "oid": "918e2554dde40a1558a2c9c5f1ae4e077b594c00c14276f776ad67c73a2eb6a6",
+          "hash": "sha256-kY4lVN3kChVYosnF8a5OB3tZTADBQnb3dq1nxzoutqY="
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 11421892,
+          "oid": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+          "hash": "sha256-P9Fpcx0sveleEL81bWbVmX/Yhd2Nu2+0aE2j8jslhdg="
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 714,
+          "oid": "64029a57ca4f977c2f50fe95dda323a923d4b5f9e31836257610c0362c8e683c",
+          "hash": "sha256-ZAKaV8pPl3wvUP6V3aMjqSPUtfnjGDYldhDANiyOaDw="
+        }
+      ]
+    }
+  }
+}

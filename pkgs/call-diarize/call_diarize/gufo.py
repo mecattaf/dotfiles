@@ -10,6 +10,7 @@ import hashlib
 import http.client
 import json
 import math
+import os
 import re
 import secrets
 import time
@@ -30,7 +31,7 @@ TIMESTAMP_SOURCES = {"native", "forced_alignment", "chunk_bounds"}
 # bracketed text is not assumed to be a sound event.
 NON_SPEECH_EVENTS = frozenset({"[Silence]", "[Environmental Sounds]", "[Human Sounds]",
                               "[Music]", "[Footsteps]", "[Noise]"})
-RICH_EVENT_POLICY = "explicit-nonlexical-v1"
+RICH_EVENT_POLICY = "explicit-nonlexical-v2-native-event-points"
 
 
 def output_token_budget(duration: float, requested: int | None,
@@ -141,7 +142,12 @@ def validate_response(value: Any, duration: float) -> dict[str, Any]:
             if not isinstance(entry, dict) or not isinstance(entry.get(text_key), str):
                 raise ValueError(f"Gufo {name} have an invalid text field")
             start, end = _number(entry.get("start"), "start"), _number(entry.get("end"), "end")
-            if start < 0 or end < start or (name == "segments" and end == start) or end > duration + 1e-6:
+            # Native rich events can be instantaneous. Preserve their exact
+            # points; speech activity must still occupy a nonempty interval.
+            event_point = (name == "segments" and value.get(provenance_key) == "native"
+                           and entry[text_key].strip() in NON_SPEECH_EVENTS)
+            if (start < 0 or end < start or (name == "segments" and end == start and not event_point)
+                    or end > duration + 1e-6):
                 raise ValueError(f"Gufo {name} contain out-of-recording or reversed bounds")
             if "speaker" in entry and (not isinstance(entry["speaker"], str) or not entry["speaker"].strip()):
                 raise ValueError("Gufo speaker IDs must be nonempty anonymous strings")
@@ -276,7 +282,33 @@ def structured_payload_sha256(payload: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def configured_revision(model: str, explicit: str | None,
+                        environ: dict[str, str] | None = None) -> str:
+    """Resolve one model's configured identity without borrowing another's."""
+    if explicit is not None:
+        return explicit
+    environment = os.environ if environ is None else environ
+    raw = environment.get("CALL_DIARIZE_ASR_MODEL_REVISIONS", "{}")
+    try:
+        revisions = json.loads(raw)
+    except (TypeError, ValueError) as error:
+        raise ValueError("CALL_DIARIZE_ASR_MODEL_REVISIONS must be a JSON object of model/revision strings") from error
+    if (not isinstance(revisions, dict)
+            or any(not isinstance(model_id, str) or not model_id.strip()
+                   or not isinstance(revision, str) or not revision.strip()
+                   for model_id, revision in revisions.items())):
+        raise ValueError("CALL_DIARIZE_ASR_MODEL_REVISIONS must contain nonempty model/revision strings")
+    if model in revisions:
+        return revisions[model]
+    # The historical single revision belongs to the existing NVIDIA default.
+    # Changing only --asr-model must never lend that identity to another model.
+    if model == "nemotron-3.5-transcribe":
+        return environment.get("CALL_DIARIZE_ASR_REVISION", "")
+    return ""
+
+
 def execute(args, hotwords: str) -> int:
+    revision = configured_revision(args.asr_model, args.asr_revision)
     call_dir = args.call_dir.expanduser().resolve()
     audio = call_dir / "mix.wav"
     duration = wav_seconds(audio)
@@ -293,14 +325,14 @@ def execute(args, hotwords: str) -> int:
     endpoint = transcriptions_url(args.asr_endpoint)
     identity = {"schema": 1, "backend": "gufo", "pipeline_version": __version__,
                 "source": source, "endpoint": endpoint, "model": args.asr_model,
-                "configured_revision": args.asr_revision,
+                "configured_revision": revision,
                 "prompt_sha256": hashlib.sha256(hotwords.encode()).hexdigest(),
                 "language": "en", "max_tokens": max_tokens,
                 "max_tokens_requested": args.asr_max_tokens}
     _write_once(raw_root / "run-config.json", identity)
     cache_path = raw_root / "mix.response.json"
     if cache_path.exists():
-        if not args.asr_revision:
+        if not revision:
             raise RuntimeError("reusing Gufo evidence requires --asr-revision; use a new candidate output directory for an unpinned experiment")
         cached = load_json(cache_path)
         if cached.get("request") != identity:
@@ -343,10 +375,10 @@ def execute(args, hotwords: str) -> int:
         raise RuntimeError("mixed recording changed before publication")
     gpu_backed, gpu_reasons = gpu_evidence(value)
     reasons = review_reasons(value) + gpu_reasons
-    if not args.asr_revision:
+    if not revision:
         reasons.append("No configured checkpoint/Gufo/extension revision identity was supplied.")
     observed_revision = value.get("inference_provenance", {}).get("revision") if isinstance(value.get("inference_provenance"), dict) else None
-    if observed_revision is not None and observed_revision != args.asr_revision:
+    if observed_revision is not None and observed_revision != revision:
         reasons.append("The service-observed revision differs from the configured revision identity.")
     qualified = gpu_backed and not reasons
     payload = {"text": value["text"], "segments": value.get("segments", []),
@@ -356,7 +388,7 @@ def execute(args, hotwords: str) -> int:
     lexical_empty = not value["text"].strip() and not payload["words"]
     manifest = {"schema": 2, "pipeline_version": __version__, "backend": "gufo",
                 "asr_model": args.asr_model, "inference_endpoint": endpoint,
-                "configured_revision": args.asr_revision, "observed_revision": observed_revision,
+                "configured_revision": revision, "observed_revision": observed_revision,
                 "source": source, "audio_seconds": duration, "qualified": qualified,
                 "all_inference_gpu_backed": gpu_backed,
                 "inference_provenance": value.get("inference_provenance"),

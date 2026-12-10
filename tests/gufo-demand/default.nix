@@ -61,6 +61,64 @@ let
   speechCallPackage = speechCalls.pkgs.call-diarize;
   speechSource = self.lib.localModelCatalog.artifacts.${speechArtifact}.source;
   speechRevision = "${speechPackage}|${speechSource.hfUrl}@${speechSource.revision}";
+  microsoftOfflineId = "vibevoice-asr";
+  microsoftStreamingId = "vibevoice-asr-streaming-7b";
+  microsoftRoutes = speechOnly.extendModules {
+    modules = [
+      {
+        services.gufo-nemotron-speech.microsoft = {
+          offline.enable = true;
+          streaming.enable = true;
+        };
+      }
+    ];
+  };
+  microsoft = microsoftRoutes.config;
+  microsoftCalls = coordinator.extendModules {
+    modules = [
+      {
+        services.gufo-nemotron-speech.microsoft = {
+          offline.enable = true;
+          streaming.enable = true;
+        };
+      }
+    ];
+  };
+  microsoftCallPackage = microsoftCalls.pkgs.call-diarize;
+  microsoftCfg = microsoft.services.gufo-nemotron-speech.microsoft;
+  offlineModel = microsoft.services.gufo.models.${microsoftOfflineId};
+  streamingModel = microsoft.services.gufo.models.${microsoftStreamingId};
+  offlineRoute = microsoft.services.llama-swap.settings.models.${microsoftOfflineId};
+  streamingRoute = microsoft.services.llama-swap.settings.models.${microsoftStreamingId};
+  sampleCfg =
+    (microsoftRoutes.extendModules {
+      modules = [
+        {
+          services.gufo-nemotron-speech.microsoft.offline = {
+            noiseMode = "sample";
+            attentionMode = "eager";
+          };
+        }
+      ];
+    }).config.services.gufo-nemotron-speech.microsoft.offline;
+  offlineSource = self.lib.localModelCatalog.artifacts."vibevoice-asr-hf-reference".source;
+  streamingSource = self.lib.localModelCatalog.artifacts."vibevoice-asr-streaming-7b-bf16".source;
+  snapshotCommand =
+    model:
+    inputs.gufo.lib.x86_64-linux.mkGufoServe (
+      model.serve
+      // {
+        inherit (model) modality servedModelName;
+        model = "/var/lib/local-models/${model.artifact}";
+        host = "127.0.0.1";
+        port = "$GUFO_DEMAND_PORT";
+      }
+    );
+  microsoftModelRevisions = {
+    ${speechModel} = speechRevision;
+    ${microsoftOfflineId} = microsoftCfg.offline.revision;
+    ${microsoftStreamingId} = microsoftCfg.streaming.revision;
+  };
   ids = [
     "Qwen-Image-2.1"
     "qwen3-asr-1.7b"
@@ -135,6 +193,91 @@ assert builtins.all (id: builtins.hasAttr id extended.services.llama-swap.settin
 assert extra.ttl == 180 && extra.capabilities.context == 32768;
 assert extra.useModelName == "flash-short";
 assert builtins.elem "qwen38-flash-next-gguf" extended.services.local-models.artifacts;
+# Microsoft profiles are optional rows in the existing deployment renderer.
+# Neither route existence nor short streaming tests qualify offline diarization.
+assert !coordinator.options.services.gufo-nemotron-speech.microsoft.offline.enable.default;
+assert !coordinator.options.services.gufo-nemotron-speech.microsoft.streaming.enable.default;
+assert !production.services.gufo-nemotron-speech.microsoft.offline.enable;
+assert !production.services.gufo-nemotron-speech.microsoft.streaming.enable;
+assert !(production.services.llama-swap.settings.models ? ${microsoftOfflineId});
+assert !(production.services.llama-swap.settings.models ? ${microsoftStreamingId});
+assert microsoftRoutes.pkgs.call-diarize.drvPath == speechOnly.pkgs.call-diarize.drvPath;
+assert microsoftCallPackage.drvPath != speechCallPackage.drvPath;
+assert !microsoftCallPackage.includePythonReference;
+assert pkgs.lib.hasInfix
+  (builtins.unsafeDiscardStringContext "--set-default CALL_DIARIZE_ASR_MODEL_REVISIONS ${pkgs.lib.escapeShellArg (builtins.toJSON microsoftModelRevisions)}")
+  microsoftCallPackage.installPhase;
+assert microsoft.services.gufo.package.drvPath == speech.services.gufo.package.drvPath;
+assert microsoft.services.llama-swap.settings.models.${speechModel} == speechRoute;
+assert
+  builtins.removeAttrs microsoft.services.llama-swap.settings.models [
+    microsoftOfflineId
+    microsoftStreamingId
+  ] == speech.services.llama-swap.settings.models;
+assert
+  !(microsoft.services.llama-swap.settings ? groups)
+  && !(microsoft.services.llama-swap.settings ? hooks);
+assert microsoft.services.llama-swap.package.drvPath == speech.services.llama-swap.package.drvPath;
+assert offlineModel.serve.gufoPackage.drvPath == speechPackage.drvPath;
+assert streamingModel.serve.gufoPackage.drvPath == speechPackage.drvPath;
+assert offlineModel.serve.provider == "vibevoice-asr";
+assert streamingModel.serve.provider == "vibevoice-asr-streaming";
+assert offlineModel.serve.context == 73728 && streamingModel.serve.context == 65536;
+assert
+  offlineModel.serve.vibevoiceNoiseMode == "mean" && offlineModel.serve.vibevoiceNoiseSeed == 0;
+assert
+  streamingModel.serve.vibevoiceNoiseSeed == 42
+  && !(streamingModel.serve ? vibevoiceNoiseMode)
+  && streamingModel.serve.vibevoiceAttentionMode == "eager";
+assert builtins.all
+  (
+    route:
+    route.checkEndpoint == "/ready"
+    && route.ttl == 120
+    && route.timeouts.responseHeader == 3600
+    && !(route ? useModelName)
+  )
+  [
+    offlineRoute
+    streamingRoute
+  ];
+assert builtins.all (model: model.serve.maxRequestBytes == 536870912) [
+  offlineModel
+  streamingModel
+];
+assert pkgs.lib.hasInfix
+  "asr --model /var/lib/local-models/vibevoice-asr-hf-reference --served-model-name vibevoice-asr --context 73728"
+  (snapshotCommand offlineModel);
+assert pkgs.lib.hasInfix
+  "asr --model /var/lib/local-models/vibevoice-asr-streaming-7b-bf16 --served-model-name vibevoice-asr-streaming-7b --context 65536"
+  (snapshotCommand streamingModel);
+assert offlineSource.layout == "snapshot" && offlineSource.primary == "config.json";
+assert offlineSource.revision == "f22241c2062b3b25272bf117397e03d73381037a";
+assert
+  streamingSource.layout == "snapshot"
+  && streamingSource.revision == "60d858b518b4e19d404af3737f848fc185b30177";
+assert builtins.length offlineSource.files == 16;
+assert builtins.elem "vibevoice-asr-hf-reference" microsoft.services.local-models.requirements.gufo;
+assert builtins.elem "vibevoice-asr-streaming-7b-bf16"
+  microsoft.services.local-models.requirements.gufo;
+assert
+  builtins.length (
+    builtins.filter (
+      id: id == "vibevoice-asr-streaming-7b-bf16"
+    ) microsoft.services.local-models.artifacts
+  ) == 1;
+assert microsoftCfg.offline.revision != sampleCfg.revision;
+assert offlineModel.serve.vibevoiceAttentionMode == "aotriton";
+assert pkgs.lib.hasInfix "--vibevoice-attention-mode aotriton" (snapshotCommand offlineModel);
+assert pkgs.lib.hasInfix "--vibevoice-noise-mode mean" (snapshotCommand offlineModel);
+assert pkgs.lib.hasInfix "|attention=eager:native-hip" sampleCfg.revision;
+assert pkgs.lib.hasInfix "|attention=eager:native-hip" microsoftCfg.streaming.revision;
+assert pkgs.lib.hasInfix "|noise=mean:seed=0" microsoftCfg.offline.revision;
+assert pkgs.lib.hasInfix "|noise=sample:seed=0" sampleCfg.revision;
+assert pkgs.lib.hasInfix "|attention=aotriton:native-hip" microsoftCfg.offline.revision;
+assert pkgs.lib.hasPrefix "${speechPackage}|${offlineSource.hfUrl}@${offlineSource.revision}"
+  microsoftCfg.offline.revision;
+assert builtins.all (entry: entry.assertion) microsoft.assertions;
 # Both imported options still default off; the coordinator opts in explicitly.
 assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
@@ -201,12 +344,21 @@ assert
     "vibevoice-asr"
     "vibevoice-asr-streaming"
   ];
-# Only the measured NVIDIA artifact has a model-install profile at this stage.
+# Native install profiles describe source availability; route enablement and
+# runtime quality qualification remain separate.
 assert !speechCallPackage.includePythonReference;
 assert
   speechPackage.extensionMetadata.models == [
     {
       id = "nemotron-3.5-transcribe";
+      extension = "call_diarization";
+    }
+    {
+      id = "vibevoice-asr";
+      extension = "call_diarization";
+    }
+    {
+      id = "vibevoice-asr-streaming-7b";
       extension = "call_diarization";
     }
   ];
@@ -240,6 +392,11 @@ assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_ASR_URL http://127.0.0.1:87
   speechCallPackage.installPhase;
 assert pkgs.lib.hasInfix
   (builtins.unsafeDiscardStringContext "--set-default CALL_DIARIZE_ASR_REVISION ${pkgs.lib.escapeShellArg speechRevision}")
+  speechCallPackage.installPhase;
+assert pkgs.lib.hasInfix
+  (builtins.unsafeDiscardStringContext "--set-default CALL_DIARIZE_ASR_MODEL_REVISIONS ${
+    pkgs.lib.escapeShellArg (builtins.toJSON { ${speechModel} = speechRevision; })
+  }")
   speechCallPackage.installPhase;
 assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_GUFO_PUBLISH true"
   speechCallPackage.installPhase;
