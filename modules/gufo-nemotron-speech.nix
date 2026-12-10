@@ -69,6 +69,13 @@ in
         }
       ];
       services.local-models.requirements.gufo-nemotron-speech = [ artifactId ];
+      # v240 parses uploads on a request copy. Its native request boundary must
+      # release multipart spill files after forwarding, including failed calls.
+      services.llama-swap.package = lib.mkForce (
+        import ../pkgs/llama-swap-multipart.nix {
+          llama-swap = pkgs.llama-swap.override { withUI = false; };
+        }
+      );
       services.llama-swap.settings.models.${servedModel} = {
         cmd = "${launcher} \${PORT}";
         checkEndpoint = "/ready";

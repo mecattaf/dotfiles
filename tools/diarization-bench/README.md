@@ -1,6 +1,6 @@
 # Post-call diarization comparison
 
-Bounded preparation for NVIDIA Nemotron 3.5 Transcribe on Strix Halo. Tom's
+Reference benchmarks and integration checks for NVIDIA Nemotron 3.5 Transcribe on Strix Halo. Tom's
 2026-12-10 direction is post-call diarization and transcription; live streaming
 is outside the delivery scope. NVIDIA is the implementation target. Microsoft
 is the comparison, not a second optimization project.
@@ -19,8 +19,9 @@ and overlapping speech. Whole-recording validation adds late speaker arrival
 and identity continuity. These overlapping crops are not independent samples.
 
 The scorer's structural checks and reference self-check validate the metric
-pipeline. They are not inference measurements. Model and runtime qualification
-remains outstanding until actual outputs have been retained and scored.
+pipeline. Actual retained inference results, their limits, and the packaged
+Gufo qualification are described in [the integration report](../../docs/nemotron-call-transcription.md).
+The structural self-checks are separate from those measurements.
 
 ## Models and runtimes
 

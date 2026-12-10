@@ -6,6 +6,7 @@
 let
   coordinator = self.nixosConfigurations.strix-coordinator;
   production = coordinator.config;
+  productionProxy = production.services.llama-swap.package;
   # The host opts in explicitly. Also exercise the imported module with both
   # opt-ins forced off, independently of that production choice.
   baseline = coordinator.extendModules {
@@ -139,6 +140,15 @@ assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
 assert production.services.gufo-nemotron-speech.enable;
 assert production.services.gufo-nemotron-speech.useForCalls;
+assert productionProxy.version == "240";
+assert productionProxy.src == proxy.package.src;
+assert builtins.elem ../../pkgs/llama-swap-multipart.patch productionProxy.patches;
+assert !(builtins.elem ../../pkgs/llama-swap-multipart.patch (proxy.package.patches or [ ]));
+assert speech.services.llama-swap.package.drvPath == productionProxy.drvPath;
+assert
+  !(builtins.elem ../../pkgs/llama-swap-multipart.patch (
+    worker.services.llama-swap.package.patches or [ ]
+  ));
 assert production.services.llama-swap.settings.models.${speechModel} == speechRoute;
 assert
   builtins.attrNames production.services.llama-swap.settings.models
@@ -222,12 +232,12 @@ pkgs.runCommand "gufo-demand"
   {
     nativeBuildInputs = [
       (pkgs.python3.withPackages (p: [ p.pillow ]))
-      proxy.package
+      productionProxy
     ];
   }
   ''
     export PYTHONDONTWRITEBYTECODE=1
-    export LLAMA_SWAP=${proxy.package}/bin/llama-swap
+    export LLAMA_SWAP=${productionProxy}/bin/llama-swap
     python3 ${./test_lifecycle.py} -v
     export PYTHONPATH=${../../lib/python}:${../../pkgs/handwriting-intake}
     export LOCAL_MODEL_ENDPOINT=http://127.0.0.1:1

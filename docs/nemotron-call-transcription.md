@@ -77,8 +77,7 @@ cpWER 11.27%, and tcpWER 13.80%. The model HTTP request took 76.70 seconds,
 after 8.44 seconds to become ready. The original client rejected two native
 point timestamps; the model-output score is preserved separately from that
 failed publication attempt. The corrected client retains these exact points
-and reports them explicitly. A successful rerun is required for end-to-end
-qualification.
+and reports them explicitly.
 
 | Whole 17.5-minute meeting | NVIDIA IQ4_NL/F16 | Microsoft offline BF16 |
 | --- | ---: | ---: |
@@ -106,6 +105,35 @@ shared lock, not process-attributed allocations.
 This is one public meeting. Its crops overlap and must not be pooled as
 independent samples. Published model-maker benchmarks use other protocols
 and hardware; they do not replace these local measurements.
+
+The separate Nemotron 3 diarizer scored 33.28% DER on the overlap excerpt and
+26.90% on the full meeting, versus 33.33% and 27.24% for the integrated branch.
+The dedicated model needed about 1.04 GB peak device GTT and 7.39 seconds for
+the whole meeting, including startup; it produces no transcript. Its small
+accuracy difference does not justify an unsupported two-model join. The
+overlap diagnostic used the exact recorded adapter without a controlled seed;
+the whole diagnostic records seed 42. Neither has a speaker-count oracle.
+
+Packaged qualification then completed the whole meeting through the real
+llama-swap proxy, using the call client's configured Gufo backend, pinned
+revision, English context and canonical publication defaults. It retained
+553 activity intervals, 2,560 words, both native point timestamps and the
+original decoder speaker tags; schema 2 was qualified with verified GPU
+execution for both components. The request took 93.92 seconds including
+demand loading. Diarization was unchanged; cpWER was 11.12% and tcpWER 13.76%
+with the generic business-call context. The matched model-comparison tables
+above retain their original empty-context NVIDIA results.
+
+That qualification uses Gufo package `j1wqc8pbx385kc95iqgchg8lnvnliik8`,
+SDK ABI 3 package `w00w11mw87i4qvr6cadgddjsxr9dycbv`, and the strict decoder
+fallback quarantine. Its receipt is `gufo-nix-proxy-whole-r2/receipt.json`.
+The unpatched v240 proxy retained a 33,579,394-byte multipart temporary file
+after the request. The NVIDIA module therefore selects a version-guarded
+native proxy patch: capture the parsed form before downstream request
+rewriting and remove its temporary files when the complete handler returns.
+Upstream Go checks and eleven real-proxy lifecycle tests pass, including
+large-upload byte preservation, rewriting, errors and cancellation. The
+patch does not alter model inference or introduce a cleanup service.
 
 ## Integration and qualification
 
@@ -153,17 +181,21 @@ publication. The module's `useForCalls` selects Gufo and canonical publication
 for the ordinary post-call worker. Gufo dispatch bypasses Torch setup.
 
 Raw HTTP bytes, request/source identities, execution evidence, alignment and
-completion status remain immutable. Canonical publication requires complete
-alignment, verified GPU execution for both components and the configured
-revision identity. Anonymous acoustic slots are not assumed to be the same
+completion status remain immutable. `raw_model_text` preserves native SALM
+response text including decoder speaker tags; the upstream SDK trims its
+surrounding whitespace. Canonical publication requires complete alignment,
+verified GPU execution for both components, the configured revision identity,
+and genuine raw decoder text when lexical output exists. Complete zero lexical
+output is represented explicitly. Anonymous acoustic slots are not assumed to be the same
 namespace as decoder `<spk:N>` tags. Point timestamps are retained as points;
 reversed bounds and empty activity intervals are invalid.
 
 The publisher verifies the current recording hash and size, rendered Markdown
-hashes, and a deterministic digest of the complete structured text, activity
-and words. Candidate output is not selected for publication. Remote candidate
-exit status 2 returns its evidence to NAS without publication, preserving the
-nonzero status. Compute scratch remains when processing or return fails.
+hashes, and a deterministic digest of the complete structured text, activity,
+words and raw decoder text. Candidate output is not selected for publication.
+Remote explicit candidate directories return evidence without publication,
+including successful candidates; exit status 2 remains nonzero. Compute
+scratch remains when processing or return fails.
 
 CPU tests cover ABI mismatch before factory calls, option forwarding,
 cancellation, overlapping timelines, partial results, actual token usage,
