@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "reax",
+  "description": "REAX-1.4 decision ensemble on Strix Halo: three members resident in one process, official weights",
+  "homepage": "https://github.com/OWNER/reax-gufo-extension",
+  "license": "MIT AND Apache-2.0",
+  "maintainers": ["@MAINTAINER"],
+  "source": "https://github.com/OWNER/reax-gufo-extension",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "revision": "0000000000000000000000000000000000000000",
+      "digest": "sha256:DIGEST-PLACEHOLDER",
+      "api_version": ">= 0.3.76",
+      "platforms": ["linux"],
+      "notes": "First release. One provider (reax14, capability decision), one model (reax-1.4) read from the official decisionmodels/REAX-1.4 files: Utopia and D3-Ultra quantized to Q8_0 at load, Karpo NVFP4 used verbatim. All three members stay resident (about 80.5 GiB idle). Qualified on gfx1151 against Gufo 0.41.0 (API 0.3.76); see docs/QUALITY.md for what was and was not measured."
+    }
+  ]
+}
