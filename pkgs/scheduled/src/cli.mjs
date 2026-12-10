@@ -16,8 +16,8 @@ const USAGE = `\
 scheduled ${VERSION}
 
 Scheduled items are <agency>/.agency/scheduled/<item>.jsonc. The heartbeat tick
-links one occurrence record per due item into the superagent's inbox and starts
-the floor's systemd user unit when records wait; the floor decides what runs.
+links one occurrence record per due item into the floor's inbox and starts the
+floor's systemd user unit when records wait; the floor decides what runs.
 
 USAGE:
   scheduled ls [--agency A] [--json]
@@ -33,7 +33,7 @@ USAGE:
                  [--now ISO --state-dir DIR] [--json]
 
 ENVIRONMENT:
-  SCHEDULED_INBOX       default --inbox (the superagent's <stateDir>/inbox/scheduled)
+  SCHEDULED_INBOX       default --inbox (the floor's inbox, <stateDir>/inbox/scheduled)
   SCHEDULED_FLOOR_UNIT  default --floor-unit: the floor's systemd user unit, with its
                         suffix (agency-floor-nudge.service); unset or empty wakes nothing
   SCHEDULED_STATE_DIR   default --state-dir, then STATE_DIRECTORY, then
