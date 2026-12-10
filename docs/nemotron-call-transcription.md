@@ -19,12 +19,32 @@ successful GPU execution do not substitute for diarization quality.
 | `vibevoice-asr` | Native HIP, original BF16 tensors | Native timestamped utterances, speaker labels and rich events | Five-minute overlap producer passes; whole and heldout decode valid output but require attribution review |
 | `vibevoice-asr-streaming` | Native HIP, original BF16 tensors | Live audio, incremental text and coarse chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
 
-No community release or system activation has happened. NVIDIA is the new
-configured post-call default; the active system still uses the previous
-pipeline. The coordinator also declares the offline Microsoft route as an
-explicit `--asr-model vibevoice-asr` alternative (mean noise, AOTriton,
-DFlash2 draft); its candidates still need attribution review. Streaming
-stays disabled. A compiled provider is not evidence that a route is enabled.
+strix-coordinator has run this configuration since 2026-12-10 (switched to
+`6fcc7a25`, merged as #854). NVIDIA is the post-call default. Offline Microsoft
+is an explicit `--asr-model vibevoice-asr` alternative (mean noise, AOTriton,
+DFlash2 draft) whose whole-call results come back for attribution review.
+Streaming stays disabled. A compiled provider is not evidence that a route is
+enabled.
+
+Production check on the deployed client and llama-swap route (default prompt,
+one speaker mapping per fixture, overlap included):
+
+| Model | Fixture | Outcome | DER (0 / ±250 ms) | cpWER | Time |
+| --- | --- | --- | --- | --- | --- |
+| NVIDIA | whole 1049 s | qualified canonical | 21.47% / 13.74% | 11.08% | 78 s |
+| NVIDIA | heldout 600 s | qualified canonical | 24.62% / 16.40% | 21.51% | 39 s |
+| NVIDIA | overlap 300 s | qualified canonical | 29.36% / 22.73% | 16.76% | 26 s |
+| Microsoft | overlap 300 s | qualified canonical | 37.89% / 29.43% | 20.70% | 97 s incl. load |
+| Microsoft | whole 1049 s | review candidate | 28.61% / 18.30% | 20.58% | 444 s |
+| Microsoft | heldout 600 s | review candidate | 31.40% / 21.24% | 25.59% | 178 s |
+
+Every run verified GPU execution of encoder and decoder with no CPU fallback
+and left no proxy upload files. Each Microsoft review candidate has one
+speakerless segment.
+
+No community release has happened. Registry submission waits for the
+timed-speaker ASR contract to land in upstream Gufo; the first release will
+carry the NVIDIA provider only, without Streaming-7B.
 
 The package reuses Gufo v0.41.0 at
 `06aea4c2a05a199eb053e10a14ec6ee4b858673f`, with the typed ASR contract in
