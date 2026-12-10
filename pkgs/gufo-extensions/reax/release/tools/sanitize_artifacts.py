@@ -14,8 +14,8 @@ from pathlib import Path
 RULES = [
     (r"/nix/store/[a-z0-9]{32}-([^/\s\"]+)", r"<store>/\1"),
     (r"/nix/store\b", "<store>"),
-    (r"/home/[A-Za-z0-9_.-]+/[^\s\"',)]*", "<home-path>"),
-    (r"/(?:tmp|mnt|var/tmp)/[^\s\"',)]*", "<host-path>"),
+    (r"/home/[A-Za-z0-9_.-]+/[^\s\"',)\\]*", "<home-path>"),
+    (r"/(?:tmp|mnt|var/tmp)/[^\s\"',)\\]*", "<host-path>"),
     (r"\b(strix-coordinator|strix-worker)\b", "<compute-host>"),
     (r"\bllama-swap\b", "<model-server>"),
     (r"\b(fleet-exec|runtime-test|herdr)\b", "<tool>"),

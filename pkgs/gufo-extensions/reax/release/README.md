@@ -15,7 +15,7 @@ This is an independent port. It is not affiliated with decisionmodels or the mod
 ## Install
 
 ```sh
-gufo extension install https://github.com/OWNER/reax-gufo-extension@<commit> --yes
+gufo extension install https://github.com/mecattaf/reax-gufo-extension@<commit> --yes
 gufo model install reax-1.4
 ```
 
@@ -36,9 +36,10 @@ Score forms described in [docs/MODEL-CONTRACTS.md](docs/MODEL-CONTRACTS.md).
 
 ## Memory budget
 
-All three members load when the runner starts and stay loaded. Expect about 80.5 GiB
-resident when idle and about 92.4 GiB at peak for a 32,768-token Gemma request, plus the
-2 GiB of headroom each request is admitted against. A request that does not fit is refused
+All three members load when the runner starts and stay loaded. Measured on gfx1151: 78.66 GiB of
+GPU-visible memory after load and 87.96 GiB at the peak of a 32,768-token Gemma pass (see
+[docs/QUALITY.md](docs/QUALITY.md), section 5), plus the 2 GiB of headroom each request is
+admitted against. A request that does not fit is refused
 as a whole with an error; it never returns a partial answer. Unload is by process exit
 (for example the supervisor's idle timeout).
 
@@ -97,4 +98,4 @@ and [NOTICE](NOTICE). The Gemma donor's record is `src/gemma/donor/VENDORED.md`.
 
 MIT for this extension's source ([LICENSE](LICENSE)); third-party files keep their own
 licences ([LICENSES](LICENSES)). Weights are Apache-2.0 and are not redistributed.
-Maintainer: @MAINTAINER.
+Maintainer: @mecattaf.

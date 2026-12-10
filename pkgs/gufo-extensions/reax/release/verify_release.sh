@@ -84,6 +84,7 @@ redirect_env() {                                  # command-scoped URL redirect 
 # --------------------------------------------------------------------------------------- S1 lint
 LINT_COPY=$WORK/lint-copy
 cp -a "$EXPORT" "$LINT_COPY"
+rm -rf "$LINT_COPY/.git"   # the export may already be a git repository; lint reads the tree only
 if python3 -I "$HERE/lint_release.py" "$LINT_COPY" >"$WORK/logs/lint.log" 2>&1; then
   record S1-lint PASS "lint_release.py clean"
 else
