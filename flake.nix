@@ -3054,7 +3054,8 @@
         # and after a failed start.
         strix-fabric-clock =
           let
-            unit = self.nixosConfigurations.strix-coordinator.config.systemd.services.strix-fabric-clock-hold.serviceConfig;
+            unit =
+              self.nixosConfigurations.strix-coordinator.config.systemd.services.strix-fabric-clock-hold.serviceConfig;
             exe = nixpkgs.lib.removeSuffix " hold" unit.ExecStart;
           in
           assert nixpkgs.lib.hasSuffix " hold" unit.ExecStart;
