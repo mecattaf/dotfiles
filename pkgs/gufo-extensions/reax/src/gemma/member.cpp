@@ -61,12 +61,18 @@ class GemmaMember final : public Member {
     std::unique_ptr<Engine> scoped;
     Engine* engine=nullptr;
     if(resident_) {
-      if(!engine_ || engine_capacity_<capacity) {
-        engine_.reset();  // release before any re-upload
-        const auto wanted=std::max(capacity,maximum_);
-        engine_=std::make_unique<Engine>(reader_,wanted);
-        engine_capacity_=wanted;
+      if(!engine_) {
+        engine_=std::make_unique<Engine>(reader_);  // weights only, once
         ++engine_loads_;
+      }
+      // Capacity growth rebuilds only the pass workspace: a narrow tier of
+      // min(maximum, 8192) rows, then the declared maximum once a request
+      // needs more. The weights stay resident.
+      const auto narrow=std::min(maximum_,std::uint32_t{8192});
+      if(engine_->capacity()<capacity || engine_->capacity()==0) {
+        engine_->Reserve(capacity<=narrow?narrow:std::max(capacity,maximum_));
+        engine_capacity_=engine_->capacity();
+        ++workspace_builds_;
       }
       engine=engine_.get();
     } else {
@@ -108,6 +114,8 @@ class GemmaMember final : public Member {
     Value out=Value::object();
     out["capacity_tokens"]=static_cast<std::size_t>(engine_capacity_);
     out["engine_loads"]=engine_loads_;
+    out["workspace_builds"]=workspace_builds_;
+    out["pass_bytes"]=engine_capacity_==0?std::size_t{0}:static_cast<std::size_t>(Engine::PassBytes(engine_capacity_));
     return out;
   }
  private:
@@ -141,6 +149,7 @@ class GemmaMember final : public Member {
   std::unique_ptr<Engine> engine_;
   std::uint32_t engine_capacity_=0;
   std::size_t engine_loads_=0;
+  std::size_t workspace_builds_=0;
   std::shared_ptr<const gufo::core::GgufReader> reader_;
   std::unique_ptr<reax::gemma::native_donor::Tokenizer> tokenizer_;
   std::unique_ptr<Protocol> protocol_;
