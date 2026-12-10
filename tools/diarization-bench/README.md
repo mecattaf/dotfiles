@@ -1,9 +1,10 @@
 # Post-call diarization comparison
 
-Reference benchmarks and integration checks for NVIDIA Nemotron 3.5 Transcribe on Strix Halo. Tom's
-2026-12-10 direction is post-call diarization and transcription; live streaming
-is outside the delivery scope. NVIDIA is the implementation target. Microsoft
-is the comparison, not a second optimization project.
+Reference benchmarks and integration checks for the native `call-diarization`
+bundle on Strix Halo. Tom's expanded 2026-12-10 direction includes NVIDIA
+Nemotron 3.5 Transcribe and Microsoft VibeVoice-ASR, plus feasible live audio
+through the separate Streaming-7B checkpoint. Post-call diarization quality is
+central. Functional live support and four-speaker quality have separate gates.
 
 The original GPU check time was 2026-12-10 03:50:37 UTC. Tom explicitly allowed
 an earlier check at 02:05 UTC after the SVG progress update. Reference jobs now
@@ -29,12 +30,14 @@ The structural self-checks are separate from those measurements.
   documented Vulkan IQ4_NL decoder and F16 encoder. Preserve the native
   speaker-branch timeline as well as aligned transcript words. Record
   alignment failures and incomplete output.
-- Microsoft offline ASR: official native Transformers conversion
+- Microsoft offline ASR: official Transformers conversion
   `microsoft/VibeVoice-ASR-HF`. This adapts the offline model; it is not a
   newly trained September streaming checkpoint. Its generated native
-  speaker/start/end/content output is the matched offline comparison.
-- Existing Microsoft Streaming-7B: optional deployed-baseline diagnostic,
-  run unpaced on a bounded recording. Its chunk bounds must stay labelled
+  speaker/start/end/content output is the original offline reference for the
+  native HIP implementation. Explicit encoder-mean and attention controls
+  distinguish actual SDPA/Flash dispatch from eager arithmetic.
+- Existing Microsoft Streaming-7B: original and native live implementations,
+  also run unpaced on the common recording. Its chunk bounds must stay labelled
   approximate; they are not native diarization timestamps.
 - Nemotron 3 standalone diarizer: optional diagnostic for speaker activity,
   distinct from the complete 3.5 transcription workload.
@@ -60,3 +63,9 @@ Keep exact argv, revisions, artifact hashes, raw outputs, adapter versions,
 completion status, loading time, inference time, memory and scoring receipts.
 Report which measurements include startup. A second process reading cached
 weights is not a resident-model warm inference measurement.
+
+Keep output validity, task scores and publication qualification separate.
+A valid complete native response can still require review for unattributed
+speech. Preserve such a row as an explicitly unassigned stream when scoring;
+check that the optimal metric mapping does not give it a reference identity.
+Do not silently remove it or widen the frozen nonlexical-event whitelist.

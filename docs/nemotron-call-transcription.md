@@ -16,7 +16,7 @@ successful GPU execution do not substitute for diarization quality.
 | Provider | Execution | Output | Status |
 | --- | --- | --- | --- |
 | `nemotron-transcribe` | Native NVIDIA C SDK, Vulkan | Overlapping speaker activity, transcript and aligned word times | Whole recording and independent heldout passed the actual packaged producer |
-| `vibevoice-asr` | Native HIP, original BF16 tensors | Native timestamped utterances, speaker labels and rich events | FlashAttention/encoder-mean configuration passed the five-minute overlap producer; whole and heldout gates running |
+| `vibevoice-asr` | Native HIP, original BF16 tensors | Native timestamped utterances, speaker labels and rich events | Five-minute overlap producer passes; whole and heldout decode valid output but require attribution review |
 | `vibevoice-asr-streaming` | Native HIP, original BF16 tensors | Live audio, incremental text and coarse chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
 
 No community release or system activation has happened. NVIDIA remains the
@@ -120,10 +120,36 @@ English business context and deterministic encoder mean:
 The native result passed the actual packaged call producer and both HIP
 execution proofs. Its request took 243.34 s, versus 200.74 s of generation for
 the original control; these have different timing boundaries and token counts,
-so they do not establish an engine speedup. Whole-recording and independent
-heldout qualification are still required. Evidence is named
+so they do not establish an engine speedup. Evidence is named
 `gufo-vibevoice-aot-mean-overlap-r1` and
 `vibevoice-matched-http-mean-sdpa-r1`.
+
+The actual integrated Nix binary also completed both longer fixtures with
+valid JSON, genuine EOS, four known speaker labels and both HIP execution
+proofs:
+
+| Native AOTriton/mean fixture | DER / ±250 ms | cpWER | HTTP request |
+| --- | ---: | ---: | ---: |
+| Whole ES2004a, 1,049.35 s | 28.61% / 18.30% | 20.58% | 675.68 s |
+| Independent IS1009a, 600 s | 31.40% / 21.24% | 25.59% | 385.12 s |
+
+Each includes one speakerless `[Unintelligible Speech]` segment. This is outside
+the frozen six-event policy, so the client correctly refused canonical
+publication. The valid responses are retained as unqualified candidates; no
+speaker was invented and the tag was not added to the whitelist. Scoring uses
+an explicit unattributed stream, with a separate check proving it receives no
+reference-identity credit in either DER or cpWER. Full input coverage, the
+unknown row and all lexical content remain in the score. These are native
+task measurements, not passing whole-recording publication gates.
+
+The outputs contain 7,425 and 4,049 generated tokens respectively. Exact
+requests use the same one-copy English business context, context 32768 and
+the packaged duration-derived output budget. The immutable source responses,
+failed producer receipts and derivative candidate scores are retained under
+`gufo-vibevoice-nix-aot-mean-{whole,heldout}-r1` and
+`gufo-vibevoice-nix-aot-mean-{whole,heldout}-candidate-r2`.
+Exact hashes, runtime proof and metrics are in
+[vibevoice-native-results-r1.json](../tools/diarization-bench/vibevoice-native-results-r1.json).
 
 Earlier original BF16 references used empty context and sampled features:
 whole ES2004a DER 28.32% / 18.06%, cpWER 19.07%; heldout IS1009a DER
@@ -176,6 +202,20 @@ keys, non-finite times, reversed bounds, point speech, missing lexical labels,
 incomplete alignment and missing actual GPU proof cannot silently become a
 qualified publication. Known instantaneous nonlexical events retain their
 native points; they are not widened into speech activity.
+
+When both optional routes are enabled and their configured client revisions
+are installed, the existing client can retain two independent candidates:
+
+```sh
+call-diarize-remote "$CALL_DIRECTORY" --asr-backend gufo \
+  --asr-model nemotron-3.5-transcribe --gufo-output-dir comparison/nvidia
+call-diarize-remote "$CALL_DIRECTORY" --asr-backend gufo \
+  --asr-model vibevoice-asr --gufo-output-dir comparison/microsoft
+```
+
+Run the commands sequentially. The existing supervisor swaps models, and each
+candidate retains its own raw response, transcript and revision without
+overwriting the canonical transcript. No automatic output selector is added.
 
 The publisher verifies the current recording hash and size, rendered Markdown
 hashes and a digest over complete structured text, activity, words and raw

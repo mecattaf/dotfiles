@@ -7,7 +7,7 @@ and tokenizer; it reads the original BF16 safetensors without a Python runtime.
 | Provider | Checkpoint | Output | Qualification |
 | --- | --- | --- | --- |
 | `nemotron-transcribe` | Nemotron 3.5 Transcribe | Overlapping speaker activity, transcript and aligned word times | Packaged whole recording and independent heldout qualify |
-| `vibevoice-asr` | VibeVoice-ASR-HF | Native timestamped utterances, speaker labels and rich events | Native FlashAttention/encoder-mean passes the five-minute overlap producer; longer gates running |
+| `vibevoice-asr` | VibeVoice-ASR-HF | Native timestamped utterances, speaker labels and rich events | Five-minute overlap producer passes; valid whole/heldout outputs each retain an unattributed speech segment for review |
 | `vibevoice-asr-streaming` | VibeVoice-ASR-Streaming-7B | Incremental audio and speaker-tagged text with chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
 
 Only qualified profiles belong in production routes. The two Microsoft
