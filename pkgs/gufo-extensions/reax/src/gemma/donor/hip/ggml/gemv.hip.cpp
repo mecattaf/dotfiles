@@ -189,7 +189,7 @@ void LaunchGEMV(const void* A, ::gufo::core::GgmlType a_type, const float* x, fl
     case ::gufo::core::GgmlType::kQ4_K:
     case ::gufo::core::GgmlType::kQ5_K:
     case ::gufo::core::GgmlType::kQ6_K:
-      if (K % ::gufo::quant::QuantizedBlockElements(a_type) != 0) {
+      if (K % ::gufo::core::QuantizedBlockElements(a_type) != 0) {
         std::abort();
       }
       LaunchQ8KBlockGEMV(A, a_type, x, y, M, K, stream);

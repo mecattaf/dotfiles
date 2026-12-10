@@ -1,0 +1,24 @@
+{
+  "schema": "reax-final-integration-audit-v1",
+  "recorded_utc": "2026-12-10T03:25:57.006020+00:00",
+  "reviewer_lane": "native_review",
+  "scope": "Independent source, retained evidence, documentation and archived artifact-path audit; no GPU execution",
+  "module_input_hashes_checked": 94,
+  "nvfp4_recorded_input_hashes_checked": 7,
+  "reference_receipt_artifact_hashes_checked": 14,
+  "hash_mismatches": 0,
+  "official_source_cpu_checks_passed": 23,
+  "nvfp4_cpu_cases": 32,
+  "nvfp4_bf16_input_values": 28256,
+  "archived_derivative_bytes": 174108066944,
+  "persistent_profile_paths_agree": true,
+  "unresolved_high_confidence_blocker_found": false,
+  "not_qualified": [
+    "native GPU numerical parity",
+    "complete trained-backbone execution",
+    "end-to-end quality",
+    "peak memory",
+    "latency",
+    "released FP8/NVFP4 W4A4 arithmetic parity"
+  ]
+}

@@ -19,7 +19,7 @@ gufo_extension_target(
 gufo_extension_target(
   NAME gufo_reax_d3_hip
   SOURCES src/d3/member.cpp
-  LINK_LIBRARIES gufo_reax_d3 gufo::qwen_family gufo_ext_hip gufo_ext_runtime
+  LINK_LIBRARIES gufo_reax_d3 gufo::qwen_family gufo_ext_hip gufo_ext_runtime hip::host
 )
 gufo_extension_hip_sources(gufo_reax_d3_hip
   SOURCES src/d3/engine.hip src/d3/half.hip
@@ -43,7 +43,7 @@ gufo_extension_target(
   SOURCES src/gemma/engine.cpp src/gemma/member.cpp
     src/gemma/donor/hip/device_model.cpp src/gemma/donor/hip/executor.cpp
   LINK_LIBRARIES gufo_reax_gemma gufo_ext_runtime gufo_ext_core
-    gufo_ext_cache gufo_ext_hip roc::hipblas Threads::Threads
+    gufo_ext_cache gufo_ext_hip roc::hipblas hip::host Threads::Threads
 )
 set(_reax_gemma_hip_options -O3 -ffast-math -fno-finite-math-only
   -Wno-unused-command-line-argument)

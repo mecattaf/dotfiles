@@ -1,0 +1,119 @@
+{
+  "schema": "reax-reference-cpu-receipt-v1",
+  "recorded_utc": "2026-12-10T03:02:07.885813+00:00",
+  "host": "strix-coordinator",
+  "gpu_used": false,
+  "runtime_isolation": "/home/tom/.local/bin/runtime-test",
+  "command_argv": [
+    "fleet-exec",
+    "strix-coordinator",
+    "--cwd",
+    "/tmp/reax-reference-prep",
+    "--",
+    "/home/tom/.local/bin/runtime-test",
+    "--",
+    "python3",
+    "/tmp/reax-model-prep/tools/compute_python.py",
+    "boundary_reference.py",
+    "--release",
+    "/mnt/library/weights/reax-1.4-release",
+    "--transformers-source",
+    "/tmp/reax-reference-prep/vendor",
+    "--output",
+    "/tmp/reax-reference-prep/boundary-reference.json"
+  ],
+  "exit_code": 0,
+  "checks_passed": 23,
+  "environment": {
+    "torch": "2.13.0+rocm10.1.0",
+    "transformers": "5.17.0",
+    "torch_hip": "7.16.26385",
+    "python": "3.13.14 (main, Jun 10 2026, 12:24:04) [GCC 15.3.0]",
+    "safetensors": "0.8.0",
+    "kernel_bindings": {
+      "torch_chunk_gated_delta_rule": "torch-reference",
+      "causal_conv1d_fn": "torch-reference",
+      "fla": "missing (ModuleNotFoundError)"
+    },
+    "gpu_visibility": {
+      "HIP_VISIBLE_DEVICES": "",
+      "ROCR_VISIBLE_DEVICES": "",
+      "CUDA_VISIBLE_DEVICES": ""
+    },
+    "gpu_used": false,
+    "threads": 2
+  },
+  "repeat": {
+    "exit_code": 0,
+    "json_sha256": "14fae9f551f164d07f97fc7a30e1fee0d647e16d16832d93bb229090e899f606",
+    "matches_first_sha256": true,
+    "json_cmp_exit_code": 0,
+    "safetensors_cmp_exit_code": 0
+  },
+  "artifacts": {
+    "boundary-reference.json": {
+      "bytes": 522166,
+      "sha256": "14fae9f551f164d07f97fc7a30e1fee0d647e16d16832d93bb229090e899f606"
+    },
+    "boundary-reference.safetensors": {
+      "bytes": 7820508,
+      "sha256": "8808996416b77b148a4da3d807d505b93f92f9556b391d608a494c1579023d64"
+    },
+    "boundary_reference.py": {
+      "bytes": 25176,
+      "sha256": "68cd2b6c7a6beb4284a2114c4a7df6faf7262bf3f49c6a6c89dbd990ff3bfa5b"
+    },
+    "reference-sources.json": {
+      "bytes": 3012,
+      "sha256": "9d46534b4af01f85ebad8a3756abcb440e17c1447dd58d74b6a06e4b22fd02c5"
+    },
+    "prepare_reference_sources.py": {
+      "bytes": 2043,
+      "sha256": "0447ec4113199229e381edf396a0d2cd08dc84693f4060379908ed67feac9843"
+    },
+    "future_d3_reference.py": {
+      "bytes": 3912,
+      "sha256": "89cf8dab80e3715c288b3461b6d08f809d8b82eafb093d40bc915b4c1e53c272"
+    },
+    "future-reference-request.json": {
+      "bytes": 633,
+      "sha256": "7eff76e545e08214590067d766ffbf98c806ad7f3c09e1b32536d5c91c4418cc"
+    },
+    "cpu-check.stdout": {
+      "bytes": 606,
+      "sha256": "f7134defb4e0f49e6883fd5dd21489e4d808035f6740211e858af99634f79c7a"
+    },
+    "cpu-check.stderr": {
+      "bytes": 703,
+      "sha256": "c74a28050e6750baba6308d4df4a379851b172b55d43cf1b6aace098325b53b5"
+    },
+    "repeat-check.stdout": {
+      "bytes": 614,
+      "sha256": "030d5a5c1e173510d2339ccb634f7ac67fcbf94976762dd620f627999902d132"
+    },
+    "repeat-check.stderr": {
+      "bytes": 703,
+      "sha256": "c74a28050e6750baba6308d4df4a379851b172b55d43cf1b6aace098325b53b5"
+    },
+    "README.md": {
+      "bytes": 6234,
+      "sha256": "614520b78825e7fe2a6f7a8b6712daba6edb96da4e9b151b135abe153fbb36e7"
+    },
+    "FUTURE-GPU-REFERENCE.md": {
+      "bytes": 3364,
+      "sha256": "5321c91af1bfd2964940bf10402c846614b3dabab89e665060bbeea3f64d5eac"
+    },
+    "native-layout.json": {
+      "bytes": 3400,
+      "sha256": "f2605f9eaee5e319ec569d546c02f60c89aaffc5a59cc827980029a2b2f3beee"
+    }
+  },
+  "future_gpu_caller": {
+    "validated": "argparse help + static source review only",
+    "gpu_path_executed": false
+  },
+  "initial_setup_failures": [
+    "initial-gated-norm-failure.json",
+    "initial-grouped-head-failure.json"
+  ]
+}

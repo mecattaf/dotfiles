@@ -615,7 +615,7 @@ void LaunchBatchedQuantGEMMPreQuantized(::gufo::core::GgmlType type, const void*
   // BatchedQuantGEMVKernel, one warp per (row, token), which re-reads the whole
   // weight matrix once per token and is unusable at prefill batch.
   if (type != ::gufo::core::GgmlType::kQ8_0) {
-    if (::gufo::quant::QuantizedBlockElements(type) != 0) {
+    if (::gufo::core::QuantizedBlockElements(type) != 0) {
       LaunchKQuantWmmaGEMM(type, w, q8_1_x, y, batch, m, k, stream);
     }
     return;

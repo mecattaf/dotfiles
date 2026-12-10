@@ -1,0 +1,9 @@
+{
+  "created_utc": "2026-12-10T03:01:07.327959+00:00",
+  "source_compute_path": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf",
+  "nas_path": "/mnt/nas/models/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf",
+  "bytes": 51270712160,
+  "sha256": "2e4dff2a601f5925f55fde9d43b2bcc58b70e51abe6073ed22dc1df5aa64de97",
+  "verification": "Complete copied NAS bytes SHA256-read through compute NFS; digest equals validated conversion output",
+  "gpu_used": false
+}

@@ -82,8 +82,11 @@ three backbones do not fit together in BF16. One member at a time avoids that
 requirement while preserving all three members' contribution. Layer buffers,
 activations and allocator behavior still require measurement.
 
-Use Utopia/D3 BF16 and a clearly labelled Karpo NVFP4-dequantized BF16 path
-as numerical baselines. This Karpo path is W4A16: it preserves the quantized
+Use Utopia/D3's original BF16 weight values and a clearly labelled Karpo
+NVFP4-dequantized BF16 weight path as numerical baselines. The donated
+executors include FP16 intermediate/KV paths, so the profile is explicitly
+`sequential-16bit-reference`, not a claim of pure BF16 computation.
+This Karpo path is W4A16: it preserves the quantized
 weight values but not the released W4A4 activation rounding. It is neither the
 original BF16 Karpo checkpoint nor an established reproduction of Blackwell
 arithmetic. Qualify activation quantization and faster AMD weight formats
@@ -107,15 +110,32 @@ Runtime failures propagate; they must not silently turn into a smaller ensemble.
 ## Prepared code and validation
 
 [`pkgs/gufo-extensions/reax`](../pkgs/gufo-extensions/reax/README.md) contains
-the native preparation code. Its README and evidence identify which pieces
-compile and which still need model execution. An offline probe or a compiled
-member is not a qualified serving provider.
+the native three-member provider and [build instructions](../pkgs/gufo-extensions/reax/BUILD.md).
+The reproducible Nix package builds the shared extension against the cached
+Gufo 0.41.0 executable's own SDK through upstream `withExtensionModules`.
+The complete 22 MB module linked and loaded under CPU runtime isolation;
+diagnostics report extension API 0.3.76, the matching executable build ID and
+the available native provider. All 94 compiled-source and retained-licence input hashes match
+the immutable packaged source. This establishes integration, not GPU correctness.
 
 The C++ decision core was compiled on compute against the pinned Gufo SDK.
 Its probability mixture and answer extraction matched the untouched,
 torch-free upstream core over 160 cases, with maximum absolute error
 8.881784197001252e-16. These tests exercise supplied probabilities; they do
 not execute any backbone.
+
+Native token/layout comparisons cover twelve expanded cases per backbone,
+including numeric JSON, large integers, Unicode and literal special tokens.
+The Python-compatible JSON renderer matched 5,008 cases. Gemma's virtual
+branch ranges match the original segmented masks across multiple nonlinear
+attention layers. A six-case independent regression now binds sidecar code
+order to the trained head; valid code/ID pairs permuted together are refused.
+Gemma execution retains the same validated file mapping through `Run`.
+
+The D3 reference's state-boundary string search can match text inside its
+question header. The native renderer fixes that adversarial case structurally;
+the fixture retains both boundaries as a deliberate fidelity exception.
+Ordinary prompt bytes, tokens and boundaries match the reference.
 
 [`tests/reax-decision`](../tests/reax-decision/README.md) freezes 12 public
 BANKING77 examples with all 77 options and three exact historical D3 requests.
@@ -124,7 +144,35 @@ raw errors and counts missing/invalid labelled answers as wrong. This small
 set is a smoke comparison; the full official public suite remains the broader
 quality test. Private Full scores cannot be reproduced from public fixtures.
 
-Acquisition uses the existing NAS `library-fetch` scoped-manifest support.
+All 280 pinned release files (135,270,054,775 bytes) were acquired through
+the existing NAS `library-fetch` scoped-manifest support. Eleven previously
+verified D3 shards were reflinked, preserving separate file identities and
+avoiding a second download. New files passed the native fetch's SHA-256
+check; the complete candidate set is present at its declared sizes.
+All three native derivatives are complete and independently archived after
+full-copy SHA256 verification: D3 is 51.27 GB and Utopia/Karpo are 61.42 GB
+each (decimal sizes). The actual native D3 and Gemma weight binders accept all
+three artifacts without GPU allocation. Verification preserves every FP32
+readout value, required geometry, proportional RoPE factors, and sampled
+converted backbone values. The [artifact inventory](../pkgs/gufo-extensions/reax/preparation/derived-artifacts.json)
+records exact bytes, hashes and persistent Library paths. An
+[unactivated native profile](../pkgs/gufo-extensions/reax/preparation/library-native-benchmark.json)
+uses those paths, while the compute-local profile uses staged `/tmp` files.
+
+The [official-source CPU references](../pkgs/gufo-extensions/reax/preparation/reference/README.md)
+pass 23 checks twice with byte-identical JSON and an external 44-tensor fixture.
+They cover released D3/Gemma head geometries, RMS/RoPE, masks, recurrence,
+convolution, real FP32 heads and complete tiny random official stacks.
+They do not load complete trained backbones. The D3 comparison records the
+converter's grouped-to-tiled value-head permutation and state-axis transpose;
+those bridges are required when comparing native GPU traces.
+
+A separate [NVFP4 activation primitive](../pkgs/gufo-extensions/reax/preparation/nvfp4/README.md)
+passes 32 CPU golden cases (28,256 BF16 inputs), including exact code, scale
+and decoded-value bits. Its gfx1151 HIP object compiles under strict math.
+It is not connected to inference and has not run on the GPU. This prepares
+the harder arithmetic-fidelity step without mislabelling W4A16 as W4A4.
+
 No weights belong in Git or the Nix store. Borrow/stage explicitly; credentials
 remain on NAS. The preparation manifest is not imported into production wanted
 sets. Compilation and expensive conversion run on strix-coordinator.
@@ -134,4 +182,6 @@ The benchmark controller must hold its existing inode for the worker's entire
 loading/inference/unloading lifetime. The evaluator accepts that inherited
 descriptor; it must not acquire an independent lock against its own controller.
 Runtime-sensitive tests use the target's `runtime-test`; GPU tests additionally
-require its explicit render-device option. Nothing here queues a GPU run.
+require its explicit render-device option. Nothing here queues a GPU run. The [manual qualification recipe](../pkgs/gufo-extensions/reax/preparation/GPU-QUALIFICATION.md)
+uses the verified native CLI and keeps the worker/client inside the same
+isolated shell; outer lock descriptors do not survive bubblewrap by default.

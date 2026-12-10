@@ -46,8 +46,10 @@ the **launcher** must separately hold the same lock for its whole lifetime,
 retain memory/service idle guards and use `runtime-test`'s explicit GPU-device
 option. Use `--gpu-lock-fd` from that controller, or use the client's library
 functions from the locked controller. This client
-alone does not protect a worker's startup or loading. No such controller or
-native inference executable is claimed here.
+alone does not protect a worker's startup or loading. The native extension's
+[manual qualification recipe](../../pkgs/gufo-extensions/reax/preparation/GPU-QUALIFICATION.md)
+keeps the built Gufo worker and client inside one isolated, locked shell. Its
+commands are prepared and unexecuted.
 
 Missing, invalid and failed questions count as wrong in the labelled accuracy
 denominator. Subjective historical fixtures contribute validation and timing

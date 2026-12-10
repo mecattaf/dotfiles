@@ -1,0 +1,19 @@
+{
+  "state": "The synthetic shipment arrived on time and all three boxes are undamaged.",
+  "questions": {
+    "route": {
+      "type": "choice",
+      "instructions": "Which handling route fits this shipment?",
+      "criteria": {
+        "accept": "Accept the undamaged on-time shipment.",
+        "inspect": "Inspect a damaged or incomplete shipment.",
+        "late": "Escalate a shipment that arrived late."
+      }
+    },
+    "timeliness": {
+      "type": "choice",
+      "instructions": "Was the shipment late?",
+      "criteria": {"on_time": "The shipment arrived on time.", "late": "The shipment arrived late."}
+    }
+  }
+}

@@ -13,7 +13,8 @@ extension without duplicate C++ symbols.
 Names inherited from the original enclosing `gufo` namespace are explicitly
 qualified (`core`, `hip`, `ext`, `cache`, `json`, `quant`, `sampling` and
 `ReasoningOptions`). This changes name lookup only, preserving the operators.
-`QuantizedRowBytes` uses its pinned Gufo 0.41 public location in `gufo::core`;
+`QuantizedRowBytes` and `QuantizedBlockElements` use their pinned Gufo 0.41
+public location in `gufo::core`;
 the copied projection and quantized block layouts are unchanged.
 
 The only numerical/execution changes in this donor copy are in

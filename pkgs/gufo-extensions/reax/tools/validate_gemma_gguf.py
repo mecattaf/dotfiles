@@ -13,13 +13,15 @@ p.add_argument("root",type=Path);p.add_argument("gguf",type=Path);p.add_argument
 p.add_argument("--gufo-parser",type=Path,required=True);a=p.parse_args()
 spec=importlib.util.spec_from_file_location("gufo_gguf",a.gufo_parser);g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
 s=g.parse_gguf(a.gguf);ts={t["name"]:t for t in s["tensors"]};m=s["user_kv"]
-expected={"reax.part":a.component,"reax.template":"karpo-blocks-v1","reax.attention":"bidirectional","reax.release_revision":"5fe7ccea482bc7d63c65296eae1df5763ce04564","gemma4.block_count":60,"gemma4.embedding_length":5376,"gemma4.attention.key_length":512,"gemma4.attention.key_length_swa":256,"gemma4.attention.sliding_window":1024,"gemma4.rope.dimension_count":512,"gemma4.rope.dimension_count_swa":256}
+expected={"reax.part":a.component,"reax.template":"karpo-blocks-v1","reax.attention":"bidirectional","reax.release_revision":"5fe7ccea482bc7d63c65296eae1df5763ce04564","gemma4.block_count":60,"gemma4.embedding_length":5376,"gemma4.attention.key_length":512,"gemma4.attention.key_length_swa":256,"gemma4.attention.sliding_window":1024,"gemma4.rope.freq_base":1000000.0,"gemma4.rope.freq_base_swa":10000.0,"gemma4.rope.dimension_count":512,"gemma4.rope.dimension_count_swa":256}
 for k,v in expected.items():
  if m.get(k)!=v:raise AssertionError((k,m.get(k),v))
 if m.get("gemma4.attention.head_count_kv")!=[4 if i%6==5 else 16 for i in range(60)]:raise AssertionError("per-layer KV heads")
 if ts["reax.readout.weight"]["shape"]!=[255,5376] or ts["reax.readout.weight"]["type_name"]!="F32":raise AssertionError("F32 readout shape")
 wm=json.loads((a.root/"model.safetensors.index.json").read_text())["weight_map"];shards={}
 def src(name):
+ if name not in wm and name.startswith("model."):
+  name=name.removeprefix("model.") # U's original HF tree has no outer model wrapper; K compressed-tensors does.
  path=a.root/wm[name]
  if path not in shards:shards[path]=Shard(path)
  sh=shards[path];t=sh.header[name];dt={"F32":"<f4","BF16":"<u2","F8_E4M3":"u1","U8":"u1"}[t["dtype"]]
@@ -32,6 +34,7 @@ checks=[]
 def eq(label,x,y):
  np.testing.assert_array_equal(x,y);checks.append({"check":label,"values":int(np.size(x)),"max_abs_difference":0})
 eq("all-F32-readout",dst("reax.readout.weight"),Shard(a.root/"readout.safetensors").view("weight"))
+eq("proportional-global-RoPE-factors",dst("rope_freqs.weight"),np.array([1]*64+[1e30]*192,dtype=np.float32))
 for gg,hf in [("output_norm.weight","model.language_model.norm.weight"),("blk.0.attn_norm.weight","model.language_model.layers.0.input_layernorm.weight"),("blk.5.attn_k_norm.weight","model.language_model.layers.5.self_attn.k_norm.weight")]:
  eq(gg,dst(gg),f32(src(hf)))
 eq("embedding-source-BF16-rows",dst("token_embd.weight")[[0,236776]],src("model.language_model.embed_tokens.weight")[[0,236776]])

@@ -1,0 +1,13 @@
+$ fleet-exec strix-coordinator --cwd /tmp/reax-gufo-integration -- df -h /nix
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p2  915G  814G   55G  94% /nix
+$ fleet-exec strix-coordinator --cwd /tmp/reax-gufo-integration -- nix build --cores 2 --max-jobs 1 --no-link --print-out-paths .#default
+these 2 derivations will be built:
+  /nix/store/wi0k60ripl8467p3p62lgwbjskfivafv-gufo-extension-modules-0.41.0.drv
+  /nix/store/q6g90b5d3icinq3yvkbjybrp9qbf875s-gufo-with-extensions-0.41.0.drv
+building '/nix/store/wi0k60ripl8467p3p62lgwbjskfivafv-gufo-extension-modules-0.41.0.drv'...
+building '/nix/store/q6g90b5d3icinq3yvkbjybrp9qbf875s-gufo-with-extensions-0.41.0.drv'...
+/nix/store/kyqm8c0sjsc6g52vbmbdjlb6w1i7g28f-gufo-with-extensions-0.41.0
+
+The CPU-isolated diagnose and all 94 module-input source hashes are retained
+in native-module-diagnose.json and native-package-build.json.

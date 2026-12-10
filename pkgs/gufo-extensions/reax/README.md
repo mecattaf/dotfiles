@@ -10,7 +10,9 @@ The provider is explicitly named `reax14-native-reference`. Its responses
 report `qualified: false` and `sequential-16bit-reference` precision. GPU model
 execution, numerical quality, peak memory and latency have not been measured.
 Object compilation and CPU contract tests do not establish those properties.
-The native module and reproducible package are being validated separately.
+The complete native module linked and loaded under CPU runtime isolation.
+The reproducible Nix package uses Gufo's own matching SDK and
+`withExtensionModules`; [BUILD.md](BUILD.md) records the commands and guarantees.
 
 The stored Utopia/D3 weights are BF16; the donated execution paths include FP16
 intermediates. Karpo uses its published NVFP4 values decoded to BF16 (W4A16),
@@ -30,7 +32,14 @@ The donor file inventory and licence terms are in [NOTICE](NOTICE),
 `preparation/library-fetch-manifest.json` uses the existing NAS scoped Library
 acquisition format. It is not imported into a production catalog or wanted set.
 Model bytes stay outside Git and the Nix store. Source metadata, source hashes,
-conversion validation and CPU checks are retained beside this package.
+conversion validation and CPU checks are retained beside this package. All 280
+pinned source files were acquired; all three native derivatives were converted
+and archived in Library after independent full-copy SHA256 checks.
+[`preparation/derived-artifacts.json`](preparation/derived-artifacts.json) records
+their sizes, hashes, persistent paths and the external numerical fixture.
+[`preparation/library-native-benchmark.json`](preparation/library-native-benchmark.json)
+uses those persistent paths; the staged compute profile uses `/tmp` paths.
+Neither profile starts a service.
 
 The converters reuse Gufo's exact pinned llama.cpp converter at
 `1579b02545274244eb159d204218d8dfab37baf0`. They add model contract metadata,
@@ -74,7 +83,7 @@ Ordinary prompts, token IDs and branch boundaries match the reference fixtures.
 The standalone host probes require an SDK source and Gufo's built Rust archive:
 
 ```sh
-cmake -S . -B /tmp/reax-host-build \
+cmake -G Ninja -S . -B /tmp/reax-host-build \
   -DGUFO_SOURCE_DIR=/absolute/pinned/gufo \
   -DGUFO_RUST_LIBRARY=/absolute/libgufo_rust.a
 cmake --build /tmp/reax-host-build --parallel 2
@@ -90,8 +99,24 @@ The retained checks cover the upstream mixture, Python-compatible typed JSON,
 exact tokenizer/layout fixtures, original segmented versus native virtual
 attention masks, NVFP4 known vectors and official CPU quantizer comparisons,
 and converted artifact/head/geometry checks. Follow the receipts for their
-precise input and source scope. Frozen quality inputs and the offline scorer
+precise input and source scope. The actual native weight binders accept all
+three complete derivatives. Separate conversion checks compare every FP32
+readout value and sampled converted backbone values with their sources.
+
+[`preparation/reference`](preparation/reference/README.md) retains 23 official-
+source CPU boundary checks, reproduced byte-for-byte twice, with a 44-tensor
+external fixture. These use small random backbones and synthetic inputs with
+released geometries and real trained heads; they do not execute the complete
+trained backbone. [`preparation/nvfp4`](preparation/nvfp4/README.md) is a separate,
+unconnected activation-rounding candidate: 32 CPU cases match the released
+software oracle bit-for-bit, and the gfx1151 HIP object compiles. GPU behavior
+and complete W4A4 arithmetic remain untested.
+
+Frozen quality inputs and the offline scorer
 are in [tests/reax-decision](../../../tests/reax-decision/README.md).
+
+The [manual GPU qualification recipe](preparation/GPU-QUALIFICATION.md) uses
+the immutable built package, a fresh evaluator checkout and persistent profile.
 
 GPU qualification must acquire the existing shared lock for the worker's whole
 loading/inference/unloading lifetime and use the target's `runtime-test` with
