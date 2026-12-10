@@ -113,6 +113,48 @@ std::vector<VirtualBranch> Expand(const Layout& s) {
   return result;
 }
 
+SharedPrefixPass SharedPrefix(const Layout& s) {
+  // Expand holds the whole contract (positions, contiguous numbered
+  // segments, one marker per branch at its last row, the 32768-row virtual
+  // bound); its branches give the segment boundaries.
+  const auto branches = Expand(s);
+  SharedPrefixPass pass;
+  if (branches.front().shared_rows == 0) {
+    throw std::invalid_argument("shared-prefix reuse needs a multi-question layout");
+  }
+  pass.shared_rows = branches.front().shared_rows;
+  std::uint32_t first = pass.shared_rows;
+  for (const auto& branch : branches) {
+    const auto rows = static_cast<std::uint32_t>(branch.tokens.size()) - pass.shared_rows;
+    if (branch.shared_rows != pass.shared_rows || rows == 0 ||
+        branch.source_rows[pass.shared_rows] != first) {
+      throw std::logic_error("shared-prefix segments disagree with Expand");
+    }
+    pass.branch_first.push_back(first);
+    pass.branch_rows.push_back(rows);
+    first += rows;
+  }
+  if (first != s.tokens.size()) {
+    throw std::logic_error("shared-prefix segments do not cover the layout");
+  }
+  pass.markers = s.markers;
+  return pass;
+}
+
+std::uint32_t SharedPrefixPass::rows() const {
+  std::uint32_t total = shared_rows;
+  for (const auto b : branch_rows) total += b;
+  return total;
+}
+
+std::uint32_t SharedPrefixPass::longest_branch() const {
+  return shared_rows + *std::max_element(branch_rows.begin(), branch_rows.end());
+}
+
+std::uint32_t SharedPrefixPass::shortest_branch() const {
+  return shared_rows + *std::min_element(branch_rows.begin(), branch_rows.end());
+}
+
 std::vector<float> Readout(std::span<const float> hidden,
                            std::span<const float> weight,
                            std::uint32_t options, float cap, float temperature) {

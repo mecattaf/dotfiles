@@ -5,6 +5,7 @@
 #include "pass_allocator.hpp"
 #include "source.hpp"
 #include <gufo/ext/gguf_reader.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -75,6 +76,42 @@ class Engine {
   // The device bytes an upload of `source` will hold, from tensor metadata
   // alone (no payload read): what ResidentBytes() returns after the load.
   [[nodiscard]] static std::uint64_t WeightBytes(const WeightSource& source);
+
+  // Shared-prefix reuse, initially reax::kGemmaPrefixReuse
+  // (src/release_defaults.hpp). Off: Forward runs one pass per question over
+  // its virtual branch (Expand), as the published release does. On: a
+  // multi-question layout runs as one forward of its own rows
+  // (SharedPrefix, Executor::ForwardDecisionShared) whenever the workspace
+  // holds all of them and every virtual branch has at least
+  // kSharedPrefixMinRows rows; otherwise, and for traced forwards, it falls
+  // back to the per-question passes. Every row keeps its virtual branch's
+  // kernels and key tiles, so the probabilities are meant to be bitwise
+  // those of the per-question passes (qualified on GPU, see QUALITY.md).
+  void SetPrefixReuse(bool on);
+  [[nodiscard]] bool prefix_reuse() const;
+  // A virtual branch of fewer rows could take a narrow-batch GEMM route
+  // (DenseF16GeGluGemm needs 96 rows) that the longer shared pass does not.
+  static constexpr std::uint32_t kSharedPrefixMinRows = 96;
+  // Whether Forward with prefix reuse on runs `source` as one shared-prefix
+  // pass with a workspace of `capacity` rows.
+  [[nodiscard]] static bool SharedPrefixApplies(const Layout& source,
+                                                std::uint32_t capacity) {
+    if (source.markers.size() < 2 || source.tokens.size() > capacity) return false;
+    const auto pass = SharedPrefix(source);
+    return pass.rows() <= capacity && pass.shortest_branch() >= kSharedPrefixMinRows;
+  }
+  // Workspace rows Forward of `source` needs to run it its preferred way:
+  // with prefix reuse, the layout's own length when SharedPrefixApplies at
+  // the 32768-row cap; otherwise the longest virtual branch. PassBytes and
+  // admission take this count.
+  [[nodiscard]] static std::uint32_t PassRows(const Layout& source, bool prefix_reuse) {
+    if (prefix_reuse && SharedPrefixApplies(source, 32768))
+      return static_cast<std::uint32_t>(source.tokens.size());
+    std::uint32_t rows = 0;
+    for (const auto& branch : Expand(source))
+      rows = std::max(rows, static_cast<std::uint32_t>(branch.tokens.size()));
+    return rows;
+  }
 
   // One whole original karpo layout; output order matches source.markers.
   // With trace, also one BranchTrace per marker; probabilities are unchanged.

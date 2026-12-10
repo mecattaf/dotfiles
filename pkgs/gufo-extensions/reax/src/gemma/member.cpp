@@ -2,6 +2,7 @@
 #include "member.hpp"
 #include "engine.hpp"
 #include "protocol.hpp"
+#include "release_defaults.hpp"
 #include "weights.hpp"
 #include <algorithm>
 #include <stdexcept>
@@ -41,6 +42,11 @@ class GemmaMember final : public Member {
     // A pass PassBytes cannot size is refused here, as partial coverage.
     if(plan->capacity==0 || plan->capacity>32768)
       throw std::invalid_argument("Gemma request needs 1..32768 rows; input is never truncated");
+    // Shared-prefix reuse (kGemmaPrefixReuse) runs a multi-question sequence
+    // as one pass of its whole layout where that fits 32768 rows; the pass
+    // and its admission are then that many rows (Engine::PassRows).
+    for(const auto& sequence:plan->sequences)
+      plan->capacity=std::max(plan->capacity,Engine::PassRows(sequence.layout,kGemmaPrefixReuse));
     return plan;
   }
   std::uint64_t ResidentBytes() const override {

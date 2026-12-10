@@ -181,6 +181,20 @@ public:
   void ForwardDecision(KvCache& cache,
                        std::span<const std::int32_t> tokens,
                        std::uint32_t shared_rows);
+  /// Shared-prefix reuse: a whole multi-question karpo layout
+  /// [shared | branch 1 | ... | branch n] in one forward, never chunked.
+  /// Branch i's rows sit at positions shared_rows + j. Row-wise work runs
+  /// once over all rows; per layer, each segment in turn (shared rows, then
+  /// every branch) writes its K/V at its positions and attends: shared rows
+  /// as ForwardDecision's shared rows, branch rows over the shared keys and
+  /// their own branch's keys only (global layers bidirectionally, sliding
+  /// layers in the causal 1024-position window), so every row computes what
+  /// ForwardDecision of its virtual branch computes. The cache needs
+  /// shared_rows + max(branch_rows) positions; the executor, every row.
+  void ForwardDecisionShared(KvCache& cache,
+                             std::span<const std::int32_t> tokens,
+                             std::uint32_t shared_rows,
+                             std::span<const std::uint32_t> branch_rows);
   /// Copies final-normalized hidden rows from that full decision forward.
   /// Dedicated F32 decision readout is applied separately, not LM sampling.
   void ReadDecisionHidden(std::span<const std::uint32_t> rows,
@@ -360,6 +374,8 @@ private:
   /// Per-row sliding-attention key ends of a forward with images.
   std::uint32_t* key_ends_{nullptr};
   std::vector<std::uint32_t> key_ends_host_;
+  /// ForwardDecisionShared's segments (shared rows, then each branch).
+  std::vector<Segment> segments_;
   CopyRun* copy_runs_{nullptr};  ///< CopyRuns descriptors
   std::size_t copy_runs_capacity_{0};
   float* x_{nullptr};

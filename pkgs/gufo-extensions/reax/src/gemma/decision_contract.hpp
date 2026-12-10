@@ -34,6 +34,26 @@ struct VirtualBranch {
 
 [[nodiscard]] std::vector<VirtualBranch> Expand(const Layout& source);
 
+// Shared-prefix reuse: the unexpanded layout as one forward of
+// [shared | branch 1 | ... | branch n] rows. Branch i's rows keep their
+// layout positions (shared_rows + j), so row for row they compute what
+// Expand's virtual branch i computes: the shared rows once, each branch's
+// rows against the shared rows and its own rows only. Requires a
+// multi-question layout and applies Expand's validation.
+struct SharedPrefixPass {
+  std::uint32_t shared_rows = 0;               // S
+  std::vector<std::uint32_t> branch_first;     // layout row of each branch's first row
+  std::vector<std::uint32_t> branch_rows;      // b_i
+  std::vector<std::uint32_t> markers;          // layout marker rows, source order
+  // Rows of the single forward: S + sum(b_i), the layout's own length.
+  [[nodiscard]] std::uint32_t rows() const;
+  // Longest virtual branch S + max(b_i): the rows Expand's passes need.
+  [[nodiscard]] std::uint32_t longest_branch() const;
+  // Shortest virtual branch S + min(b_i).
+  [[nodiscard]] std::uint32_t shortest_branch() const;
+};
+[[nodiscard]] SharedPrefixPass SharedPrefix(const Layout& source);
+
 // Official readout: final-normalized hidden rounded to backbone BF16, promoted
 // to F32 @ dedicated readout F32.T,
 // softcap30, /question-type temperature, option-only softmax. This head is

@@ -1,4 +1,5 @@
 #include "hip/executor.hpp"
+#include "hip/attention_wmma.hpp"
 
 #include <hip/hip_runtime.h>
 
@@ -890,6 +891,57 @@ void Executor::ForwardDecision(KvCache& cache,
   last_forward_was_decision_ = true;
 }
 
+void Executor::ForwardDecisionShared(KvCache& cache,
+                                     std::span<const std::int32_t> tokens,
+                                     std::uint32_t shared_rows,
+                                     std::span<const std::uint32_t> branch_rows) {
+  // ForwardDecision's geometry and route checks, on the whole layout.
+  const Config& c = model_.config();
+  if (c.num_layers != 60 || c.hidden_size != 5376 || c.ffn_size != 21504 ||
+      c.num_heads != 32 || c.head_dim_sliding != 256 ||
+      c.head_dim_global != 512 || c.sliding_window != 1024 ||
+      c.HasExperts() || model_.has_draft() || c.final_logit_softcap != 30.0F) {
+    throw std::invalid_argument("karpo decision forward requires the dense31B geometry");
+  }
+  for (std::uint32_t layer = 0; layer < c.num_layers; ++layer) {
+    const bool sliding = layer % 6 != 5;
+    if (c.IsSliding(layer) != sliding || c.kv_heads[layer] != (sliding ? 16U : 4U)) {
+      throw std::invalid_argument("karpo decision layer geometry mismatch");
+    }
+  }
+  std::uint64_t total = shared_rows;
+  std::uint32_t longest = 0;
+  std::uint32_t shortest = std::numeric_limits<std::uint32_t>::max();
+  for (const std::uint32_t b : branch_rows) {
+    if (b == 0) {
+      throw std::invalid_argument("karpo shared-prefix branch has no rows");
+    }
+    total += b;
+    longest = std::max(longest, b);
+    shortest = std::min(shortest, b);
+  }
+  if (shared_rows == 0 || branch_rows.empty() || tokens.size() > 32768 ||
+      total != tokens.size()) {
+    throw std::invalid_argument("karpo shared-prefix pass needs the whole layout");
+  }
+  // ForwardDecision's bound for every virtual branch: each takes the prefill
+  // GEMMs, as the segmented forward (more rows) does.
+  if (std::uint64_t{shared_rows} + shortest <= kSplitRows) {
+    throw std::runtime_error(
+        "karpo decision branch of 16 rows or fewer would leave the prefill GEMMs");
+  }
+  if (shared_rows + std::uint64_t{longest} > cache.max_context) {
+    throw std::invalid_argument("karpo shared-prefix branch exceeds its cache");
+  }
+  segments_.clear();
+  segments_.push_back(Segment{&cache, 0, shared_rows, 0});
+  for (const std::uint32_t b : branch_rows) {
+    segments_.push_back(Segment{&cache, shared_rows, b, 0});
+  }
+  ForwardImpl(segments_, tokens, {}, {}, shared_rows);
+  last_forward_was_decision_ = true;
+}
+
 void Executor::ReadDecisionHidden(std::span<const std::uint32_t> rows,
                                   std::span<float> output) {
   const auto hidden = model_.config().hidden_size;
@@ -940,8 +992,10 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
   }
   // Several sessions share a forward only at decode widths, where every
   // projection keeps its single-session arithmetic.
+  // ... and a decision forward's shared-prefix segments (each attends
+  // alone; the projections are row-wise).
   if (n == 0 || n > max_rows_ || total != n ||
-      (segments.size() > 1 && n > kSplitRows) ||
+      (segments.size() > 1 && n > kSplitRows && !decision_shared_rows) ||
       logit_rows.size() > max_logit_rows_) {
     throw std::invalid_argument("gemma4 forward exceeds its capacity");
   }
@@ -1001,13 +1055,28 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
   }
 
   if (decision_shared_rows) {
-    if (segments.size() != 1 || segments[0].first_position != 0 ||
-        segments[0].siblings != 0 || !images.empty()) {
+    // One segment: a virtual branch (ForwardDecision). Several: the shared
+    // rows, then each branch at positions shared_rows.. (ForwardDecisionShared).
+    const std::uint32_t shared = *decision_shared_rows;
+    const bool split = segments.size() > 1;
+    if (segments[0].first_position != 0 || !images.empty() ||
+        (split && (shared == 0 || segments[0].rows != shared))) {
       throw std::invalid_argument("karpo decision needs one whole text sequence");
     }
-    key_ends_host_.assign(n, n);
-    if (*decision_shared_rows != 0) {
-      std::fill_n(key_ends_host_.begin(), *decision_shared_rows, *decision_shared_rows);
+    for (std::size_t i = 0; i < segments.size(); ++i) {
+      if (segments[i].siblings != 0 || segments[i].cache != segments[0].cache ||
+          (i != 0 && segments[i].first_position != shared)) {
+        throw std::invalid_argument("karpo decision segments must share one prefix");
+      }
+    }
+    // Global key ends, in each segment's own positions: its whole virtual
+    // sequence (shared rows: the shared block only).
+    key_ends_host_.clear();
+    for (const Segment& s : segments) {
+      key_ends_host_.insert(key_ends_host_.end(), s.rows, s.first_position + s.rows);
+    }
+    if (!split && shared != 0) {
+      std::fill_n(key_ends_host_.begin(), shared, shared);
     }
     HIP_CHECK(hipMemcpyAsync(key_ends_, key_ends_host_.data(), n * sizeof(std::uint32_t),
                              hipMemcpyHostToDevice, stream_));
@@ -1153,10 +1222,13 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
       att.head_dim = dim;
       att.first_position = seg.first_position;
       att.shared_position = false;
-      att.key_limit = decision_shared_rows ? n : std::numeric_limits<std::uint32_t>::max();
+      // A decision segment's keys end with its virtual sequence (n for one
+      // whole branch); shared-prefix branches reuse cache positions.
+      att.key_limit = decision_shared_rows ? seg.first_position + seg.rows
+                                           : std::numeric_limits<std::uint32_t>::max();
       att.window = sliding ? c.sliding_window : 0;
       att.ring = sliding ? cache.ring : 0;
-      att.key_ends = decision_shared_rows ? (sliding ? nullptr : key_ends)
+      att.key_ends = decision_shared_rows ? (sliding ? nullptr : key_ends + row0)
                                           : (sliding ? key_ends : nullptr);
       att.out_half =
           half ? static_cast<__half*>(x_half_) + std::size_t{row0} * c.QDim(l)
@@ -1166,7 +1238,15 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
       att.pack = attn_pack;
       att.pack_row0 = row0;
       DeriveKeys(att, l);
-      Attention(att, stream_);
+      if (decision_shared_rows && seg.rows <= kSplitRows) {
+        // A short shared-prefix branch keeps its virtual branch's WMMA
+        // prefill attention (Attention would take the split decode kernel).
+        if (!LaunchWmmaPrefillAttention(att, stream_)) {
+          throw std::logic_error("karpo decision attention needs the WMMA prefill path");
+        }
+      } else {
+        Attention(att, stream_);
+      }
       row0 += seg.rows;
     }
 

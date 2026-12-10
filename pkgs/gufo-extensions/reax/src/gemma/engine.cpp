@@ -4,6 +4,7 @@
 #include <gufo/ext/host.hpp>
 #include "hip/device_model.hpp"
 #include "hip/executor.hpp"
+#include "release_defaults.hpp"
 #include "weights.hpp"
 #include <gufo/ext/experimental/hip_utils.hpp>
 #include <gufo/ext/experimental/managed_alloc.hpp>
@@ -145,6 +146,7 @@ struct Engine::Impl {
   Weights weights;
   std::unique_ptr<Workspace> workspace;
   mutable std::mutex mutex;
+  bool prefix_reuse = kGemmaPrefixReuse;
 
   void Build(std::uint32_t rows, PassAllocator& pass, std::unique_ptr<OwnedPassMemory> owned) {
     if (rows == 0 || rows > 32768)
@@ -267,6 +269,16 @@ std::uint64_t Engine::WeightBytes(const WeightSource& source) {
   return bytes;
 }
 
+void Engine::SetPrefixReuse(bool on) {
+  std::lock_guard lock(impl_->mutex);
+  impl_->prefix_reuse = on;
+}
+
+bool Engine::prefix_reuse() const {
+  std::lock_guard lock(impl_->mutex);
+  return impl_->prefix_reuse;
+}
+
 std::vector<std::vector<float>> Engine::Forward(
     const Layout& source, std::span<const std::uint32_t> option_counts,
     std::vector<BranchTrace>* trace) {
@@ -276,6 +288,24 @@ std::vector<std::vector<float>> Engine::Forward(
   auto& executor = *w.executor;
   auto& cache = *w.cache;
   const auto readout = impl_->weights.readout;
+  if (impl_->prefix_reuse && !trace && SharedPrefixApplies(source, w.rows)) {
+    // One forward of [shared | branch 1 | ... | branch n]; each marker row
+    // then reads out as its virtual branch's marker would.
+    const auto pass = SharedPrefix(source);
+    if (option_counts.size() != pass.markers.size())
+      throw std::invalid_argument("karpo option counts do not match marker rows");
+    for (const auto options : option_counts)
+      if (options == 0 || options > 255)
+        throw std::invalid_argument("karpo full virtual sequence/options exceed declared capacity");
+    executor.ForwardDecisionShared(cache, source.tokens, pass.shared_rows, pass.branch_rows);
+    std::vector<std::vector<float>> result;
+    std::vector<float> hidden(5376);
+    for (std::size_t i = 0; i < pass.markers.size(); ++i) {
+      executor.ReadDecisionHidden(std::span(&pass.markers[i], 1), hidden);
+      result.push_back(Readout(hidden, readout, option_counts[i]));
+    }
+    return result;
+  }
   auto branches = Expand(source);
   if (option_counts.size() != branches.size())
     throw std::invalid_argument("karpo option counts do not match marker rows");
