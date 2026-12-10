@@ -1,0 +1,1421 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4ecda24f..df046a12 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1270,6 +1270,19 @@ endfunction()
+   add_test(NAME http_server_test COMMAND http_server_test)
+   set_tests_properties(http_server_test PROPERTIES LABELS "cpu;server;http" TIMEOUT 30)
+ 
++  add_executable(audio_asr_result_test
++    tests/serving/api/audio_asr_result_test.cpp)
++  target_link_libraries(audio_asr_result_test PRIVATE gufo_http)
++  add_test(NAME audio_asr_result_test COMMAND audio_asr_result_test)
++  set_tests_properties(audio_asr_result_test PROPERTIES
++    LABELS "cpu;server;audio;asr" TIMEOUT 10)
++
++  add_executable(audio_buffer_test tests/serving/audio/audio_buffer_test.cpp)
++  target_link_libraries(audio_buffer_test PRIVATE gufo_http)
++  add_test(NAME audio_buffer_test COMMAND audio_buffer_test)
++  set_tests_properties(audio_buffer_test PROPERTIES
++    LABELS "cpu;server;audio;asr" TIMEOUT 15)
++
+   add_executable(asr_metrics_test tests/serving/audio/asr_metrics_test.cpp)
+   target_link_libraries(asr_metrics_test PRIVATE gufo_http)
+   add_test(NAME asr_metrics_test COMMAND asr_metrics_test)
+diff --git a/cmake/Checks.cmake b/cmake/Checks.cmake
+index bf0c0dd8..620003a7 100644
+--- a/cmake/Checks.cmake
++++ b/cmake/Checks.cmake
+@@ -30,7 +30,7 @@ set(gufo_pr_targets
+   logit_sampler_test ggml_dequant_test
+   generation_parse_test logprobs_test sampling_test sampling_parity_test image_api_test sdapi_test
+   openai_chat_test http_server_test http_server_signals_test trace_test
+-  audio_websocket_test
++  audio_websocket_test audio_asr_result_test audio_buffer_test
+   text_generation_scheduler_test layered_prefill_conformance_test
+   component_text_cache_test text_model_runner_test
+   bench_cli_test prompt_cli_test text_cli_dispatch_test
+diff --git a/docs/internal/server.md b/docs/internal/server.md
+index e87ea6cf..5788f89e 100644
+--- a/docs/internal/server.md
++++ b/docs/internal/server.md
+@@ -642,14 +642,46 @@ Qwen3-ASR serving uses its own model process:
+ 
+ `POST /v1/audio/transcriptions` accepts OpenAI-compatible multipart fields
+ `file`, `model`, `language`, `prompt`, `response_format`, `temperature`, and
+-`max_tokens`, and `stream`. The native route is deterministic (`temperature=0`)
+-and supports `json`, `text`, and `verbose_json`. `stream=true` with JSON emits
++`max_tokens`, and `stream`. The token budget defaults to 256 and is bounded by
++the provider's declared maximum (512 for existing providers). The native route is deterministic (`temperature=0`)
++and supports `json`, `text`, and `verbose_json`. Providers may return typed
++speaker-attributed segments and words in `verbose_json`, with seconds relative
++to the input and separate `segment_timestamp_source`/`word_timestamp_source`
++values (`native`, `forced_alignment`, `chunk_bounds`). Overlapping speakers
++remain separate; optional unknown speakers are omitted. Missing provider timing
++keeps `segments: []` and omits `words`. Invalid bounds or missing provenance
++fail with `invalid_transcription_result`; the host invents no timestamps.
++Decoder truncation and partial alignment are reported with `incomplete`,
++`alignment_status`, `unaligned_words` and `timestamp_failure_reason` when present.
++Optional `inference_provenance` records the provider's evidence source and
++separate audio-encoder/text-decoder backend, device and execution/fallback flags.
++This is provider-reported execution evidence; the backend response header alone
++does not establish which components ran on the GPU.
++`gufo transcribe --format json` includes the same validated typed fields and
++provider backend label alongside its existing scalar timings and benchmark data.
++When a provider supplies non-empty `TranscriptionResult::decoded`, both CLI JSON
++and HTTP `verbose_json` retain it unchanged as `raw_model_text`. This optional
++field preserves decoder markup independently of plain `text` and speaker/timing
++structures; empty values are omitted. Text responses remain unchanged. SSE
++`transcript.text.done` includes the same validated typed fields and raw text;
++preceding deltas are provisional until this final event. Invalid final bounds
++or a final text revision emit an error without a successful done event. The
++final event also reports `streaming_capabilities.generated_text` and
++`streaming_capabilities.incremental_audio`; generated-text callbacks do not
++imply support for incremental audio input.
++Providers may supply an exact generated-token count without exposing token IDs;
++CLI usage prefers that count and otherwise uses the ID-vector length.
++HTTP input duration is bounded by the provider's `MaximumAudioSeconds()`;
++existing providers retain 1800 seconds. A declared longer duration does not
++raise the HTTP request-body byte limit or the CLI file-size limit.
++`timestamp_granularities[]` remains unsupported. `stream=true` with JSON emits
+ OpenAI transcript delta/done events. Long uploads are split within model
+ capacity; `max_tokens` applies per chunk. Timestamp (`timestamp_granularities[]`)
+ and logprobs (`include[]`) requests are rejected; unknown fields are ignored.
+ Serve decodes the `file` (WAV, FLAC, MP3, Ogg Vorbis or Opus, WebM Vorbis or
+-Opus; up to 8 channels, 192 kHz and 30 minutes) and passes every provider
+-16 kHz mono PCM, so extensions take the same formats as Qwen3-ASR. A `file`
++Opus; up to 8 channels, 192 kHz and 30 minutes) and normalizes directly to the provider's `InputSampleRate()` (16 kHz by
++default). Legacy providers receive `pcm16k`; another supported rate receives
++mono float32 WAV in `request.wav`. The source is not first reduced to 16 kHz. A `file`
+ that cannot be decoded returns 400 `invalid_audio_input` before the provider
+ runs; a provider that rejects its audio does too (an `invalid_audio_input`
+ error event when streaming). Other failures return 500 `transcription_failed`.
+diff --git a/include/gufo/ext/changes/0.3/asr-native-input-rate.md b/include/gufo/ext/changes/0.3/asr-native-input-rate.md
+new file mode 100644
+index 00000000..79d3007a
+--- /dev/null
++++ b/include/gufo/ext/changes/0.3/asr-native-input-rate.md
+@@ -0,0 +1,9 @@
++# Native ASR upload sample rate
++
++`AsrRunner::InputSampleRate()` defaults to 16000 Hz and accepts rates from
++8000 through 192000 Hz. HTTP decodes the original upload and resamples directly
++to this rate. Existing providers keep the fixed-rate `request.pcm16k` path.
++Providers selecting another rate receive mono IEEE float32 WAV in `request.wav`;
++`pcm16k` remains empty and retains its original fixed 16 kHz meaning.
++The host adds no intermediate 16 kHz conversion. CLI WAV input stays unchanged.
++This supports native 24 kHz audio encoders without discarding 8–12 kHz content.
+diff --git a/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md b/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md
+new file mode 100644
+index 00000000..8ec024e7
+--- /dev/null
++++ b/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md
+@@ -0,0 +1,33 @@
++# Timed speaker-attributed transcription results
++
++Add optional `TranscriptionSegment` and `TranscriptionWord` vectors to
++`TranscriptionResult`, with start/end seconds, text and optional speaker labels.
++Bounds refer to the supplied audio, using the result's existing sample-rate
++and sample-count metadata. Overlapping speakers and provider order are preserved.
++Non-empty vectors declare `TranscriptionTimestampSource` independently:
++native prediction, forced alignment or approximate chunk bounds.
++Append completion/alignment metadata: `incomplete`, optional `alignment_status`,
++`unaligned_words` and optional `timestamp_failure_reason`. Providers report
++decoder truncation and alignment failures without labeling them complete.
++Add `AsrRunner::MaximumNewTokens()` with the existing 512-token limit by default;
++providers may declare a larger bounded budget. `BackendName()` defaults to the
++existing `native-hip` label and lets other native runtimes report their backend.
++`MaximumAudioSeconds()` declares a positive integral input-duration limit;
++its default preserves 1800 seconds, and the HTTP audio decoder honors it.
++Optional `TranscriptionInferenceProvenance` carries provider evidence for the
++audio encoder and text decoder separately, with evidence source, device names,
++backend, verification and fallback flags. Unknown execution defaults unverified
++and potentially CPU-backed; selecting a backend is not execution evidence.
++Optional `generated_token_count` reports exact generation usage for providers
++that expose a count but no token IDs; absent values keep the token-ID count.
++CLI JSON and HTTP verbose JSON preserve nonempty `decoded` as `raw_model_text`.
++The final `transcript.text.done` SSE event carries the same validated timed
++results, raw text, completeness and execution evidence after generation and
++alignment finish. Invalid final results emit an error instead of a done event.
++Earlier text deltas remain provisional until that final event. Its
++`streaming_capabilities` distinguishes generated-text output from incremental
++audio input, reported using the provider's existing live-transcription support.
++
++The host does not synthesize timing or speaker identities. Existing providers
++may leave all new members empty; their text and live callbacks are unchanged.
++This is additive source compatibility after rebuilding; binary ABI is not promised.
+diff --git a/src/cli/dispatch/src/transcribe.rs b/src/cli/dispatch/src/transcribe.rs
+index 72692971..299bfd8b 100644
+--- a/src/cli/dispatch/src/transcribe.rs
++++ b/src/cli/dispatch/src/transcribe.rs
+@@ -31,7 +31,7 @@ struct Options {
+ fn options(host: &impl Host, registry: &Registry) -> Options {
+     let mut parser = Parser::new(
+         b"gufo transcribe [OPTIONS] [AUDIO]",
+-        b"Transcribe a recording with native HIP speech recognition.",
++        b"Transcribe a recording with native speech recognition.",
+     );
+     let indices = [
+         parser.add(
+diff --git a/src/cli/transcribe/transcribe.cpp b/src/cli/transcribe/transcribe.cpp
+index 3ce19c95..ff36011b 100644
+--- a/src/cli/transcribe/transcribe.cpp
++++ b/src/cli/transcribe/transcribe.cpp
+@@ -17,6 +17,7 @@
+ #include "gufo/ext/options.hpp"
+ #include "gufo/ext/registry.hpp"
+ #include "src/formats/json/cpp/json.hpp"
++#include "src/serving/api/audio_asr_result.hpp"
+ #include "src/serving/audio/audio_buffer.hpp"
+ 
+ namespace gufo::cli {
+@@ -248,7 +249,7 @@ int RunTranscribe(const ext::Registry& registry, TranscribeRequest arguments) {
+       expected_text = result.text;
+     } else if (result.text != expected_text) {
+       transcribed = false;
+-      error = "repeated Qwen3-ASR transcription changed its transcript";
++      error = "repeated ASR transcription changed its transcript";
+       break;
+     }
+     run_timings.push_back(result.timings);
+@@ -265,7 +266,7 @@ int RunTranscribe(const ext::Registry& registry, TranscribeRequest arguments) {
+   }
+   json::Value report = json::Value::object();
+   report["schema"] = "gufo.qwen3-asr.transcription.v1";
+-  report["backend"] = "native-hip";
++  report["backend"] = runtime->BackendName();
+   report["language"] = result.language;
+   report["text"] = result.text;
+   report["audio_samples"] = result.audio_samples;
+@@ -273,7 +274,8 @@ int RunTranscribe(const ext::Registry& registry, TranscribeRequest arguments) {
+   report["mel_frames"] = result.mel_frames;
+   report["audio_tokens"] = result.audio_tokens;
+   report["prompt_tokens"] = result.prompt_tokens;
+-  report["generated_tokens"] = result.generated_ids.size();
++  report["generated_tokens"] =
++      result.generated_token_count.value_or(result.generated_ids.size());
+   report["chunks"] = result.chunks;
+   report["timings"] = TimingsJson(result.timings, load_ms);
+   json::Value runs = json::Value::array();
+@@ -289,6 +291,10 @@ int RunTranscribe(const ext::Registry& registry, TranscribeRequest arguments) {
+   benchmark["mean_total_ms"] =
+       total_ms / static_cast<double>(run_timings.size());
+   report["benchmark"] = std::move(benchmark);
++  if (!server::AppendTranscriptionTimestamps(result, &report, &error)) {
++    std::cerr << "Error serializing transcription: " << error << '\n';
++    return 1;
++  }
+   std::cout << report.dump() << '\n';
+   return 0;
+ }
+diff --git a/src/ext/asr.hpp b/src/ext/asr.hpp
+index 0a53e950..b242ca44 100644
+--- a/src/ext/asr.hpp
++++ b/src/ext/asr.hpp
+@@ -41,6 +41,44 @@ struct TranscriptionRequest {
+   std::function<bool(std::string_view)> on_text;
+ };
+ 
++/// Origin of reported timestamps, not an accuracy guarantee.
++enum class TranscriptionTimestampSource {
++  kNative,
++  kForcedAlignment,
++  kChunkBounds
++};
++
++/// Seconds from the beginning of the supplied audio. Overlap is permitted.
++struct TranscriptionSegment {
++  double start{0.0};
++  double end{0.0};
++  std::string text;
++  /// Anonymous label stable for this transcription; absent when unknown.
++  std::optional<std::string> speaker;
++};
++
++struct TranscriptionWord {
++  double start{0.0};
++  double end{0.0};
++  std::string text;
++  std::optional<std::string> speaker;
++};
++
++/// Provider evidence from executed work, not merely a requested backend.
++struct TranscriptionDeviceProof {
++  std::string backend;
++  std::string device_type;
++  std::string device_name;
++  bool execution_verified{false};
++  bool cpu_fallback{true};
++};
++
++struct TranscriptionInferenceProvenance {
++  std::string source;
++  TranscriptionDeviceProof audio_encoder;
++  TranscriptionDeviceProof text_decoder;
++};
++
+ struct TranscriptionResult {
+   std::string language;
+   std::string text;
+@@ -56,6 +94,26 @@ struct TranscriptionResult {
+   /// Set by a failed Transcribe when the request's audio could not be
+   /// decoded: the caller's input, not the model, is at fault.
+   bool invalid_audio{false};
++  /// Optional timed results; empty keeps text-only providers unchanged.
++  /// Bounds must be finite, 0 <= start <= end <= audio_samples/sample_rate.
++  /// Provider order and overlapping speakers are preserved. No chunk-local
++  /// speaker renumbering or generated word timing is performed by the host.
++  std::vector<TranscriptionSegment> segments;
++  std::vector<TranscriptionWord> words;
++  /// Required when the corresponding vector is non-empty.
++  std::optional<TranscriptionTimestampSource> segment_timestamp_source;
++  std::optional<TranscriptionTimestampSource> word_timestamp_source;
++  /// The decoder or alignment did not finish the requested transcription.
++  bool incomplete{false};
++  /// Provider-reported alignment status; absent when no alignment was run.
++  std::optional<std::string> alignment_status;
++  std::size_t unaligned_words{0};
++  std::optional<std::string> timestamp_failure_reason;
++  /// Absent when the provider cannot verify actual component execution.
++  std::optional<TranscriptionInferenceProvenance> inference_provenance;
++  /// Exact generated-token usage when the provider does not expose token IDs.
++  /// Absent: generated_ids.size() is the available usage count.
++  std::optional<std::size_t> generated_token_count;
+ };
+ 
+ using CancellationCheck = std::function<bool()>;
+@@ -167,6 +225,20 @@ public:
+   /// Public model ID when the service names none; empty keeps the core
+   /// default.
+   [[nodiscard]] virtual std::string ModelId() const { return {}; }
++  /// Maximum accepted generation budget, at least the HTTP default of 256.
++  /// Existing providers retain the 512-token guard.
++  [[nodiscard]] virtual std::size_t MaximumNewTokens() const { return 512; }
++  /// Maximum input duration in whole seconds; must be positive.
++  /// Existing providers retain the 30-minute input guard.
++  [[nodiscard]] virtual std::uint64_t MaximumAudioSeconds() const {
++    return 1800;
++  }
++  /// Preferred normalized upload rate (8000..192000 Hz). HTTP resamples the
++  /// original decoded audio directly to this rate. At 16000, pcm16k is used;
++  /// other rates arrive as mono float32 WAV in request.wav.
++  [[nodiscard]] virtual std::uint32_t InputSampleRate() const { return 16000; }
++  /// Execution backend reported by the provider, not a dispatch qualification.
++  [[nodiscard]] virtual std::string BackendName() const { return "native-hip"; }
+   /// Live transcription of a stream at rate Hz; null with an error when the
+   /// model has none.
+   [[nodiscard]] virtual std::unique_ptr<LiveTranscription>
+diff --git a/src/serving/api/audio_asr_api.cpp b/src/serving/api/audio_asr_api.cpp
+index c383bd2d..5fbca53e 100644
+--- a/src/serving/api/audio_asr_api.cpp
++++ b/src/serving/api/audio_asr_api.cpp
+@@ -20,6 +20,7 @@
+ 
+ #include "src/formats/json/cpp/json.hpp"
+ #include "src/formats/utf8/utf8.hpp"
++#include "src/serving/api/audio_asr_result.hpp"
+ #include "src/serving/api/multipart.hpp"
+ #include "src/serving/audio/audio_buffer.hpp"
+ 
+@@ -28,7 +29,6 @@ namespace {
+ 
+ constexpr std::string_view kTranscriptionsPath = "/v1/audio/transcriptions";
+ constexpr std::size_t kMaximumTextFieldBytes = 16U << 10U;
+-constexpr std::size_t kMaximumNewTokens = 512;
+ constexpr std::size_t kMaximumFields = 12;
+ 
+ struct MultipartPart {
+@@ -183,21 +183,26 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+   std::size_t maximum_tokens = 256;
+   if (const MultipartPart* value = Find(parts, "max_tokens");
+       value != nullptr &&
+-      !ParsePositiveSize(value->body, kMaximumNewTokens, &maximum_tokens)) {
+-    return Error(400, "Bad Request", "max_tokens must be between 1 and 512",
++      !ParsePositiveSize(value->body, service.maximum_new_tokens(),
++                         &maximum_tokens)) {
++    return Error(400, "Bad Request",
++                 "max_tokens must be between 1 and " +
++                     std::to_string(service.maximum_new_tokens()),
+                  "invalid_max_tokens");
+   }
+ 
+-  // Every provider gets 16 kHz mono PCM, whatever the client uploaded:
++  // Normalize the original upload directly to the selected provider rate:
+   // Open WebUI sends MP3, browsers record WebM/Opus (#1418).
+   const auto decode_begin = std::chrono::steady_clock::now();
+   std::vector<float> pcm;
++  std::vector<std::byte> wav;
+   {
+     AudioBuffer audio;
+     std::string audio_error;
+     if (!DecodeTranscriptionAudio(
+             std::as_bytes(std::span(file->body.data(), file->body.size())),
+-            request.is_cancelled, &audio, &audio_error)) {
++            request.is_cancelled, &audio, &audio_error,
++            service.maximum_audio_seconds())) {
+       if (request.is_cancelled && request.is_cancelled()) {
+         return Error(499, "Client Closed Request", "transcription cancelled",
+                      "cancelled");
+@@ -205,7 +210,11 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+       return Error(400, "Bad Request", std::move(audio_error),
+                    "invalid_audio_input");
+     }
+-    pcm = ResampleMono16k(audio);
++    auto normalized = ResampleMono(audio, service.input_sample_rate());
++    if (service.input_sample_rate() == 16000)
++      pcm = std::move(normalized);
++    else
++      wav = EncodeMonoFloatWav(normalized, service.input_sample_rate());
+   }
+   const double decode_ms = std::chrono::duration<double, std::milli>(
+                                std::chrono::steady_clock::now() - decode_begin)
+@@ -215,10 +224,11 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+     response.headers = {{"Content-Type", "text/event-stream"},
+                         {"Cache-Control", "no-cache"},
+                         {"X-Accel-Buffering", "no"},
++                        {"X-Gufo-Backend", service.backend_name()},
+                         {"X-Gufo-Schema", std::string(kAudioAsrApiSchema)}};
+     response.stream_log = std::make_shared<HttpResponse::StreamLog>();
+     response.streaming_body =
+-        [&service, pcm = std::move(pcm),
++        [&service, pcm = std::move(pcm), wav = std::move(wav),
+          context = prompt == nullptr ? std::string{} : prompt->body,
+          language = language == nullptr || language->body.empty()
+                         ? std::optional<std::string>{}
+@@ -249,6 +259,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+             return send(std::move(event));
+           };
+           ext::TranscriptionRequest input{
++              .wav = wav,
+               .context = context,
+               .language = language,
+               .max_new_tokens = maximum_tokens,
+@@ -273,16 +284,40 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+             }
+             return;
+           }
+-          if (!progress(result.text))
+-            return;
+           auto done = json::Value::object();
+           done["type"] = "transcript.text.done";
+           done["text"] = result.text;
++          if (!AppendTranscriptionTimestamps(result, &done, &error)) {
++            log->error_code = "invalid_transcription_result";
++            auto event = json::Value::object();
++            event["type"] = "error";
++            event["code"] = log->error_code;
++            event["message"] = error;
++            log->error_event_sent = send(std::move(event));
++            return;
++          }
++          auto streaming = json::Value::object();
++          streaming["generated_text"] = true;
++          streaming["incremental_audio"] = service.supports_live();
++          done["streaming_capabilities"] = std::move(streaming);
++          try {
++            if (!progress(result.text))
++              return;
++          } catch (const std::exception& failure) {
++            log->error_code = "transcription_failed";
++            auto event = json::Value::object();
++            event["type"] = "error";
++            event["code"] = log->error_code;
++            event["message"] = failure.what();
++            log->error_event_sent = send(std::move(event));
++            return;
++          }
+           send(std::move(done));
+           log->details = "model=" + service.model_id() +
+                          " chunks=" + std::to_string(result.chunks) +
+                          " generated_tokens=" +
+-                         std::to_string(result.generated_ids.size());
++                         std::to_string(result.generated_token_count.value_or(
++                             result.generated_ids.size()));
+         };
+     return response;
+   }
+@@ -290,6 +325,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+   std::string error;
+   if (!service.Transcribe(
+           ext::TranscriptionRequest{
++              .wav = wav,
+               .context = prompt == nullptr ? std::string{} : prompt->body,
+               .language = language == nullptr || language->body.empty()
+                               ? std::nullopt
+@@ -322,9 +358,10 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+     if (format == "verbose_json") {
+       body["task"] = "transcribe";
+       body["language"] = Lower(result.language);
+-      body["duration"] =
+-          static_cast<double>(result.audio_samples) / result.sample_rate;
+-      body["segments"] = json::Value::array();
++      if (!AppendTranscriptionTimestamps(result, &body, &error)) {
++        return Error(500, "Internal Server Error", std::move(error),
++                     "invalid_transcription_result");
++      }
+     }
+     response.body = body.dump();
+   }
+@@ -336,7 +373,9 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+       "model=" + service.model_id() +
+       " chunks=" + std::to_string(result.chunks) +
+       " audio_tokens=" + std::to_string(result.audio_tokens) +
+-      " generated_tokens=" + std::to_string(result.generated_ids.size()) +
++      " generated_tokens=" +
++      std::to_string(
++          result.generated_token_count.value_or(result.generated_ids.size())) +
+       " audio_ms=" +
+       std::to_string(1000ULL * result.audio_samples /
+                      std::max(1U, result.sample_rate)) +
+diff --git a/src/serving/api/audio_asr_result.hpp b/src/serving/api/audio_asr_result.hpp
+new file mode 100644
+index 00000000..8fcbd6bd
+--- /dev/null
++++ b/src/serving/api/audio_asr_result.hpp
+@@ -0,0 +1,109 @@
++#pragma once
++
++#include <cmath>
++#include <string>
++#include <string_view>
++#include <utility>
++
++#include "gufo/ext/asr.hpp"
++#include "src/formats/json/cpp/json.hpp"
++#include "src/formats/utf8/utf8.hpp"
++
++namespace gufo::server {
++
++/// Adds typed results to HTTP verbose_json or CLI JSON. Failure leaves the
++/// response body unchanged. Text modes and live callbacks do not use it.
++inline bool AppendTranscriptionTimestamps(
++    const ext::TranscriptionResult& result, json::Value* body,
++    std::string* error) {
++  const auto fail = [&](std::string message) {
++    if (error != nullptr)
++      *error = std::move(message);
++    return false;
++  };
++  if (result.sample_rate == 0)
++    return fail("transcription sample rate must be positive");
++  const double duration =
++      static_cast<double>(result.audio_samples) / result.sample_rate;
++  const auto source_name = [](ext::TranscriptionTimestampSource source) {
++    switch (source) {
++      case ext::TranscriptionTimestampSource::kNative:
++        return "native";
++      case ext::TranscriptionTimestampSource::kForcedAlignment:
++        return "forced_alignment";
++      case ext::TranscriptionTimestampSource::kChunkBounds:
++        return "chunk_bounds";
++    }
++    return "";
++  };
++  const auto serialize = [&](const auto& rows, const auto& source,
++                             std::string_view text_key, json::Value* output) {
++    if (!rows.empty() && (!source || *source_name(*source) == '\0'))
++      return false;
++    for (const auto& row : rows) {
++      if (!std::isfinite(row.start) || !std::isfinite(row.end) ||
++          row.start < 0 || row.end < row.start || row.end > duration ||
++          (row.speaker && row.speaker->empty()))
++        return false;
++      auto item = json::Value::object();
++      item["start"] = row.start;
++      item["end"] = row.end;
++      item[std::string(text_key)] = core::Utf8Decoder{}.Push(row.text, true);
++      if (row.speaker)
++        item["speaker"] = core::Utf8Decoder{}.Push(*row.speaker, true);
++      output->push_back(std::move(item));
++    }
++    return true;
++  };
++  auto segments = json::Value::array();
++  auto words = json::Value::array();
++  if (!serialize(result.segments, result.segment_timestamp_source, "text",
++                 &segments) ||
++      !serialize(result.words, result.word_timestamp_source, "word", &words))
++    return fail(
++        "invalid transcription timestamp bounds, speaker or provenance");
++  (*body)["duration"] = duration;
++  if (result.generated_token_count)
++    (*body)["generated_tokens"] = *result.generated_token_count;
++  if (!result.decoded.empty())
++    (*body)["raw_model_text"] = result.decoded;
++  (*body)["segments"] = std::move(segments);
++  if (!result.segments.empty())
++    (*body)["segment_timestamp_source"] =
++        source_name(*result.segment_timestamp_source);
++  if (!result.words.empty()) {
++    (*body)["words"] = std::move(words);
++    (*body)["word_timestamp_source"] =
++        source_name(*result.word_timestamp_source);
++  }
++  if (result.incomplete || result.unaligned_words != 0)
++    (*body)["incomplete"] = true;
++  if (result.unaligned_words != 0)
++    (*body)["unaligned_words"] = result.unaligned_words;
++  if (result.alignment_status)
++    (*body)["alignment_status"] =
++        core::Utf8Decoder{}.Push(*result.alignment_status, true);
++  if (result.timestamp_failure_reason)
++    (*body)["timestamp_failure_reason"] =
++        core::Utf8Decoder{}.Push(*result.timestamp_failure_reason, true);
++  if (result.inference_provenance) {
++    const auto device = [](const ext::TranscriptionDeviceProof& proof) {
++      auto value = json::Value::object();
++      value["backend"] = core::Utf8Decoder{}.Push(proof.backend, true);
++      value["device_type"] = core::Utf8Decoder{}.Push(proof.device_type, true);
++      value["device_name"] = core::Utf8Decoder{}.Push(proof.device_name, true);
++      value["execution_verified"] = proof.execution_verified;
++      value["cpu_fallback"] = proof.cpu_fallback;
++      return value;
++    };
++    const auto& provenance = *result.inference_provenance;
++    auto value = json::Value::object();
++    value["source"] = core::Utf8Decoder{}.Push(provenance.source, true);
++    value["audio_encoder"] = device(provenance.audio_encoder);
++    value["text_decoder"] = device(provenance.text_decoder);
++    (*body)["inference_provenance"] = std::move(value);
++  }
++  return true;
++}
++
++}  // namespace gufo::server
+diff --git a/src/serving/audio/asr_service.cpp b/src/serving/audio/asr_service.cpp
+index 3d15a36c..ebf0c939 100644
+--- a/src/serving/audio/asr_service.cpp
++++ b/src/serving/audio/asr_service.cpp
+@@ -163,6 +163,17 @@ struct AsrService::Impl {
+     }
+     if (options.model_id.empty())
+       options.model_id = requested_id;
++    if (native_runtime && native_runtime->MaximumAudioSeconds() == 0) {
++      initialization_error =
++          "ASR provider maximum audio duration must be positive";
++      return;
++    }
++    if (native_runtime && (native_runtime->InputSampleRate() < 8000 ||
++                           native_runtime->InputSampleRate() > 192000)) {
++      initialization_error =
++          "ASR provider input sample rate must be between 8000 and 192000 Hz";
++      return;
++    }
+     ready = true;
+   }
+ 
+@@ -204,7 +215,23 @@ const std::vector<std::string>& AsrService::model_aliases() const {
+ }
+ 
+ std::string AsrService::backend_name() const {
+-  return "native-hip";
++  return impl_->native_runtime ? impl_->native_runtime->BackendName()
++                               : "native-hip";
++}
++
++std::size_t AsrService::maximum_new_tokens() const {
++  return impl_->native_runtime ? impl_->native_runtime->MaximumNewTokens()
++                               : 512;
++}
++
++std::uint64_t AsrService::maximum_audio_seconds() const {
++  return impl_->native_runtime ? impl_->native_runtime->MaximumAudioSeconds()
++                               : 1800;
++}
++
++std::uint32_t AsrService::input_sample_rate() const {
++  return impl_->native_runtime ? impl_->native_runtime->InputSampleRate()
++                               : 16000;
+ }
+ 
+ std::string AsrService::RenderMetrics() const {
+diff --git a/src/serving/audio/asr_service.hpp b/src/serving/audio/asr_service.hpp
+index 6a7da217..ac576b02 100644
+--- a/src/serving/audio/asr_service.hpp
++++ b/src/serving/audio/asr_service.hpp
+@@ -58,6 +58,9 @@ public:
+   [[nodiscard]] bool serves_model(std::string_view name) const;
+   [[nodiscard]] const std::vector<std::string>& model_aliases() const;
+   [[nodiscard]] std::string backend_name() const;
++  [[nodiscard]] std::size_t maximum_new_tokens() const;
++  [[nodiscard]] std::uint64_t maximum_audio_seconds() const;
++  [[nodiscard]] std::uint32_t input_sample_rate() const;
+ 
+   [[nodiscard]] std::string RenderMetrics() const;
+ 
+diff --git a/src/serving/audio/audio_buffer.cpp b/src/serving/audio/audio_buffer.cpp
+index 69459afc..66f63361 100644
+--- a/src/serving/audio/audio_buffer.cpp
++++ b/src/serving/audio/audio_buffer.cpp
+@@ -170,15 +170,27 @@ AudioBuffer ToBuffer(core::DecodedAudio audio) {
+ 
+ bool DecodeTranscriptionAudio(std::span<const std::byte> bytes,
+                               const std::function<bool()>& should_stop,
+-                              AudioBuffer* output, std::string* error) {
++                              AudioBuffer* output, std::string* error,
++                              std::uint64_t maximum_seconds) {
+   *output = {};
++  if (maximum_seconds == 0) {
++    SetError(error, "maximum transcription duration must be positive");
++    return false;
++  }
+   const auto fail = [&](core::AudioStatus status) {
+-    SetError(error, std::string(TranscriptionMessage(status)));
++    if (status == core::AudioStatus::kTooLong && maximum_seconds != 1800)
++      SetError(error, "audio must be at most " +
++                          std::to_string(maximum_seconds) + " seconds");
++    else
++      SetError(error, std::string(TranscriptionMessage(status)));
+     return false;
+   };
++  auto wav_limits = kTranscriptionWavLimits;
++  auto encoded_limits = kTranscriptionEncodedLimits;
++  wav_limits.max_seconds = maximum_seconds;
++  encoded_limits.max_seconds = maximum_seconds;
+   try {
+-    *output = ToBuffer(
+-        core::DecodeAudio(bytes, kTranscriptionWavLimits, should_stop));
++    *output = ToBuffer(core::DecodeAudio(bytes, wav_limits, should_stop));
+     return true;
+   } catch (const core::AudioError& audio_error) {
+     // Only a container, codec or sample width the strict reader does not
+@@ -191,8 +203,7 @@ bool DecodeTranscriptionAudio(std::span<const std::byte> bytes,
+     }
+   }
+   try {
+-    *output = ToBuffer(
+-        core::DecodeAudio(bytes, kTranscriptionEncodedLimits, should_stop));
++    *output = ToBuffer(core::DecodeAudio(bytes, encoded_limits, should_stop));
+     return true;
+   } catch (const core::AudioError& audio_error) {
+     return fail(audio_error.status());
+@@ -309,6 +320,43 @@ std::vector<float> ResampleMono(const AudioBuffer& audio,
+   return result;
+ }
+ 
++std::vector<std::byte> EncodeMonoFloatWav(std::span<const float> samples,
++                                          std::uint32_t sample_rate) {
++  if (sample_rate < 8000 || sample_rate > 192000 || samples.empty() ||
++      samples.size() > (std::numeric_limits<std::uint32_t>::max() - 36U) / 4U)
++    throw std::invalid_argument("invalid normalized mono WAV dimensions");
++  std::vector<std::byte> bytes(44U + samples.size() * 4U);
++  const auto tag = [&](std::size_t offset, std::string_view text) {
++    for (std::size_t i = 0; i < text.size(); ++i)
++      bytes[offset + i] = static_cast<std::byte>(text[i]);
++  };
++  const auto put = [&](std::size_t offset, std::uint32_t value,
++                       unsigned width) {
++    for (unsigned i = 0; i < width; ++i)
++      bytes[offset + i] = static_cast<std::byte>((value >> (8U * i)) & 255U);
++  };
++  const auto payload = static_cast<std::uint32_t>(samples.size() * 4U);
++  tag(0, "RIFF");
++  put(4, 36U + payload, 4);
++  tag(8, "WAVEfmt ");
++  put(16, 16, 4);
++  put(20, 3, 2);
++  put(22, 1, 2);
++  put(24, sample_rate, 4);
++  put(28, sample_rate * 4U, 4);
++  put(32, 4, 2);
++  put(34, 32, 2);
++  tag(36, "data");
++  put(40, payload, 4);
++  for (std::size_t i = 0; i < samples.size(); ++i) {
++    if (!std::isfinite(samples[i]))
++      throw std::invalid_argument(
++          "normalized audio contains non-finite samples");
++    put(44U + i * 4U, std::bit_cast<std::uint32_t>(samples[i]), 4);
++  }
++  return bytes;
++}
++
+ std::vector<float> ResampleMono16k(const AudioBuffer& audio) {
+   return ResampleMono(audio, 16000);
+ }
+diff --git a/src/serving/audio/audio_buffer.hpp b/src/serving/audio/audio_buffer.hpp
+index d63d7ec1..dc18fc58 100644
+--- a/src/serving/audio/audio_buffer.hpp
++++ b/src/serving/audio/audio_buffer.hpp
+@@ -26,18 +26,24 @@ struct AudioBuffer {
+                                    std::string* error = nullptr);
+ 
+ // Decodes an uploaded transcription file: WAV, FLAC, MP3, Ogg Vorbis, Ogg
+-// Opus or WebM (Opus or Vorbis), at most 30 minutes and 8 channels. PCM16,
++// Opus or WebM (Opus or Vorbis), at most maximum_seconds and 8 channels.
++// The default keeps the 30-minute guard. PCM16,
+ // PCM24, PCM32 and float32 WAV keep every channel, as Qwen3-ASR has always
+ // read them; other inputs are mixed down to mono while decoding. Returns
+ // false with an English message when the input cannot be decoded, or when
+ // should_stop returns true.
+ [[nodiscard]] bool DecodeTranscriptionAudio(
+     std::span<const std::byte> bytes, const std::function<bool()>& should_stop,
+-    AudioBuffer* output, std::string* error);
++    AudioBuffer* output, std::string* error,
++    std::uint64_t maximum_seconds = 1800);
+ 
+ [[nodiscard]] std::vector<float> ResampleMono(const AudioBuffer& audio,
+                                               std::uint32_t output_sample_rate);
+ 
++/// Lossless float32 container for a normalized mono waveform.
++[[nodiscard]] std::vector<std::byte> EncodeMonoFloatWav(
++    std::span<const float> samples, std::uint32_t sample_rate);
++
+ [[nodiscard]] std::vector<float> ResampleMono16k(const AudioBuffer& audio);
+ 
+ }  // namespace gufo::server
+diff --git a/tests/cli/transcribe/transcribe_test.cpp b/tests/cli/transcribe/transcribe_test.cpp
+index aebd4439..eebb65f9 100644
+--- a/tests/cli/transcribe/transcribe_test.cpp
++++ b/tests/cli/transcribe/transcribe_test.cpp
+@@ -7,10 +7,16 @@
+ #include <sstream>
+ #include <string>
+ 
++#include "src/formats/json/cpp/json.hpp"
++
+ namespace {
+ 
+ bool created = false;
+ bool transcribed = false;
++enum class Mode { kLegacy, kTimed, kInvalid };
++Mode mode = Mode::kLegacy;
++const std::string raw_model_text =
++    "<spk0>Héllo \"quoted\"\n<spk1>ASR transcript<end>";
+ 
+ class FakeAsr final : public gufo::ext::AsrRunner {
+ public:
+@@ -19,9 +25,42 @@ public:
+                   gufo::ext::TranscriptionResult* result,
+                   std::string*) override {
+     transcribed = !request.wav.empty();
++    *result = {};
+     result->text = "registered ASR transcript";
++    result->generated_ids = {11, 12, 13};
++    if (mode != Mode::kLegacy) {
++      result->decoded = raw_model_text;
++      using Source = gufo::ext::TranscriptionTimestampSource;
++      result->audio_samples = 32000;
++      result->generated_ids.clear();
++      result->generated_token_count = 37;
++      result->segments = {{0.0, 1.5, "registered", "speaker-0"},
++                          {0.5, 2.0, "ASR transcript", "speaker-1"}};
++      result->words = {{0.1, 0.6, "registered", "speaker-0"}};
++      result->segment_timestamp_source = Source::kNative;
++      result->word_timestamp_source = Source::kForcedAlignment;
++      result->incomplete = true;
++      result->unaligned_words = 2;
++      result->alignment_status = "partial";
++      result->timestamp_failure_reason = "mock unaligned words";
++      result->inference_provenance =
++          gufo::ext::TranscriptionInferenceProvenance{
++              .source = "mock-scheduled-ops-v1",
++              .audio_encoder = {.backend = "vulkan",
++                                .device_type = "gpu",
++                                .device_name = "mock GPU",
++                                .execution_verified = true,
++                                .cpu_fallback = false},
++              .text_decoder = {},
++          };
++      if (mode == Mode::kInvalid)
++        result->segments[0].end = 3.0;
++    }
+     return transcribed;
+   }
++  std::string BackendName() const override {
++    return mode == Mode::kLegacy ? "native-hip" : "test-native";
++  }
+ };
+ 
+ }  // namespace
+@@ -59,5 +98,55 @@ int main(int argc, char** argv) {
+         << "FAIL: transcribe must discover and run its built ASR provider\n";
+     return 1;
+   }
++  const auto json_run = [&](Mode selected) {
++    mode = selected;
++    output.str("");
++    output.clear();
++    auto* saved = std::cout.rdbuf(output.rdbuf());
++    const int code = gufo::cli::RunTranscribe(
++        registry, {.model = "test-model", .audio = argv[1], .format = "json"});
++    std::cout.rdbuf(saved);
++    return code;
++  };
++  if (json_run(Mode::kLegacy) != 0)
++    return 1;
++  const auto legacy = gufo::json::parse(output.str());
++  if (legacy.member_str("schema") != "gufo.qwen3-asr.transcription.v1" ||
++      legacy.member_str("backend") != "native-hip" ||
++      legacy.member_size("generated_tokens") != 3 ||
++      !legacy.find("segments")->empty() || legacy.contains("words") ||
++      legacy.contains("incomplete") || legacy.contains("raw_model_text"))
++    return 1;
++  if (json_run(Mode::kTimed) != 0)
++    return 1;
++  const auto timed = gufo::json::parse(output.str());
++  if (timed.member_str("backend") != "test-native" ||
++      timed.member_size("generated_tokens") != 37 ||
++      timed.member_str("text") != "registered ASR transcript" ||
++      timed.member_str("raw_model_text") != raw_model_text ||
++      timed.find("segments")->items().size() != 2 ||
++      timed.find("segments")->items()[1].member_double("start") != 0.5 ||
++      timed.find("words")->items()[0].member_str("word") != "registered" ||
++      timed.member_str("word_timestamp_source") != "forced_alignment" ||
++      !timed.find("incomplete")->as_bool() ||
++      timed.member_size("unaligned_words") != 2 ||
++      timed.member_str("alignment_status") != "partial" ||
++      timed.member_str("timestamp_failure_reason") != "mock unaligned words" ||
++      timed.find("inference_provenance")->member_str("source") !=
++          "mock-scheduled-ops-v1")
++    return 1;
++  output.str("");
++  output.clear();
++  auto* saved = std::cout.rdbuf(output.rdbuf());
++  const int text_status = gufo::cli::RunTranscribe(
++      registry, {.model = "test-model", .audio = argv[1]});
++  std::cout.rdbuf(saved);
++  if (text_status != 0 || output.str() != "registered ASR transcript\n")
++    return 1;
++  if (json_run(Mode::kInvalid) != 1 || !output.str().empty()) {
++    std::cerr
++        << "FAIL: CLI must reject invalid typed results without partial JSON\n";
++    return 1;
++  }
+   return 0;
+ }
+diff --git a/tests/serving/api/audio_asr_result_test.cpp b/tests/serving/api/audio_asr_result_test.cpp
+new file mode 100644
+index 00000000..d6754d3e
+--- /dev/null
++++ b/tests/serving/api/audio_asr_result_test.cpp
+@@ -0,0 +1,443 @@
++#include "src/serving/api/audio_asr_result.hpp"
++
++#include <cassert>
++#include <cmath>
++#include <limits>
++#include <memory>
++#include <numbers>
++#include <string>
++#include <vector>
++
++#include "src/serving/api/audio_asr_api.hpp"
++#include "src/serving/audio/audio_buffer.hpp"
++
++namespace {
++
++using gufo::ext::TranscriptionResult;
++using Source = gufo::ext::TranscriptionTimestampSource;
++using gufo::json::Value;
++using gufo::server::AppendTranscriptionTimestamps;
++
++TranscriptionResult TimedResult() {
++  TranscriptionResult result;
++  result.sample_rate = 16000;
++  result.audio_samples = 32000;
++  result.segments = {{0.0, 1.5, "Hello", "speaker-0"},
++                     {0.5, 2.0, "Yes", "speaker-1"}};
++  result.words = {{0.1, 0.6, "Hello", "speaker-0"},
++                  {0.5, 0.9, "Yes", "speaker-1"}};
++  result.segment_timestamp_source = Source::kNative;
++  result.word_timestamp_source = Source::kForcedAlignment;
++  result.generated_token_count = 37;
++  return result;
++}
++
++void TestTimedResult() {
++  auto result = TimedResult();
++  auto body = Value::object();
++  body["text"] = "Hello Yes";
++  std::string error;
++  assert(AppendTranscriptionTimestamps(result, &body, &error));
++  assert(body.member_double("duration") == 2.0);
++  assert(body.member_size("generated_tokens") == 37);
++  assert(body.member_str("text") == "Hello Yes");
++  assert(body.member_str("segment_timestamp_source") == "native");
++  assert(body.member_str("word_timestamp_source") == "forced_alignment");
++  const auto& segments = body.find("segments")->items();
++  assert(segments.size() == 2);
++  assert(segments[0].member_double("end") == 1.5);
++  assert(segments[1].member_double("start") == 0.5);
++  assert(segments[1].member_str("speaker") == "speaker-1");
++  const auto& words = body.find("words")->items();
++  assert(words[0].member_str("word") == "Hello");
++  assert(!words[0].contains("text"));
++  assert(!body.dump().empty());
++}
++
++void TestTextOnlyAndOptionalSpeakers() {
++  TranscriptionResult legacy;
++  auto body = Value::object();
++  assert(AppendTranscriptionTimestamps(legacy, &body, nullptr));
++  assert(body.find("segments")->empty());
++  assert(!body.contains("words"));
++  assert(!body.contains("segment_timestamp_source"));
++  assert(!body.contains("inference_provenance"));
++  assert(!body.contains("generated_tokens"));
++  assert(!body.contains("raw_model_text"));
++  auto timed = TimedResult();
++  timed.segments[0].speaker.reset();
++  timed.word_timestamp_source = Source::kChunkBounds;
++  assert(AppendTranscriptionTimestamps(timed, &body, nullptr));
++  assert(!body.find("segments")->items()[0].contains("speaker"));
++  assert(body.member_str("word_timestamp_source") == "chunk_bounds");
++}
++
++void TestRawModelText() {
++  auto result = TimedResult();
++  result.segments.push_back({1.0, 1.0, "point", "speaker-0"});
++  result.words.push_back({1.0, 1.0, "point", "speaker-0"});
++  auto expected = Value::object();
++  expected["text"] = "Hello Yes";
++  assert(AppendTranscriptionTimestamps(result, &expected, nullptr));
++  assert(!expected.contains("raw_model_text"));
++  const std::string raw = "<spk0>Héllo \"quoted\"\n<spk1>Yes<end>";
++  result.decoded = raw;
++  auto actual = Value::object();
++  actual["text"] = "Hello Yes";
++  assert(AppendTranscriptionTimestamps(result, &actual, nullptr));
++  assert(actual.member_str("raw_model_text") == raw);
++  // Raw decoder text must not rewrite plain text, overlaps, point events,
++  // speaker identities or any other structured result field.
++  assert(actual.size() == expected.size() + 1);
++  for (const auto& [key, value] : expected.members()) {
++    const auto* emitted = actual.find(key);
++    assert(emitted != nullptr && emitted->dump() == value.dump());
++  }
++  const auto& segments = actual.find("segments")->items();
++  assert(segments.size() == 3);
++  assert(segments[2].member_double("start") == 1.0);
++  assert(segments[2].member_double("end") == 1.0);
++}
++
++void Reject(const TranscriptionResult& result) {
++  auto body = Value::object();
++  body["text"] = "unchanged";
++  const auto original = body.dump();
++  std::string error;
++  assert(!AppendTranscriptionTimestamps(result, &body, &error));
++  assert(!error.empty());
++  assert(body.dump() == original);
++}
++
++void TestInvalidProviderResults() {
++  auto result = TimedResult();
++  result.segments[0].start = -0.1;
++  Reject(result);
++  result = TimedResult();
++  result.words[0].end = std::numeric_limits<double>::infinity();
++  Reject(result);
++  result = TimedResult();
++  result.segments[0].start = std::numeric_limits<double>::quiet_NaN();
++  Reject(result);
++  result = TimedResult();
++  result.words[0].end = 2.1;
++  Reject(result);
++  result = TimedResult();
++  result.words[0].start = 1.0;
++  Reject(result);
++  result = TimedResult();
++  result.sample_rate = 0;
++  Reject(result);
++  result = TimedResult();
++  result.segment_timestamp_source.reset();
++  Reject(result);
++  result = TimedResult();
++  result.word_timestamp_source = static_cast<Source>(100);
++  Reject(result);
++  result = TimedResult();
++  result.words[0].speaker = "";
++  Reject(result);
++}
++
++void TestIncompleteAlignment() {
++  auto result = TimedResult();
++  result.unaligned_words = 2;
++  result.alignment_status = "partial";
++  result.timestamp_failure_reason = "two words could not be aligned";
++  auto body = Value::object();
++  assert(AppendTranscriptionTimestamps(result, &body, nullptr));
++  assert(body.find("incomplete")->as_bool());
++  assert(body.member_size("unaligned_words") == 2);
++  assert(body.member_str("alignment_status") == "partial");
++  assert(body.member_str("timestamp_failure_reason") ==
++         "two words could not be aligned");
++  TranscriptionResult legacy;
++  auto empty = Value::object();
++  assert(AppendTranscriptionTimestamps(legacy, &empty, nullptr));
++  assert(!empty.contains("incomplete"));
++  result = TimedResult();
++  result.incomplete = true;
++  body = Value::object();
++  assert(AppendTranscriptionTimestamps(result, &body, nullptr));
++  assert(body.find("incomplete")->as_bool());
++}
++
++class DefaultRunner : public gufo::ext::AsrRunner {
++public:
++  bool Transcribe(const gufo::ext::TranscriptionRequest&,
++                  const gufo::ext::CancellationCheck&, TranscriptionResult*,
++                  std::string*) override {
++    return false;
++  }
++};
++
++class LongRecordingRunner final : public DefaultRunner {
++public:
++  std::size_t MaximumNewTokens() const override { return 65536; }
++  std::uint64_t MaximumAudioSeconds() const override { return 3600; }
++  std::string BackendName() const override { return "nemo-sdk-vulkan"; }
++};
++
++void TestProviderCapabilities() {
++  const DefaultRunner legacy;
++  const LongRecordingRunner long_recording;
++  assert(legacy.MaximumNewTokens() == 512);
++  assert(legacy.MaximumAudioSeconds() == 1800);
++  assert(legacy.BackendName() == "native-hip");
++  const gufo::ext::AsrRunner& provider = long_recording;
++  assert(provider.MaximumNewTokens() == 65536);
++  assert(provider.MaximumAudioSeconds() == 3600);
++  assert(provider.BackendName() == "nemo-sdk-vulkan");
++}
++
++void TestExecutionProvenance() {
++  auto result = TimedResult();
++  result.inference_provenance = gufo::ext::TranscriptionInferenceProvenance{
++      .source = "mock-scheduled-ops-v1",
++      .audio_encoder = {.backend = "vulkan",
++                        .device_type = "gpu",
++                        .device_name = "mock GPU",
++                        .execution_verified = true,
++                        .cpu_fallback = false},
++      .text_decoder = {},
++  };
++  auto body = Value::object();
++  assert(AppendTranscriptionTimestamps(result, &body, nullptr));
++  const auto* provenance = body.find("inference_provenance");
++  assert(provenance->member_str("source") == "mock-scheduled-ops-v1");
++  const auto* encoder = provenance->find("audio_encoder");
++  assert(encoder->find("execution_verified")->as_bool());
++  assert(!encoder->find("cpu_fallback")->as_bool());
++  const auto* decoder = provenance->find("text_decoder");
++  assert(!decoder->find("execution_verified")->as_bool());
++  assert(decoder->find("cpu_fallback")->as_bool());
++}
++
++std::string SseRequestBody() {
++  std::string wav = "RIFF";
++  const auto u16 = [&](std::uint16_t value) {
++    wav += static_cast<char>(value);
++    wav += static_cast<char>(value >> 8);
++  };
++  const auto u32 = [&](std::uint32_t value) {
++    u16(static_cast<std::uint16_t>(value));
++    u16(static_cast<std::uint16_t>(value >> 16));
++  };
++  u32(36 + 64000);
++  wav += "WAVEfmt ";
++  u32(16);
++  u16(1);
++  u16(1);
++  u32(16000);
++  u32(32000);
++  u16(2);
++  u16(16);
++  wav += "data";
++  u32(64000);
++  wav.append(64000, '\0');
++  return "--asr-result-test\r\nContent-Disposition: form-data; "
++         "name=\"stream\"\r\n\r\ntrue\r\n"
++         "--asr-result-test\r\nContent-Disposition: form-data; name=\"file\"; "
++         "filename=\"audio.wav\"\r\n"
++         "Content-Type: audio/wav\r\n\r\n" +
++         wav + "\r\n--asr-result-test--\r\n";
++}
++
++enum class SseMode {
++  kComplete,
++  kPartial,
++  kInvalidBounds,
++  kChangedPrefix,
++  kDisconnect
++};
++
++void TestSseResult(SseMode mode) {
++  bool cancellation_observed = false;
++  gufo::server::AsrService service(
++      {.validate_model = false,
++       .model_id = "asr-result-test",
++       .runner = [&](const gufo::ext::TranscriptionRequest& request,
++                     const gufo::ext::CancellationCheck& stopped,
++                     TranscriptionResult* result, std::string* error) {
++         if (!request.on_text("Hello") || !request.on_text("Hello Yes")) {
++           cancellation_observed = stopped();
++           *error = "transcription cancelled";
++           return false;
++         }
++         *result = TimedResult();
++         result->text =
++             mode == SseMode::kChangedPrefix ? "Changed" : "Hello Yes";
++         result->decoded = "<spk:0> Hello <spk:1> Yes";
++         result->words.push_back({1.0, 1.0, "point", "speaker-0"});
++         result->alignment_status = "aligned";
++         const gufo::ext::TranscriptionDeviceProof proof{
++             .backend = "vulkan",
++             .device_type = "gpu",
++             .device_name = "mock GPU",
++             .execution_verified = true,
++             .cpu_fallback = false};
++         result->inference_provenance =
++             gufo::ext::TranscriptionInferenceProvenance{
++                 .source = "mock-executed-ops",
++                 .audio_encoder = proof,
++                 .text_decoder = proof};
++         if (mode == SseMode::kPartial) {
++           result->incomplete = true;
++           result->unaligned_words = 1;
++           result->alignment_status = "partial";
++         }
++         if (mode == SseMode::kInvalidBounds)
++           result->words[0].end = 3.0;
++         return true;
++       }});
++  assert(service.ready());
++  const gufo::server::HttpRequest request{
++      .method = "POST",
++      .path = "/v1/audio/transcriptions",
++      .query = {},
++      .body = SseRequestBody(),
++      .headers = {
++          {"Content-Type", "multipart/form-data; boundary=asr-result-test"}}};
++  auto response = gufo::server::HandleAudioAsrApiRequest(request, service);
++  assert(response.status == 200 && response.streaming_body);
++  std::vector<Value> events;
++  response.streaming_body([&](std::string_view bytes) {
++    if (mode == SseMode::kDisconnect)
++      return false;
++    const auto begin = bytes.find("\ndata: ");
++    assert(begin != std::string_view::npos);
++    events.push_back(
++        gufo::json::parse(bytes.substr(begin + 7, bytes.size() - begin - 9)));
++    return true;
++  });
++  if (mode == SseMode::kDisconnect) {
++    assert(cancellation_observed && events.empty());
++    assert(response.stream_log->error_code == "cancelled");
++    return;
++  }
++  assert(events.size() == 3);
++  assert(events[0].member_str("type") == "transcript.text.delta");
++  assert(events[0].member_str("delta") == "Hello");
++  const auto& terminal = events.back();
++  if (mode == SseMode::kInvalidBounds || mode == SseMode::kChangedPrefix) {
++    assert(terminal.member_str("type") == "error");
++    assert(response.stream_log->error_event_sent);
++    assert(terminal.member_str("code") == (mode == SseMode::kInvalidBounds
++                                               ? "invalid_transcription_result"
++                                               : "transcription_failed"));
++    return;
++  }
++  assert(terminal.member_str("type") == "transcript.text.done");
++  assert(terminal.member_str("text") == "Hello Yes");
++  assert(terminal.member_str("raw_model_text") == "<spk:0> Hello <spk:1> Yes");
++  assert(terminal.member_double("duration") == 2.0);
++  const auto& segments = terminal.find("segments")->items();
++  assert(segments[0].member_double("end") > segments[1].member_double("start"));
++  assert(terminal.find("words")->items().size() == 3);
++  const auto& point = terminal.find("words")->items().back();
++  assert(point.member_double("start") == point.member_double("end"));
++  assert(terminal.find("inference_provenance")->member_str("source") ==
++         "mock-executed-ops");
++  const auto* streaming = terminal.find("streaming_capabilities");
++  assert(streaming->find("generated_text")->as_bool());
++  assert(!streaming->find("incremental_audio")->as_bool());
++  if (mode == SseMode::kPartial) {
++    assert(terminal.find("incomplete")->as_bool());
++    assert(terminal.member_size("unaligned_words") == 1);
++  }
++}
++
++std::uint32_t rate_under_test = 24000;
++bool native_rate_received = false;
++class NativeRateRunner final : public gufo::ext::AsrRunner {
++public:
++  std::uint32_t InputSampleRate() const override { return rate_under_test; }
++  bool Transcribe(const gufo::ext::TranscriptionRequest& request,
++                  const gufo::ext::CancellationCheck&,
++                  TranscriptionResult* result, std::string* error) override {
++    assert(request.pcm16k.empty());
++    gufo::server::AudioBuffer audio;
++    assert(gufo::server::DecodeWav(request.wav, &audio, error));
++    assert(audio.sample_rate == 24000 && audio.channels == 1);
++    assert(audio.samples.size() == 24000);
++    double power = 0;
++    for (const float sample : audio.samples)
++      power += static_cast<double>(sample) * sample;
++    // A real 10 kHz component survives 48k -> 24k. Passing through 16k first
++    // would discard it and fail this amplitude check.
++    assert(std::sqrt(power / audio.samples.size()) > 0.3);
++    native_rate_received = true;
++    result->text = "heard";
++    result->sample_rate = audio.sample_rate;
++    result->audio_samples = audio.samples.size();
++    if (request.on_text)
++      assert(request.on_text("heard"));
++    return true;
++  }
++};
++std::unique_ptr<gufo::ext::AsrRunner> MakeNativeRateRunner(const std::string&,
++                                                           std::size_t,
++                                                           std::string*) {
++  return std::make_unique<NativeRateRunner>();
++}
++void TestNativeInputRate() {
++  gufo::ext::RegisterAsrProvider(
++      {.id = "native-rate-test", .create = MakeNativeRateRunner});
++  for (const std::uint32_t bad : {0U, 7999U, 192001U}) {
++    rate_under_test = bad;
++    gufo::server::AsrService service(
++        {.validate_model = false, .model_id = "native-rate-test"});
++    assert(!service.ready());
++    assert(service.initialization_error().find("sample rate") !=
++           std::string::npos);
++  }
++  rate_under_test = 24000;
++  std::vector<float> signal(48000);
++  for (std::size_t i = 0; i < signal.size(); ++i)
++    signal[i] = 0.7F * std::sin(2.0 * std::numbers::pi * 10000.0 * i / 48000.0);
++  const auto wav = gufo::server::EncodeMonoFloatWav(signal, 48000);
++  for (const bool stream : {false, true}) {
++    native_rate_received = false;
++    gufo::server::AsrService service(
++        {.validate_model = false, .model_id = "native-rate-test"});
++    assert(service.ready() && service.input_sample_rate() == 24000);
++    std::string body =
++        "--native-rate-test\r\nContent-Disposition: form-data; name=\"file\"; "
++        "filename=\"audio.wav\"\r\n\r\n";
++    body.append(reinterpret_cast<const char*>(wav.data()), wav.size());
++    if (stream)
++      body +=
++          "\r\n--native-rate-test\r\nContent-Disposition: form-data; "
++          "name=\"stream\"\r\n\r\ntrue";
++    body += "\r\n--native-rate-test--\r\n";
++    const gufo::server::HttpRequest request{
++        .method = "POST",
++        .path = "/v1/audio/transcriptions",
++        .query = {},
++        .body = body,
++        .headers = {{"Content-Type",
++                     "multipart/form-data; boundary=native-rate-test"}}};
++    auto response = gufo::server::HandleAudioAsrApiRequest(request, service);
++    assert(response.status == 200);
++    if (stream)
++      response.streaming_body([](std::string_view) { return true; });
++    assert(native_rate_received);
++  }
++}
++
++}  // namespace
++
++int main() {
++  TestNativeInputRate();
++  TestTimedResult();
++  TestTextOnlyAndOptionalSpeakers();
++  TestRawModelText();
++  TestInvalidProviderResults();
++  TestIncompleteAlignment();
++  TestProviderCapabilities();
++  TestExecutionProvenance();
++  for (const auto mode :
++       {SseMode::kComplete, SseMode::kPartial, SseMode::kInvalidBounds,
++        SseMode::kChangedPrefix, SseMode::kDisconnect})
++    TestSseResult(mode);
++}
+diff --git a/tests/serving/audio/audio_buffer_test.cpp b/tests/serving/audio/audio_buffer_test.cpp
+new file mode 100644
+index 00000000..be94b040
+--- /dev/null
++++ b/tests/serving/audio/audio_buffer_test.cpp
+@@ -0,0 +1,80 @@
++#include "src/serving/audio/audio_buffer.hpp"
++
++#include <cassert>
++#include <cstddef>
++#include <cstdint>
++#include <string>
++#include <vector>
++
++namespace {
++
++constexpr std::uint32_t kRate = 8000;
++
++// Complete, valid mono PCM16 silence, with an ordinary speech sample rate.
++// No fabricated duration header or unsupported low-rate shortcut.
++std::vector<std::byte> Wav(std::uint32_t samples) {
++  std::vector<std::byte> bytes(44 + 2 * static_cast<std::size_t>(samples));
++  const auto tag = [&](std::size_t at, const char* text) {
++    for (std::size_t i = 0; i < 4; ++i)
++      bytes[at + i] = static_cast<std::byte>(text[i]);
++  };
++  const auto put = [&](std::size_t at, std::uint32_t value, int width) {
++    for (int i = 0; i < width; ++i)
++      bytes[at + static_cast<std::size_t>(i)] =
++          static_cast<std::byte>((value >> (8 * i)) & 0xFFU);
++  };
++  tag(0, "RIFF");
++  put(4, 36 + 2 * samples, 4);
++  tag(8, "WAVE");
++  tag(12, "fmt ");
++  put(16, 16, 4);
++  put(20, 1, 2);
++  put(22, 1, 2);
++  put(24, kRate, 4);
++  put(28, 2 * kRate, 4);
++  put(32, 2, 2);
++  put(34, 16, 2);
++  tag(36, "data");
++  put(40, 2 * samples, 4);
++  return bytes;
++}
++
++}  // namespace
++
++int main() {
++  using gufo::server::AudioBuffer;
++  using gufo::server::DecodeTranscriptionAudio;
++  AudioBuffer decoded;
++  std::string error;
++  {
++    const auto exact = Wav(1800 * kRate);
++    assert(DecodeTranscriptionAudio(exact, {}, &decoded, &error));
++    assert(decoded.sample_rate == kRate && decoded.channels == 1);
++    assert(decoded.samples.size() == 1800 * kRate);
++  }
++  {
++    const auto over = Wav(1800 * kRate + 1);
++    assert(!DecodeTranscriptionAudio(over, {}, &decoded, &error));
++    assert(error == "audio must be at most 30 minutes");
++    assert(decoded.samples.empty());
++    assert(DecodeTranscriptionAudio(over, {}, &decoded, &error, 3600));
++    assert(decoded.samples.size() == 1800 * kRate + 1);
++  }
++  {
++    const auto exact = Wav(3600 * kRate);
++    assert(DecodeTranscriptionAudio(exact, {}, &decoded, &error, 3600));
++    assert(decoded.samples.size() == 3600 * kRate);
++  }
++  {
++    const auto over = Wav(3600 * kRate + 1);
++    assert(!DecodeTranscriptionAudio(over, {}, &decoded, &error, 3600));
++    assert(error == "audio must be at most 3600 seconds");
++    assert(decoded.samples.empty());
++  }
++  const auto short_audio = Wav(kRate);
++  assert(!DecodeTranscriptionAudio(short_audio, {}, &decoded, &error, 0));
++  assert(error == "maximum transcription duration must be positive");
++  assert(!DecodeTranscriptionAudio(
++      short_audio, [] { return true; }, &decoded, &error, 3600));
++  assert(error == "audio decoding was cancelled");
++}

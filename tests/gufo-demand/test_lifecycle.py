@@ -1,6 +1,10 @@
 """Exercise the real supervisor against disposable text/audio HTTP backends."""
 import concurrent.futures
+from email import policy
+from email.parser import BytesParser
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import wave
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -26,7 +31,39 @@ def backend(port, marker, model):
             self.end_headers()
             self.wfile.write(json.dumps({'status': 'ready', 'data': [{'id': model}]}).encode())
         def do_POST(self):
-            data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            body = self.rfile.read(int(self.headers['Content-Length']))
+            content_type = self.headers.get('Content-Type', '')
+            if content_type.startswith('multipart/form-data;'):
+                result = {'model': model, 'body_sha256': hashlib.sha256(body).hexdigest(),
+                          'bytes': len(body), 'content_type': content_type}
+                if self.headers.get('X-Test-Inspect'):
+                    message = BytesParser(policy=policy.default).parsebytes(
+                        ('Content-Type: ' + content_type + '\r\n\r\n').encode() + body)
+                    fields, files = {}, {}
+                    for part in message.iter_parts():
+                        name = part.get_param('name', header='content-disposition')
+                        data = part.get_payload(decode=True)
+                        if part.get_filename():
+                            files[name] = hashlib.sha256(data).hexdigest()
+                        else:
+                            fields.setdefault(name, []).append(data.decode())
+                    result.update(fields=fields, files=files)
+                if self.headers.get('X-Test-Hold'):
+                    Path(marker + '.upload-ready').touch()
+                    deadline = time.monotonic() + 10
+                    while (not Path(marker + '.upload-release').exists()
+                           and time.monotonic() < deadline):
+                        time.sleep(0.05)
+                self.send_response(int(self.headers.get('X-Test-Status', '200')))
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                try:
+                    self.wfile.write(json.dumps(result).encode())
+                except (BrokenPipeError, ConnectionResetError):
+                    if not self.headers.get('X-Test-Hold'):
+                        raise
+                return
+            data = json.loads(body)
             self.send_response(200)
             if data.get('stream'):
                 self.send_header('Content-Type', 'text/event-stream')
@@ -54,18 +91,22 @@ class Lifecycle(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.marker = self.root / 'starts'
+        self.proxy_tmp = self.root / 'proxy-tmp'
+        self.proxy_tmp.mkdir()
         self.port = free_port()
         config = {'healthCheckTimeout': 15, 'logToStdout': 'both', 'captureBuffer': 0,
                   'performance': {'disabled': True}, 'startPort': free_port(), 'models': {}}
-        for model in ['text-a', 'text-b', 'audio']:
+        for model in ['text-a', 'text-b', 'audio', 'nemotron-3.5-transcribe', 'audio-rewrite']:
             import shlex
             config['models'][model] = {
                 'cmd': shlex.join([sys.executable, __file__, '--backend', '${PORT}', str(self.marker), model]),
                 'checkEndpoint': '/ready', 'ttl': 1}
+        config['models']['audio-rewrite']['useModelName'] = 'native-audio'
         (self.root / 'config.json').write_text(json.dumps(config))
         self.log = (self.root / 'log').open('w+')
         self.proc = subprocess.Popen([os.environ['LLAMA_SWAP'], '-config', str(self.root / 'config.json'),
-                                      '-listen', f'127.0.0.1:{self.port}'], stdout=self.log, stderr=self.log)
+                                      '-listen', f'127.0.0.1:{self.port}'], stdout=self.log, stderr=self.log,
+                                     env={**os.environ, 'TMPDIR': str(self.proxy_tmp)})
         self.wait(lambda: self.get('/health') == b'OK')
 
     def tearDown(self):
@@ -104,6 +145,27 @@ class Lifecycle(unittest.TestCase):
 
     def running(self):
         return json.loads(self.get('/running'))['running']
+
+    def large_upload(self, model='nemotron-3.5-transcribe'):
+        # A file above ParseMultipartForm's 32 MiB memory threshold must spill.
+        payload = b'\xa5' * (32 * 1024 * 1024 + 65536)
+        boundary = 'gufo-native-large-upload'
+        fields = [('model', model), ('response_format', 'verbose_json'),
+                  ('timestamp_granularities[]', 'segment'), ('timestamp_granularities[]', 'word')]
+        body = b''.join(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
+            for key, value in fields)
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+                 'filename="recording.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode()
+        body += payload + f'\r\n--{boundary}--\r\n'.encode()
+        return payload, body, f'multipart/form-data; boundary={boundary}'
+
+    def post_upload(self, body, content_type, **headers):
+        return urlopen(Request(f'http://127.0.0.1:{self.port}/v1/audio/transcriptions', data=body,
+                               headers={'Content-Type': content_type, **headers}), timeout=15)
+
+    def wait_upload_cleanup(self):
+        self.wait(lambda: not list(self.proxy_tmp.glob('multipart-*')))
 
     def test_monitoring_does_not_load_or_keep_models_alive(self):
         for _ in range(3):
@@ -145,6 +207,35 @@ class Lifecycle(unittest.TestCase):
             self.assertEqual(list(pool.map(lambda _: call(), range(2))), ['text-a', 'text-a'])
         self.assertEqual(self.marker.read_text().splitlines(), ['text-a'])
 
+    def test_speech_multipart_with_matching_model_preserves_uploaded_bytes(self):
+        # This route intentionally omits useModelName, as the native speech
+        # module does: the proxy must forward the original multipart upload.
+        model = 'nemotron-3.5-transcribe'
+        audio = io.BytesIO()
+        with wave.open(audio, 'wb') as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(bytes(range(256)) * 2)
+        boundary = 'gufo-native-speech-upload'
+        fields = [('model', model), ('response_format', 'verbose_json'),
+                  ('timestamp_granularities[]', 'segment'),
+                  ('timestamp_granularities[]', 'word')]
+        body = b''.join(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
+            for key, value in fields)
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+                 'filename="recording.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode()
+        body += audio.getvalue() + f'\r\n--{boundary}--\r\n'.encode()
+        content_type = f'multipart/form-data; boundary={boundary}'
+        request = Request(f'http://127.0.0.1:{self.port}/v1/audio/transcriptions', data=body,
+                          headers={'Content-Type': content_type})
+        with urlopen(request, timeout=10) as response:
+            result = json.load(response)
+        self.assertEqual(result, {'model': model, 'body_sha256': hashlib.sha256(body).hexdigest(),
+                                  'bytes': len(body), 'content_type': content_type})
+        self.assertEqual(self.marker.read_text().splitlines(), [model])
+
     def test_switch_waits_for_an_active_stream(self):
         with self.request(stream=True) as response:
             self.assertEqual(response.readline(), b'data: 0\n')
@@ -155,6 +246,56 @@ class Lifecycle(unittest.TestCase):
                 future = pool.submit(switch)
                 self.assertIn(b'[DONE]', response.read())
                 self.assertEqual(future.result(timeout=10), 'text-b')
+
+    def test_large_multipart_preserves_body_and_cleans_spill_after_response(self):
+        _, body, content_type = self.large_upload()
+        with self.post_upload(body, content_type) as response:
+            result = json.load(response)
+        self.assertEqual(result['body_sha256'], hashlib.sha256(body).hexdigest())
+        self.assertEqual(result['bytes'], len(body))
+        self.assertEqual(result['content_type'], content_type)
+        self.wait_upload_cleanup()
+
+    def test_large_multipart_rewrite_preserves_file_and_cleans_captured_form(self):
+        payload, body, content_type = self.large_upload('audio-rewrite')
+        with self.post_upload(body, content_type, **{'X-Test-Inspect': '1'}) as response:
+            result = json.load(response)
+        self.assertEqual(result['fields']['model'], ['native-audio'])
+        self.assertEqual(result['fields']['timestamp_granularities[]'], ['segment', 'word'])
+        self.assertEqual(result['files']['file'], hashlib.sha256(payload).hexdigest())
+        self.wait_upload_cleanup()
+
+    def test_large_multipart_cleans_spill_on_backend_and_routing_errors(self):
+        _, body, content_type = self.large_upload()
+        with self.assertRaises(HTTPError) as raised:
+            self.post_upload(body, content_type, **{'X-Test-Status': '503'})
+        self.assertEqual(raised.exception.code, 503)
+        raised.exception.close()
+        self.wait_upload_cleanup()
+        _, body, content_type = self.large_upload('')
+        with self.assertRaises(HTTPError) as raised:
+            self.post_upload(body, content_type)
+        self.assertEqual(raised.exception.code, 404)
+        raised.exception.close()
+        self.wait_upload_cleanup()
+
+    def test_large_multipart_retains_spill_until_cancel_then_cleans(self):
+        _, body, content_type = self.large_upload()
+        request = (f'POST /v1/audio/transcriptions HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n'
+                   f'Content-Type: {content_type}\r\nContent-Length: {len(body)}\r\n'
+                   'X-Test-Hold: 1\r\n\r\n').encode()
+        connection = socket.create_connection(('127.0.0.1', self.port), timeout=15)
+        try:
+            connection.sendall(request + body)
+            self.wait(lambda: Path(str(self.marker) + '.upload-ready').exists())
+            self.assertTrue(list(self.proxy_tmp.glob('multipart-*')),
+                            'spill must stay available until downstream handling finishes')
+            connection.close()
+            self.wait_upload_cleanup()
+            self.assertFalse(Path(str(self.marker) + '.upload-release').exists())
+        finally:
+            connection.close()
+            Path(str(self.marker) + '.upload-release').touch()
 
     def test_unknown_model_does_not_start_any_backend(self):
         with self.assertRaises(HTTPError):

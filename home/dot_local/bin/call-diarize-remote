@@ -2,11 +2,34 @@
 """Stage one closed recording on compute and return its outputs to NAS."""
 import os
 from pathlib import Path
+import posixpath
 import subprocess
 import sys
 import uuid
 
 def dispatch(source, extra, run=subprocess.run):
+    # This dispatcher returns the recording tree only. Keep explicit Gufo
+    # output paths inside it rather than silently abandoning remote artifacts.
+    output_option = '--gufo-output-dir'
+    requested_output = None
+    index = 0
+    while index < len(extra):
+        argument = extra[index]
+        if argument == '--':
+            break
+        option, equals, value = argument.partition('=')
+        # Match argparse's accepted unambiguous option abbreviations too.
+        if len(option) > 2 and output_option.startswith(option):
+            if not equals:
+                index += 1
+                if index == len(extra):
+                    raise ValueError('--gufo-output-dir requires a call-relative directory')
+                value = extra[index]
+            normalized = posixpath.normpath(value)
+            if not value or value.startswith('~') or normalized.startswith('/') or normalized == '..' or normalized.startswith('../'):
+                raise ValueError('remote --gufo-output-dir must stay inside the recording; use a call-relative directory')
+            requested_output = normalized
+        index += 1
     host = 'strix-coordinator'
     remote = '/tmp/call-diarize-' + uuid.uuid4().hex
 
@@ -20,7 +43,13 @@ def dispatch(source, extra, run=subprocess.run):
         checked(['rsync', '-a', '--checksum', '--safe-links', '--protect-args',
                  '--exclude', 'diarize.log', '--exclude', '.diarize-start.err',
                  str(source) + '/', host + ':' + remote + '/'])
-        checked(['fleet-exec', host, '--cwd', remote, '--', 'call-diarize', remote, *extra])
+        candidate_error = None
+        try:
+            checked(['fleet-exec', host, '--cwd', remote, '--', 'call-diarize', remote, *extra])
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 2:
+                raise
+            candidate_error = error
         checked(['rsync', '-a', '--checksum', '--safe-links', '--protect-args',
                  '--exclude', 'mix.wav', '--exclude', 'far.wav', '--exclude', 'near.wav',
                  host + ':' + remote + '/', str(source) + '/'])
@@ -28,12 +57,17 @@ def dispatch(source, extra, run=subprocess.run):
         # artifacts, with their review/provenance. No timer or new inference.
         # Resolve the sibling through the NAS's existing out-of-store link:
         # new raw files need not have a Home Manager PATH link yet.
-        publisher = Path(__file__).resolve().with_name('recording-transcript-stage')
-        checked([sys.executable, str(publisher), str(source)])
+        # Gufo candidates return2 even when technically qualified. Keep the
+        # explicit path check as well; '.' requests canonical publication.
+        if candidate_error is None and requested_output in (None, '.'):
+            publisher = Path(__file__).resolve().with_name('recording-transcript-stage')
+            checked([sys.executable, str(publisher), str(source)])
     except (OSError, subprocess.CalledProcessError):
         print('Compute scratch retained at ' + host + ':' + remote, file=sys.stderr)
         raise
     checked(['ssh', '-o', 'BatchMode=yes', host, 'rm', '-rf', '--', remote])
+    if candidate_error is not None:
+        raise candidate_error
 
 
 def main():
@@ -48,4 +82,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(error.returncode)

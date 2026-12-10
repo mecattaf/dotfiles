@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "checkpoint": "microsoft/VibeVoice-ASR-HF",
+  "revision": "f22241c2062b3b25272bf117397e03d73381037a",
+  "precision": "original BF16 weights, no weight quantization",
+  "native_attention_dependency": {
+    "version": "0.14.50",
+    "package": "/nix/store/hmc94h9sia727zcvgla9d7w6w9qp3ljb-granite-aotriton-source-0.14.50"
+  },
+  "integrated_source_commit": "1f96990cd41ee5e251e54dc3a55d7ba694ff55b9",
+  "integrated_native_elf_sha256": "f7023f3c62f4821a9f5517e2e3d834286466c94dbba451ede699a71f0369f2f1",
+  "scope": "two independent AMI meetings; primary crop is contained in the whole ES2004a recording",
+  "scoring": "whole-fixture speaker permutation; overlap included; zero and plus/minus250ms collar; fixed six-event policy",
+  "unattributed_policy": "preserved in an explicit sentinel stream; zero reference-identity credit verified in DER/cpWER; canonical publication remains refused",
+  "rows": [
+    {
+      "fixture_id": "ami-es2004a-overlap",
+      "run": "gufo-vibevoice-aot-mean-overlap-r1",
+      "candidate_scoring_run": null,
+      "audio_sha256": "f4e64336510ce0076a8e313527d48737d0e952d3a262589823bac14c7acb922f",
+      "audio_seconds": 300.0,
+      "context": 32768,
+      "attention": "aotriton",
+      "encoder_noise_mode": "mean",
+      "actual_request_prompt": "English-language business call. Preserve personal names, organization names, acronyms, and technical vocabulary exactly as spoken.",
+      "configured_revision": "/nix/store/5x2d3i6rkwlqifag1hdpffvpqf0hrngx-gufo-call-diarization-module-host-0-unstable-06aea4c-call-module-host-bd345c0944bc-nonpu-f0f2d9fb9e3d|module-sha256:4c329b46ab0db90103970d94887bd7a8343c1141fa0365e46ecb27a15971af59|https://huggingface.co/microsoft/VibeVoice-ASR-HF@f22241c2062b3b25272bf117397e03d73381037a|attention=aotriton|noise=mean",
+      "gufo_launcher_sha256": "4b7e11d7334abce58fede72be443c1dd96e35c2174012f85093b7e294b9ea809",
+      "client_launcher_sha256": "8fc9947f8048a61f36b54202dc1c0df6dae274a8f31c41003926c36050400993",
+      "producer_exit_code": 0,
+      "canonical_qualified": true,
+      "review_reasons": [],
+      "native_structured_output_complete": true,
+      "generated_tokens": 2596,
+      "known_speaker_labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "unattributed_rows": [],
+      "http_seconds": 243.3422656999901,
+      "der_zero": 0.37894023274206423,
+      "der_250ms": 0.2943152874871302,
+      "cpwer": 0.20704225352112676,
+      "cpwer_errors": 147,
+      "cpwer_reference_words": 710,
+      "tcpwer": null,
+      "tcpwer_unavailable_reason": "no native or forced-aligned word timestamps",
+      "response_body_sha256": "4a54c7b4048b03a0146ca8909b1ec0e45761814175b3f49377fd3b3e1da09f38",
+      "score_sha256": "eb30fbc095c7f3380c84039af31bb438d4b1fc9267dabb161d15ea8c1cc112f6",
+      "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4",
+      "reference_sha256": "1bbe0c122bdbb6848dfe585e62d4abce2e1b0c4cf23dac348bb9123506d249ec",
+      "inference_provenance": {
+        "source": "call-diarization:vibevoice-native-hip:bf16-causal-gqa-v1:mean:attention=aotriton",
+        "audio_encoder": {
+          "backend": "hip",
+          "device_type": "gpu",
+          "device_name": "AMD Radeon 8060S Graphics",
+          "execution_verified": true,
+          "cpu_fallback": false
+        },
+        "text_decoder": {
+          "backend": "hip",
+          "device_type": "gpu",
+          "device_name": "AMD Radeon 8060S Graphics",
+          "execution_verified": true,
+          "cpu_fallback": false
+        }
+      }
+    },
+    {
+      "fixture_id": "ami-es2004a-whole",
+      "run": "gufo-vibevoice-nix-aot-mean-whole-r1",
+      "candidate_scoring_run": "gufo-vibevoice-nix-aot-mean-whole-candidate-r2",
+      "audio_sha256": "3e2560b19bee6952c7c7ce041b0f1ea8a7ea9468044c4eea79d2a2c67e24ab0f",
+      "audio_seconds": 1049.3546875,
+      "context": 32768,
+      "attention": "aotriton",
+      "encoder_noise_mode": "mean",
+      "actual_request_prompt": "English-language business call. Preserve personal names, organization names, acronyms, and technical vocabulary exactly as spoken.",
+      "configured_revision": "/nix/store/36k2avl2sgx240balbkz99jzjkws3rci-gufo-call-diarization-0-unstable-06aea4c-call-diarization-bd345c0944bc-nonpu-f0f2d9fb9e3d|https://huggingface.co/microsoft/VibeVoice-ASR-HF@f22241c2062b3b25272bf117397e03d73381037a|context=32768|attention=aotriton|noise=mean",
+      "gufo_launcher_sha256": "82abd65959cd3353538d2c2e801553d38c9fd181fa815be04332fef86d0c0ed3",
+      "client_launcher_sha256": "8fc9947f8048a61f36b54202dc1c0df6dae274a8f31c41003926c36050400993",
+      "producer_exit_code": 1,
+      "canonical_qualified": false,
+      "review_reasons": [
+        "Some native segments have no speaker attribution."
+      ],
+      "native_structured_output_complete": true,
+      "generated_tokens": 7425,
+      "known_speaker_labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "unattributed_rows": [
+        {
+          "start": 477.79,
+          "end": 480.41,
+          "text": "[Unintelligible Speech]"
+        }
+      ],
+      "http_seconds": 675.6840266759973,
+      "der_zero": 0.28607474307743913,
+      "der_250ms": 0.18298378834448156,
+      "cpwer": 0.20580474934036938,
+      "cpwer_errors": 546,
+      "cpwer_reference_words": 2653,
+      "tcpwer": null,
+      "tcpwer_unavailable_reason": "no native or forced-aligned word timestamps",
+      "response_body_sha256": "607ecbb6e2b07630088d78584109626744e637afe4ec34d88f7c19f3e9ee6338",
+      "score_sha256": "fff1cc9b9c02a49d254944aa458808a3b9a0b5ee3b1cc16d9677fa06666344b6",
+      "scorer_sha256": "beb01ef45ce6d446cb4b589965f81b0081579c4e7c8ae6538c5ba70bd8c8e57d",
+      "reference_sha256": "bbf6fba564a298197c82bbed34cbe874617289ff5c772eb03df809c5f76a094d",
+      "inference_provenance": {
+        "source": "call-diarization:vibevoice-native-hip:bf16-causal-gqa-v1:mean:attention=aotriton",
+        "audio_encoder": {
+          "backend": "hip",
+          "device_type": "gpu",
+          "device_name": "AMD Radeon 8060S Graphics",
+          "execution_verified": true,
+          "cpu_fallback": false
+        },
+        "text_decoder": {
+          "backend": "hip",
+          "device_type": "gpu",
+          "device_name": "AMD Radeon 8060S Graphics",
+          "execution_verified": true,
+          "cpu_fallback": false
+        }
+      }
+    },
+    {
+      "fixture_id": "ami-is1009a-heldout",
+      "run": "gufo-vibevoice-nix-aot-mean-heldout-r1",
+      "candidate_scoring_run": "gufo-vibevoice-nix-aot-mean-heldout-candidate-r2",
+      "audio_sha256": "60f57701505cc0866785fa49393e22ff267e10c31ae348ab9ffba614e21b236b",
+      "audio_seconds": 600.0,
+      "context": 32768,
+      "attention": "aotriton",
+      "encoder_noise_mode": "mean",
+      "actual_request_prompt": "English-language business call. Preserve personal names, organization names, acronyms, and technical vocabulary exactly as spoken.",
+      "configured_revision": "/nix/store/36k2avl2sgx240balbkz99jzjkws3rci-gufo-call-diarization-0-unstable-06aea4c-call-diarization-bd345c0944bc-nonpu-f0f2d9fb9e3d|https://huggingface.co/microsoft/VibeVoice-ASR-HF@f22241c2062b3b25272bf117397e03d73381037a|context=32768|attention=aotriton|noise=mean",
+      "gufo_launcher_sha256": "82abd65959cd3353538d2c2e801553d38c9fd181fa815be04332fef86d0c0ed3",
+      "client_launcher_sha256": "8fc9947f8048a61f36b54202dc1c0df6dae274a8f31c41003926c36050400993",
+      "producer_exit_code": 1,
+      "canonical_qualified": false,
+      "review_reasons": [
+        "Some native segments have no speaker attribution."
+      ],
+      "native_structured_output_complete": true,
+      "generated_tokens": 4049,
+      "known_speaker_labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "unattributed_rows": [
+        {
+          "start": 238.4,
+          "end": 242.96,
+          "text": "[Unintelligible Speech]"
+        }
+      ],
+      "http_seconds": 385.115765142953,
+      "der_zero": 0.31399090663732465,
+      "der_250ms": 0.21241848437148675,
+      "cpwer": 0.2559347181008902,
+      "cpwer_errors": 345,
+      "cpwer_reference_words": 1348,
+      "tcpwer": null,
+      "tcpwer_unavailable_reason": "no native or forced-aligned word timestamps",
+      "response_body_sha256": "75b93e682a9415494fc103dec964eb584f17a296781bb81dbf60af75032acb9c",
+      "score_sha256": "08e479058d6cfd58897fced720a8b8c360e7aaf7eea428a729d6325da84e4fb0",
+      "scorer_sha256": "beb01ef45ce6d446cb4b589965f81b0081579c4e7c8ae6538c5ba70bd8c8e57d",
+      "reference_sha256": "bed713c3afc343d5200f629b8ef9e7fd18961ab06c1dd0dc54269023ec1ffcef",
+      "inference_provenance": {
+        "source": "call-diarization:vibevoice-native-hip:bf16-causal-gqa-v1:mean:attention=aotriton",
+        "audio_encoder": {
+          "backend": "hip",
+          "device_type": "gpu",
+          "device_name": "AMD Radeon 8060S Graphics",
+          "execution_verified": true,
+          "cpu_fallback": false
+        },
+        "text_decoder": {
+          "backend": "hip",
+          "device_type": "gpu",
+          "device_name": "AMD Radeon 8060S Graphics",
+          "execution_verified": true,
+          "cpu_fallback": false
+        }
+      }
+    }
+  ]
+}

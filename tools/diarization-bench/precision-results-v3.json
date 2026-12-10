@@ -1,0 +1,1107 @@
+{
+  "scope": "Matched decoder storage precision control on overlap crop and whole from ONE AMI ES2004a recording; not independent samples and not universal statistical noninferiority proof",
+  "plan_v3_sha256": "67e78287c32f5513c4663957c62277f25417a5ef777b3a4e01d4504d5bcfb2d1",
+  "plan": {
+    "purpose": "matched decoder precision control; no universal noninferiority claim from one meeting",
+    "source_revision": "16ec754cea39dacada9cf72aa512a47618e5e761",
+    "native_source_revision": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+    "llama_cpp_revision": "bd4f514db14d87fded667787a7a963bfbaa98e89",
+    "encoder_sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+    "binary": "/nix/store/zpszgs4y572p6bdsgv94r2746xw2fkbh-gufo-call-diarization-0-unstable-06aea4c-call-diarization-bd345c0944bc-nonpu-f0f2d9fb9e3d/bin/gufo",
+    "binary_sha256": "ce046675ed922d0bf254ca35c4a2f05070221349a56daca4d1e7464e2f6ef210",
+    "context": 32768,
+    "prompt": "",
+    "language": "en",
+    "max_tokens": "ceil(6*duration_seconds)+24, max65536",
+    "n_batch": 1024,
+    "encoder_max_batch": 4,
+    "max_sequences": 1,
+    "mtp_draft": 0,
+    "batched": false,
+    "require_gpu_compute": true,
+    "fixtures": [
+      "ami-es2004a-overlap",
+      "ami-es2004a-whole"
+    ],
+    "primary_metrics": [
+      "DER zero collar, overlap included",
+      "Miss/FA/Confusion",
+      "JER",
+      "cpWER whole-recording speaker permutation",
+      "tcpWER 5s constraint",
+      "completion/unaligned/point-word count"
+    ],
+    "secondary_metrics": [
+      "DER \u00b1250ms collar, overlap included"
+    ],
+    "profiles": {
+      "IQ4_NL": "native tensor_rules(iq4_nl,q8_0) from same BF16 intermediate as Q8, regenerated numerically identical F16 encoder; compare exact stored payloads to shipped profile before quality attribution",
+      "BF16": "exact official source via pinned native BF16 converter",
+      "Q8_0": "native tensor_rules(q8_0,q8_0): raises routed experts only vs shipped IQ4_NL, preserves BF16 embeddings/output"
+    },
+    "speed_scope": "BF16/Q8/IQ4 source-derived profiles read from NAS; task times remain descriptive, with cold/warm status recorded",
+    "supersedes_plan_sha256": "de5a856d2674287999f043d09de7a26f825e689d1cc45feeca6aacae34949f33",
+    "amendment_reason": "Before any precision GPU run, parent selected actual built combined NVIDIA/Microsoft Gufo package for all matched controls; no precision-specific binary change.",
+    "shipped_encoder_sha256": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+    "source_checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+    "model_reuse": "One owned native HTTP server per precision, overlap then whole, independent fixture raw/cache/scoring receipts; startup900s allowance, inference timings separate.",
+    "identity": "configured revision binds binary, exact model, encoder, official HF source and frozen producer source digests; no stock IQ4 revision reused for controls",
+    "bf16_scope": "Overlap control first; whole only if resource/time permit; IQ4/Q8 both fixed fixtures",
+    "native_executable_sha256": "f8bcfa1214884cc6519456bd817a3ceea2c2021a5c9b61734c9f21f6b05f4726",
+    "sdk": "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3"
+  },
+  "artifacts": {
+    "iq4": {
+      "model_sha256": "4bfe4655e88644c30ffab2376c6a0c8a0bf1ed083a65cd4924505ddc5f81b2c6",
+      "encoder_sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+      "checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+      "source": {
+        "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+        "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+      },
+      "source_safetensors_sha256": "03142dde5176c1d4df21ee829642745a1d670ea4d79e1a4684c64d53195acff2",
+      "source_receipt_sha256": "dcf809cf873c98fe730dbc26831504290c31cc65bb0436da27f8716518f20e57",
+      "archive_receipt_sha256": "e36ae8e597adc955483af1fb859d976695f027b38dc09536e75ec029f3b7528f",
+      "header_receipt_sha256": "08c9f63dfa5e2de61c7f49c83b22d235f0958dfc7e887dd2c3bd5c0e9954c849",
+      "header": {
+        "general.architecture": "nemotron_h_moe",
+        "general.name": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B IQ4_NL",
+        "general.file_type": 7,
+        "nemotron_h_moe.block_count": 53,
+        "nemotron_h_moe.nextn_predict_layers": 1,
+        "nemo_speech.checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+        "nemo_speech.speech_model": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+      },
+      "tensor_type_counts": {
+        "BF16": 4,
+        "F32": 243,
+        "Q8_0": 122,
+        "IQ4_NL": 48
+      },
+      "model_identity_before": [
+        77,
+        2752,
+        20352805856,
+        1796885742797854096,
+        1796885789314403393,
+        33060
+      ],
+      "encoder_identity_before": [
+        77,
+        2749,
+        1670410080,
+        1796880664389277876,
+        1796885611112299278,
+        33060
+      ],
+      "encoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+      "hash_verification_scope": "sealed compute source SHA256 matches NAS native sha256sum of exact SSH/tee written stream; pipefail transfer completed0, size checked and fsynced; destination is native Btrfs reflink of sealed stage; no independent destination reread hash",
+      "binary_sha256": "ce046675ed922d0bf254ca35c4a2f05070221349a56daca4d1e7464e2f6ef210",
+      "native_executable_sha256": "f8bcfa1214884cc6519456bd817a3ceea2c2021a5c9b61734c9f21f6b05f4726",
+      "ready_seconds": 154.8636977719143,
+      "peak_gpu_counters_bytes": {
+        "mem_info_vram_used": 528498688,
+        "mem_info_gtt_used": 22825562112
+      },
+      "session_receipt_sha256": "67689967210b1388a45ede4abda8bba51105190c74298c6076c1f59f8afa9077",
+      "memory_receipt_sha256": "91704d9d2cc71b2b838b1395b55f98b8e8b2d8349b1753a310c9ac9361953597"
+    },
+    "q8": {
+      "model_sha256": "759b37a0360b54247997d17a5f0cf718e6c75c56adadff769750830168b47315",
+      "encoder_sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+      "checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+      "source": {
+        "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+        "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+      },
+      "source_safetensors_sha256": "03142dde5176c1d4df21ee829642745a1d670ea4d79e1a4684c64d53195acff2",
+      "source_receipt_sha256": "2b675c888d4e4ba42feb698d67ceb236a5887cb744bf7a7ea155d862318255da",
+      "archive_receipt_sha256": "0c3a02f3b93efc71b672d422624a101b605a77fff64a98adc306a4979e41405b",
+      "header_receipt_sha256": "e98392ce8144be2506f53a04c9f56c6853c06552ecb8fa76bef0c7b2bcbd6dff",
+      "header": {
+        "general.architecture": "nemotron_h_moe",
+        "general.name": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B Q8_0",
+        "general.file_type": 7,
+        "nemotron_h_moe.block_count": 53,
+        "nemotron_h_moe.nextn_predict_layers": 1,
+        "nemo_speech.checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+        "nemo_speech.speech_model": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+      },
+      "tensor_type_counts": {
+        "BF16": 4,
+        "F32": 243,
+        "Q8_0": 170
+      },
+      "model_identity_before": [
+        77,
+        2736,
+        35678792672,
+        1796883455151871432,
+        1796883502964440644,
+        33060
+      ],
+      "encoder_identity_before": [
+        77,
+        2735,
+        1670410080,
+        1796880664389277876,
+        1796883503061441799,
+        33060
+      ],
+      "encoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-q8-0-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+      "hash_verification_scope": "sealed compute source SHA256 matches NAS native sha256sum of exact SSH/tee written stream; pipefail transfer completed0, size checked and fsynced; destination is native Btrfs reflink of sealed stage; no independent destination reread hash",
+      "binary_sha256": "ce046675ed922d0bf254ca35c4a2f05070221349a56daca4d1e7464e2f6ef210",
+      "native_executable_sha256": "f8bcfa1214884cc6519456bd817a3ceea2c2021a5c9b61734c9f21f6b05f4726",
+      "ready_seconds": 309.4676767238416,
+      "peak_gpu_counters_bytes": {
+        "mem_info_vram_used": 528502784,
+        "mem_info_gtt_used": 37513125888
+      },
+      "session_receipt_sha256": "e6287ddf074bd89628fab988a68590a82758840c2405029577d7feef5ab2af6c",
+      "memory_receipt_sha256": "5215b0f093efdc6f016a763efca2109f812af5e07cbbd6b9ba9deb43dd5524c8"
+    },
+    "bf16": {
+      "model_sha256": "260c518c811d1daac14800c24a06298f81a9b809919b30cf9c64243dfddfc3ec",
+      "encoder_sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+      "checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+      "source": {
+        "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+        "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+      },
+      "source_safetensors_sha256": "03142dde5176c1d4df21ee829642745a1d670ea4d79e1a4684c64d53195acff2",
+      "source_receipt_sha256": "b00b5590386bdf2b0ca91382e26156828389a8f07153e4a0f0c82255c6e80b8d",
+      "archive_receipt_sha256": "019800913914b0182990e8540573b1a3ccfeb32a23c4adeebd05f3027021d1bb",
+      "header_receipt_sha256": "9921e096a143e826bc3163023a45cad979654bf31288f06d932d62819a8581a9",
+      "header": {
+        "general.architecture": "nemotron_h_moe",
+        "general.name": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B BF16",
+        "general.file_type": 32,
+        "nemotron_h_moe.block_count": 53,
+        "nemotron_h_moe.nextn_predict_layers": 1,
+        "nemo_speech.checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+        "nemo_speech.speech_model": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+      },
+      "tensor_type_counts": {
+        "BF16": 174,
+        "F32": 243
+      },
+      "model_identity_before": [
+        77,
+        2721,
+        65852184032,
+        1796882379718924862,
+        1796882416575377499,
+        33060
+      ],
+      "encoder_identity_before": [
+        77,
+        2707,
+        1670410080,
+        1796880664389277876,
+        1796883503061441799,
+        33060
+      ],
+      "encoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-bf16-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+      "hash_verification_scope": "sealed compute source SHA256 matches NAS native sha256sum of exact SSH/tee written stream; pipefail transfer completed0, size checked and fsynced; destination is native Btrfs reflink of sealed stage; no independent destination reread hash",
+      "binary_sha256": "ce046675ed922d0bf254ca35c4a2f05070221349a56daca4d1e7464e2f6ef210",
+      "native_executable_sha256": "f8bcfa1214884cc6519456bd817a3ceea2c2021a5c9b61734c9f21f6b05f4726",
+      "ready_seconds": 578.2159917829558,
+      "peak_gpu_counters_bytes": {
+        "mem_info_vram_used": 528572416,
+        "mem_info_gtt_used": 66463129600
+      },
+      "session_receipt_sha256": "bf512917454530d37588512dec642f6bb3f73f1ba0ee3ce35ab528ace90de08d",
+      "memory_receipt_sha256": "ea3b37f257f269e1928063f7640672a6b62334ef0aab0349a78d605b9e8763bb"
+    }
+  },
+  "measurements": [
+    {
+      "precision": "iq4",
+      "fixture_id": "ami-es2004a-overlap",
+      "audio_seconds": 300.0,
+      "reference_speakers": 4,
+      "hypothesis_speakers": 4,
+      "complete": true,
+      "coverage": 1.0,
+      "qualified": true,
+      "cpwer": {
+        "assignment": [
+          [
+            "FEE016",
+            "slot:0"
+          ],
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "MEE014",
+            "slot:2"
+          ],
+          [
+            "FEE013",
+            "slot:3"
+          ]
+        ],
+        "deletions": 45,
+        "error_rate": 0.1704225352112676,
+        "errors": 121,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1185.2530000000002
+        },
+        "insertions": 12,
+        "length": 710,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1173.0099999999998
+        },
+        "scored_speaker": 4,
+        "substitutions": 64
+      },
+      "tcpwer": {
+        "assignment": [
+          [
+            "FEE016",
+            "slot:0"
+          ],
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "MEE014",
+            "slot:2"
+          ],
+          [
+            "FEE013",
+            "slot:3"
+          ]
+        ],
+        "deletions": 54,
+        "error_rate": 0.18591549295774648,
+        "errors": 132,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1185.2530000000002
+        },
+        "insertions": 21,
+        "length": 710,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1173.0099999999998
+        },
+        "scored_speaker": 4,
+        "substitutions": 57
+      },
+      "der_protocols": [
+        {
+          "collar_half_width_seconds": 0.0,
+          "der": {
+            "confusion": 3.3119999999999585,
+            "correct": 201.77100000000064,
+            "diarization error rate": 0.2936052423454971,
+            "false alarm": 14.202000000000227,
+            "missed detection": 60.44699999999977,
+            "total": 265.53000000000037
+          },
+          "jer": 0.29092399254584117,
+          "mapping": {
+            "slot:0": "FEE016",
+            "slot:1": "MEO015",
+            "slot:2": "MEE014",
+            "slot:3": "FEE013"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.0
+        },
+        {
+          "collar_half_width_seconds": 0.25,
+          "der": {
+            "confusion": 0.4410000000000025,
+            "correct": 143.5810000000003,
+            "diarization error rate": 0.22725844036199894,
+            "false alarm": 0.9869999999999948,
+            "missed detection": 40.50799999999966,
+            "total": 184.52999999999997
+          },
+          "jer": 0.2277537945311628,
+          "mapping": {
+            "slot:0": "FEE016",
+            "slot:1": "MEO015",
+            "slot:2": "MEE014",
+            "slot:3": "FEE013"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.5
+        }
+      ],
+      "point_words": 0,
+      "http_seconds": 22.020556814968586,
+      "score_sha256": "ff56a0768d451f8dee7150b7e85fdfbc11bf254ae382d8e85e8dc6830e6895eb",
+      "hypothesis_sha256": "364d93f89e389bd6d3c1627948fbcd769d5c14ee42edf896784d21138a408be2",
+      "receipts": {
+        "hypothesis_sha256": "364d93f89e389bd6d3c1627948fbcd769d5c14ee42edf896784d21138a408be2",
+        "reference_sha256": "1bbe0c122bdbb6848dfe585e62d4abce2e1b0c4cf23dac348bb9123506d249ec",
+        "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+      },
+      "metric_versions": {
+        "meeteval": "0.4.3",
+        "numpy": "2.5.5",
+        "pyannote.core": "6.1.0",
+        "pyannote.metrics": "4.3.0",
+        "scipy": "1.18.1"
+      }
+    },
+    {
+      "precision": "iq4",
+      "fixture_id": "ami-es2004a-whole",
+      "audio_seconds": 1049.3546875,
+      "reference_speakers": 4,
+      "hypothesis_speakers": 4,
+      "complete": true,
+      "coverage": 1.0,
+      "qualified": true,
+      "cpwer": {
+        "assignment": [
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "FEE013",
+            "slot:0"
+          ],
+          [
+            "FEE016",
+            "slot:2"
+          ],
+          [
+            "MEE014",
+            "slot:3"
+          ]
+        ],
+        "deletions": 114,
+        "error_rate": 0.10855635130041462,
+        "errors": 288,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4188.84
+        },
+        "insertions": 16,
+        "length": 2653,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4189.33
+        },
+        "scored_speaker": 4,
+        "substitutions": 158
+      },
+      "tcpwer": {
+        "assignment": [
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "FEE013",
+            "slot:0"
+          ],
+          [
+            "FEE016",
+            "slot:2"
+          ],
+          [
+            "MEE014",
+            "slot:3"
+          ]
+        ],
+        "deletions": 153,
+        "error_rate": 0.13305691669807765,
+        "errors": 353,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4188.84
+        },
+        "insertions": 55,
+        "length": 2653,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4189.33
+        },
+        "scored_speaker": 4,
+        "substitutions": 145
+      },
+      "der_protocols": [
+        {
+          "collar_half_width_seconds": 0.0,
+          "der": {
+            "confusion": 8.23000000000005,
+            "correct": 780.113999999999,
+            "diarization error rate": 0.2147363633410223,
+            "false alarm": 54.97799999999903,
+            "missed detection": 135.08600000000126,
+            "total": 923.4300000000004
+          },
+          "jer": 0.23449649025806596,
+          "mapping": {
+            "slot:0": "FEE013",
+            "slot:1": "MEO015",
+            "slot:2": "FEE016",
+            "slot:3": "MEE014"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.0
+        },
+        {
+          "collar_half_width_seconds": 0.25,
+          "der": {
+            "confusion": 0.4710000000000605,
+            "correct": 574.6539999999992,
+            "diarization error rate": 0.13742542035798314,
+            "false alarm": 2.146000000000104,
+            "missed detection": 88.59500000000035,
+            "total": 663.7199999999997
+          },
+          "jer": 0.1602209993741777,
+          "mapping": {
+            "slot:0": "FEE013",
+            "slot:1": "MEO015",
+            "slot:2": "FEE016",
+            "slot:3": "MEE014"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.5
+        }
+      ],
+      "point_words": 2,
+      "http_seconds": 77.59601222188212,
+      "score_sha256": "26a904789aee902887beadc6e29d408ac38b9eb69f6b555c9a62fbb40b4e1f48",
+      "hypothesis_sha256": "e1d316def51e3612cbd281ed683369fb6a7330311909cf56464017b733896e0c",
+      "receipts": {
+        "hypothesis_sha256": "e1d316def51e3612cbd281ed683369fb6a7330311909cf56464017b733896e0c",
+        "reference_sha256": "bbf6fba564a298197c82bbed34cbe874617289ff5c772eb03df809c5f76a094d",
+        "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+      },
+      "metric_versions": {
+        "meeteval": "0.4.3",
+        "numpy": "2.5.5",
+        "pyannote.core": "6.1.0",
+        "pyannote.metrics": "4.3.0",
+        "scipy": "1.18.1"
+      }
+    },
+    {
+      "precision": "q8",
+      "fixture_id": "ami-es2004a-overlap",
+      "audio_seconds": 300.0,
+      "reference_speakers": 4,
+      "hypothesis_speakers": 4,
+      "complete": true,
+      "coverage": 1.0,
+      "qualified": true,
+      "cpwer": {
+        "assignment": [
+          [
+            "FEE016",
+            "slot:0"
+          ],
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "MEE014",
+            "slot:2"
+          ],
+          [
+            "FEE013",
+            "slot:3"
+          ]
+        ],
+        "deletions": 45,
+        "error_rate": 0.1676056338028169,
+        "errors": 119,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1185.2530000000002
+        },
+        "insertions": 10,
+        "length": 710,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1173.0099999999998
+        },
+        "scored_speaker": 4,
+        "substitutions": 64
+      },
+      "tcpwer": {
+        "assignment": [
+          [
+            "FEE016",
+            "slot:0"
+          ],
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "MEE014",
+            "slot:2"
+          ],
+          [
+            "FEE013",
+            "slot:3"
+          ]
+        ],
+        "deletions": 52,
+        "error_rate": 0.18309859154929578,
+        "errors": 130,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1185.2530000000002
+        },
+        "insertions": 17,
+        "length": 710,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1173.0099999999998
+        },
+        "scored_speaker": 4,
+        "substitutions": 61
+      },
+      "der_protocols": [
+        {
+          "collar_half_width_seconds": 0.0,
+          "der": {
+            "confusion": 3.3119999999999585,
+            "correct": 201.77100000000064,
+            "diarization error rate": 0.2936052423454971,
+            "false alarm": 14.202000000000227,
+            "missed detection": 60.44699999999977,
+            "total": 265.53000000000037
+          },
+          "jer": 0.29092399254584117,
+          "mapping": {
+            "slot:0": "FEE016",
+            "slot:1": "MEO015",
+            "slot:2": "MEE014",
+            "slot:3": "FEE013"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.0
+        },
+        {
+          "collar_half_width_seconds": 0.25,
+          "der": {
+            "confusion": 0.4410000000000025,
+            "correct": 143.5810000000003,
+            "diarization error rate": 0.22725844036199894,
+            "false alarm": 0.9869999999999948,
+            "missed detection": 40.50799999999966,
+            "total": 184.52999999999997
+          },
+          "jer": 0.2277537945311628,
+          "mapping": {
+            "slot:0": "FEE016",
+            "slot:1": "MEO015",
+            "slot:2": "MEE014",
+            "slot:3": "FEE013"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.5
+        }
+      ],
+      "point_words": 0,
+      "http_seconds": 33.448791538132355,
+      "score_sha256": "c820a9b4ac6fa27fe6cb4a65d40ba307616dc109eb6492a46686df68b0d3e1d1",
+      "hypothesis_sha256": "6aa1ce1d6c7c248a34af0fbb0784360125ac11258b2e499a2c9bcb5c7ace5d2d",
+      "receipts": {
+        "hypothesis_sha256": "6aa1ce1d6c7c248a34af0fbb0784360125ac11258b2e499a2c9bcb5c7ace5d2d",
+        "reference_sha256": "1bbe0c122bdbb6848dfe585e62d4abce2e1b0c4cf23dac348bb9123506d249ec",
+        "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+      },
+      "metric_versions": {
+        "meeteval": "0.4.3",
+        "numpy": "2.5.5",
+        "pyannote.core": "6.1.0",
+        "pyannote.metrics": "4.3.0",
+        "scipy": "1.18.1"
+      }
+    },
+    {
+      "precision": "q8",
+      "fixture_id": "ami-es2004a-whole",
+      "audio_seconds": 1049.3546875,
+      "reference_speakers": 4,
+      "hypothesis_speakers": 4,
+      "complete": true,
+      "coverage": 1.0,
+      "qualified": true,
+      "cpwer": {
+        "assignment": [
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "FEE013",
+            "slot:0"
+          ],
+          [
+            "FEE016",
+            "slot:2"
+          ],
+          [
+            "MEE014",
+            "slot:3"
+          ]
+        ],
+        "deletions": 114,
+        "error_rate": 0.11232566905390125,
+        "errors": 298,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4188.84
+        },
+        "insertions": 16,
+        "length": 2653,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4189.33
+        },
+        "scored_speaker": 4,
+        "substitutions": 168
+      },
+      "tcpwer": {
+        "assignment": [
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "FEE013",
+            "slot:0"
+          ],
+          [
+            "FEE016",
+            "slot:2"
+          ],
+          [
+            "MEE014",
+            "slot:3"
+          ]
+        ],
+        "deletions": 151,
+        "error_rate": 0.13607237090086693,
+        "errors": 361,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4188.84
+        },
+        "insertions": 53,
+        "length": 2653,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4189.33
+        },
+        "scored_speaker": 4,
+        "substitutions": 157
+      },
+      "der_protocols": [
+        {
+          "collar_half_width_seconds": 0.0,
+          "der": {
+            "confusion": 8.23000000000005,
+            "correct": 780.113999999999,
+            "diarization error rate": 0.2147363633410223,
+            "false alarm": 54.97799999999903,
+            "missed detection": 135.08600000000126,
+            "total": 923.4300000000004
+          },
+          "jer": 0.23449649025806596,
+          "mapping": {
+            "slot:0": "FEE013",
+            "slot:1": "MEO015",
+            "slot:2": "FEE016",
+            "slot:3": "MEE014"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.0
+        },
+        {
+          "collar_half_width_seconds": 0.25,
+          "der": {
+            "confusion": 0.4710000000000605,
+            "correct": 574.6539999999992,
+            "diarization error rate": 0.13742542035798314,
+            "false alarm": 2.146000000000104,
+            "missed detection": 88.59500000000035,
+            "total": 663.7199999999997
+          },
+          "jer": 0.1602209993741777,
+          "mapping": {
+            "slot:0": "FEE013",
+            "slot:1": "MEO015",
+            "slot:2": "FEE016",
+            "slot:3": "MEE014"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.5
+        }
+      ],
+      "point_words": 2,
+      "http_seconds": 94.05400674417615,
+      "score_sha256": "62cf3ca3295919ee897dc59c850b468e6fbb2219c130c4eb967b0e37eb148845",
+      "hypothesis_sha256": "02da9835012d6587fe47d6e30339a475149cee65afbf25d96b9f7a7494612f6f",
+      "receipts": {
+        "hypothesis_sha256": "02da9835012d6587fe47d6e30339a475149cee65afbf25d96b9f7a7494612f6f",
+        "reference_sha256": "bbf6fba564a298197c82bbed34cbe874617289ff5c772eb03df809c5f76a094d",
+        "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+      },
+      "metric_versions": {
+        "meeteval": "0.4.3",
+        "numpy": "2.5.5",
+        "pyannote.core": "6.1.0",
+        "pyannote.metrics": "4.3.0",
+        "scipy": "1.18.1"
+      }
+    },
+    {
+      "precision": "bf16",
+      "fixture_id": "ami-es2004a-overlap",
+      "audio_seconds": 300.0,
+      "reference_speakers": 4,
+      "hypothesis_speakers": 4,
+      "complete": true,
+      "coverage": 1.0,
+      "qualified": true,
+      "cpwer": {
+        "assignment": [
+          [
+            "FEE016",
+            "slot:0"
+          ],
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "MEE014",
+            "slot:2"
+          ],
+          [
+            "FEE013",
+            "slot:3"
+          ]
+        ],
+        "deletions": 44,
+        "error_rate": 0.16619718309859155,
+        "errors": 118,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1185.2530000000002
+        },
+        "insertions": 13,
+        "length": 710,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1173.0099999999998
+        },
+        "scored_speaker": 4,
+        "substitutions": 61
+      },
+      "tcpwer": {
+        "assignment": [
+          [
+            "FEE016",
+            "slot:0"
+          ],
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "MEE014",
+            "slot:2"
+          ],
+          [
+            "FEE013",
+            "slot:3"
+          ]
+        ],
+        "deletions": 50,
+        "error_rate": 0.18028169014084508,
+        "errors": 128,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1185.2530000000002
+        },
+        "insertions": 19,
+        "length": 710,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 1173.0099999999998
+        },
+        "scored_speaker": 4,
+        "substitutions": 59
+      },
+      "der_protocols": [
+        {
+          "collar_half_width_seconds": 0.0,
+          "der": {
+            "confusion": 3.3119999999999585,
+            "correct": 201.77100000000064,
+            "diarization error rate": 0.2936052423454971,
+            "false alarm": 14.202000000000227,
+            "missed detection": 60.44699999999977,
+            "total": 265.53000000000037
+          },
+          "jer": 0.29092399254584117,
+          "mapping": {
+            "slot:0": "FEE016",
+            "slot:1": "MEO015",
+            "slot:2": "MEE014",
+            "slot:3": "FEE013"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.0
+        },
+        {
+          "collar_half_width_seconds": 0.25,
+          "der": {
+            "confusion": 0.4410000000000025,
+            "correct": 143.5810000000003,
+            "diarization error rate": 0.22725844036199894,
+            "false alarm": 0.9869999999999948,
+            "missed detection": 40.50799999999966,
+            "total": 184.52999999999997
+          },
+          "jer": 0.2277537945311628,
+          "mapping": {
+            "slot:0": "FEE016",
+            "slot:1": "MEO015",
+            "slot:2": "MEE014",
+            "slot:3": "FEE013"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.5
+        }
+      ],
+      "point_words": 0,
+      "http_seconds": 54.639620976988226,
+      "score_sha256": "d261b573dac166e6282bda5b3d090416adc5d5830508f164ba41146e6357d905",
+      "hypothesis_sha256": "0d65d76075b94e6169635f624164552d0448884211eba4ae5ea320e0e9f5c600",
+      "receipts": {
+        "hypothesis_sha256": "0d65d76075b94e6169635f624164552d0448884211eba4ae5ea320e0e9f5c600",
+        "reference_sha256": "1bbe0c122bdbb6848dfe585e62d4abce2e1b0c4cf23dac348bb9123506d249ec",
+        "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+      },
+      "metric_versions": {
+        "meeteval": "0.4.3",
+        "numpy": "2.5.5",
+        "pyannote.core": "6.1.0",
+        "pyannote.metrics": "4.3.0",
+        "scipy": "1.18.1"
+      }
+    },
+    {
+      "precision": "bf16",
+      "fixture_id": "ami-es2004a-whole",
+      "audio_seconds": 1049.3546875,
+      "reference_speakers": 4,
+      "hypothesis_speakers": 4,
+      "complete": true,
+      "coverage": 1.0,
+      "qualified": true,
+      "cpwer": {
+        "assignment": [
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "FEE013",
+            "slot:0"
+          ],
+          [
+            "FEE016",
+            "slot:2"
+          ],
+          [
+            "MEE014",
+            "slot:3"
+          ]
+        ],
+        "deletions": 114,
+        "error_rate": 0.11458725970599322,
+        "errors": 304,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4188.84
+        },
+        "insertions": 23,
+        "length": 2653,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4189.33
+        },
+        "scored_speaker": 4,
+        "substitutions": 167
+      },
+      "tcpwer": {
+        "assignment": [
+          [
+            "MEO015",
+            "slot:1"
+          ],
+          [
+            "FEE013",
+            "slot:0"
+          ],
+          [
+            "FEE016",
+            "slot:2"
+          ],
+          [
+            "MEE014",
+            "slot:3"
+          ]
+        ],
+        "deletions": 151,
+        "error_rate": 0.13720316622691292,
+        "errors": 364,
+        "falarm_speaker": 0,
+        "hypothesis_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4188.84
+        },
+        "insertions": 60,
+        "length": 2653,
+        "missed_speaker": 0,
+        "reference_self_overlap": {
+          "overlap_rate": 0.0,
+          "overlap_time": 0,
+          "total_time": 4189.33
+        },
+        "scored_speaker": 4,
+        "substitutions": 153
+      },
+      "der_protocols": [
+        {
+          "collar_half_width_seconds": 0.0,
+          "der": {
+            "confusion": 8.23000000000005,
+            "correct": 780.103999999999,
+            "diarization error rate": 0.21472553414985462,
+            "false alarm": 54.957999999999046,
+            "missed detection": 135.09600000000125,
+            "total": 923.4300000000004
+          },
+          "jer": 0.23449233241822864,
+          "mapping": {
+            "slot:0": "FEE013",
+            "slot:1": "MEO015",
+            "slot:2": "FEE016",
+            "slot:3": "MEE014"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.0
+        },
+        {
+          "collar_half_width_seconds": 0.25,
+          "der": {
+            "confusion": 0.4710000000000605,
+            "correct": 574.6539999999992,
+            "diarization error rate": 0.13742542035798314,
+            "false alarm": 2.146000000000104,
+            "missed detection": 88.59500000000035,
+            "total": 663.7199999999997
+          },
+          "jer": 0.1602209993741777,
+          "mapping": {
+            "slot:0": "FEE013",
+            "slot:1": "MEO015",
+            "slot:2": "FEE016",
+            "slot:3": "MEE014"
+          },
+          "overlap_included": true,
+          "pyannote_collar_seconds": 0.5
+        }
+      ],
+      "point_words": 2,
+      "http_seconds": 195.11174712097272,
+      "score_sha256": "e56d23822c999f6d7514cf5528d1a9991b1705823268e8fd52b9f9f1b2d74e0b",
+      "hypothesis_sha256": "ad5918c8c485eaaeaaca5717ab3bf9de51894a8194b24f4db148af7124f88534",
+      "receipts": {
+        "hypothesis_sha256": "ad5918c8c485eaaeaaca5717ab3bf9de51894a8194b24f4db148af7124f88534",
+        "reference_sha256": "bbf6fba564a298197c82bbed34cbe874617289ff5c772eb03df809c5f76a094d",
+        "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+      },
+      "metric_versions": {
+        "meeteval": "0.4.3",
+        "numpy": "2.5.5",
+        "pyannote.core": "6.1.0",
+        "pyannote.metrics": "4.3.0",
+        "scipy": "1.18.1"
+      }
+    }
+  ],
+  "activity_exact_vs_q8": {
+    "iq4": {
+      "overlap": true,
+      "whole": true
+    },
+    "bf16": {
+      "overlap": true,
+      "whole": false
+    }
+  },
+  "timing_limit": "NAS model loads and concurrent CPU conversion/build activity; descriptive timings, not isolated causal speed ratios",
+  "source_integrity": "All native archival stream SHA256 checks and same-filesystem Btrfs reflink seals passed; no independent destination reread hash claimed"
+}

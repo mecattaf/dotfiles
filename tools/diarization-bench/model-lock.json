@@ -1,0 +1,179 @@
+[
+  {
+    "id": "nemotron-3-diarization-reference",
+    "source": {
+      "hfUrl": "https://huggingface.co/nvidia/Nemotron-3-Diarization",
+      "revision": "52a432672732425e4c19765b9fec9b5810e6f4ba"
+    },
+    "files": [
+      {
+        "name": "config.json",
+        "bytes": 1458,
+        "oid": "dd795ec07ffa09acf18d231aa3fa8642aa5c521760953754e02559a7413b6873",
+        "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/config.json"
+      },
+      {
+        "name": "processor_config.json",
+        "bytes": 623,
+        "oid": "91726746788a024a2f0f2f699a6c3667f0d74e6a0e9288fc44fe3018e23af68e",
+        "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/processor_config.json"
+      },
+      {
+        "name": "model.safetensors",
+        "bytes": 396954592,
+        "oid": "c074d86335b3b794f8fa5edc25594558f128bdb3914d27806a3a5a2e44963cb6",
+        "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/model.safetensors"
+      },
+      {
+        "name": "Nemotron-3-Diarization.q8_0.gguf",
+        "bytes": 107012128,
+        "oid": "08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1",
+        "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/Nemotron-3-Diarization.q8_0.gguf"
+      },
+      {
+        "name": "Nemotron-3-Diarization.nemo",
+        "bytes": 198676480,
+        "oid": "867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d",
+        "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/Nemotron-3-Diarization.nemo"
+      }
+    ]
+  },
+  {
+    "id": "nemotron-3.5-transcribe-iq4-nl-reference",
+    "source": {
+      "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+      "revision": "6a0b4021f8a4d09d2cbc48ef27193564b0c21510"
+    },
+    "files": [
+      {
+        "name": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+        "bytes": 1670410080,
+        "oid": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/resolve/6a0b4021f8a4d09d2cbc48ef27193564b0c21510/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+      },
+      {
+        "name": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+        "bytes": 20352805856,
+        "oid": "001bea92194596abe971528cf903efe2970f766ac809e4b46381d8567e2dfa30",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/resolve/6a0b4021f8a4d09d2cbc48ef27193564b0c21510/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf"
+      },
+      {
+        "name": "LICENSE",
+        "bytes": 2694,
+        "oid": "18c3a96fd1ee779263aa9210e3d962d5899511890254f3f3efd70ece81d89866",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/resolve/6a0b4021f8a4d09d2cbc48ef27193564b0c21510/LICENSE"
+      },
+      {
+        "name": "README.md",
+        "bytes": 12856,
+        "oid": "04902eeb3f90434033aca1b07e0023bc829e74f252b095faf436927d39624e2d",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/resolve/6a0b4021f8a4d09d2cbc48ef27193564b0c21510/README.md"
+      }
+    ]
+  },
+  {
+    "id": "vibevoice-asr-hf-reference",
+    "source": {
+      "hfUrl": "https://huggingface.co/microsoft/VibeVoice-ASR-HF",
+      "revision": "f22241c2062b3b25272bf117397e03d73381037a"
+    },
+    "files": [
+      {
+        "name": "README.md",
+        "bytes": 21790,
+        "oid": "0dd08a10759eb29dea227c17b763a1db111853a1a73be7c8de2efaadf6784ed5",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/README.md"
+      },
+      {
+        "name": "chat_template.jinja",
+        "bytes": 1243,
+        "oid": "facaa74472ce1cc68fd19be60062e202ec5ce8b7b87c28a28a7d27f6adfef58d",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/chat_template.jinja"
+      },
+      {
+        "name": "config.json",
+        "bytes": 2920,
+        "oid": "89e5f9e4932e72cd8ace355e80b8c5c0e4ac6f6a92e97bf47e8b8ffdca1035e0",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/config.json"
+      },
+      {
+        "name": "generation_config.json",
+        "bytes": 281,
+        "oid": "0d18916d2ae79a3cebc7b05d99fd66203c6180a64dfeb4586856c104bcd46e32",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/generation_config.json"
+      },
+      {
+        "name": "model-00001-of-00008.safetensors",
+        "bytes": 2488346304,
+        "oid": "580189757a1c737ecc6fad16e633b922bc73220268356e31362c24365f081095",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00001-of-00008.safetensors"
+      },
+      {
+        "name": "model-00002-of-00008.safetensors",
+        "bytes": 2389316008,
+        "oid": "65e419d28fc8c87d6938ec611c7b425b38e391c80a2df59c2b4935f6fd65c7c2",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00002-of-00008.safetensors"
+      },
+      {
+        "name": "model-00003-of-00008.safetensors",
+        "bytes": 2466376400,
+        "oid": "30f574c764550d26c654cc3f5dd000b90b0c3305db955267c577001c1013fdf7",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00003-of-00008.safetensors"
+      },
+      {
+        "name": "model-00004-of-00008.safetensors",
+        "bytes": 2466376432,
+        "oid": "8fa3d9350f0a8cc97524617ff582e451159bfdba2ef0b2e372a627518ef681b1",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00004-of-00008.safetensors"
+      },
+      {
+        "name": "model-00005-of-00008.safetensors",
+        "bytes": 2499431160,
+        "oid": "5015ecacc86d897d20d5e42ba52ef83355d42f587d3b158ff897ec94847bd083",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00005-of-00008.safetensors"
+      },
+      {
+        "name": "model-00006-of-00008.safetensors",
+        "bytes": 1831435704,
+        "oid": "7463d75607185c118925cea6a60a5698aaa6f428e626bcee774572bdc28ef55d",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00006-of-00008.safetensors"
+      },
+      {
+        "name": "model-00007-of-00008.safetensors",
+        "bytes": 2482226384,
+        "oid": "b52aa2fab9640bcac5201a278f540b018c439ed4e99516d9ff30ea1ae399525e",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00007-of-00008.safetensors"
+      },
+      {
+        "name": "model-00008-of-00008.safetensors",
+        "bytes": 37262376,
+        "oid": "a66ced85b619507e1970dc51be45786ff55803ccc63658765e412ea23d9a8ace",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model-00008-of-00008.safetensors"
+      },
+      {
+        "name": "model.safetensors.index.json",
+        "bytes": 91965,
+        "oid": "c807b82f9bb711f0fd3cc9cc138abccb3bcb1e27a002605cc4fbb3c113d322f3",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/model.safetensors.index.json"
+      },
+      {
+        "name": "processor_config.json",
+        "bytes": 537,
+        "oid": "918e2554dde40a1558a2c9c5f1ae4e077b594c00c14276f776ad67c73a2eb6a6",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/processor_config.json"
+      },
+      {
+        "name": "tokenizer.json",
+        "bytes": 11421892,
+        "oid": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/tokenizer.json"
+      },
+      {
+        "name": "tokenizer_config.json",
+        "bytes": 714,
+        "oid": "64029a57ca4f977c2f50fe95dda323a923d4b5f9e31836257610c0362c8e683c",
+        "url": "https://huggingface.co/microsoft/VibeVoice-ASR-HF/resolve/f22241c2062b3b25272bf117397e03d73381037a/tokenizer_config.json"
+      }
+    ]
+  }
+]

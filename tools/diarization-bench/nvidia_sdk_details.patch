@@ -1,0 +1,1632 @@
+diff --git a/include/nemo_speech/asr.h b/include/nemo_speech/asr.h
+index 8658345..4a6f7c3 100644
+--- a/include/nemo_speech/asr.h
++++ b/include/nemo_speech/asr.h
+@@ -8,7 +8,9 @@
+ // mirror Riva ASR (Recognize / StreamingRecognize / word time offsets / finals
+ // / force_eou).
+ //
+-// Compatibility (v1):
++// This patched SDK uses C ABI 3. Struct-returning default factories require
++// matching compiled headers/library; they are not append-only binary contracts.
++// Compatibility of size-tagged input prefixes:
+ //   - Exported symbols: only nemo_speech_asr_*.
+ //   - Config structs are append-only and start with `size`; a function tolerates
+ //     a smaller `size` by defaulting the missing tail fields. Subsystem configs
+@@ -18,6 +20,8 @@
+ #ifndef NEMO_SPEECH_ASR_H
+ #define NEMO_SPEECH_ASR_H
+ 
++#define NEMO_SPEECH_ASR_SDK_ABI_VERSION 3
++
+ #include <stdbool.h>
+ #include <stddef.h>
+ #include <stdint.h>
+@@ -169,6 +173,11 @@ typedef struct nemo_speech_asr_salm_config {
+     // 1: the batched CUDA path where available; 0: the upstream llama.cpp path (less GPU memory,
+     // no MTP); < 0 = default (1).
+     int32_t batched;
++    int32_t n_ctx_per_sequence;  // <= 0 = default
++    int32_t max_context;         // <= 0 = default
++    int32_t n_batch;             // <= 0 = default
++    int32_t encoder_max_batch;   // <= 0 = default
++    bool require_gpu_compute;  // fail on actual CPU-assigned neural graph operations
+ } nemo_speech_asr_salm_config;
+ 
+ typedef struct nemo_speech_asr_recognizer_config {
+@@ -194,6 +203,11 @@ typedef struct nemo_speech_asr_speech_context {
+     float boost;
+ } nemo_speech_asr_speech_context;
+ 
++// Callbacks stay valid until recognize_f32 returns. Native threads may call
++// them concurrently: callbacks must be thread-safe, cheap and must not throw.
++typedef bool (*nemo_speech_asr_cancel_check)(void* user_data);
++typedef bool (*nemo_speech_asr_text_callback)(void* user_data, const char* text, size_t length);
++
+ typedef struct nemo_speech_asr_recognition_options {
+     size_t size;
+     const char* request_id;     // echoed by transports; not used for state
+@@ -219,6 +233,15 @@ typedef struct nemo_speech_asr_recognition_options {
+     // loaded Sortformer model (four speakers for V2, eight for supported V3).
+     bool enable_speaker_diarization;
+     int32_t max_speaker_count;
++    const char* instructions;  // SALM: NULL/empty keeps the served prompt
++    // 0 keeps the native duration-derived budget; positive caps it. A result
++    // stopped at the cap reports generation_complete=false. At most INT32_MAX.
++    uint64_t max_output_tokens;
++    nemo_speech_asr_cancel_check is_cancelled;
++    void* cancel_user_data;
++    // Incremental UTF-8 pieces; false requests actual native cancellation.
++    nemo_speech_asr_text_callback on_text;
++    void* text_user_data;
+ } nemo_speech_asr_recognition_options;
+ 
+ // Zero-initialized structs with `size` set to the current sizeof, holding the
+@@ -241,6 +264,13 @@ NEMO_SPEECH_ASR_API nemo_speech_asr_status nemo_speech_asr_recognize_f32(
+     nemo_speech_asr_recognizer* recognizer, const nemo_speech_asr_recognition_options* options,
+     const float* samples, size_t n_samples, int32_t sample_rate, nemo_speech_asr_result** out);
+ 
++// Existing SALM encoder-only path: no decoder generation or fabricated text.
++// Returns genuine speaker posteriors and encoder proof in the result. Uses
++// the same cancellation options; other backends reject this operation.
++NEMO_SPEECH_ASR_API nemo_speech_asr_status nemo_speech_asr_diarize_f32(
++    nemo_speech_asr_recognizer* recognizer, const nemo_speech_asr_recognition_options* options,
++    const float* samples, size_t n_samples, int32_t sample_rate, nemo_speech_asr_result** out);
++
+ // ---- Streaming (proto: StreamingRecognize) ----
+ 
+ // Start a streaming recognition; *out is a stream handle driven by the
+@@ -316,10 +346,59 @@ nemo_speech_asr_result_language_count(const nemo_speech_asr_result* result, size
+ NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_language_code(
+     const nemo_speech_asr_result* result, size_t alt, size_t i);
+ 
++// Native SALM activity and overlap-retimed CTC words. Times are seconds;
++// speaker slots are zero-based, -1 is unknown. Strings live until result destroy.
++typedef struct nemo_speech_asr_salm_segment {
++    size_t size;
++    double start;
++    double end;
++    int32_t speaker_slot;
++} nemo_speech_asr_salm_segment;
++
++typedef struct nemo_speech_asr_salm_word {
++    size_t size;
++    const char* text;
++    double start;
++    double end;
++    int32_t speaker_slot;
++    int32_t inline_speaker;
++} nemo_speech_asr_salm_word;
++
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_has_salm(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_encoder_backend(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_encoder_device(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_decoder_backend(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_decoder_device(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_encoder_gpu_verified(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_decoder_gpu_verified(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_text(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_alignment_status(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_failure_reason(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_unaligned_words(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_generation_complete(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_prompt_tokens(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_audio_tokens(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_completion_tokens(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API size_t nemo_speech_asr_result_salm_segment_count(const nemo_speech_asr_result* result);
++// Genuine retained 10 ms activity, before threshold/padding, frame-major.
++// The result owns these values. No reconstruction from segments or words.
++NEMO_SPEECH_ASR_API int64_t nemo_speech_asr_result_salm_activity_frames(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_activity_speakers(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API double nemo_speech_asr_result_salm_activity_frame_seconds(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API nemo_speech_asr_status nemo_speech_asr_result_salm_activity_probs(
++    const nemo_speech_asr_result* result, float* out, size_t capacity_floats);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_segment_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_segment* out);
++NEMO_SPEECH_ASR_API size_t nemo_speech_asr_result_salm_word_count(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_word_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_word* out);
++
+ NEMO_SPEECH_ASR_API void nemo_speech_asr_result_destroy(nemo_speech_asr_result* result);
+ 
+ // ---- Misc ----
+ 
++NEMO_SPEECH_ASR_API uint32_t nemo_speech_asr_sdk_abi_version(void);
++
+ // Thread-local last error message for the most recent failed call on this
+ // thread. Valid until the next nemo_speech_asr_* call on the same thread.
+ NEMO_SPEECH_ASR_API const char* nemo_speech_asr_last_error(void);
+diff --git a/include/nemo_speech/diar.h b/include/nemo_speech/diar.h
+index b9291e4..2f63b7c 100644
+--- a/include/nemo_speech/diar.h
++++ b/include/nemo_speech/diar.h
+@@ -46,6 +46,9 @@ typedef struct nemo_speech_diar_model_config {
+     int32_t fifo_frames;
+     int32_t spkcache_frames;
+     int32_t update_period_frames;
++    // Opt-in: reject CPU/unassigned neural graph arithmetic before execution.
++    // Preprocessing and speaker-cache/segment bookkeeping remain on the host.
++    bool require_gpu_compute;
+ } nemo_speech_diar_model_config;
+ 
+ // Segment postprocessing (NeMo ts_vad semantics: onset/offset hysteresis ->
+@@ -79,6 +82,9 @@ NEMO_SPEECH_ASR_API void nemo_speech_diar_destroy(nemo_speech_diar_model* model)
+ // high-resolution V3: 8 speakers/10 ms).
+ NEMO_SPEECH_ASR_API int32_t nemo_speech_diar_num_speakers(const nemo_speech_diar_model* model);
+ NEMO_SPEECH_ASR_API double nemo_speech_diar_seconds_per_frame(const nemo_speech_diar_model* model);
++// Actual native backend descriptors; these alone are not execution proof.
++NEMO_SPEECH_ASR_API const char* nemo_speech_diar_gpu_backend(const nemo_speech_diar_model* model);
++NEMO_SPEECH_ASR_API const char* nemo_speech_diar_gpu_device(const nemo_speech_diar_model* model);
+ 
+ // ---- Streaming ----
+ // The model handle must outlive every stream opened from it. Streams are
+@@ -128,6 +134,10 @@ nemo_speech_diar_frame_probs_start(const nemo_speech_diar_stream* stream);
+ // (else INVALID_ARGUMENT).
+ NEMO_SPEECH_ASR_API nemo_speech_asr_status nemo_speech_diar_frame_probs(
+     const nemo_speech_diar_stream* stream, float* out, size_t capacity_floats);
++// True only after a successful finished job, strict graph checks, and actual
++// checked neural work. A failed or empty job cannot inherit a prior proof.
++NEMO_SPEECH_ASR_API bool nemo_speech_diar_gpu_execution_verified(const nemo_speech_diar_stream* stream);
++NEMO_SPEECH_ASR_API uint64_t nemo_speech_diar_verified_gpu_nodes(const nemo_speech_diar_stream* stream);
+ // Speaker segments under `cfg` (NULL = library defaults). Two-call pattern:
+ // pass out=NULL to receive the count, then call again with a buffer of at
+ // least *count segments. Segments are sorted by start time. On streams past
+@@ -137,6 +147,15 @@ NEMO_SPEECH_ASR_API nemo_speech_asr_status nemo_speech_diar_segments(
+     const nemo_speech_diar_stream* stream, const nemo_speech_diar_segmentation_config* cfg,
+     nemo_speech_diar_segment* out, size_t capacity, size_t* count);
+ 
++// Apply exactly the native segment postprocessor to retained probabilities,
++// without a model or neural inference. Same configuration/two-call contract as
++// nemo_speech_diar_segments. Values must be finite probabilities in [0,1].
++NEMO_SPEECH_ASR_API nemo_speech_asr_status nemo_speech_diar_postprocess_f32(
++    const float* probabilities, size_t probability_count, int64_t frames,
++    int32_t speakers, double seconds_per_frame,
++    const nemo_speech_diar_segmentation_config* cfg,
++    nemo_speech_diar_segment* out, size_t capacity, size_t* count);
++
+ #ifdef __cplusplus
+ }  // extern "C"
+ #endif
+diff --git a/src/asr/CMakeLists.txt b/src/asr/CMakeLists.txt
+index 32a9ee3..926d856 100644
+--- a/src/asr/CMakeLists.txt
++++ b/src/asr/CMakeLists.txt
+@@ -91,11 +91,11 @@ target_include_directories(nemo_speech_asr_c PUBLIC
+     $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>
+     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+ target_compile_definitions(nemo_speech_asr_c PRIVATE NEMO_SPEECH_ASR_BUILD)
+-# SOVERSION 2: nemo_speech_asr_salm_config grew (n_cpu_moe, batched)
++# SOVERSION 3: patched SALM structs/factories require matching headers/library.
+ set_target_properties(nemo_speech_asr_c PROPERTIES
+     CXX_VISIBILITY_PRESET hidden
+     VISIBILITY_INLINES_HIDDEN ON
+-    SOVERSION 2)
++    SOVERSION 3)
+ if(UNIX AND NOT APPLE)
+     target_link_options(nemo_speech_asr_c PRIVATE
+         "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/c_api.map")
+diff --git a/src/asr/c_api.cpp b/src/asr/c_api.cpp
+index 184d0cc..a41f925 100644
+--- a/src/asr/c_api.cpp
++++ b/src/asr/c_api.cpp
+@@ -2,9 +2,14 @@
+ // SPDX-License-Identifier: Apache-2.0
+ // Maps the nemo_speech_asr_* C ABI onto the C++ recognizer. Exceptions become status
+ // codes and thread-local errors; no C++ types cross the boundary.
++#include <algorithm>
++#include <atomic>
++#include <climits>
++#include <cmath>
+ #include <cstddef>
+ #include <cstring>
+ #include <memory>
++#include <limits>
+ #include <new>
+ #include <optional>
+ #include <stdexcept>
+@@ -42,6 +47,10 @@ struct nemo_speech_diar_model {
+ struct nemo_speech_diar_stream {
+     std::unique_ptr<asr_core::DiarizationStream> impl;
+     std::optional<asr_core::DiarizationResult> offline;
++    std::shared_ptr<asr_core::Diarizer> owner;
++    uint64_t gpu_nodes_before = 0;
++    bool finished = false;
++    bool failed = false;
+ };
+ 
+ namespace {
+@@ -58,6 +67,19 @@ set_last_error(const std::string& m) {
+ #define HAS_FIELD(ptr, type, member) \
+     ((ptr) != nullptr && (ptr)->size >= offsetof(type, member) + sizeof(((type*)nullptr)->member))
+ 
++asr_core::DiarSegmentationCfg diar_segmentation_config(const nemo_speech_diar_segmentation_config* cfg) {
++    asr_core::DiarSegmentationCfg sc;
++    if (!cfg)
++        return sc;
++    if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, onset) && cfg->onset > 0) sc.onset = cfg->onset;
++    if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, offset) && cfg->offset > 0) sc.offset = cfg->offset;
++    if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, pad_onset_sec) && cfg->pad_onset_sec > 0) sc.pad_onset = cfg->pad_onset_sec;
++    if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, pad_offset_sec) && cfg->pad_offset_sec > 0) sc.pad_offset = cfg->pad_offset_sec;
++    if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, min_gap_sec) && cfg->min_gap_sec > 0) sc.min_duration_off = cfg->min_gap_sec;
++    if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, min_duration_sec) && cfg->min_duration_sec > 0) sc.min_duration_on = cfg->min_duration_sec;
++    return sc;
++}
++
+ std::string
+ str_or_empty(const char* s) {
+     return s ? std::string(s) : std::string();
+@@ -199,6 +221,16 @@ to_config(const nemo_speech_asr_recognizer_config* c) {
+             cfg.salm.n_cpu_moe = s->n_cpu_moe;
+         if (HAS_FIELD(s, nemo_speech_asr_salm_config, batched) && s->batched >= 0)
+             cfg.salm.batched = s->batched != 0;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, n_ctx_per_sequence) && s->n_ctx_per_sequence > 0)
++            cfg.salm.n_ctx_per_sequence = s->n_ctx_per_sequence;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, max_context) && s->max_context > 0)
++            cfg.salm.max_context = s->max_context;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, n_batch) && s->n_batch > 0)
++            cfg.salm.n_batch = s->n_batch;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, encoder_max_batch) && s->encoder_max_batch > 0)
++            cfg.salm.encoder_max_batch = s->encoder_max_batch;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, require_gpu_compute))
++            cfg.salm.require_gpu_compute = s->require_gpu_compute;
+     }
+     return cfg;
+ }
+@@ -227,6 +259,31 @@ to_options(const nemo_speech_asr_recognition_options* o) {
+     if (HAS_FIELD(o, nemo_speech_asr_recognition_options, max_speaker_count) &&
+         o->max_speaker_count > 0)
+         opts.max_speaker_count = o->max_speaker_count;
++    if (HAS_FIELD(o, nemo_speech_asr_recognition_options, instructions))
++        opts.speechlm.instructions = str_or_empty(o->instructions);
++    if (HAS_FIELD(o, nemo_speech_asr_recognition_options, max_output_tokens)) {
++        if (o->max_output_tokens > INT32_MAX)
++            throw std::invalid_argument("max_output_tokens exceeds INT32_MAX");
++        opts.speechlm.max_output_tokens = static_cast<int64_t>(o->max_output_tokens);
++    }
++    auto callback_cancelled = std::make_shared<std::atomic<bool>>(false);
++    const auto cancel = HAS_FIELD(o, nemo_speech_asr_recognition_options, is_cancelled)
++                            ? o->is_cancelled : nullptr;
++    void* cancel_data = HAS_FIELD(o, nemo_speech_asr_recognition_options, cancel_user_data)
++                            ? o->cancel_user_data : nullptr;
++    opts.cancelled = [cancel, cancel_data, callback_cancelled] {
++        return callback_cancelled->load(std::memory_order_relaxed) ||
++               (cancel && cancel(cancel_data));
++    };
++    if (HAS_FIELD(o, nemo_speech_asr_recognition_options, on_text) && o->on_text) {
++        auto callback = o->on_text;
++        void* data = HAS_FIELD(o, nemo_speech_asr_recognition_options, text_user_data)
++                         ? o->text_user_data : nullptr;
++        opts.speechlm.on_text = [callback, data, callback_cancelled](std::string_view text) {
++            if (!callback(data, text.data(), text.size()))
++                callback_cancelled->store(true, std::memory_order_relaxed);
++        };
++    }
+     if (HAS_FIELD(o, nemo_speech_asr_recognition_options, speech_context_count) &&
+         o->speech_contexts) {
+         for (size_t i = 0; i < o->speech_context_count; ++i) {
+@@ -261,6 +318,10 @@ guard(F&& f) {
+         set_last_error("out of memory");
+         return NEMO_SPEECH_ASR_ERROR_OUT_OF_MEMORY;
+     }
++    catch (const asr_core::Cancelled& e) {
++        set_last_error(e.what());
++        return NEMO_SPEECH_ASR_ERROR_CANCELLED;
++    }
+     catch (const std::invalid_argument& e) {
+         set_last_error(e.what());
+         return NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT;
+@@ -287,6 +348,11 @@ guard(F&& f) {
+ 
+ extern "C" {
+ 
++uint32_t
++nemo_speech_asr_sdk_abi_version(void) {
++    return NEMO_SPEECH_ASR_SDK_ABI_VERSION;
++}
++
+ nemo_speech_asr_recognition_options
+ nemo_speech_asr_recognition_options_default(void) {
+     nemo_speech_asr_recognition_options o;
+@@ -364,6 +430,23 @@ nemo_speech_asr_recognize_f32(
+     });
+ }
+ 
++nemo_speech_asr_status
++nemo_speech_asr_diarize_f32(
++    nemo_speech_asr_recognizer* recognizer, const nemo_speech_asr_recognition_options* options,
++    const float* samples, size_t n_samples, int32_t sample_rate, nemo_speech_asr_result** out) {
++    if (!out)
++        return NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT;
++    *out = nullptr;
++    return guard([&] {
++        if (!recognizer || !samples || n_samples == 0)
++            throw std::invalid_argument("encoder-only diarization needs a recognizer and nonempty audio");
++        auto result = std::make_unique<nemo_speech_asr_result>();
++        result->value = recognizer->impl->diarize_result(samples, n_samples, sample_rate, to_options(options));
++        *out = result.release();
++        return NEMO_SPEECH_ASR_OK;
++    });
++}
++
+ nemo_speech_asr_status
+ nemo_speech_asr_streaming_recognize(
+     nemo_speech_asr_recognizer* recognizer, const nemo_speech_asr_recognition_options* options,
+@@ -518,6 +601,137 @@ nemo_speech_asr_result_language_code(const nemo_speech_asr_result* result, size_
+     const auto* a = alt_at(result, alt);
+     return (a && i < a->language_codes.size()) ? a->language_codes[i].c_str() : "";
+ }
++bool
++nemo_speech_asr_result_has_salm(const nemo_speech_asr_result* result) {
++    return result && result->value.speechlm != nullptr;
++}
++const char*
++nemo_speech_asr_result_salm_encoder_backend(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->encoder_backend.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_encoder_device(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->encoder_device.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_decoder_backend(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->decoder_backend.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_decoder_device(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->decoder_device.c_str() : "";
++}
++bool
++nemo_speech_asr_result_salm_encoder_gpu_verified(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) && result->value.speechlm->encoder_gpu_verified;
++}
++bool
++nemo_speech_asr_result_salm_decoder_gpu_verified(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) && result->value.speechlm->decoder_gpu_verified;
++}
++const char*
++nemo_speech_asr_result_salm_text(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->text.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_alignment_status(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->alignment_status.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_failure_reason(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->failure_reason.c_str() : "";
++}
++int32_t
++nemo_speech_asr_result_salm_unaligned_words(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->unaligned_words : 0;
++}
++bool
++nemo_speech_asr_result_salm_generation_complete(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) && result->value.speechlm->generation_complete;
++}
++int32_t
++nemo_speech_asr_result_salm_prompt_tokens(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->prompt_tokens : 0;
++}
++int32_t
++nemo_speech_asr_result_salm_audio_tokens(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->audio_tokens : 0;
++}
++int32_t
++nemo_speech_asr_result_salm_completion_tokens(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->completion_tokens : 0;
++}
++int64_t
++nemo_speech_asr_result_salm_activity_frames(const nemo_speech_asr_result* result) {
++    if (!nemo_speech_asr_result_has_salm(result) || result->value.speechlm->diarization_speakers <= 0)
++        return 0;
++    return static_cast<int64_t>(result->value.speechlm->diarization_probabilities.size() /
++                                result->value.speechlm->diarization_speakers);
++}
++int32_t
++nemo_speech_asr_result_salm_activity_speakers(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->diarization_speakers : 0;
++}
++double
++nemo_speech_asr_result_salm_activity_frame_seconds(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->diarization_frame_seconds : 0.0;
++}
++nemo_speech_asr_status
++nemo_speech_asr_result_salm_activity_probs(const nemo_speech_asr_result* result, float* out, size_t capacity) {
++    return guard([&] {
++        if (!nemo_speech_asr_result_has_salm(result))
++            throw std::invalid_argument("result has no native SALM details");
++        const auto& values = result->value.speechlm->diarization_probabilities;
++        if (capacity < values.size() || (!out && !values.empty()))
++            throw std::invalid_argument("speaker probability buffer is too small");
++        if (!values.empty())
++            std::copy(values.begin(), values.end(), out);
++        return NEMO_SPEECH_ASR_OK;
++    });
++}
++
++size_t
++nemo_speech_asr_result_salm_segment_count(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->diarization.size() : 0;
++}
++bool
++nemo_speech_asr_result_salm_segment_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_segment* out) {
++    if (!out || out->size < sizeof(size_t) || index >= nemo_speech_asr_result_salm_segment_count(result))
++        return false;
++    const auto& segment = result->value.speechlm->diarization[index];
++    nemo_speech_asr_salm_segment value{out->size, segment.start, segment.end, segment.speaker};
++    std::memcpy(out, &value, std::min(out->size, sizeof(value)));
++    return true;
++}
++size_t
++nemo_speech_asr_result_salm_word_count(const nemo_speech_asr_result* result) {
++    if (!nemo_speech_asr_result_has_salm(result))
++        return 0;
++    size_t count = 0;
++    for (const auto& stream : result->value.speechlm->speaker_words)
++        count += stream.second.size();
++    return count;
++}
++bool
++nemo_speech_asr_result_salm_word_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_word* out) {
++    if (!out || out->size < sizeof(size_t) || !nemo_speech_asr_result_has_salm(result))
++        return false;
++    for (const auto& stream : result->value.speechlm->speaker_words) {
++        if (index >= stream.second.size()) {
++            index -= stream.second.size();
++            continue;
++        }
++        const auto& word = stream.second[index];
++        nemo_speech_asr_salm_word value{
++            out->size, word.word.c_str(), word.start, word.end, word.speaker_slot, word.speaker};
++        std::memcpy(out, &value, std::min(out->size, sizeof(value)));
++        return true;
++    }
++    return false;
++}
++
+ void
+ nemo_speech_asr_result_destroy(nemo_speech_asr_result* result) {
+     delete result;
+@@ -562,7 +776,10 @@ nemo_speech_diar_create(const nemo_speech_diar_model_config* cfg, nemo_speech_di
+ 
+         const int gpu = HAS_FIELD(cfg, nemo_speech_diar_model_config, gpu) ? cfg->gpu : 0;
+         auto handle = std::make_unique<nemo_speech_diar_model>();
+-        handle->impl = asr_core::Diarizer::load(gpu, cfg->model_path, geo);
++        const bool strict = HAS_FIELD(cfg, nemo_speech_diar_model_config, require_gpu_compute) && cfg->require_gpu_compute;
++        if (strict && gpu < 0)
++            throw std::invalid_argument("strict diarization requires a GPU");
++        handle->impl = asr_core::Diarizer::load(gpu, cfg->model_path, geo, {}, strict);
+         *out = handle.release();
+         return NEMO_SPEECH_ASR_OK;
+     });
+@@ -585,6 +802,15 @@ nemo_speech_diar_seconds_per_frame(const nemo_speech_diar_model* model) {
+     return model->impl->seconds_per_frame();
+ }
+ 
++const char*
++nemo_speech_diar_gpu_backend(const nemo_speech_diar_model* model) {
++    return model ? model->impl->gpu_backend_name() : "";
++}
++const char*
++nemo_speech_diar_gpu_device(const nemo_speech_diar_model* model) {
++    return model ? model->impl->gpu_device_name() : "";
++}
++
+ nemo_speech_asr_status
+ nemo_speech_diar_stream_open(nemo_speech_diar_model* model, nemo_speech_diar_stream** out) {
+     return guard([&] {
+@@ -592,6 +818,8 @@ nemo_speech_diar_stream_open(nemo_speech_diar_model* model, nemo_speech_diar_str
+             throw std::invalid_argument("model and out must not be NULL");
+         *out = nullptr;  // never leave a stale pointer on failure
+         auto s = std::make_unique<nemo_speech_diar_stream>();
++        s->owner = model->impl;
++        s->gpu_nodes_before = model->impl->verified_gpu_nodes();
+         s->impl = model->impl->streaming_diarize();
+         *out = s.release();
+         return NEMO_SPEECH_ASR_OK;
+@@ -606,7 +834,14 @@ nemo_speech_diar_stream_push_f32(
+             throw std::invalid_argument("not a live diarization stream");
+         if (!samples && n_samples > 0)
+             throw std::invalid_argument("samples must not be NULL");
+-        stream->impl->push(samples, n_samples, sample_rate);
++        if (stream->failed)
++            throw std::runtime_error("strict diarization job failed; open a new stream");
++        try {
++            stream->impl->push(samples, n_samples, sample_rate);
++        } catch (...) {
++            if (stream->owner->requires_gpu_compute()) stream->failed = true;
++            throw;
++        }
+         return NEMO_SPEECH_ASR_OK;
+     });
+ }
+@@ -616,7 +851,15 @@ nemo_speech_diar_stream_finish(nemo_speech_diar_stream* stream) {
+     return guard([&] {
+         if (!stream || !stream->impl)
+             throw std::invalid_argument("not a live diarization stream");
+-        stream->impl->finish();
++        if (stream->failed)
++            throw std::runtime_error("strict diarization job failed; open a new stream");
++        try {
++            stream->impl->finish();
++            stream->finished = true;
++        } catch (...) {
++            if (stream->owner->requires_gpu_compute()) stream->failed = true;
++            throw;
++        }
+         return NEMO_SPEECH_ASR_OK;
+     });
+ }
+@@ -637,8 +880,13 @@ nemo_speech_diar_offline_f32(
+         if (!samples && n_samples > 0)
+             throw std::invalid_argument("samples must not be NULL");
+         auto s = std::make_unique<nemo_speech_diar_stream>();
++        if (model->impl->requires_gpu_compute()) {
++            s->owner = model->impl;
++            s->gpu_nodes_before = model->impl->verified_gpu_nodes();
++        }
+         s->offline = model->impl->diarize(
+             samples, n_samples, sample_rate, asr_core::DiarizationMode::Offline);
++        s->finished = true;
+         *out = s.release();
+         return NEMO_SPEECH_ASR_OK;
+     });
+@@ -668,6 +916,18 @@ diar_view(const nemo_speech_diar_stream* s) {
+ }
+ }  // namespace
+ 
++bool
++nemo_speech_diar_gpu_execution_verified(const nemo_speech_diar_stream* stream) {
++    return stream && stream->owner && stream->finished && !stream->failed &&
++           stream->owner->requires_gpu_compute() && nemo_speech_diar_frame_count(stream) > 0 &&
++           stream->owner->verified_gpu_nodes() > stream->gpu_nodes_before;
++}
++uint64_t
++nemo_speech_diar_verified_gpu_nodes(const nemo_speech_diar_stream* stream) {
++    return nemo_speech_diar_gpu_execution_verified(stream)
++        ? stream->owner->verified_gpu_nodes() - stream->gpu_nodes_before : 0;
++}
++
+ int64_t
+ nemo_speech_diar_frame_count(const nemo_speech_diar_stream* stream) {
+     return stream ? diar_view(stream).n_frames : 0;
+@@ -701,25 +961,7 @@ nemo_speech_diar_segments(
+     return guard([&] {
+         if (!stream || !count)
+             throw std::invalid_argument("stream and count must not be NULL");
+-        asr_core::DiarSegmentationCfg sc;  // library defaults
+-        if (cfg) {
+-            if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, onset) && cfg->onset > 0)
+-                sc.onset = cfg->onset;
+-            if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, offset) && cfg->offset > 0)
+-                sc.offset = cfg->offset;
+-            if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, pad_onset_sec) &&
+-                cfg->pad_onset_sec > 0)
+-                sc.pad_onset = cfg->pad_onset_sec;
+-            if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, pad_offset_sec) &&
+-                cfg->pad_offset_sec > 0)
+-                sc.pad_offset = cfg->pad_offset_sec;
+-            if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, min_gap_sec) &&
+-                cfg->min_gap_sec > 0)
+-                sc.min_duration_off = cfg->min_gap_sec;
+-            if (HAS_FIELD(cfg, nemo_speech_diar_segmentation_config, min_duration_sec) &&
+-                cfg->min_duration_sec > 0)
+-                sc.min_duration_on = cfg->min_duration_sec;
+-        }
++        const auto sc = diar_segmentation_config(cfg);
+         // Live streams go through the core stream so compacted prefixes
+         // (frozen segments) are included; offline jobs segment the full probs.
+         const auto v = diar_view(stream);
+@@ -740,6 +982,38 @@ nemo_speech_diar_segments(
+         return NEMO_SPEECH_ASR_OK;
+     });
+ }
++nemo_speech_asr_status
++nemo_speech_diar_postprocess_f32(
++    const float* probabilities, size_t probability_count, int64_t frames,
++    int32_t speakers, double seconds_per_frame,
++    const nemo_speech_diar_segmentation_config* cfg,
++    nemo_speech_diar_segment* out, size_t capacity, size_t* count) {
++    return guard([&] {
++        if (!count || frames < 0 || speakers < 1 || !std::isfinite(seconds_per_frame) || seconds_per_frame <= 0)
++            throw std::invalid_argument("invalid speaker posterior dimensions or cadence");
++        if (static_cast<uint64_t>(frames) > std::numeric_limits<size_t>::max() / static_cast<size_t>(speakers) ||
++            probability_count != static_cast<size_t>(frames) * speakers ||
++            (probability_count && !probabilities))
++            throw std::invalid_argument("speaker probability buffer shape differs from its dimensions");
++        if (probability_count && !std::all_of(probabilities, probabilities + probability_count,
++                [](float value) { return std::isfinite(value) && value >= 0 && value <= 1; }))
++            throw std::invalid_argument("speaker probabilities must be finite values in [0,1]");
++        const auto segments = asr_core::diar_segments_from_probs(
++            probabilities, frames, speakers, seconds_per_frame, diar_segmentation_config(cfg));
++        *count = segments.size();
++        if (!out)
++            return NEMO_SPEECH_ASR_OK;
++        if (capacity < segments.size())
++            throw std::invalid_argument("speaker segment output buffer is too small");
++        for (size_t i = 0; i < segments.size(); ++i) {
++            out[i].start_time = segments[i].t0;
++            out[i].end_time = segments[i].t1;
++            out[i].speaker = segments[i].speaker + 1;
++        }
++        return NEMO_SPEECH_ASR_OK;
++    });
++}
++
+ #ifndef NEMO_SPEECH_VERSION_STR
+ #define NEMO_SPEECH_VERSION_STR "0.0.0"  // overridden by the build from ./VERSION
+ #endif
+diff --git a/src/asr/diar/diarizer.cpp b/src/asr/diar/diarizer.cpp
+index 610812c..576d3bf 100644
+--- a/src/asr/diar/diarizer.cpp
++++ b/src/asr/diar/diarizer.cpp
+@@ -13,9 +13,10 @@ namespace nemo_speech::asr {
+ namespace {
+ 
+ ggml_runtime::Params
+-backend_params(int gpu) {
++backend_params(int gpu, bool strict = false) {
+     ggml_runtime::Params params;
+     params.use_gpu = gpu >= 0;
++    params.require_gpu_compute = strict;
+     params.gpu_device_idx = gpu < 0 ? 0 : gpu;
+     params.pe_bin_path = const_cast<char*>("");
+     return params;
+@@ -25,8 +26,8 @@ struct DiarizerResources {
+     ggml_runtime::BackendManager backend;
+     DiarModel model;
+ 
+-    DiarizerResources(int gpu, const std::string& model_path, const BatchingConfig& batching)
+-        : backend(backend_params(gpu)), model(backend, model_path, batching) {}
++    DiarizerResources(int gpu, const std::string& model_path, const BatchingConfig& batching, bool strict)
++        : backend(backend_params(gpu, strict)), model(backend, model_path, batching) {}
+ };
+ 
+ }  // namespace
+@@ -110,13 +111,37 @@ DiarizationStream::segments(const DiarSegmentationCfg& config) const {
+ std::shared_ptr<Diarizer>
+ Diarizer::load(
+     int gpu, const std::string& model_path, DiarGeometry geometry, BatchingConfig batching) {
+-    auto resources = std::make_shared<DiarizerResources>(gpu, model_path, batching);
++    return load(gpu, model_path, geometry, batching, false);
++}
++
++std::shared_ptr<Diarizer>
++Diarizer::load(
++    int gpu, const std::string& model_path, DiarGeometry geometry, BatchingConfig batching, bool strict) {
++    if (strict && gpu < 0)
++        throw std::invalid_argument("strict diarization requires a GPU");
++    auto resources = std::make_shared<DiarizerResources>(gpu, model_path, batching, strict);
+     // Streams retain this alias, which keeps both the model and its backend alive.
+     auto* model_pointer = &resources->model;
+     auto model = std::shared_ptr<DiarModel>(std::move(resources), model_pointer);
+     return std::make_shared<Diarizer>(std::move(model), std::move(geometry));
+ }
+ 
++bool Diarizer::requires_gpu_compute() const {
++    return model_->model().session()->backend_manager().get_params().require_gpu_compute;
++}
++uint64_t Diarizer::verified_gpu_nodes() const {
++    return requires_gpu_compute() ? model_->model().session()->backend_manager().verified_gpu_nodes() : 0;
++}
++const char* Diarizer::gpu_backend_name() const {
++    auto* backend = model_->model().session()->backend_manager().gpu_backend_handle();
++    return backend ? ggml_backend_name(backend) : "";
++}
++const char* Diarizer::gpu_device_name() const {
++    auto* backend = model_->model().session()->backend_manager().gpu_backend_handle();
++    auto* device = backend ? ggml_backend_get_device(backend) : nullptr;
++    return device ? ggml_backend_dev_description(device) : "";
++}
++
+ Diarizer::Diarizer(std::shared_ptr<DiarModel> model, DiarGeometry geometry)
+     : model_(std::move(model)), geometry_(std::move(geometry)) {
+     if (!model_)
+diff --git a/src/asr/diar/diarizer.h b/src/asr/diar/diarizer.h
+index fcac962..f71c101 100644
+--- a/src/asr/diar/diarizer.h
++++ b/src/asr/diar/diarizer.h
+@@ -52,6 +52,9 @@ class Diarizer {
+     static std::shared_ptr<Diarizer> load(
+         int gpu, const std::string& model_path, DiarGeometry geometry = {},
+         BatchingConfig batching = {});
++    static std::shared_ptr<Diarizer> load(
++        int gpu, const std::string& model_path, DiarGeometry geometry,
++        BatchingConfig batching, bool require_gpu_compute);
+ 
+     Diarizer(std::shared_ptr<DiarModel> model, DiarGeometry geometry);
+ 
+@@ -65,6 +68,10 @@ class Diarizer {
+     int num_speakers() const;
+     double seconds_per_frame() const;
+     BatchMetrics batch_metrics() const;
++    bool requires_gpu_compute() const;
++    uint64_t verified_gpu_nodes() const;
++    const char* gpu_backend_name() const;
++    const char* gpu_device_name() const;
+ 
+    private:
+     std::shared_ptr<DiarModel> model_;
+diff --git a/src/asr/recognizer.cpp b/src/asr/recognizer.cpp
+index 8075063..44c9e0c 100644
+--- a/src/asr/recognizer.cpp
++++ b/src/asr/recognizer.cpp
+@@ -815,6 +815,13 @@ Recognizer::diarize(const float* samples, size_t n, int sample_rate) const {
+     return offline_backend_->diarize(samples, n, sample_rate);
+ }
+ 
++Result
++Recognizer::diarize_result(const float* samples, size_t n, int sample_rate, AsrRequestOptions opts) const {
++    if (!supports_offline_diarization())
++        throw std::invalid_argument("encoder-only diarization is not available for this backend");
++    return offline_backend_->diarize_result(samples, n, sample_rate, std::move(opts));
++}
++
+ bool
+ Recognizer::supports_speaker_diarization() const {
+     return offline_backend_ ? offline_backend_->supports_speaker_diarization()
+diff --git a/src/asr/recognizer.h b/src/asr/recognizer.h
+index a655e86..17900f3 100644
+--- a/src/asr/recognizer.h
++++ b/src/asr/recognizer.h
+@@ -61,6 +61,7 @@ struct SalmBackendConfig {
+     std::function<std::string(const std::string&)> resolve_draft;
+     int n_cpu_moe = 0;
+     bool batched = true;
++    bool require_gpu_compute = false;
+     void Register(common::ParameterParser& p) {
+         p.Register(
+             "encoder_path", &encoder_path,
+@@ -107,6 +108,7 @@ class OfflineRecognitionBackend {
+     // seconds, speaker = the diarizer's column.
+     virtual bool supports_offline_diarization() const { return false; }
+     virtual std::vector<SpeechLmSegment> diarize(const float*, size_t, int) { return {}; }
++    virtual Result diarize_result(const float*, size_t, int, AsrRequestOptions) { return {}; }
+     // Speech translation (AsrRequestOptions::speechlm.task = "translate") and its target languages.
+     virtual bool supports_translation() const { return false; }
+     virtual std::vector<std::string> translation_languages() const { return {}; }
+@@ -263,6 +265,7 @@ class Recognizer {
+     // diarize() throws without one.
+     bool supports_offline_diarization() const;
+     std::vector<SpeechLmSegment> diarize(const float* samples, size_t n, int sample_rate) const;
++    Result diarize_result(const float* samples, size_t n, int sample_rate, AsrRequestOptions opts = {}) const;
+     std::vector<std::string> translation_languages() const;
+     const std::string& model_name() const { return model_name_; }
+     std::vector<std::string> supported_languages() const;
+diff --git a/src/asr/types.h b/src/asr/types.h
+index 612fd55..7b206ea 100644
+--- a/src/asr/types.h
++++ b/src/asr/types.h
+@@ -20,6 +20,7 @@ struct SpeechLmOptions {
+     // Client instructions: replace the served instruction text (" <|audio|>" is appended when
+     // absent; no language hint is added). Empty = the served prompt.
+     std::string instructions;
++    int64_t max_output_tokens = 0;  // 0 = native duration-derived budget; positive caps it
+     float temperature = 0.0f;  // 0 = greedy
+     bool has_seed = false;
+     uint64_t seed = 0;
+@@ -118,6 +119,9 @@ struct SpeechLmDetails {
+     double duration_seconds = 0.0;
+     // Word timestamps (requested with enable_word_time_offsets).
+     bool timestamps_requested = false;
++    bool generation_complete = true;  // false: output cap/context, not end-of-turn
++    std::string encoder_backend, encoder_device, decoder_backend, decoder_device;
++    bool encoder_gpu_verified = false, decoder_gpu_verified = false;
+     std::string alignment_status;       // "aligned" | "unavailable"
+     std::string alignment_model;        // empty = null
+     std::string failure_reason;         // empty = null
+@@ -129,6 +133,8 @@ struct SpeechLmDetails {
+         speaker_words;                         // "spk:N" / "unknown": overlap re-timed
+     std::vector<SpeechLmSegment> diarization;  // post-processed speaker turns
+     double diarization_frame_seconds = 0.0;    // 0 = null
++    std::vector<float> diarization_probabilities;  // unmodified activity10, frame-major
++    int diarization_speakers = 0;
+     std::vector<std::string> warnings;
+     // Usage, summed over every decode of the request.
+     int prompt_tokens = 0, audio_tokens = 0, completion_tokens = 0;
+diff --git a/src/runtime/ggml/runtime.h b/src/runtime/ggml/runtime.h
+index ad046b0..1097d5f 100644
+--- a/src/runtime/ggml/runtime.h
++++ b/src/runtime/ggml/runtime.h
+@@ -16,6 +16,7 @@
+ #define NEMO_SPEECH_CUDA_FAST_PATHS 1
+ #endif
+ 
++#include <atomic>
+ #include <chrono>
+ #include <cstdarg>
+ #include <cstdint>
+@@ -263,6 +264,7 @@ void keep_skinny_q8_weights_separate();
+ 
+ struct Params {
+     bool use_gpu = false;
++    bool require_gpu_compute = false;  // reject CPU-assigned non-view graph operations
+     int gpu_device_idx = 0;
+     char* pe_bin_path = nullptr;
+     int n_threads = 4;  // CPU backend threads
+@@ -296,6 +298,8 @@ class BackendManager {
+ 
+     // Non-owning handle to this manager's GPU backend, or nullptr for CPU-only use.
+     ggml_backend_t gpu_backend_handle() const { return gpu_backend; }
++    void record_verified_gpu_nodes(uint64_t count) { verified_gpu_nodes_.fetch_add(count); }
++    uint64_t verified_gpu_nodes() const { return verified_gpu_nodes_.load(); }
+ 
+    private:
+     Params params;
+@@ -305,6 +309,7 @@ class BackendManager {
+     ggml_backend_t gpu_backend = nullptr;
+     buft_list_t buft_list;
+     std::mutex compute_mu_;
++    std::atomic<uint64_t> verified_gpu_nodes_{0};
+ };
+ 
+ // Grow-only device buffers shared by every cached run's named tensors (inputs and registered aux
+@@ -411,6 +416,7 @@ class Session {
+     Params params;
+ 
+     explicit Session(BackendManager& backend_manager, Module* module, GGUFLoader* gguf_loader);
++    const BackendManager& backend_manager() const { return *backend_manager_; }
+     // Out-of-line so ggml deleters are instantiated in the implementation TU.
+     ~Session();
+ 
+diff --git a/src/runtime/ggml/session.cpp b/src/runtime/ggml/session.cpp
+index deac300..e556edd 100644
+--- a/src/runtime/ggml/session.cpp
++++ b/src/runtime/ggml/session.cpp
+@@ -60,6 +60,27 @@ backend_supports_compute_graph(ggml_backend_t backend, ggml_cgraph* graph) {
+     return true;
+ }
+ 
++// Strict inference records real scheduled arithmetic, not a configured device label.
++static uint64_t
++require_gpu_graph(ggml_cgraph* graph, ggml_backend_sched_t sched, ggml_backend_t direct) {
++    uint64_t count = 0;
++    for (int i = 0; i < ggml_graph_n_nodes(graph); ++i) {
++        auto* node = ggml_graph_node(graph, i);
++        if ((node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 || node->op == GGML_OP_NONE ||
++            (node->op == GGML_OP_VIEW || node->op == GGML_OP_RESHAPE ||
++             node->op == GGML_OP_PERMUTE || node->op == GGML_OP_TRANSPOSE))
++            continue;
++        auto* backend = direct ? direct : ggml_backend_sched_get_tensor_backend(sched, node);
++        auto* device = backend ? ggml_backend_get_device(backend) : nullptr;
++        const auto type = device ? ggml_backend_dev_type(device) : GGML_BACKEND_DEVICE_TYPE_CPU;
++        if (type != GGML_BACKEND_DEVICE_TYPE_GPU && type != GGML_BACKEND_DEVICE_TYPE_IGPU)
++            throw std::runtime_error(std::string("strict GPU inference: CPU/unassigned encoder op ") +
++                                     ggml_op_name(node->op) + " " + node->name);
++        ++count;
++    }
++    return count;
++}
++
+ // Cache-aware encoder graphs grow with the true batch dimension. Keep enough
+ // scheduler capacity for large batches while bounding its proportional hash,
+ // backend-ID, and graph-copy allocations. Near-capacity graphs fail explicitly.
+@@ -861,6 +882,8 @@ Session::run_impl(
+         const bool direct = !fresh && cr.direct_ok && state == nullptr && cr.state_views.empty();
+         if (direct) {
+             auto _t2d = _clk::now();
++            const uint64_t checked = params.require_gpu_compute
++                ? require_gpu_graph(cr.gf, nullptr, cr.direct_backend) : 0;
+             if (ggml_backend_graph_compute_async(cr.direct_backend, cr.gf) != GGML_STATUS_SUCCESS) {
+                 GGMLF_LOG_ERROR("Failed to compute graph (direct)\n");
+                 throw std::runtime_error("failed to compute graph");
+@@ -872,6 +895,7 @@ Session::run_impl(
+                 ggml_backend_synchronize(cr.direct_backend);
+             }
+             auto _t4d = _clk::now();
++            backend_manager_->record_verified_gpu_nodes(checked);
+             if (t_log) {
+                 auto ms = [](auto a, auto b) {
+                     return std::chrono::duration<double, std::milli>(b - a).count();
+@@ -965,6 +989,8 @@ Session::run_impl(
+         }
+ 
+         auto _t2 = _clk::now();
++        const uint64_t checked = params.require_gpu_compute
++            ? require_gpu_graph(cr.gf, sched.get(), nullptr) : 0;
+         if (!ggml_graph_compute_helper_async(
+                 sched.get(), cr.gf, backend_manager_->get_params().n_threads)) {
+             GGMLF_LOG_ERROR("Failed to compute graph\n");
+@@ -981,6 +1007,7 @@ Session::run_impl(
+         // direct path above.
+         ggml_backend_sched_synchronize(sched.get());
+         auto _t4 = _clk::now();
++        backend_manager_->record_verified_gpu_nodes(checked);
+         if (t_log) {
+             auto ms = [](auto a, auto b) {
+                 return std::chrono::duration<double, std::milli>(b - a).count();
+diff --git a/src/speechlm/pee/ctc_timestamp.cpp b/src/speechlm/pee/ctc_timestamp.cpp
+index 2e0cc80..bd8d747 100644
+--- a/src/speechlm/pee/ctc_timestamp.cpp
++++ b/src/speechlm/pee/ctc_timestamp.cpp
+@@ -785,6 +785,11 @@ CtcTimestampModel::word_timestamps(
+             d.diarization.push_back(
+                 {s.speaker, ts::round_decimals(s.start, 3), ts::round_decimals(s.end, 3)});
+         d.diarization_frame_seconds = labels ? kLabelSeconds : 0.0;
++        d.diarization_probabilities = labels
++            ? std::vector<float>(ev.activity10, ev.activity10 +
++                                 static_cast<size_t>(ev.activity10_frames) * ev.speakers)
++            : std::vector<float>{};
++        d.diarization_speakers = labels ? ev.speakers : 0;
+     };
+     const auto unavailable = [&](size_t i, const char* reason, std::string error,
+                                  bool diarization) {
+@@ -798,6 +803,8 @@ CtcTimestampModel::word_timestamps(
+         d.speaker_words.clear();
+         d.diarization.clear();
+         d.diarization_frame_seconds = 0.0;
++        d.diarization_probabilities.clear();
++        d.diarization_speakers = 0;
+         if (diarization)
+             set_diarization(i, nullptr);
+         errors[i] = std::move(error);
+diff --git a/src/speechlm/salm_engine.cpp b/src/speechlm/salm_engine.cpp
+index f8cdd44..2fe5df1 100644
+--- a/src/speechlm/salm_engine.cpp
++++ b/src/speechlm/salm_engine.cpp
+@@ -32,6 +32,7 @@
+ #include "pee/timestamp_alignment.h"
+ #include "runtime.h"
+ #include "salm_guards.h"
++#include "salm_gpu_guard.h"
+ #include "salm_policy.h"
+ #include "speculative.h"
+ #include "types.h"
+@@ -169,6 +170,7 @@ constexpr size_t kEncoderAhead = 256;
+ 
+ struct SalmEngine::Impl {
+     SalmConfig cfg;
++    DecoderGpuGuard decoder_guard;
+     std::vector<llama_model_tensor_buft_override> buft_overrides;  // null-terminated when set
+     std::vector<std::string> cpu_moe_patterns;   // the n_cpu_moe overrides' patterns, owned here
+     ggml_backend_dev_t decoder_devices[2] = {};  // the decoder's GPU (null-terminated list)
+@@ -355,7 +357,8 @@ struct SalmEngine::Impl {
+     bool prepare_ok = false;
+ 
+     explicit Impl(SalmConfig c)
+-        : cfg(std::move(c)), bm(make_params(cfg)), pee(bm, cfg.encoder_path, false, cfg.ctc_path) {
++        : cfg(std::move(c)), decoder_guard(cfg.require_gpu_compute), bm(make_params(cfg)),
++          pee(bm, cfg.encoder_path, false, cfg.ctc_path) {
+ #if SALM_FAST_PATH
+         // the serving kernels need an NVIDIA GPU of compute capability 8.0 or newer, and every
+         // decoder weight on it
+@@ -460,7 +463,7 @@ struct SalmEngine::Impl {
+             mp.split_mode = LLAMA_SPLIT_MODE_NONE;
+             mp.main_gpu = 0;
+         }
+-        if (fast) {  // token embeddings on the GPU (mixed text/audio rows are looked up there)
++        if (fast || cfg.require_gpu_compute) {  // strict mode also keeps embedding lookup on GPU
+             if (!decoder_devices[0])
+                 throw std::runtime_error("embedding GPU device not found");
+             buft_overrides.push_back(
+@@ -524,6 +527,14 @@ struct SalmEngine::Impl {
+         cp.n_ubatch = fast ? cfg.n_batch : std::min(cfg.n_batch, kUpstreamUbatch);
+         cp.n_threads = cfg.threads;
+         cp.n_threads_batch = cfg.threads;
++        if (cfg.require_gpu_compute) {
++            if (cfg.gpu < 0 || cfg.n_cpu_moe != 0)
++                throw std::invalid_argument("strict GPU inference requires GPU and zero CPU MoE layers");
++            cp.cb_eval = &DecoderGpuGuard::eval_callback;
++            cp.cb_eval_user_data = &decoder_guard;
++            cp.abort_callback = &DecoderGpuGuard::abort_callback;
++            cp.abort_callback_data = &decoder_guard;
++        }
+         // One KV pool on every path: a sequence may use cells up to max_context while the pool
+         // holds them (the batched path's ragged batches need it too).
+         cp.kv_unified = true;
+@@ -834,7 +845,9 @@ struct SalmEngine::Impl {
+             tok_batch.n_tokens = static_cast<int32_t>(n);
+             decode(tok_batch);
+             if (spec)
+-                common_speculative_process(spec, tok_batch);  // the drafter ingests the prefix too
++                decoder_guard.evaluate([&] {
++                    return common_speculative_process(spec, tok_batch);  // drafter ingests prefix too
++                });
+             n = 0;
+         };
+         for (const auto& e : todo) {
+@@ -901,6 +914,7 @@ struct SalmEngine::Impl {
+     static ggml_runtime::Params make_params(const SalmConfig& c) {
+         ggml_runtime::Params p;
+         p.use_gpu = c.gpu >= 0;
++        p.require_gpu_compute = c.require_gpu_compute;
+         p.gpu_device_idx = std::max(c.gpu, 0);
+         return p;
+     }
+@@ -1209,14 +1223,14 @@ struct SalmEngine::Impl {
+             dft_pos[i] = tok_batch.pos[i] - s->dft_offset;
+         }
+         view.pos = dft_pos.data();
+-        common_speculative_process(spec, view);
++        decoder_guard.evaluate([&] { return common_speculative_process(spec, view); });
+     }
+ 
+     void decode(llama_batch& b) {
+         char tag[64];
+         std::snprintf(tag, sizeof(tag), "llama_decode n=%d%s", b.n_tokens, b.embd ? " embd" : "");
+         ggml_nvtx::range nvtx_r(tag);
+-        const int rc = llama_decode(ctx, b);
++        const int rc = decoder_guard.evaluate([&] { return llama_decode(ctx, b); });
+         if (rc != 0)
+             throw std::runtime_error("llama_decode failed with " + std::to_string(rc));
+     }
+@@ -1299,7 +1313,7 @@ struct SalmEngine::Impl {
+             if (!deferred.empty()) {
+                 {
+                     ggml_nvtx::range nvtx_p("llama_decode_prepare");
+-                    prepared = llama_decode_prepare(ctx, tok_batch) == 0;
++                    prepared = decoder_guard.evaluate([&] { return llama_decode_prepare(ctx, tok_batch); }) == 0;
+                 }
+                 sample(deferred);
+             }
+@@ -1307,7 +1321,9 @@ struct SalmEngine::Impl {
+                 char tag[64];
+                 std::snprintf(tag, sizeof(tag), "llama_decode_launch n=%zu", n);
+                 ggml_nvtx::range nvtx_l(tag);
+-                const int rc = llama_decode_launch(ctx, nullptr, static_cast<int32_t>(n));
++                const int rc = decoder_guard.evaluate([&] {
++                    return llama_decode_launch(ctx, nullptr, static_cast<int32_t>(n));
++                });
+                 if (rc != 0)
+                     throw std::runtime_error(
+                         "llama_decode_launch failed with " + std::to_string(rc));
+@@ -1857,8 +1873,9 @@ struct SalmEngine::Impl {
+             std::snprintf(tag2, sizeof(tag2), "llama_decode n=%zu launch", lanes.size());
+             ggml_nvtx::range nvtx_l(tag2);
+ #if SALM_FAST_PATH
+-            const int rc =
+-                llama_decode_launch(ctx, pend_tok.data(), static_cast<int32_t>(pend_tok.size()));
++            const int rc = decoder_guard.evaluate([&] {
++                return llama_decode_launch(ctx, pend_tok.data(), static_cast<int32_t>(pend_tok.size()));
++            });
+             if (rc != 0)
+                 throw std::runtime_error("llama_decode_launch failed with " + std::to_string(rc));
+ #endif
+@@ -1896,7 +1913,7 @@ struct SalmEngine::Impl {
+                 }
+                 tok_batch.n_tokens = static_cast<int32_t>(n);
+                 ggml_nvtx::range nvtx_p("llama_decode_prepare");
+-                if (llama_decode_prepare(ctx, tok_batch) == 0) {
++                if (decoder_guard.evaluate([&] { return llama_decode_prepare(ctx, tok_batch); }) == 0) {
+                     for (Slot* s : next) s->pos++;
+                     pend_lanes = std::move(next);
+                     pend_ready = true;
+@@ -1929,7 +1946,10 @@ struct SalmEngine::Impl {
+                 /* .result   = */ &s->draft,
+             };
+         }
+-        common_speculative_draft(spec);
++        decoder_guard.evaluate([&] {
++            common_speculative_draft(spec);
++            return 0;
++        });
+         // Drafting extended the draft context with the candidate tokens; process()
+         // will re-decode the verified rows at those positions, so drop them first
+         // (the server does the same right after drafting).
+@@ -1980,7 +2000,10 @@ struct SalmEngine::Impl {
+                 llama_memory_seq_rm(mem, s->seq_id, cut, -1);
+                 llama_memory_seq_rm(llama_get_memory(ctx_dft), s->seq_id, cut - s->dft_offset, -1);
+             }
+-            common_speculative_accept(spec, s->seq_id, static_cast<uint16_t>(n_acc));
++            decoder_guard.evaluate([&] {
++                common_speculative_accept(spec, s->seq_id, static_cast<uint16_t>(n_acc));
++                return 0;
++            });
+             s->pos += static_cast<llama_pos>(accepted.size());
+             s->last = accepted.back();
+             s->pending = std::move(accepted);
+@@ -2031,6 +2054,7 @@ struct SalmEngine::Impl {
+     // Request rows are recycled once their result has been handed out, so a long
+     // serve() holds only in-flight requests.
+     void serve(const SalmPull& pull, const SalmDone& done, SalmStats* stats) {
++        decoder_guard.require_healthy();
+         ggml_nvtx::range run_range("salm.run");
+         SalmStats st;
+         timestamp_ready.clear();
+@@ -2195,6 +2219,8 @@ struct SalmEngine::Impl {
+                         {s.speaker, timestamps::round_decimals(s.start, 3),
+                          timestamps::round_decimals(s.end, 3)});
+                 details->diarization_frame_seconds = kLabelSeconds;
++                details->diarization_probabilities = p10;
++                details->diarization_speakers = n_spk;
+                 r.details = std::move(details);
+             }
+             finished_reqs.push_back(e.req);
+@@ -2844,6 +2870,27 @@ SalmEngine::batched() const {
+     return impl_->fast;
+ }
+ 
++void
++SalmEngine::require_healthy() const {
++    impl_->decoder_guard.require_healthy();
++}
++
++SalmGpuProvenance
++SalmEngine::gpu_provenance() const {
++    SalmGpuProvenance out;
++    auto* encoder = impl_->bm.gpu_backend_handle();
++    auto* device = encoder ? ggml_backend_get_device(encoder) : nullptr;
++    out.encoder_backend = encoder ? ggml_backend_name(encoder) : "";
++    out.encoder_device = device ? ggml_backend_dev_description(device) : "";
++    auto* decoder = impl_->decoder_devices[0];
++    auto* registry = decoder ? ggml_backend_dev_backend_reg(decoder) : nullptr;
++    out.decoder_backend = registry ? ggml_backend_reg_name(registry) : "";
++    out.decoder_device = decoder ? ggml_backend_dev_description(decoder) : "";
++    out.encoder_verified = impl_->cfg.require_gpu_compute && impl_->bm.verified_gpu_nodes() > 0;
++    out.decoder_verified = impl_->decoder_guard.verified();
++    return out;
++}
++
+ int
+ SalmEngine::sample_rate() const {
+     return impl_->pee.cfg().sample_rate;
+diff --git a/src/speechlm/salm_engine.h b/src/speechlm/salm_engine.h
+index ce25836..8d3206b 100644
+--- a/src/speechlm/salm_engine.h
++++ b/src/speechlm/salm_engine.h
+@@ -35,6 +35,7 @@ struct SalmConfig {
+     std::string llm_path;  // llama.cpp GGUF of the decoder
+     int gpu = 0;           // GPU device index for encoder and decoder, -1 = CPU only
+     int threads = 8;       // CPU threads for host-side decoder work
++    bool require_gpu_compute = false;
+     // User turn; must contain exactly one audio locator.
+     std::string prompt =
+         "Produce a verbatim transcript of the audio. Preserve named entities, abbreviations, "
+@@ -152,6 +153,11 @@ using SalmPull = std::function<bool(std::vector<SalmRequest>& out, size_t max, b
+ // Completion sink: `ticket` is the request's position in pull order.
+ using SalmDone = std::function<void(size_t ticket, SalmResult&& result)>;
+ 
++struct SalmGpuProvenance {
++    std::string encoder_backend, encoder_device, decoder_backend, decoder_device;
++    bool encoder_verified = false, decoder_verified = false;
++};
++
+ class SalmEngine {
+    public:
+     explicit SalmEngine(SalmConfig cfg);
+@@ -182,6 +188,9 @@ class SalmEngine {
+     // The batched serving path (patched ggml, CUDA, Nemotron-H MoE decoder) rather than upstream
+     // llama.cpp behavior.
+     bool batched() const;
++    SalmGpuProvenance gpu_provenance() const;
++    // Thread-safe: a strict decoder fallback quarantines this engine until unload.
++    void require_healthy() const;
+ 
+     // The first special token of the decoder's tokenizer that `text` tokenizes into (the added
+     // tokens: control or user-defined), other than the audio locator and the speaker, event and
+diff --git a/src/speechlm/salm_gpu_guard.h b/src/speechlm/salm_gpu_guard.h
+new file mode 100644
+index 0000000..0355d2d
+--- /dev/null
++++ b/src/speechlm/salm_gpu_guard.h
+@@ -0,0 +1,84 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <atomic>
++#include <cstdint>
++#include <stdexcept>
++#include <utility>
++
++#include "ggml-backend.h"
++
++namespace nemo_speech::speechlm {
++
++// CPU fallback can leave recurrent/KV state partially updated. Quarantine is
++// intentionally permanent for this engine; only unloading it creates clean state.
++class DecoderGpuGuard {
++   public:
++    explicit DecoderGpuGuard(bool enabled) : enabled_(enabled) {}
++
++    void require_healthy() const {
++        if (quarantined())
++            throw std::runtime_error(
++                "strict GPU inference: decoder runner quarantined after CPU/unassigned arithmetic; "
++                "unload/reload the model before another request");
++    }
++
++    template <class Evaluate>
++    int evaluate(Evaluate&& evaluate) {
++        require_healthy();
++        int rc;
++        try {
++            rc = std::forward<Evaluate>(evaluate)();
++        }
++        catch (...) {
++            require_healthy();
++            throw;
++        }
++        // A scheduler callback's false return alone can report SUCCESS after
++        // stopping only one split. Never let the caller use partial outputs.
++        require_healthy();
++        return rc;
++    }
++
++    bool quarantined() const { return enabled_ && cpu_fallback_.load(); }
++    bool verified() const { return enabled_ && gpu_nodes_.load() > 0 && !quarantined(); }
++
++    static bool abort_callback(void* data) {
++        return static_cast<DecoderGpuGuard*>(data)->quarantined();
++    }
++
++    static bool eval_callback(ggml_tensor* tensor, bool ask, void* data) {
++        auto& self = *static_cast<DecoderGpuGuard*>(data);
++        if (!self.enabled_)
++            return false;
++        if (!ask)
++            return !self.quarantined();
++        if ((tensor->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 || tensor->op == GGML_OP_NONE ||
++            tensor->op == GGML_OP_VIEW || tensor->op == GGML_OP_RESHAPE ||
++            tensor->op == GGML_OP_PERMUTE || tensor->op == GGML_OP_TRANSPOSE)
++            return false;
++        const ggml_tensor* storage = tensor;
++        while (storage->view_src)
++            storage = storage->view_src;
++        auto* type = storage->buffer ? ggml_backend_buffer_get_type(storage->buffer) : nullptr;
++        auto* device = type ? ggml_backend_buft_get_device(type) : nullptr;
++        const auto kind = device ? ggml_backend_dev_type(device) : GGML_BACKEND_DEVICE_TYPE_CPU;
++        const bool gpu = (kind == GGML_BACKEND_DEVICE_TYPE_GPU || kind == GGML_BACKEND_DEVICE_TYPE_IGPU)
++                         && !ggml_backend_buft_is_host(type);
++        if (!gpu) {
++            self.cpu_fallback_.store(true);
++            // The CPU backend's native abort hook stops after this operation.
++            // Other backends still have the explicit evaluation-boundary check.
++            return true;
++        }
++        self.gpu_nodes_.fetch_add(1);
++        return false;
++    }
++
++   private:
++    const bool enabled_;
++    std::atomic<std::uint64_t> gpu_nodes_{0};
++    std::atomic<bool> cpu_fallback_{false};
++};
++
++}  // namespace nemo_speech::speechlm
+diff --git a/src/speechlm/salm_recognizer.cpp b/src/speechlm/salm_recognizer.cpp
+index f9f38da..888b02c 100644
+--- a/src/speechlm/salm_recognizer.cpp
++++ b/src/speechlm/salm_recognizer.cpp
+@@ -78,6 +78,7 @@ engine_config(const asr::RecognizerConfig& c) {
+     out.resolve_draft = s.resolve_draft;
+     out.n_cpu_moe = s.n_cpu_moe;
+     out.batched = s.batched;
++    out.require_gpu_compute = s.require_gpu_compute;
+     return out;
+ }
+ 
+@@ -104,6 +105,7 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+     asr::Result recognize(
+         const float* samples, size_t n, asr::AsrRequestOptions opts, const std::string& language,
+         int rate) override {
++        engine_.require_healthy();
+         if (opts.needs_word_timings() && engine_.config().ctc_path.empty())
+             throw std::invalid_argument(
+                 "SALM word timestamps and diarization need the CTC timestamp head, which this "
+@@ -143,7 +145,11 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+         const double seconds = static_cast<double>(n) / rate;
+         if (const auto error = policy::duration_limit_error(seconds))
+             throw std::invalid_argument(*error);
+-        const int64_t budget = policy::output_budget(seconds, {engine_.config().max_context});
++        int64_t budget = policy::output_budget(seconds, {engine_.config().max_context});
++        if (sl.max_output_tokens < 0 || sl.max_output_tokens > INT32_MAX)
++            throw std::invalid_argument("max_output_tokens must be in [0, INT32_MAX]");
++        if (sl.max_output_tokens > 0)
++            budget = std::min(budget, sl.max_output_tokens);
+         if (n == 0)
+             return {};
+         // Near-digital silence: an empty transcript, no encoder or decoder work and no usage.
+@@ -232,6 +238,14 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+         details->prompt_tokens = static_cast<int>(usage->prompt_tokens);
+         details->audio_tokens = static_cast<int>(usage->audio_tokens.value_or(0));
+         details->completion_tokens = static_cast<int>(usage->completion_tokens);
++        details->generation_complete = raw.end_of_turn;
++        const auto proof = engine_.gpu_provenance();
++        details->encoder_backend = proof.encoder_backend;
++        details->encoder_device = proof.encoder_device;
++        details->decoder_backend = proof.decoder_backend;
++        details->decoder_device = proof.decoder_device;
++        details->encoder_gpu_verified = proof.encoder_verified;
++        details->decoder_gpu_verified = proof.decoder_verified;
+         auto result = to_asr_result(raw, opts, language, postproc_);
+         result.speechlm = std::move(details);
+         return result;
+@@ -291,6 +305,13 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+     bool supports_offline_diarization() const override { return supports_word_timestamps(); }
+     // The encoder's speaker branch alone: the request ends at the encoder output (no decode).
+     std::vector<asr::SpeechLmSegment> diarize(const float* samples, size_t n, int rate) override {
++        auto result = diarize_result(samples, n, rate, {});
++        return result.speechlm ? result.speechlm->diarization : std::vector<asr::SpeechLmSegment>{};
++    }
++    asr::Result diarize_result(const float* samples, size_t n, int rate, asr::AsrRequestOptions opts) override {
++        engine_.require_healthy();
++        if (opts.cancelled && opts.cancelled())
++            throw asr::Cancelled("SALM: request cancelled");
+         if (!supports_offline_diarization())
+             throw std::invalid_argument(
+                 "SALM diarization needs the CTC timestamp head, which this encoder file does not "
+@@ -304,8 +325,16 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+         if (const auto error = policy::duration_limit_error(seconds))
+             throw std::invalid_argument(*error);
+         // Near-digital silence has no speaker turns (and no encoder work), as in recognize().
+-        if (n == 0 || policy::near_silent(samples, n))
+-            return {};
++        if (n == 0 || policy::near_silent(samples, n)) {
++            asr::Result result;
++            result.audio_processed = static_cast<float>(seconds);
++            auto details = std::make_shared<asr::SpeechLmDetails>();
++            details->task = "diarization";
++            details->duration_seconds = seconds;
++            details->generation_complete = false;  // no decoder generation
++            result.speechlm = std::move(details);
++            return result;
++        }
+         std::vector<float> resampled;
+         if (rate != sample_rate()) {
+             resampled = audio::resample_audio(samples, n, rate, sample_rate());
+@@ -317,13 +346,29 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+         request.seconds = seconds;
+         request.timestamps = true;
+         request.diarization_only = true;
+-        auto raw = submit(std::move(request));
++        auto raw = submit(std::move(request), opts.cancelled);
++        if (raw.cancelled)
++            throw asr::Cancelled("SALM: request cancelled");
+         if (!raw.error.empty()) {
+             if (raw.invalid_request)
+                 throw std::invalid_argument("SALM: " + raw.error);
+             throw std::runtime_error("SALM: " + raw.error);
+         }
+-        return raw.details ? raw.details->diarization : std::vector<asr::SpeechLmSegment>{};
++        auto details = raw.details ? std::make_shared<asr::SpeechLmDetails>(*raw.details)
++                                   : std::make_shared<asr::SpeechLmDetails>();
++        details->task = "diarization";
++        details->duration_seconds = seconds;
++        details->generation_complete = false;  // encoder-only, not an ASR completion
++        const auto proof = engine_.gpu_provenance();
++        details->encoder_backend = proof.encoder_backend;
++        details->encoder_device = proof.encoder_device;
++        details->encoder_gpu_verified = proof.encoder_verified;
++        // Never inherit a decoder proof from another request or warmup.
++        details->decoder_gpu_verified = false;
++        asr::Result result;
++        result.audio_processed = static_cast<float>(seconds);
++        result.speechlm = std::move(details);
++        return result;
+     }
+     bool supports_translation() const override { return true; }
+     bool supports_instructions() const override { return true; }
+diff --git a/tests/cpp/speechlm/CMakeLists.txt b/tests/cpp/speechlm/CMakeLists.txt
+index a3d2f4f..8688e51 100644
+--- a/tests/cpp/speechlm/CMakeLists.txt
++++ b/tests/cpp/speechlm/CMakeLists.txt
+@@ -1,5 +1,14 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++add_executable(test_salm_gpu_guard test_salm_gpu_guard.cpp)
++target_include_directories(test_salm_gpu_guard PRIVATE ${CMAKE_SOURCE_DIR}/src/speechlm)
++target_link_libraries(test_salm_gpu_guard PRIVATE ggml-cpu ggml-base)
++add_test(NAME salm_gpu_guard COMMAND test_salm_gpu_guard)
++if(TARGET nemo_speech_asr_c)
++    add_executable(test_sdk_diar_contract test_sdk_diar_contract.cpp)
++    target_link_libraries(test_sdk_diar_contract PRIVATE nemo_speech_asr_c)
++    add_test(NAME sdk_diar_contract COMMAND test_sdk_diar_contract)
++endif()
+ foreach(name test_pee_parity test_ctc_timestamp test_salm_recognizer test_salm_guards)
+     add_executable(${name} ${name}.cpp)
+     target_link_libraries(${name} PRIVATE nemo_speech_speechlm)
+diff --git a/tests/cpp/speechlm/test_salm_gpu_guard.cpp b/tests/cpp/speechlm/test_salm_gpu_guard.cpp
+new file mode 100644
+index 0000000..a20ed72
+--- /dev/null
++++ b/tests/cpp/speechlm/test_salm_gpu_guard.cpp
+@@ -0,0 +1,119 @@
++// SPDX-License-Identifier: Apache-2.0
++#include "salm_gpu_guard.h"
++
++#include <iostream>
++#include <stdexcept>
++#include <string>
++
++#include "ggml-cpu.h"
++
++using nemo_speech::speechlm::DecoderGpuGuard;
++
++namespace {
++void require(bool condition, const char* message) {
++    if (!condition)
++        throw std::runtime_error(message);
++}
++
++struct CpuGraph {
++    ggml_context* context = nullptr;
++    ggml_backend_t backend = nullptr;
++    ggml_backend_sched_t scheduler = nullptr;
++    ggml_cgraph* graph = nullptr;
++    ggml_tensor* output = nullptr;
++
++    CpuGraph() {
++        context = ggml_init({64 * 1024, nullptr, true});
++        require(context != nullptr, "CPU test context allocation failed");
++        auto* left = ggml_new_tensor_1d(context, GGML_TYPE_F32, 1);
++        auto* right = ggml_new_tensor_1d(context, GGML_TYPE_F32, 1);
++        ggml_set_input(left);
++        ggml_set_input(right);
++        output = ggml_mul(context, ggml_add(context, left, right), right);
++        ggml_set_output(output);
++        graph = ggml_new_graph_custom(context, 16, false);
++        ggml_build_forward_expand(graph, output);
++        // Initialize only the CPU backend: this test never enumerates a GPU.
++        backend = ggml_backend_cpu_init();
++        require(backend != nullptr, "CPU backend creation failed");
++        ggml_backend_cpu_set_n_threads(backend, 1);
++        scheduler = ggml_backend_sched_new(&backend, nullptr, 1, 16, false, false);
++        require(scheduler != nullptr && ggml_backend_sched_alloc_graph(scheduler, graph),
++                "CPU graph allocation failed");
++        const float a = 2, b = 3;
++        ggml_backend_tensor_set(left, &a, 0, sizeof(a));
++        ggml_backend_tensor_set(right, &b, 0, sizeof(b));
++    }
++    ~CpuGraph() {
++        if (scheduler)
++            ggml_backend_sched_free(scheduler);
++        if (backend)
++            ggml_backend_free(backend);
++        if (context)
++            ggml_free(context);
++    }
++};
++
++void exercise(bool strict, bool native_abort) {
++    CpuGraph graph;
++    DecoderGpuGuard guard(strict);
++    ggml_backend_sched_set_eval_callback(graph.scheduler, &DecoderGpuGuard::eval_callback, &guard);
++    if (native_abort)
++        ggml_backend_cpu_set_abort_callback(graph.backend, &DecoderGpuGuard::abort_callback, &guard);
++    int status = -999;
++    bool output_consumed = false;
++    std::string error;
++    try {
++        guard.evaluate([&] {
++            status = ggml_backend_sched_graph_compute(graph.scheduler, graph.graph);
++            return status;
++        });
++        output_consumed = true;
++    }
++    catch (const std::runtime_error& failure) {
++        error = failure.what();
++    }
++    if (!strict) {
++        float result = 0;
++        ggml_backend_tensor_get(graph.output, &result, 0, sizeof(result));
++        require(status == GGML_STATUS_SUCCESS && output_consumed && error.empty() && result == 15,
++                "non-strict CPU evaluation changed");
++        require(!guard.quarantined(), "non-strict evaluation quarantined a runner");
++        return;
++    }
++    require(status == (native_abort ? GGML_STATUS_ABORTED : GGML_STATUS_SUCCESS),
++            "native CPU abort or scheduler callback behavior changed");
++    require(!output_consumed && guard.quarantined() && !guard.verified(),
++            "strict fallback exposed partial output or GPU proof");
++    require(error.find("quarantined") != std::string::npos &&
++                error.find("unload/reload") != std::string::npos,
++            "strict failure did not explain required reload");
++    bool next_evaluation_entered = false;
++    try {
++        guard.evaluate([&] {
++            next_evaluation_entered = true;
++            return 0;
++        });
++        throw std::logic_error("quarantined runner accepted another evaluation");
++    }
++    catch (const std::runtime_error&) {
++    }
++    require(!next_evaluation_entered && guard.quarantined(),
++            "quarantine was reset or failed to reject the next evaluation");
++}
++}  // namespace
++
++int main() {
++    try {
++        exercise(true, true);
++        exercise(true, false);
++        exercise(false, true);
++        std::cout << "strict GPU guard: native CPU abort, partial-success rejection, sticky quarantine, "
++                     "and unchanged non-strict computation passed\n";
++        return 0;
++    }
++    catch (const std::exception& failure) {
++        std::cerr << failure.what() << '\n';
++        return 1;
++    }
++}
+diff --git a/tests/cpp/speechlm/test_sdk_diar_contract.cpp b/tests/cpp/speechlm/test_sdk_diar_contract.cpp
+new file mode 100644
+index 0000000..ea2f317
+--- /dev/null
++++ b/tests/cpp/speechlm/test_sdk_diar_contract.cpp
+@@ -0,0 +1,81 @@
++// SPDX-License-Identifier: Apache-2.0
++#include <nemo_speech/asr.h>
++#include <nemo_speech/diar.h>
++
++#include <cstdio>
++#include <cstring>
++#include <limits>
++#include <stdexcept>
++#include <vector>
++
++namespace {
++void require(bool condition, const char* message) {
++    if (!condition) throw std::runtime_error(message);
++}
++}
++
++int main() {
++    try {
++        require(nemo_speech_asr_sdk_abi_version() == 3, "matching ABI3 required");
++        nemo_speech_diar_model_config cfg{};
++        cfg.size = sizeof(cfg);
++        cfg.model_path = "not-loaded-by-this-cpu-test.gguf";
++        cfg.gpu = -1;
++        cfg.require_gpu_compute = true;
++        auto* model = reinterpret_cast<nemo_speech_diar_model*>(1);
++        require(nemo_speech_diar_create(&cfg, &model) == NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT && !model,
++                "strict CPU-only configuration must fail before loading a model or backend");
++        require(std::strstr(nemo_speech_asr_last_error(), "requires a GPU"), "strict refusal lacks reason");
++        require(!nemo_speech_diar_gpu_execution_verified(nullptr) &&
++                nemo_speech_diar_verified_gpu_nodes(nullptr) == 0 &&
++                std::strlen(nemo_speech_diar_gpu_backend(nullptr)) == 0 &&
++                std::strlen(nemo_speech_diar_gpu_device(nullptr)) == 0, "missing execution proof became verified");
++        require(nemo_speech_asr_result_salm_activity_frames(nullptr) == 0 &&
++                nemo_speech_asr_result_salm_activity_speakers(nullptr) == 0 &&
++                nemo_speech_asr_result_salm_activity_frame_seconds(nullptr) == 0, "null activity metadata invalid");
++        float sentinel = 123;
++        require(nemo_speech_asr_result_salm_activity_probs(nullptr, &sentinel, 1) ==
++                    NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT && sentinel == 123,
++                "missing posterior data fabricated or overwrote output");
++        auto* result = reinterpret_cast<nemo_speech_asr_result*>(1);
++        require(nemo_speech_asr_diarize_f32(nullptr, nullptr, &sentinel, 1, 16000, &result) ==
++                    NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT && !result,
++                "encoder-only failure left a stale result handle");
++
++        std::vector<float> probs(30 * 2, 0.1f);
++        for (int i = 0; i < 10; ++i) probs[i * 2] = 0.9f;
++        for (int i = 5; i < 15; ++i) probs[i * 2 + 1] = 0.9f;
++        const auto original = probs;
++        size_t count = 0;
++        require(nemo_speech_diar_postprocess_f32(probs.data(), probs.size(), 30, 2, 0.1,
++                    nullptr, nullptr, 0, &count) == NEMO_SPEECH_ASR_OK && count == 2,
++                "native CallHome postprocess lost an overlapping speaker");
++        std::vector<nemo_speech_diar_segment> segments(count);
++        require(nemo_speech_diar_postprocess_f32(probs.data(), probs.size(), 30, 2, 0.1,
++                    nullptr, segments.data(), segments.size(), &count) == NEMO_SPEECH_ASR_OK,
++                "native segment output failed");
++        require(segments[0].speaker == 1 && segments[1].speaker == 2 &&
++                segments[0].end_time > segments[1].start_time && probs == original,
++                "native postprocess changed raw probabilities or erased overlap");
++        nemo_speech_diar_segment guarded{123, 123, 99};
++        require(nemo_speech_diar_postprocess_f32(probs.data(), probs.size(), 30, 2, 0.1,
++                    nullptr, &guarded, 1, &count) == NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT &&
++                guarded.speaker == 99 && guarded.start_time == 123,
++                "small segment buffer was overwritten");
++        require(nemo_speech_diar_postprocess_f32(probs.data(), probs.size() - 1, 30, 2, 0.1,
++                    nullptr, nullptr, 0, &count) == NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT,
++                "malformed posterior shape accepted");
++        probs[0] = std::numeric_limits<float>::quiet_NaN();
++        require(nemo_speech_diar_postprocess_f32(probs.data(), probs.size(), 30, 2, 0.1,
++                    nullptr, nullptr, 0, &count) == NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT,
++                "nonfinite posterior accepted");
++        require(nemo_speech_diar_postprocess_f32(nullptr, 0, 0, 2, 0.01,
++                    nullptr, nullptr, 0, &count) == NEMO_SPEECH_ASR_OK && count == 0,
++                "empty posterior invented activity");
++        std::puts("SDK diar contracts: strict CPU refusal, native overlap/postprocessing, invalid buffers, missing proof, and encoder-only null rejection passed");
++        return 0;
++    } catch (const std::exception& error) {
++        std::fprintf(stderr, "%s\n", error.what());
++        return 1;
++    }
++}

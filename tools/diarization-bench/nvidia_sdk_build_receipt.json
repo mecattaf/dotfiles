@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-10T02:57:13Z",
+  "kind": "cpu_build_and_contract_tests",
+  "host": "strix-coordinator",
+  "source": {
+    "gufo_base": "v0.41.0 / 06aea4c2",
+    "gufo_extension_api": "0.3.77",
+    "nemo_speech_cpp": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+    "llama_cpp": "bd4f514db14d87fded667787a7a963bfbaa98e89",
+    "sdk_patch_sha256": "fedd26b3959bf2397d8ac732219b1e52fe24f2b60488cd1ddce46c8d7226c95a",
+    "extension_tree_sha256": "3ce9f9faa6b5e9875ecb085867f59273b2761f40b9255f4fe933b2fa36a55fa7"
+  },
+  "artifacts": {
+    "candidate": "/tmp/gufo-diarization-bench/candidates/gufo-sdk-abi3-r2",
+    "candidate_sha256": "365ae2695701374b6ec8f78c928a621c28d9d2ed9e08b25b7dc29adaad1edaa2",
+    "sdk_library": "/tmp/gufo-diarization-bench/nemo-sdk/lib64/libnemo_speech_asr_c.so.3",
+    "sdk_library_sha256": "80aeb109b6a572099a90e662848ea64bb8cbdaa38b6bcd5ebdf435cd1ac65939",
+    "sdk_c_abi": 3,
+    "sdk_soname": 3
+  },
+  "build": {
+    "gufo_hip": false,
+    "extension_backend": "nemo-sdk-vulkan",
+    "parallel_jobs": 4,
+    "nice": 19,
+    "runtime_isolation": "/home/tom/.local/bin/runtime-test",
+    "dependency_shell": "/var/tmp/gufo-unlimited-svg/gufo-src#checked",
+    "targets": [
+      "gufo",
+      "nemotron_transcribe_runner_test"
+    ],
+    "status": "passed"
+  },
+  "tests": {
+    "ctest_name": "nemotron_transcribe.runner",
+    "result": "passed",
+    "duration_seconds": 0.01,
+    "real_model_metadata_probe": true,
+    "real_model_loaded": false,
+    "c_abi_implementation": "fake SDK, installed matching public header",
+    "gpu_visible": false,
+    "checks": [
+      "ABI version rejected before by-value default factories",
+      "context and strict GPU configuration forwarded",
+      "language, context and token cap forwarded",
+      "one-hour provider capability",
+      "native overlap and stable speaker slots",
+      "native segment versus forced-alignment word provenance",
+      "explicit completion count with no fabricated token IDs",
+      "incomplete generation and unaligned words",
+      "unknown speaker identity retained",
+      "invalid bounds and nonfinite audio rejected",
+      "unverified GPU execution rejected",
+      "pre-cancellation and callback cancellation",
+      "consumer exceptions contained at C callback boundary"
+    ]
+  },
+  "limitations": [
+    "This receipt establishes compilation and CPU contract behavior only.",
+    "Real Vulkan neural execution, output fidelity, duration capacity and cancellation latency require the separately serialized GPU qualification.",
+    "The frozen r1 candidate and original reference binary were not replaced."
+  ],
+  "strict_fallback_hardening": {
+    "recorded_at": "2026-12-10T04:15:40Z",
+    "sdk_patch_sha256": "3ea06b61b9669019c28dcfdba675ebec17858ff681ae023433ac755a10e2b042",
+    "nix_recipe_sha256": "7beada78b2fc696ca7683f61fb9b5a8bea66bd95ea5855c103d371fbfb970703",
+    "store_path": "/nix/store/w00w11mw87i4qvr6cadgddjsxr9dycbv-nemo-speech-cpp-0.3.1-gufo-sdk3",
+    "derivation": "/nix/store/p95sn2fw7xrb3w0d7lp900hg2b0wnhd1-nemo-speech-cpp-0.3.1-gufo-sdk3.drv",
+    "nar_hash": "sha256-ujT5UFpWkrWvu3aJry5tFWc90uoAXFNvcgta9Yw15OQ=",
+    "closure_bytes": 129871800,
+    "sdk_c_abi": 3,
+    "sdk_soname": 3,
+    "header_layout_changed": false,
+    "native_abort_behavior": "Pinned CPU backend polls after an operation and propagates GGML_STATUS_ABORTED; Vulkan has no abort hook.",
+    "error_controls": [
+      "Check before/after every decode and prepare/launch boundary, before outputs are consumed.",
+      "Check speculative processing boundaries.",
+      "Quarantine is permanent until unload/reload; reject new recognize/serve before encoding or recurrent state work.",
+      "No automatic retry or proof-flag reset."
+    ],
+    "installed_checks": {
+      "public_cmake_consumer": "passed compile/link",
+      "real_cpu_scheduler_guard": "passed",
+      "native_abort_status": "GGML_STATUS_ABORTED",
+      "without_abort_partial_scheduler_status": "GGML_STATUS_SUCCESS, rejected by boundary guard",
+      "subsequent_evaluation_entered": false,
+      "non_strict_result": 15
+    },
+    "neural_arithmetic_changed": false,
+    "model_precision_changed": false,
+    "prompt_changed": false,
+    "gpu_or_model_used_in_checks": false,
+    "historical_manual_sdk_prefix_and_candidates_unchanged": true,
+    "final_packaged_gpu_qualification": "Owned by root; separate from this CPU-only receipt."
+  }
+}

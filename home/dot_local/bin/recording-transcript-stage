@@ -16,6 +16,7 @@ import tempfile
 
 
 FILES = ("transcript.md", "review-queue.md", "asr-raw/manifest.json")
+GUFO_FILES = ("transcript.md", "review-queue.md", "asr-raw-gufo/manifest.json", "transcript.json")
 
 
 def sync_directory(path):
@@ -41,26 +42,102 @@ def read_regular(path):
     return data
 
 
+def hash_regular(path):
+    """Hash the current capture without retaining an hour-long WAV in memory."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError(f"not a regular capture: {path}")
+        digest, size = hashlib.sha256(), 0
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+            size += len(block)
+        after = os.fstat(stream.fileno())
+    identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
+    if identity(before) != identity(after) or size != after.st_size:
+        raise ValueError(f"capture changed during read: {path}")
+    return {"size": size, "sha256": digest.hexdigest()}
+
+
 def publish(source, root=None):
     source = Path(source).resolve(strict=True)
-    if (source / "asr-raw").is_symlink():
-        raise ValueError("ASR completion directory must not be a symlink")
-    contents = {name: read_regular(source / name) for name in FILES}
+    for folder in ("asr-raw", "asr-raw-gufo"):
+        if (source / folder).is_symlink():
+            raise ValueError("ASR completion directory must not be a symlink")
+    # Raw attempts can coexist with an unchanged, finished legacy result.
+    # Only canonical Gufo completion markers own that result. Broken links
+    # count as markers too: the regular-file checks must reject them rather
+    # than fall back to another backend's old transcript.
+    canonical_gufo_manifest = os.path.lexists(source / "asr-raw-gufo/manifest.json")
+    typed_gufo_result = os.path.lexists(source / "transcript.json")
+    if (typed_gufo_result and not canonical_gufo_manifest
+            and os.path.lexists(source / "asr-raw/manifest.json")):
+        candidate_manifest = json.loads(read_regular(source / "asr-raw/manifest.json"))
+        if isinstance(candidate_manifest, dict) and candidate_manifest.get("backend") == "gufo":
+            raise ValueError("Gufo candidate artifacts are not canonical call completion")
+    gufo = canonical_gufo_manifest or typed_gufo_result
+    files = GUFO_FILES if gufo else FILES
+    manifest_name = "asr-raw-gufo/manifest.json" if gufo else "asr-raw/manifest.json"
+    contents = {name: read_regular(source / name) for name in files}
     if not contents["transcript.md"].strip():
         raise ValueError("finished transcript is empty")
     contents["transcript.md"].decode("utf-8")
     contents["review-queue.md"].decode("utf-8")
-    manifest = json.loads(contents["asr-raw/manifest.json"])
-    if not isinstance(manifest, dict) or manifest.get("schema") != 1:
+    manifest = json.loads(contents[manifest_name])
+    if not isinstance(manifest, dict):
         raise ValueError("unsupported or missing ASR completion manifest")
+    if not gufo and manifest.get("backend") == "gufo":
+        raise ValueError("Gufo candidate artifacts are not canonical call completion")
+    if manifest.get("schema") != (2 if gufo else 1):
+        raise ValueError("unsupported or missing ASR completion manifest schema")
     if manifest.get("all_inference_gpu_backed") is not True:
         raise ValueError("ASR manifest does not establish completed GPU-backed inference")
+    capture = None
+    if gufo:
+        if manifest.get("backend") != "gufo" or manifest.get("qualified") is not True:
+            raise ValueError("Gufo completion must be qualified and identify its backend")
+        described = manifest.get("source")
+        if not isinstance(described, dict) or described.get("path") != "mix.wav":
+            raise ValueError("Gufo completion does not identify the mixed capture")
+        capture = hash_regular(source / "mix.wav")
+        if any(described.get(key) != value for key, value in capture.items()):
+            raise ValueError("Gufo completion source hash does not match the current capture")
+        artifacts = manifest.get("artifacts")
+        if not isinstance(artifacts, dict) or any(
+            artifacts.get(name) != hashlib.sha256(contents[name]).hexdigest()
+            for name in ("transcript.md", "review-queue.md")
+        ):
+            raise ValueError("Gufo completion does not match its lexical outputs")
+        structured = json.loads(contents["transcript.json"])
+        if not isinstance(structured, dict) or structured.get("manifest") != manifest:
+            raise ValueError("Gufo structured transcript and completion manifest disagree")
+        if any(key not in structured for key in ("text", "segments", "words", "raw_model_text")):
+            raise ValueError("Gufo structured transcript lacks its complete payload")
+        raw_text = structured["raw_model_text"]
+        if not isinstance(structured["text"], str) or (raw_text is not None and not isinstance(raw_text, str)):
+            raise ValueError("Gufo completion has invalid native raw decoder text")
+        raw_available = isinstance(raw_text, str) and bool(raw_text.strip())
+        lexical_empty = not structured["text"].strip() and not structured["words"]
+        if (manifest.get("raw_decoder_text_available") is not raw_available
+                or manifest.get("lexical_output_empty") is not lexical_empty
+                or (not lexical_empty and not raw_available)):
+            raise ValueError("Gufo completion lacks native raw decoder text")
+        payload = json.dumps({key: structured[key] for key in ("text", "segments", "words", "raw_model_text")},
+                             ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                             allow_nan=False).encode("utf-8")
+        if hashlib.sha256(payload).hexdigest() != manifest.get("structured_payload_sha256"):
+            raise ValueError("Gufo structured payload does not match its completion digest")
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
     identity = {"source_directory": str(source), "sha256": hashes}
     record_id = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     parent = (Path(root) if root is not None else Path(subprocess.check_output(["utility-path", "recordings"], text=True).strip())) / "transcripts"
     parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     destination = parent / record_id
+
+    def verify_capture():
+        if capture is not None and hash_regular(source / "mix.wav") != capture:
+            raise ValueError("Gufo capture changed before publication")
 
     def verify_existing():
         if destination.is_symlink() or not destination.is_dir():
@@ -71,9 +148,10 @@ def publish(source, root=None):
                 or receipt.get("review_required") is not True):
             raise ValueError(f"published receipt differs from completed source: {destination}")
         for name, data in contents.items():
-            target = "manifest.json" if name == "asr-raw/manifest.json" else name
+            target = "manifest.json" if name == manifest_name else name
             if read_regular(destination / target) != data:
                 raise ValueError(f"published artifact differs from its receipt: {destination / target}")
+        verify_capture()
 
     if destination.exists() or destination.is_symlink():
         verify_existing()
@@ -81,7 +159,7 @@ def publish(source, root=None):
     temporary = Path(tempfile.mkdtemp(prefix=".pending-", dir=parent))
     try:
         for name, data in contents.items():
-            target = "manifest.json" if name == "asr-raw/manifest.json" else name
+            target = "manifest.json" if name == manifest_name else name
             path = temporary / target
             with path.open("xb") as stream:
                 os.fchmod(stream.fileno(), 0o600)
@@ -106,6 +184,7 @@ def publish(source, root=None):
         # A source revision changing during staging must never be acknowledged.
         if any(read_regular(source / name) != data for name, data in contents.items()):
             raise ValueError("finished artifacts changed before publication")
+        verify_capture()
         sync_directory(temporary)
         try:
             temporary.rename(destination)

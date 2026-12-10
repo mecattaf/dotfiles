@@ -1,5 +1,33 @@
 set -euo pipefail
 
+# Select only the runtime needed to reach argparse. The final explicit backend
+# option wins, as in argparse; arguments following -- are positional data.
+call_diarize_backend="${CALL_DIARIZE_ASR_BACKEND:-vibevoice}"
+call_diarize_backend_value=false
+for call_diarize_argument in "$@"; do
+  if ${call_diarize_backend_value}; then
+    call_diarize_backend="${call_diarize_argument}"
+    call_diarize_backend_value=false
+    continue
+  fi
+  case "${call_diarize_argument}" in
+    --) break ;;
+    --asr-backend) call_diarize_backend_value=true ;;
+    --asr-backend=*) call_diarize_backend="${call_diarize_argument#--asr-backend=}" ;;
+  esac
+done
+
+if [[ "${call_diarize_backend}" == gufo ]]; then
+  export PYTHONNOUSERSITE=1
+  export PYTHONPATH="${CALL_DIARIZE_PROJECT}"
+  exec "${CALL_DIARIZE_PYTHON}" -m call_diarize.cli "$@"
+fi
+
+if [[ "${CALL_DIARIZE_GUFO_ONLY:-0}" == 1 ]]; then
+  echo 'call-diarize: this package uses Gufo for both model families; the Python reference backend requires the reference package.' >&2
+  exit 2
+fi
+
 if [[ -n "${XDG_STATE_HOME:-}" ]]; then
   call_diarize_state="${XDG_STATE_HOME}/call-diarize"
 else

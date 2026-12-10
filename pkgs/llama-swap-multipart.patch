@@ -1,0 +1,17 @@
+diff --git a/internal/server/auth.go b/internal/server/auth.go
+--- a/internal/server/auth.go
++++ b/internal/server/auth.go
+@@ -48,6 +48,13 @@ func CreateRequestContextMiddleware(cfg config.Config) chain.Middleware {
+ 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+ 			r = markInflightStart(r)
+ 			data, err := shared.FetchContext(r, cfg)
++			// markInflightStart clones the request, so net/http cannot clean
++			// multipart files parsed on this copy. Capture the form before
++			// downstream rewriting can clear it, and retain its files until
++			// the entire downstream handler (including proxying) has returned.
++			if form := r.MultipartForm; form != nil {
++				defer form.RemoveAll()
++			}
+ 			if err != nil {
+ 				shared.SendError(w, r, shared.ErrNoModelInContext)
+ 				return

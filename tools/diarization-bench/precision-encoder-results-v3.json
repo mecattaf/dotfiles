@@ -1,0 +1,603 @@
+{
+  "scope": "Encoder-only native F16 versus F32-mode diagnostic on fixed whole+independent heldout AMI audio; no decoder generation; no word metrics or new full-ASR quality claim; native mode changes storage/arithmetic and is not pure weight-error isolation",
+  "encoder_conversion_sha256": "e665b58471597e7f917b335dffa2dcc2d400d1183acf30b04248c133a0253e06",
+  "candidate_sha256": "0053fb9fc78e620d7efa469a193d04a3b00fa80d39eeaebd8cb60cc51311dc4d",
+  "candidate_types": {
+    "F32": 885,
+    "F16": 1
+  },
+  "forced_F16_tensors": [
+    "diar.head.subpixel_upsample.weight"
+  ],
+  "source": {
+    "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+    "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+  },
+  "checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+  "promoted_matrix_count": 258,
+  "compared_values": 732075520,
+  "different_values": 88861,
+  "maximum_storage_abs_error": 2.9802322387695312e-08,
+  "unchanged_storage_tensors_identical": true,
+  "F16_baseline_note": "Earlier official F16 sidecar98b97... has all886 tensor payloads identical to regenerated0b F16 sidecar422102...; only checkpoint ID metadata differs. Both source-native diagnostics retain strict encoder GPU proof and explicitly false decoder execution proof. Same SDK hash and audio hash asserted.",
+  "measurements": [
+    {
+      "fixture": "whole",
+      "baseline_F16_score": {
+        "audio_duration_seconds": 1049.3546875,
+        "complete": true,
+        "covered_until_seconds": 1049.3546875,
+        "fixture_id": "ami-es2004a-whole",
+        "hypothesis_speaker_count": 4,
+        "input_coverage_fraction": 1.0,
+        "input_sha256_verified": true,
+        "metric_versions": {
+          "meeteval": "0.4.3",
+          "numpy": "2.5.5",
+          "pyannote.core": "6.1.0",
+          "pyannote.metrics": "4.3.0",
+          "scipy": "1.18.1"
+        },
+        "model": "NVIDIA-Nemotron-3.5-Transcribe:encoder-only:F16",
+        "permutation_scope": "one mapping per entire fixture; no chunk reassignment",
+        "point_word_timestamps": 0,
+        "protocols": [
+          {
+            "collar_half_width_seconds": 0.0,
+            "der": {
+              "confusion": 8.23000000000005,
+              "correct": 780.113999999999,
+              "diarization error rate": 0.2147363633410223,
+              "false alarm": 54.97799999999903,
+              "missed detection": 135.08600000000126,
+              "total": 923.4300000000004
+            },
+            "jer": 0.23449649025806596,
+            "mapping": {
+              "slot:0": "FEE013",
+              "slot:1": "MEO015",
+              "slot:2": "FEE016",
+              "slot:3": "MEE014"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.0
+          },
+          {
+            "collar_half_width_seconds": 0.25,
+            "der": {
+              "confusion": 0.4710000000000605,
+              "correct": 574.6539999999992,
+              "diarization error rate": 0.13742542035798314,
+              "false alarm": 2.146000000000104,
+              "missed detection": 88.59500000000035,
+              "total": 663.7199999999997
+            },
+            "jer": 0.1602209993741777,
+            "mapping": {
+              "slot:0": "FEE013",
+              "slot:1": "MEO015",
+              "slot:2": "FEE016",
+              "slot:3": "MEE014"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.5
+          }
+        ],
+        "receipts": {
+          "hypothesis_sha256": "6cb382beb91e7d5001c051f016b45b032b90e030a2afb9a72f25d52a38f183a2",
+          "reference_sha256": "bbf6fba564a298197c82bbed34cbe874617289ff5c772eb03df809c5f76a094d",
+          "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+        },
+        "reference_protocol": "AMI manual annotations 1.6.2; pyannote words-only RTTM; whole-audio UEM",
+        "reference_speaker_count": 4,
+        "schema_version": 1,
+        "speaker_count_absolute_error": 0,
+        "status": "complete",
+        "timing_kind": "native",
+        "word_metrics": null
+      },
+      "candidate_F32mode_score": {
+        "audio_duration_seconds": 1049.3546875,
+        "complete": true,
+        "covered_until_seconds": 1049.3546875,
+        "fixture_id": "ami-es2004a-whole",
+        "hypothesis_speaker_count": 4,
+        "input_coverage_fraction": 1.0,
+        "input_sha256_verified": true,
+        "metric_versions": {
+          "meeteval": "0.4.3",
+          "numpy": "2.5.5",
+          "pyannote.core": "6.1.0",
+          "pyannote.metrics": "4.3.0",
+          "scipy": "1.18.1"
+        },
+        "model": "NVIDIA-Nemotron-3.5-Transcribe:encoder-only:F32-mode",
+        "permutation_scope": "one mapping per entire fixture; no chunk reassignment",
+        "point_word_timestamps": 0,
+        "protocols": [
+          {
+            "collar_half_width_seconds": 0.0,
+            "der": {
+              "confusion": 8.568999999999935,
+              "correct": 779.8389999999989,
+              "diarization error rate": 0.21489338661295487,
+              "false alarm": 54.8479999999995,
+              "missed detection": 135.02200000000158,
+              "total": 923.4300000000004
+            },
+            "jer": 0.234994961481305,
+            "mapping": {
+              "slot:0": "FEE013",
+              "slot:1": "MEO015",
+              "slot:2": "FEE016",
+              "slot:3": "MEE014"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.0
+          },
+          {
+            "collar_half_width_seconds": 0.25,
+            "der": {
+              "confusion": 0.4710000000000605,
+              "correct": 574.5139999999993,
+              "diarization error rate": 0.13763635267884122,
+              "false alarm": 2.1460000000001145,
+              "missed detection": 88.73500000000027,
+              "total": 663.7199999999997
+            },
+            "jer": 0.1606017000977579,
+            "mapping": {
+              "slot:0": "FEE013",
+              "slot:1": "MEO015",
+              "slot:2": "FEE016",
+              "slot:3": "MEE014"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.5
+          }
+        ],
+        "receipts": {
+          "hypothesis_sha256": "13085913aacfc4f48ce50d4ce94646437ad27547fc776d453bebf61e85a703fe",
+          "reference_sha256": "bbf6fba564a298197c82bbed34cbe874617289ff5c772eb03df809c5f76a094d",
+          "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+        },
+        "reference_protocol": "AMI manual annotations 1.6.2; pyannote words-only RTTM; whole-audio UEM",
+        "reference_speaker_count": 4,
+        "schema_version": 1,
+        "speaker_count_absolute_error": 0,
+        "status": "complete",
+        "timing_kind": "native",
+        "word_metrics": null
+      },
+      "baseline_runtime": {
+        "argv": [
+          "dotfiles/tools/diarization-bench/diarizer_salm_native.py",
+          "--audio",
+          "fixtures/ami-es2004a-whole/audio.wav",
+          "--fixture-id",
+          "ami-es2004a-whole",
+          "--model",
+          "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "--encoder",
+          "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+          "--library",
+          "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+          "--output-dir",
+          "runs/salm35-encoder-whole-r1"
+        ],
+        "adapter_sha256": "6f44053c8bc78c4ce20a085d4ab9a892dae7d6484060bbfd436ec99a262532f1",
+        "python": "/nix/store/b27pfnr0b9d0xqjfasrh6nr0lwpfp4zl-python3-3.14.10/bin/python3",
+        "library": "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+        "library_sha256": "e95594c37889974c5551ad99c6071bfecf09f15cc64a57a6c3f026c32ab0ff4f",
+        "decoder_path": "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+        "decoder_sha256": "001bea92194596abe971528cf903efe2970f766ac809e4b46381d8567e2dfa30",
+        "encoder_path": "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+        "encoder_sha256": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+        "checkpoint_revision": "6a0b4021f8a4d09d2cbc48ef27193564b0c21510",
+        "sdk_source": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+        "task": "native encoder-only diarization; no decoder generation",
+        "require_gpu_compute": true,
+        "audio_sha256": "3e2560b19bee6952c7c7ce041b0f1ea8a7ea9468044c4eea79d2a2c67e24ab0f",
+        "load_seconds": 7.180823642993346,
+        "inference_wall_seconds": 5.490478266961873,
+        "inference_provenance": {
+          "encoder": {
+            "backend": "Vulkan0",
+            "device": "AMD Radeon 8060S Graphics (RADV STRIX_HALO)",
+            "execution_verified": true
+          },
+          "decoder": {
+            "backend": "",
+            "device": "",
+            "execution_verified": false
+          }
+        },
+        "postprocessing": "same native CallHome as dedicated3; frozen before scoring",
+        "postprocessing_parameters": {
+          "onset": 0.641,
+          "offset": 0.561,
+          "pad_onset": 0.229,
+          "pad_offset": 0.079,
+          "min_duration_on": 0.511,
+          "min_duration_off": 0.296
+        }
+      },
+      "candidate_runtime": {
+        "argv": [
+          "dotfiles/tools/diarization-bench/diarizer_salm_native.py",
+          "--audio",
+          "/tmp/gufo-diarization-bench/fixtures/ami-es2004a-whole/audio.wav",
+          "--fixture-id",
+          "ami-es2004a-whole",
+          "--model",
+          "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "--encoder",
+          "/mnt/library/weights/nemotron-3.5-transcribe-encoder-f32-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F32.gguf",
+          "--library",
+          "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+          "--output-dir",
+          "/tmp/gufo-diarization-bench/runs/salm35-encoder-f32-whole-r1",
+          "--encoder-precision",
+          "F32-mode",
+          "--source-receipt",
+          "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/q4.receipt.json",
+          "--archive-receipt",
+          "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/q4.archive.json",
+          "--encoder-receipt",
+          "/mnt/library/weights/nemotron-3.5-transcribe-encoder-f32-reference/comparison.json"
+        ],
+        "adapter_sha256": "8e377eb924998d6ffadaf765466dfa296bbd74135cb32bf415a7fcd04c2750f5",
+        "python": "/nix/store/b27pfnr0b9d0xqjfasrh6nr0lwpfp4zl-python3-3.14.10/bin/python3",
+        "library": "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+        "library_sha256": "e95594c37889974c5551ad99c6071bfecf09f15cc64a57a6c3f026c32ab0ff4f",
+        "decoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+        "decoder_sha256": "4bfe4655e88644c30ffab2376c6a0c8a0bf1ed083a65cd4924505ddc5f81b2c6",
+        "encoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-encoder-f32-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F32.gguf",
+        "encoder_sha256": "0053fb9fc78e620d7efa469a193d04a3b00fa80d39eeaebd8cb60cc51311dc4d",
+        "checkpoint_revision": "16ec754cea39dacada9cf72aa512a47618e5e761",
+        "sdk_source": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+        "task": "native encoder-only diarization; no decoder generation",
+        "require_gpu_compute": true,
+        "source_identity": {
+          "source": {
+            "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+            "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+          },
+          "checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+          "source_receipt_sha256": "dcf809cf873c98fe730dbc26831504290c31cc65bb0436da27f8716518f20e57",
+          "archive_receipt_sha256": "e36ae8e597adc955483af1fb859d976695f027b38dc09536e75ec029f3b7528f",
+          "hash_verification_scope": "sealed compute source SHA256 matches NAS native sha256sum of exact SSH/tee written stream; pipefail transfer completed0, size checked and fsynced; destination is native Btrfs reflink of sealed stage; no independent destination reread hash"
+        },
+        "encoder_conversion_receipt_sha256": "e665b58471597e7f917b335dffa2dcc2d400d1183acf30b04248c133a0253e06",
+        "encoder_precision": "F32-mode",
+        "audio_sha256": "3e2560b19bee6952c7c7ce041b0f1ea8a7ea9468044c4eea79d2a2c67e24ab0f",
+        "load_seconds": 3.3045947779901326,
+        "inference_wall_seconds": 4.639326467877254,
+        "inference_provenance": {
+          "encoder": {
+            "backend": "Vulkan0",
+            "device": "AMD Radeon 8060S Graphics (RADV STRIX_HALO)",
+            "execution_verified": true
+          },
+          "decoder": {
+            "backend": "",
+            "device": "",
+            "execution_verified": false
+          }
+        },
+        "postprocessing": "same native CallHome as dedicated3; frozen before scoring",
+        "postprocessing_parameters": {
+          "onset": 0.641,
+          "offset": 0.561,
+          "pad_onset": 0.229,
+          "pad_offset": 0.079,
+          "min_duration_on": 0.511,
+          "min_duration_off": 0.296
+        }
+      },
+      "posterior": {
+        "file": "posteriors.f32",
+        "sha256": "e1796109982eaa43845c28d2f5ed6910bbec2002c4953dce17ff48bbf0eb304d",
+        "dtype": "float32-le",
+        "frames": 104936,
+        "speakers": 8,
+        "frame_seconds": 0.01,
+        "base_frame": 0
+      },
+      "same_reference_mapping": true,
+      "raw_posterior_max_abs": 0.26028549671173096,
+      "raw_posterior_mean_abs": 0.0006531913531944156,
+      "F16_result_sha256": "6cb382beb91e7d5001c051f016b45b032b90e030a2afb9a72f25d52a38f183a2",
+      "F32mode_result_sha256": "13085913aacfc4f48ce50d4ce94646437ad27547fc776d453bebf61e85a703fe"
+    },
+    {
+      "fixture": "heldout",
+      "baseline_F16_score": {
+        "audio_duration_seconds": 600.0,
+        "complete": true,
+        "covered_until_seconds": 600.0,
+        "fixture_id": "ami-is1009a-heldout",
+        "hypothesis_speaker_count": 4,
+        "input_coverage_fraction": 1.0,
+        "input_sha256_verified": true,
+        "metric_versions": {
+          "meeteval": "0.4.3",
+          "numpy": "2.5.5",
+          "pyannote.core": "6.1.0",
+          "pyannote.metrics": "4.3.0",
+          "scipy": "1.18.1"
+        },
+        "model": "NVIDIA-Nemotron-3.5-Transcribe:encoder-only:F16",
+        "permutation_scope": "one mapping per entire fixture; no chunk reassignment",
+        "point_word_timestamps": 0,
+        "protocols": [
+          {
+            "collar_half_width_seconds": 0.0,
+            "der": {
+              "confusion": 27.5369999999999,
+              "correct": 399.09900000000033,
+              "diarization error rate": 0.24615192974442882,
+              "false alarm": 35.992999999999185,
+              "missed detection": 55.034,
+              "total": 481.67000000000024
+            },
+            "jer": 0.3822799623869868,
+            "mapping": {
+              "slot:0": "FIO089",
+              "slot:1": "FIE088",
+              "slot:2": "FIO087",
+              "slot:3": "FIO084"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.0
+          },
+          {
+            "collar_half_width_seconds": 0.25,
+            "der": {
+              "confusion": 17.888000000000048,
+              "correct": 302.3610000000001,
+              "diarization error rate": 0.16404036429053243,
+              "false alarm": 4.959999999999919,
+              "missed detection": 35.51099999999986,
+              "total": 355.76000000000005
+            },
+            "jer": 0.3396690284197516,
+            "mapping": {
+              "slot:0": "FIO089",
+              "slot:1": "FIE088",
+              "slot:2": "FIO087",
+              "slot:3": "FIO084"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.5
+          }
+        ],
+        "receipts": {
+          "hypothesis_sha256": "57f804f64cc4cebf562c24f55d6fa55ac61bbedd148901d902a37f38147884ab",
+          "reference_sha256": "bed713c3afc343d5200f629b8ef9e7fd18961ab06c1dd0dc54269023ec1ffcef",
+          "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+        },
+        "reference_protocol": "AMI manual annotations 1.6.2; pyannote words-only RTTM; whole-audio UEM",
+        "reference_speaker_count": 4,
+        "schema_version": 1,
+        "speaker_count_absolute_error": 0,
+        "status": "complete",
+        "timing_kind": "native",
+        "word_metrics": null
+      },
+      "candidate_F32mode_score": {
+        "audio_duration_seconds": 600.0,
+        "complete": true,
+        "covered_until_seconds": 600.0,
+        "fixture_id": "ami-is1009a-heldout",
+        "hypothesis_speaker_count": 4,
+        "input_coverage_fraction": 1.0,
+        "input_sha256_verified": true,
+        "metric_versions": {
+          "meeteval": "0.4.3",
+          "numpy": "2.5.5",
+          "pyannote.core": "6.1.0",
+          "pyannote.metrics": "4.3.0",
+          "scipy": "1.18.1"
+        },
+        "model": "NVIDIA-Nemotron-3.5-Transcribe:encoder-only:F32-mode",
+        "permutation_scope": "one mapping per entire fixture; no chunk reassignment",
+        "point_word_timestamps": 0,
+        "protocols": [
+          {
+            "collar_half_width_seconds": 0.0,
+            "der": {
+              "confusion": 31.030999999999644,
+              "correct": 389.1140000000005,
+              "diarization error rate": 0.26099196545352443,
+              "false alarm": 33.15599999999941,
+              "missed detection": 61.52500000000012,
+              "total": 481.67000000000024
+            },
+            "jer": 0.4340569021608567,
+            "mapping": {
+              "slot:0": "FIO089",
+              "slot:1": "FIE088",
+              "slot:2": "FIO087",
+              "slot:3": "FIO084"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.0
+          },
+          {
+            "collar_half_width_seconds": 0.25,
+            "der": {
+              "confusion": 19.21599999999991,
+              "correct": 296.84400000000005,
+              "diarization error rate": 0.1783730604902179,
+              "false alarm": 4.541999999999913,
+              "missed detection": 39.70000000000011,
+              "total": 355.76000000000005
+            },
+            "jer": 0.3912501456263143,
+            "mapping": {
+              "slot:0": "FIO089",
+              "slot:1": "FIE088",
+              "slot:2": "FIO087",
+              "slot:3": "FIO084"
+            },
+            "overlap_included": true,
+            "pyannote_collar_seconds": 0.5
+          }
+        ],
+        "receipts": {
+          "hypothesis_sha256": "0af063130b961043c87dc4349abe57e78b05bd716d748ccba737748a40c70a64",
+          "reference_sha256": "bed713c3afc343d5200f629b8ef9e7fd18961ab06c1dd0dc54269023ec1ffcef",
+          "scorer_sha256": "dcaeff5d2b0fd7427ea06c89fdf67b9b5b7825759e1907414865064168fab7e4"
+        },
+        "reference_protocol": "AMI manual annotations 1.6.2; pyannote words-only RTTM; whole-audio UEM",
+        "reference_speaker_count": 4,
+        "schema_version": 1,
+        "speaker_count_absolute_error": 0,
+        "status": "complete",
+        "timing_kind": "native",
+        "word_metrics": null
+      },
+      "baseline_runtime": {
+        "argv": [
+          "dotfiles/tools/diarization-bench/diarizer_salm_native.py",
+          "--audio",
+          "heldout-fixtures/ami-is1009a-heldout/audio.wav",
+          "--fixture-id",
+          "ami-is1009a-heldout",
+          "--model",
+          "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "--encoder",
+          "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+          "--library",
+          "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+          "--output-dir",
+          "runs/salm35-encoder-heldout-r1"
+        ],
+        "adapter_sha256": "6f44053c8bc78c4ce20a085d4ab9a892dae7d6484060bbfd436ec99a262532f1",
+        "python": "/nix/store/b27pfnr0b9d0xqjfasrh6nr0lwpfp4zl-python3-3.14.10/bin/python3",
+        "library": "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+        "library_sha256": "e95594c37889974c5551ad99c6071bfecf09f15cc64a57a6c3f026c32ab0ff4f",
+        "decoder_path": "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+        "decoder_sha256": "001bea92194596abe971528cf903efe2970f766ac809e4b46381d8567e2dfa30",
+        "encoder_path": "/var/lib/local-models/nemotron-3.5-transcribe-iq4-nl-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+        "encoder_sha256": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+        "checkpoint_revision": "6a0b4021f8a4d09d2cbc48ef27193564b0c21510",
+        "sdk_source": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+        "task": "native encoder-only diarization; no decoder generation",
+        "require_gpu_compute": true,
+        "audio_sha256": "60f57701505cc0866785fa49393e22ff267e10c31ae348ab9ffba614e21b236b",
+        "load_seconds": 3.636676035122946,
+        "inference_wall_seconds": 2.376956769032404,
+        "inference_provenance": {
+          "encoder": {
+            "backend": "Vulkan0",
+            "device": "AMD Radeon 8060S Graphics (RADV STRIX_HALO)",
+            "execution_verified": true
+          },
+          "decoder": {
+            "backend": "",
+            "device": "",
+            "execution_verified": false
+          }
+        },
+        "postprocessing": "same native CallHome as dedicated3; frozen before scoring",
+        "postprocessing_parameters": {
+          "onset": 0.641,
+          "offset": 0.561,
+          "pad_onset": 0.229,
+          "pad_offset": 0.079,
+          "min_duration_on": 0.511,
+          "min_duration_off": 0.296
+        }
+      },
+      "candidate_runtime": {
+        "argv": [
+          "dotfiles/tools/diarization-bench/diarizer_salm_native.py",
+          "--audio",
+          "/tmp/gufo-diarization-bench/heldout-fixtures/ami-is1009a-heldout/audio.wav",
+          "--fixture-id",
+          "ami-is1009a-heldout",
+          "--model",
+          "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "--encoder",
+          "/mnt/library/weights/nemotron-3.5-transcribe-encoder-f32-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F32.gguf",
+          "--library",
+          "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+          "--output-dir",
+          "/tmp/gufo-diarization-bench/runs/salm35-encoder-f32-heldout-r1",
+          "--encoder-precision",
+          "F32-mode",
+          "--source-receipt",
+          "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/q4.receipt.json",
+          "--archive-receipt",
+          "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/q4.archive.json",
+          "--encoder-receipt",
+          "/mnt/library/weights/nemotron-3.5-transcribe-encoder-f32-reference/comparison.json"
+        ],
+        "adapter_sha256": "8e377eb924998d6ffadaf765466dfa296bbd74135cb32bf415a7fcd04c2750f5",
+        "python": "/nix/store/b27pfnr0b9d0xqjfasrh6nr0lwpfp4zl-python3-3.14.10/bin/python3",
+        "library": "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3/lib/libnemo_speech_asr_c.so.3",
+        "library_sha256": "e95594c37889974c5551ad99c6071bfecf09f15cc64a57a6c3f026c32ab0ff4f",
+        "decoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-iq4-nl-source-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+        "decoder_sha256": "4bfe4655e88644c30ffab2376c6a0c8a0bf1ed083a65cd4924505ddc5f81b2c6",
+        "encoder_path": "/mnt/library/weights/nemotron-3.5-transcribe-encoder-f32-reference/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F32.gguf",
+        "encoder_sha256": "0053fb9fc78e620d7efa469a193d04a3b00fa80d39eeaebd8cb60cc51311dc4d",
+        "checkpoint_revision": "16ec754cea39dacada9cf72aa512a47618e5e761",
+        "sdk_source": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+        "task": "native encoder-only diarization; no decoder generation",
+        "require_gpu_compute": true,
+        "source_identity": {
+          "source": {
+            "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+            "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+          },
+          "checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+          "source_receipt_sha256": "dcf809cf873c98fe730dbc26831504290c31cc65bb0436da27f8716518f20e57",
+          "archive_receipt_sha256": "e36ae8e597adc955483af1fb859d976695f027b38dc09536e75ec029f3b7528f",
+          "hash_verification_scope": "sealed compute source SHA256 matches NAS native sha256sum of exact SSH/tee written stream; pipefail transfer completed0, size checked and fsynced; destination is native Btrfs reflink of sealed stage; no independent destination reread hash"
+        },
+        "encoder_conversion_receipt_sha256": "e665b58471597e7f917b335dffa2dcc2d400d1183acf30b04248c133a0253e06",
+        "encoder_precision": "F32-mode",
+        "audio_sha256": "60f57701505cc0866785fa49393e22ff267e10c31ae348ab9ffba614e21b236b",
+        "load_seconds": 2.2668400921393186,
+        "inference_wall_seconds": 2.235404562205076,
+        "inference_provenance": {
+          "encoder": {
+            "backend": "Vulkan0",
+            "device": "AMD Radeon 8060S Graphics (RADV STRIX_HALO)",
+            "execution_verified": true
+          },
+          "decoder": {
+            "backend": "",
+            "device": "",
+            "execution_verified": false
+          }
+        },
+        "postprocessing": "same native CallHome as dedicated3; frozen before scoring",
+        "postprocessing_parameters": {
+          "onset": 0.641,
+          "offset": 0.561,
+          "pad_onset": 0.229,
+          "pad_offset": 0.079,
+          "min_duration_on": 0.511,
+          "min_duration_off": 0.296
+        }
+      },
+      "posterior": {
+        "file": "posteriors.f32",
+        "sha256": "a51787f90f41977680bc930ad87d749fca43faadd6efb440e8870e6bd564f77e",
+        "dtype": "float32-le",
+        "frames": 60001,
+        "speakers": 8,
+        "frame_seconds": 0.01,
+        "base_frame": 0
+      },
+      "same_reference_mapping": true,
+      "raw_posterior_max_abs": 0.8079188466072083,
+      "raw_posterior_mean_abs": 0.005195125937461853,
+      "F16_result_sha256": "57f804f64cc4cebf562c24f55d6fa55ac61bbedd148901d902a37f38147884ab",
+      "F32mode_result_sha256": "0af063130b961043c87dc4349abe57e78b05bd716d748ccba737748a40c70a64"
+    }
+  ]
+}

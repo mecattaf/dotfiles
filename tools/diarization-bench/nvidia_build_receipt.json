@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "host": "strix-coordinator",
+  "source_repo": "NVIDIA/NeMo-Speech.cpp",
+  "source_revision": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+  "llama_cpp_revision": "bd4f514db14d87fded667787a7a963bfbaa98e89",
+  "patch_file": "nvidia_cli_details.patch",
+  "patch_sha256": "5a3b1ffa516cdc504c6de6b7e16034992a4c6d745e97f6f1bfd3103a12d4bcf3",
+  "modified_source_sha256": "ccfbcb420b69cfe4a7123308612acaa5466c04641d255a3d5affd11a80f6a78a",
+  "binary": "/tmp/gufo-diarization-bench/NeMo-Speech.cpp/build/vulkan-asr/bin/nemo-speech",
+  "binary_sha256": "7303d63086ece6146318391babd2ebb664fd70fdf6ed079d403d74bd77574528",
+  "version_output": "nemo-speech 0.3.1",
+  "build_host_nix_free_before_configure_gib": 260,
+  "build_host_nix_free_before_final_build_gib": 238,
+  "configure_passed": true,
+  "build_passed": true,
+  "jobs": 4,
+  "nice": 19,
+  "runtime_isolation": "/home/tom/.local/bin/runtime-test",
+  "gpu_access_used": false,
+  "checks": [
+    "version printed under GPU-masked runtime-test",
+    "transcribe --help printed under GPU-masked runtime-test",
+    "binary contains benchmark details serializer",
+    "Python normalization preserves simultaneous activity and words, same slot labels, partial alignment and missing native evidence failure"
+  ],
+  "known_warnings": [
+    "upstream unused variables, deprecated ggml_flash_attn_ext_set_prec, missing aggregate initializers",
+    "exported checkout has no .git metadata; explicit source and patch hashes supplied"
+  ]
+}

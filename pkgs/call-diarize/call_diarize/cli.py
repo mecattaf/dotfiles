@@ -52,12 +52,38 @@ DEFAULT_CONTEXT = (
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         prog="call-diarize",
+        allow_abbrev=False,
         description=(
             "Turn near.wav, far.wav, and mix.wav in one call directory into a "
-            "GPU-backed Thomas/Remote transcript with VibeVoice-ASR-Streaming-7B."
+            "GPU-backed transcript. VibeVoice uses physical near/far identity; "
+            "the opt-in Gufo backend diarizes the complete mixed recording."
         ),
     )
     result.add_argument("call_dir", type=Path, help="recording directory")
+    result.add_argument(
+        "--asr-backend", choices=("vibevoice", "gufo"),
+        default=os.environ.get("CALL_DIARIZE_ASR_BACKEND") or "vibevoice",
+        help="ASR backend; Gufo processes the complete mixed recording into separate candidate artifacts",
+    )
+    result.add_argument(
+        "--asr-endpoint", default=os.environ.get("CALL_DIARIZE_ASR_URL") or DEFAULT_INFERENCE_URL,
+        metavar="URL", help="Gufo ASR base URL or /v1/audio/transcriptions URL",
+    )
+    result.add_argument("--asr-model", default="nemotron-3.5-transcribe")
+    result.add_argument(
+        "--asr-revision", default=None,
+        help="Explicit checkpoint/Gufo/extension revision (empty leaves output unpinned); otherwise use the selected model's configured revision",
+    )
+    result.add_argument("--asr-timeout", type=int, default=3600)
+    result.add_argument(
+        "--asr-max-tokens", type=int,
+        help="Gufo output token cap (default: ceil(6 × seconds) + 24; VibeVoice-ASR JSON: ceil(12 × seconds) + 256; at most 65536)",
+    )
+    result.add_argument(
+        "--gufo-output-dir", type=Path,
+        help="Gufo artifacts directory, overriding configured publication (manual default: CALL/gufo-candidate)",
+    )
+    result.set_defaults(gufo_publish=os.environ.get("CALL_DIARIZE_GUFO_PUBLISH", "").lower() in {"true", "1"})
     result.add_argument(
         "--force",
         action="store_true",
@@ -437,6 +463,11 @@ def _publish(path: Path, text: str, force: bool) -> None:
 
 
 def execute(args: argparse.Namespace) -> int:
+    if args.asr_backend == "gufo":
+        from .gufo import execute as execute_gufo
+
+        hotwords = collect_hotwords(args.hotwords, args.hotwords_file)
+        return execute_gufo(args, hotwords)
     call_dir = args.call_dir.expanduser().resolve()
     transcript_path = call_dir / "transcript.md"
     review_path = call_dir / "review-queue.md"

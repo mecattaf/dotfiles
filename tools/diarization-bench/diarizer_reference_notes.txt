@@ -1,0 +1,86 @@
+Reference adapter preparation (2026-12-10; offline after-call scope)
+
+At this preparation handoff, no inference or GPU query had run. Tom later
+allowed an early GPU check at 02:05 UTC, superseding the original 03:50:37 UTC
+gate. The root agent owns the occupancy decision and shared GPU lock. Commands
+below are adapter invocations to place INSIDE that guard and runtime-test.
+They are not background services or a deployment.
+
+Compute checkout prefix: /tmp/gufo-diarization-bench/dotfiles
+Script prefix: tools/diarization-bench
+All paths below are on strix-coordinator. Invoke with fleet-exec and run
+inside /home/tom/.local/bin/runtime-test using the approved GPU allowance.
+The launcher is standard-library Python; use the installed Python3.13:
+/nix/store/pbdy5h9sjs92a37gq9sspg2797q4j4fa-python3-3.13.14/bin/python3
+
+Example adapter argv (substitute the actual public fixture WAV/id/output):
+
+python3 tools/diarization-bench/diarizer_python.py --family modern -- \
+  tools/diarization-bench/diarizer_reference.py \
+  --audio PUBLIC_FIXTURE.wav --fixture-id FIXTURE_ID \
+  --model-dir /tmp/gufo-diarization-bench/models/nemotron-3-diarization-reference \
+  --model-revision 52a432672732425e4c19765b9fec9b5810e6f4ba \
+  --mode recording --device cuda --dtype float32 --output NEW_OUTPUT.json
+
+python3 tools/diarization-bench/diarizer_python.py --family modern -- \
+  tools/diarization-bench/vibevoice_offline.py \
+  --audio PUBLIC_FIXTURE.wav --fixture-id FIXTURE_ID \
+  --model-dir ROOT_STAGED_VIBEVOICE_ASR_HF_DIRECTORY \
+  --model-revision f22241c2062b3b25272bf117397e03d73381037a \
+  --mode recording --output NEW_OUTPUT.json
+
+python3 tools/diarization-bench/diarizer_python.py --family streaming -- \
+  tools/diarization-bench/vibevoice_reference.py \
+  --audio PUBLIC_FIXTURE.wav --fixture-id FIXTURE_ID \
+  --model-dir /var/lib/local-models/vibevoice-asr-streaming-7b-bf16 \
+  --model-revision 60d858b518b4e19d404af3737f848fc185b30177 \
+  --mode recording --output NEW_OUTPUT.json
+
+Prepared environments:
+- /tmp/gufo-diarization-bench/vibevoice-venv: materialized from installed
+  call-diarize's uv.lock with --frozen --offline --no-install-project and
+  UV_PROJECT_ENVIRONMENT pointing here. No live venv was touched.
+- /tmp/gufo-diarization-bench/nemotron-reference-venv: modern Transformers
+  5.28.0.dev0 at source c354f11433419623ffe961c10ff62c0293430883, exact Python
+  dependencies in diarizer_requirements.txt. No torch wheel was installed.
+- diarizer_python.py reads the installed wrapper's static Nix paths and its
+  one-line ROCm LD_LIBRARY_PATH hook as data; no shell fragment is sourced.
+  The modern family imports only existing Torch from that bundle, keeping
+  the modern hub/tokenizer/Transformers venv distinct from the old baseline.
+
+CPU-only checks completed on compute under runtime-test with CUDA/HIP/ROCR
+visible-device variables empty and no GPU device access:
+- Old Microsoft model and processor import with Transformers4.57.6.
+- Native Nemotron3 and offline VibeVoice model imports with Transformers5.28.
+- Both use installed Torch2.11.0+ROCm7.15.0a20260719.
+- Nemotron processor/config loads local snapshot; 16kHz silence produces
+  [1,101,128] features; synthetic CPU logits decode exact 0-.2s speaker0,
+  .2-.4s speaker1 activity. Eight-speaker head config checked.
+- Five adapter/launcher modules parsed successfully.
+
+Evidence contract:
+Exclusive output JSON and adjacent .raw.jsonl, never overwritten; schema1,
+fixture_id, model, timing_kind, status, audio_duration, covered_until,
+segments with start/end/speaker/text as applicable, produces_text flag.
+Raw generated text, token IDs or per-frame logits remain available.
+Runtime includes exact argv, installed wrapper SHA256, script SHA256,
+checkpoint directory/revision, source audio SHA256, versions, load/wall/
+compute times, and GPU peaks when inference actually runs.
+
+Offline VibeVoice-ASR-HF uses native Start/End/Speaker/Content output.
+Malformed/truncated JSON, missing EOS and invalid ranges make partial status;
+no repair, realignment or speaker assignment is invented. It retains native
+processor complete-segment salvage only as partial evidence. No word timing.
+Default acoustic tokenizer chunk size is left to the exact model config;
+--acoustic-tokenizer-chunk-size can explicitly override a multiple of3200.
+This source reads acoustic_tokenizer_chunk_size; do not assume the model
+card's older tokenizer_chunk_size spelling configures this pinned version.
+
+Installed Streaming7B is an extra historical comparator, run unpaced.
+Its times are chunk_bounds, not native speech boundaries. The default102
+chunk reset is preserved, and anonymous identities are namespaced per
+session. No ground-truth-assisted identity linking crosses a reset.
+
+Nemotron3 reference uses the native HF fixed0.5 threshold extractor. This
+is not the tuned NeMo postprocessing recipe; compare that contract explicitly
+when qualifying a native implementation. It produces no transcript.

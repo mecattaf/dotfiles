@@ -673,6 +673,36 @@
             ;
           # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
           gufo = inputs.gufo.packages.${system}.release;
+          call-diarize-reference = pkgs.call-diarize;
+          nemo-speech-cpp =
+            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage ./pkgs/nemo-speech-cpp
+              { };
+          gufo-call-diarization = pkgs.callPackage ./pkgs/gufo-call-diarization.nix {
+            gufo = inputs.gufo.packages.${system}.default;
+            nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
+            aotriton = self.packages.${system}.call-diarization-aotriton;
+            # Identify the actual extension tree. Updating a benchmark report
+            # or a host option must not rebuild an unchanged inference binary.
+            extensionRevision = "nix-source:${
+              builtins.baseNameOf (
+                toString (
+                  builtins.path {
+                    path = ./pkgs/gufo-extensions/call-diarization;
+                    name = "call-diarization";
+                  }
+                )
+              )
+            }";
+          };
+          call-diarization-aotriton =
+            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage
+              ./pkgs/gufo-extensions/call-diarization/nix/aotriton-source.nix
+              {
+                hipRuntime = inputs.gufo.packages.${system}.default.rocmPackages.clr;
+                deviceLibs = inputs.gufo.packages.${system}.default.rocmPackages.rocm-device-libs;
+              };
+          # Compatibility name for the existing NVIDIA route module.
+          gufo-nemotron-speech = self.packages.${system}.gufo-call-diarization;
           d3-torch-rocm = strixAi.torch-rocm.override {
             wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
           };
@@ -2814,10 +2844,13 @@
             == nixpkgs.lib.sort builtins.lessThan [
               "d3-ultra-bf16"
               "hy-memory-30b-a3b-bf16"
+              "nemotron-3.5-transcribe-iq4-nl-reference"
               "qwen38-flash-next-gguf"
               "qwen3-asr-1.7b"
               "qwen3-tts-12hz-1.7b-base"
               "qwen-image-2.1"
+              "vibevoice-asr-dflash2-bf16-reference"
+              "vibevoice-asr-hf-reference"
               "vibevoice-asr-streaming-7b-bf16"
               "qwen3-tts-1.7b-base-q8-0"
               "qwen-k2so-midway-b"
@@ -2830,6 +2863,9 @@
               nixpkgs.lib.subtractLists [
                 "d3-ultra-bf16"
                 "hy-memory-30b-a3b-bf16"
+                "nemotron-3.5-transcribe-iq4-nl-reference"
+                "vibevoice-asr-dflash2-bf16-reference"
+                "vibevoice-asr-hf-reference"
                 "qwen3-embedding-8b-q8-gguf"
               ] strix.services.local-models.artifacts
             );
@@ -2847,6 +2883,7 @@
               "d3-ultra-bf16"
               "hy-memory-30b-a3b-bf16"
               "minimax-h3-fl2va"
+              "nemotron-3.5-transcribe-iq4-nl-reference"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"
               "qwen3-asr-1.7b"
@@ -2855,6 +2892,8 @@
               "qwen3-tts-12hz-1.7b-base"
               "qwen3-tts-tokenizer-f32"
               "qwen38-flash-next-gguf"
+              "vibevoice-asr-dflash2-bf16-reference"
+              "vibevoice-asr-hf-reference"
               "vibevoice-asr-streaming-7b-bf16"
             ];
           # No row is gated: Tom accepted the MiniMax H3 licence on 2026-10-25,

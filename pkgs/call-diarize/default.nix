@@ -16,14 +16,33 @@
   util-linux,
   utility-storage,
   torchRocm,
+  defaultAsrBackend ? "vibevoice",
+  defaultAsrEndpoint ? "",
+  defaultAsrRevision ? "",
+  defaultAsrModelRevisions ? { },
+  defaultGufoPublish ? false,
+  includePythonReference ? true,
 }:
+assert lib.elem defaultAsrBackend [
+  "vibevoice"
+  "gufo"
+];
+assert includePythonReference || defaultAsrBackend == "gufo";
+assert builtins.isAttrs defaultAsrModelRevisions;
+assert lib.all (
+  model:
+  model != ""
+  && builtins.isString defaultAsrModelRevisions.${model}
+  && defaultAsrModelRevisions.${model} != ""
+) (builtins.attrNames defaultAsrModelRevisions);
 let
   version = "2.0.0";
   callRecord = ../../home/dot_local/bin/call-record;
   # What `call-record stop` hands a closed recording to since 2026-10-10 (Tally retired): tested here end to
   # end against a fake systemd-run, because this package is the diarizer it starts.
   callDiarizeStart = ../../home/dot_local/bin/call-diarize-start;
-  python = torchRocm.pythonModule;
+  callDiarizeRemote = ../../home/dot_local/bin/call-diarize-remote;
+  python = if includePythonReference then torchRocm.pythonModule else python313;
   pythonPackages = python313Packages;
   sitePackages = pythonPackages.python.sitePackages;
 
@@ -141,6 +160,7 @@ stdenvNoCC.mkDerivation {
 
   checkPhase = ''
     export LOCAL_MODEL_ENDPOINT=${(import ../../lib/local-model.nix).endpoint}
+    export CALL_DIARIZE_REMOTE_SCRIPT=${callDiarizeRemote}
     runHook preCheck
     ${bash}/bin/bash -n \
       ${callRecord} \
@@ -153,19 +173,21 @@ stdenvNoCC.mkDerivation {
       ${callDiarizeStart}
     PYTHONPATH=$PWD ${python313}/bin/python -m unittest discover -s tests -v
     ${python313}/bin/python -m compileall -q call_diarize
-    # The runtime path must import upstream's streaming classes against the
-    # pinned transformers, with exactly one huggingface-hub (no GPU needed).
-    PYTHONNOUSERSITE=1 PYTHONPATH=$PWD:${runtimePythonPath} HOME=$TMPDIR \
-      TRANSFORMERS_OFFLINE=1 HF_HUB_OFFLINE=1 \
-      ${python}/bin/python3 -c '
-    import huggingface_hub, transformers
-    assert transformers.__version__ == "4.57.6", transformers.__version__
-    assert huggingface_hub.__version__ == "0.36.2", huggingface_hub.__version__
-    from vibevoice.modular.modeling_vibevoice_asr import VibeVoiceASRForConditionalGeneration
-    from vibevoice.processor.vibevoice_asr_processor import VibeVoiceASRProcessor
-    assert hasattr(VibeVoiceASRForConditionalGeneration, "streaming_generate_step")
-    import call_diarize.asr
-    '
+    ${lib.optionalString includePythonReference ''
+      # The reference runtime must import upstream's streaming classes against the
+      # pinned transformers, with exactly one huggingface-hub (no GPU needed).
+      PYTHONNOUSERSITE=1 PYTHONPATH=$PWD:${runtimePythonPath} HOME=$TMPDIR \
+        TRANSFORMERS_OFFLINE=1 HF_HUB_OFFLINE=1 \
+        ${python}/bin/python3 -c '
+      import huggingface_hub, transformers
+      assert transformers.__version__ == "4.57.6", transformers.__version__
+      assert huggingface_hub.__version__ == "0.36.2", huggingface_hub.__version__
+      from vibevoice.modular.modeling_vibevoice_asr import VibeVoiceASRForConditionalGeneration
+      from vibevoice.processor.vibevoice_asr_processor import VibeVoiceASRProcessor
+      assert hasattr(VibeVoiceASRForConditionalGeneration, "streaming_generate_step")
+      import call_diarize.asr
+      '
+    ''}
     runHook postCheck
   '';
 
@@ -177,27 +199,46 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${bash}/bin/bash $out/bin/call-diarize \
       --add-flags "$out/libexec/call-diarize/launcher.sh" \
       --prefix PATH : ${
-        lib.makeBinPath [
-          coreutils
-          ffmpeg
-          uv
-        ]
+        lib.makeBinPath (
+          [
+            coreutils
+            ffmpeg
+          ]
+          ++ lib.optional includePythonReference uv
+        )
       } \
       --set-default LOCAL_MODEL_ENDPOINT ${(import ../../lib/local-model.nix).endpoint} \
+      --set-default CALL_DIARIZE_ASR_BACKEND ${lib.escapeShellArg defaultAsrBackend} \
+      --set-default CALL_DIARIZE_ASR_URL ${lib.escapeShellArg defaultAsrEndpoint} \
+      --set-default CALL_DIARIZE_ASR_REVISION ${lib.escapeShellArg defaultAsrRevision} \
+      --set-default CALL_DIARIZE_ASR_MODEL_REVISIONS ${lib.escapeShellArg (builtins.toJSON defaultAsrModelRevisions)} \
+      --set-default CALL_DIARIZE_GUFO_PUBLISH ${lib.escapeShellArg (lib.boolToString defaultGufoPublish)} \
       --set CALL_DIARIZE_ENVIRONMENT_ID ${lib.escapeShellArg environmentId} \
       --set CALL_DIARIZE_PROJECT "$out/libexec/call-diarize" \
       --set CALL_DIARIZE_PYTHON ${lib.escapeShellArg "${python}/bin/python3"} \
-      --set CALL_DIARIZE_PYTHONPATH "$out/libexec/call-diarize:${runtimePythonPath}" \
-      --set CALL_DIARIZE_TORCH_ROOT ${lib.escapeShellArg (toString torchRocm)}
+      ${
+        if includePythonReference then
+          ''
+            --set CALL_DIARIZE_PYTHONPATH "$out/libexec/call-diarize:${runtimePythonPath}" \
+            --set CALL_DIARIZE_TORCH_ROOT ${lib.escapeShellArg (toString torchRocm)}
+          ''
+        else
+          ''
+            --set CALL_DIARIZE_GUFO_ONLY 1
+          ''
+      }
     runHook postInstall
   '';
 
   passthru = {
+    inherit includePythonReference;
+  }
+  // lib.optionalAttrs includePythonReference {
     inherit runtimePythonPath transformers vibevoiceSource;
   };
 
   meta = {
-    description = "GPU-backed VibeVoice-ASR-Streaming-7B transcription for split call recordings";
+    description = "Call transcription with split-channel VibeVoice or opt-in whole-recording Gufo diarization";
     license = lib.licenses.mit;
     platforms = [ "x86_64-linux" ];
     mainProgram = "call-diarize";

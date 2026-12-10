@@ -203,6 +203,8 @@ let
             // (builtins.fromJSON (builtins.readFile ./gufo-models.json))
             // (builtins.fromJSON (builtins.readFile ./decision-models.json))
             // (builtins.fromJSON (builtins.readFile ./embedding-models.json))
+            // (builtins.fromJSON (builtins.readFile ./nemotron-speech-models.json))
+            // (builtins.fromJSON (builtins.readFile ./vibevoice-models.json))
             // {
               "qwen3-tts-1.7b-base-q8-0" = mkSingleFileArtifact {
                 maker = "Qwen";
@@ -227,9 +229,11 @@ let
                 notes = "Matching full-precision codec for ServeurpersoCom Qwen TTS GGUFs.";
               };
 
-              # ── the one diarization model: VibeVoice-ASR-Streaming-7B ──────
-              # Tom, 2026-09-16: the only diarization model; call-diarize loads it
-              # on the coordinator. Complete snapshot including its own streaming
+              # ── original VibeVoice-ASR-Streaming-7B checkpoint ────────────
+              # Tom's 2026-09-16 selection is retained alongside the native
+              # NVIDIA/offline Microsoft bundle exception authorized 2026-12-10.
+              # The September legacy call-diarize audition ran on coordinator.
+              # Complete snapshot including its own streaming
               # tokenizer (<|text_chunk_end|> = 151665); never pair it with a
               # plain Qwen2.5 tokenizer.
               vibevoice-asr-streaming-7b-bf16 = {

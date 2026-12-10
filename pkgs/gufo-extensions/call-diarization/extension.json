@@ -1,0 +1,360 @@
+{
+  "schema": 1,
+  "name": "call_diarization",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.78",
+  "entry": "call_diarization_register",
+  "registration_target": "gufo_call_diarization",
+  "depends": [],
+  "platforms": [
+    "linux"
+  ],
+  "providers": [
+    {
+      "id": "nemotron-transcribe",
+      "capability": "speech_recognition",
+      "keys": [
+        "gguf:nemotron_h_moe"
+      ],
+      "model_ids": [
+        "nemotron-3.5-transcribe"
+      ],
+      "target": "gufo_call_diarization",
+      "entry": "nemotron_transcribe_provider_register",
+      "serving": {
+        "hip": false
+      }
+    },
+    {
+      "id": "vibevoice-asr",
+      "capability": "speech_recognition",
+      "keys": [
+        "safetensors:vibevoice_asr"
+      ],
+      "model_ids": [
+        "vibevoice-asr"
+      ],
+      "target": "gufo_call_diarization_vibevoice_hip",
+      "entry": "vibevoice_asr_provider_register",
+      "serving": {
+        "hip": true
+      }
+    },
+    {
+      "id": "vibevoice-asr-streaming",
+      "capability": "speech_recognition",
+      "keys": [
+        "safetensors:vibevoice"
+      ],
+      "model_ids": [
+        "vibevoice-asr-streaming-7b"
+      ],
+      "target": "gufo_call_diarization_vibevoice_hip",
+      "entry": "vibevoice_asr_streaming_provider_register",
+      "serving": {
+        "hip": true
+      }
+    }
+  ],
+  "targets": {
+    "gufo_call_diarization": {
+      "requires": []
+    },
+    "nemotron_transcribe_runner_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "gufo_call_diarization_vibevoice_hip": {
+      "requires": [
+        "hip",
+        "linux"
+      ]
+    },
+    "vibevoice_contract_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_tokenizer_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_component_trace": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_streaming_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_streaming_trace": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_model_files_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_dflash_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_attention_modes_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_dflash_runtime_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    }
+  },
+  "packages": [
+    {
+      "nix": "nemo-speech-cpp"
+    },
+    {
+      "pkg_config": "granite-aotriton"
+    }
+  ],
+  "options": [
+    {
+      "name": "--vibevoice-noise-seed",
+      "type": "integer",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr",
+        "vibevoice-asr-streaming"
+      ],
+      "help": "Seed for original VibeVoice acoustic VAE sampling (offline default 0; Streaming-7B default 42); sampling remains enabled."
+    },
+    {
+      "name": "--nemotron-speaker-segments",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "nemotron-transcribe"
+      ],
+      "help": "Native speaker activity postprocessing: callhome (default, NeMo hysteresis/padding) or native (original 0.5-threshold intervals). Words and speaker labels are unchanged."
+    },
+    {
+      "name": "--vibevoice-noise-mode",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr"
+      ],
+      "help": "Original acoustic VAE sampling (sample, default) or the official deterministic encoder mean (mean). The seed applies only to sample mode."
+    },
+    {
+      "name": "--vibevoice-attention-mode",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr",
+        "vibevoice-asr-streaming"
+      ],
+      "help": "Native decoder attention: eager (BF16 intermediate rounding), math (FP32 scores/probabilities), or aotriton (FlashAttention via AOTriton). Offline default aotriton; Streaming default eager. Streaming four-speaker quality is unqualified."
+    },
+    {
+      "name": "--vibevoice-draft",
+      "type": "string",
+      "commands": [
+        "serve asr",
+        "transcribe"
+      ],
+      "providers": [
+        "vibevoice-asr"
+      ],
+      "help": "Optional compatible DFlash2 safetensors file or checkpoint directory. Empty/off disables it. Requires AOTriton and exact full-vocabulary target verification; preserves target tokens."
+    }
+  ],
+  "licenses": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE.transformers",
+    "LICENSE.gufo",
+    "LICENSE.nemotron_asr",
+    "LICENSE.granite",
+    "LICENSE.vibevoice_c"
+  ],
+  "tests": [
+    {
+      "target": "nemotron_transcribe_runner_test",
+      "ctest": "nemotron_transcribe.runner",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_contract_test",
+      "ctest": "call_diarization.vibevoice_contract",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_streaming_test",
+      "ctest": "call_diarization.vibevoice_streaming",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_model_files_test",
+      "ctest": "call_diarization.vibevoice_model_files",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_dflash_test",
+      "ctest": "call_diarization.vibevoice_dflash",
+      "check_pr": true
+    }
+  ],
+  "test_labels": [
+    "nemotron-transcribe"
+  ],
+  "models": [
+    {
+      "id": "nemotron-3.5-transcribe",
+      "provider": "nemotron-transcribe",
+      "license": "OpenMDW-1.1",
+      "description": "NVIDIA Nemotron 3.5 Transcribe 30B-A4B: IQ4_NL decoder and matching F16 encoder; word timestamps and overlapping speaker activity",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "source": {
+            "hf": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+            "revision": "6a0b4021f8a4d09d2cbc48ef27193564b0c21510"
+          },
+          "include": [
+            "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+            "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+            "LICENSE",
+            "README.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vibevoice-asr",
+      "provider": "vibevoice-asr",
+      "license": "MIT",
+      "description": "Microsoft VibeVoice-ASR offline: original BF16 tensors, native timestamped utterances, speaker labels and rich events",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "microsoft/VibeVoice-ASR-HF",
+            "revision": "f22241c2062b3b25272bf117397e03d73381037a"
+          },
+          "include": [
+            "*.safetensors",
+            "model.safetensors.index.json",
+            "config.json",
+            "generation_config.json",
+            "processor_config.json",
+            "preprocessor_config.json",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "special_tokens_map.json",
+            "added_tokens.json",
+            "merges.txt",
+            "vocab.json",
+            "chat_template.jinja",
+            "LICENSE*",
+            "NOTICE*",
+            "README.md"
+          ]
+        },
+        {
+          "role": "draft",
+          "option": "--vibevoice-draft",
+          "install": "optional",
+          "entry": "model.safetensors",
+          "source": {
+            "hf": "Ar4ikov/VibeVoice-ASR-DFlash2-Drafter",
+            "revision": "795e2a5df698ecf54b99bd629aca50758d062be9"
+          },
+          "include": [
+            "model.safetensors"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vibevoice-asr-streaming-7b",
+      "provider": "vibevoice-asr-streaming",
+      "license": "MIT",
+      "description": "Experimental Microsoft Streaming-7B: original BF16 tensors, incremental audio and coarse chunk bounds; unqualified four-speaker diarization",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "microsoft/VibeVoice-ASR-Streaming-7B",
+            "revision": "60d858b518b4e19d404af3737f848fc185b30177"
+          },
+          "include": [
+            "*.safetensors",
+            "model.safetensors.index.json",
+            "config.json",
+            "generation_config.json",
+            "processor_config.json",
+            "preprocessor_config.json",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "special_tokens_map.json",
+            "added_tokens.json",
+            "merges.txt",
+            "vocab.json",
+            "chat_template.jinja",
+            "LICENSE*",
+            "NOTICE*",
+            "README.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

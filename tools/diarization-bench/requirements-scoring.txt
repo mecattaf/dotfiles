@@ -1,0 +1,2 @@
+pyannote.metrics==4.3.0
+meeteval==0.4.3
