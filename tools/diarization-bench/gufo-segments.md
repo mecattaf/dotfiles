@@ -7,7 +7,7 @@
 its additional live options do not supply timed segments. Neither the active
 SVG checkout nor production services were changed.
 
-The additive extension API record computes **0.3.77** on this release base.
+The additive extension API record computes **0.3.78** on this release base.
 It appends timed segment/word vectors with optional speaker labels and explicit
 native/forced-alignment/chunk-bound provenance, completion/alignment status,
 and optional per-component execution evidence. Providers set `sample_rate`
@@ -102,3 +102,11 @@ CPU validation on strix-coordinator, 2026-12-10, through `runtime-test`:
 Model HTTP/CLI inference remains a separate integration qualification. No GPU
 execution, model download, dispatch proof or quality/speed improvement is
 claimed by this patch.
+
+`AsrRunner::InputSampleRate()` defaults to 16000 and accepts 8000–192000 Hz.
+HTTP resamples the original upload directly to that rate. The default retains
+`pcm16k`; other rates use lossless mono float32 WAV through existing `wav`.
+CLI WAV remains untouched. CPU endpoint tests for JSON and SSE preserve an
+actual 10 kHz sine from 48 kHz into 24 kHz, proving there is no intermediate
+16 kHz decimation. Invalid declared rates fail initialization. CTest
+`audio_asr_result_test` and `audio_buffer_test` passed together (0.21s).

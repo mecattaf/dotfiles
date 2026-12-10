@@ -36,10 +36,10 @@ index bf0c0dd8..620003a7 100644
    component_text_cache_test text_model_runner_test
    bench_cli_test prompt_cli_test text_cli_dispatch_test
 diff --git a/docs/internal/server.md b/docs/internal/server.md
-index e87ea6cf..8bb2c72f 100644
+index e87ea6cf..5788f89e 100644
 --- a/docs/internal/server.md
 +++ b/docs/internal/server.md
-@@ -642,8 +642,39 @@ Qwen3-ASR serving uses its own model process:
+@@ -642,14 +642,46 @@ Qwen3-ASR serving uses its own model process:
  
  `POST /v1/audio/transcriptions` accepts OpenAI-compatible multipart fields
  `file`, `model`, `language`, `prompt`, `response_format`, `temperature`, and
@@ -81,6 +81,30 @@ index e87ea6cf..8bb2c72f 100644
  OpenAI transcript delta/done events. Long uploads are split within model
  capacity; `max_tokens` applies per chunk. Timestamp (`timestamp_granularities[]`)
  and logprobs (`include[]`) requests are rejected; unknown fields are ignored.
+ Serve decodes the `file` (WAV, FLAC, MP3, Ogg Vorbis or Opus, WebM Vorbis or
+-Opus; up to 8 channels, 192 kHz and 30 minutes) and passes every provider
+-16 kHz mono PCM, so extensions take the same formats as Qwen3-ASR. A `file`
++Opus; up to 8 channels, 192 kHz and 30 minutes) and normalizes directly to the provider's `InputSampleRate()` (16 kHz by
++default). Legacy providers receive `pcm16k`; another supported rate receives
++mono float32 WAV in `request.wav`. The source is not first reduced to 16 kHz. A `file`
+ that cannot be decoded returns 400 `invalid_audio_input` before the provider
+ runs; a provider that rejects its audio does too (an `invalid_audio_input`
+ error event when streaming). Other failures return 500 `transcription_failed`.
+diff --git a/include/gufo/ext/changes/0.3/asr-native-input-rate.md b/include/gufo/ext/changes/0.3/asr-native-input-rate.md
+new file mode 100644
+index 00000000..79d3007a
+--- /dev/null
++++ b/include/gufo/ext/changes/0.3/asr-native-input-rate.md
+@@ -0,0 +1,9 @@
++# Native ASR upload sample rate
++
++`AsrRunner::InputSampleRate()` defaults to 16000 Hz and accepts rates from
++8000 through 192000 Hz. HTTP decodes the original upload and resamples directly
++to this rate. Existing providers keep the fixed-rate `request.pcm16k` path.
++Providers selecting another rate receive mono IEEE float32 WAV in `request.wav`;
++`pcm16k` remains empty and retains its original fixed 16 kHz meaning.
++The host adds no intermediate 16 kHz conversion. CLI WAV input stays unchanged.
++This supports native 24 kHz audio encoders without discarding 8–12 kHz content.
 diff --git a/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md b/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md
 new file mode 100644
 index 00000000..8ec024e7
@@ -185,7 +209,7 @@ index 3ce19c95..ff36011b 100644
    return 0;
  }
 diff --git a/src/ext/asr.hpp b/src/ext/asr.hpp
-index 0a53e950..e723382a 100644
+index 0a53e950..b242ca44 100644
 --- a/src/ext/asr.hpp
 +++ b/src/ext/asr.hpp
 @@ -41,6 +41,44 @@ struct TranscriptionRequest {
@@ -260,7 +284,7 @@ index 0a53e950..e723382a 100644
  };
  
  using CancellationCheck = std::function<bool()>;
-@@ -167,6 +225,16 @@ public:
+@@ -167,6 +225,20 @@ public:
    /// Public model ID when the service names none; empty keeps the core
    /// default.
    [[nodiscard]] virtual std::string ModelId() const { return {}; }
@@ -272,13 +296,17 @@ index 0a53e950..e723382a 100644
 +  [[nodiscard]] virtual std::uint64_t MaximumAudioSeconds() const {
 +    return 1800;
 +  }
++  /// Preferred normalized upload rate (8000..192000 Hz). HTTP resamples the
++  /// original decoded audio directly to this rate. At 16000, pcm16k is used;
++  /// other rates arrive as mono float32 WAV in request.wav.
++  [[nodiscard]] virtual std::uint32_t InputSampleRate() const { return 16000; }
 +  /// Execution backend reported by the provider, not a dispatch qualification.
 +  [[nodiscard]] virtual std::string BackendName() const { return "native-hip"; }
    /// Live transcription of a stream at rate Hz; null with an error when the
    /// model has none.
    [[nodiscard]] virtual std::unique_ptr<LiveTranscription>
 diff --git a/src/serving/api/audio_asr_api.cpp b/src/serving/api/audio_asr_api.cpp
-index c383bd2d..40707556 100644
+index c383bd2d..5fbca53e 100644
 --- a/src/serving/api/audio_asr_api.cpp
 +++ b/src/serving/api/audio_asr_api.cpp
 @@ -20,6 +20,7 @@
@@ -297,7 +325,7 @@ index c383bd2d..40707556 100644
  constexpr std::size_t kMaximumFields = 12;
  
  struct MultipartPart {
-@@ -183,8 +183,11 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -183,21 +183,26 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
    std::size_t maximum_tokens = 256;
    if (const MultipartPart* value = Find(parts, "max_tokens");
        value != nullptr &&
@@ -311,7 +339,14 @@ index c383bd2d..40707556 100644
                   "invalid_max_tokens");
    }
  
-@@ -197,7 +200,8 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+-  // Every provider gets 16 kHz mono PCM, whatever the client uploaded:
++  // Normalize the original upload directly to the selected provider rate:
+   // Open WebUI sends MP3, browsers record WebM/Opus (#1418).
+   const auto decode_begin = std::chrono::steady_clock::now();
+   std::vector<float> pcm;
++  std::vector<std::byte> wav;
+   {
+     AudioBuffer audio;
      std::string audio_error;
      if (!DecodeTranscriptionAudio(
              std::as_bytes(std::span(file->body.data(), file->body.size())),
@@ -321,7 +356,20 @@ index c383bd2d..40707556 100644
        if (request.is_cancelled && request.is_cancelled()) {
          return Error(499, "Client Closed Request", "transcription cancelled",
                       "cancelled");
-@@ -215,6 +219,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -205,7 +210,11 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+       return Error(400, "Bad Request", std::move(audio_error),
+                    "invalid_audio_input");
+     }
+-    pcm = ResampleMono16k(audio);
++    auto normalized = ResampleMono(audio, service.input_sample_rate());
++    if (service.input_sample_rate() == 16000)
++      pcm = std::move(normalized);
++    else
++      wav = EncodeMonoFloatWav(normalized, service.input_sample_rate());
+   }
+   const double decode_ms = std::chrono::duration<double, std::milli>(
+                                std::chrono::steady_clock::now() - decode_begin)
+@@ -215,10 +224,11 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
      response.headers = {{"Content-Type", "text/event-stream"},
                          {"Cache-Control", "no-cache"},
                          {"X-Accel-Buffering", "no"},
@@ -329,7 +377,20 @@ index c383bd2d..40707556 100644
                          {"X-Gufo-Schema", std::string(kAudioAsrApiSchema)}};
      response.stream_log = std::make_shared<HttpResponse::StreamLog>();
      response.streaming_body =
-@@ -273,16 +278,40 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+-        [&service, pcm = std::move(pcm),
++        [&service, pcm = std::move(pcm), wav = std::move(wav),
+          context = prompt == nullptr ? std::string{} : prompt->body,
+          language = language == nullptr || language->body.empty()
+                         ? std::optional<std::string>{}
+@@ -249,6 +259,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+             return send(std::move(event));
+           };
+           ext::TranscriptionRequest input{
++              .wav = wav,
+               .context = context,
+               .language = language,
+               .max_new_tokens = maximum_tokens,
+@@ -273,16 +284,40 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
              }
              return;
            }
@@ -373,7 +434,15 @@ index c383bd2d..40707556 100644
          };
      return response;
    }
-@@ -322,9 +351,10 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -290,6 +325,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+   std::string error;
+   if (!service.Transcribe(
+           ext::TranscriptionRequest{
++              .wav = wav,
+               .context = prompt == nullptr ? std::string{} : prompt->body,
+               .language = language == nullptr || language->body.empty()
+                               ? std::nullopt
+@@ -322,9 +358,10 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
      if (format == "verbose_json") {
        body["task"] = "transcribe";
        body["language"] = Lower(result.language);
@@ -387,7 +456,7 @@ index c383bd2d..40707556 100644
      }
      response.body = body.dump();
    }
-@@ -336,7 +366,9 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -336,7 +373,9 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
        "model=" + service.model_id() +
        " chunks=" + std::to_string(result.chunks) +
        " audio_tokens=" + std::to_string(result.audio_tokens) +
@@ -514,10 +583,10 @@ index 00000000..8fcbd6bd
 +
 +}  // namespace gufo::server
 diff --git a/src/serving/audio/asr_service.cpp b/src/serving/audio/asr_service.cpp
-index 3d15a36c..03ee0e82 100644
+index 3d15a36c..ebf0c939 100644
 --- a/src/serving/audio/asr_service.cpp
 +++ b/src/serving/audio/asr_service.cpp
-@@ -163,6 +163,11 @@ struct AsrService::Impl {
+@@ -163,6 +163,17 @@ struct AsrService::Impl {
      }
      if (options.model_id.empty())
        options.model_id = requested_id;
@@ -526,10 +595,16 @@ index 3d15a36c..03ee0e82 100644
 +          "ASR provider maximum audio duration must be positive";
 +      return;
 +    }
++    if (native_runtime && (native_runtime->InputSampleRate() < 8000 ||
++                           native_runtime->InputSampleRate() > 192000)) {
++      initialization_error =
++          "ASR provider input sample rate must be between 8000 and 192000 Hz";
++      return;
++    }
      ready = true;
    }
  
-@@ -204,7 +209,18 @@ const std::vector<std::string>& AsrService::model_aliases() const {
+@@ -204,7 +215,23 @@ const std::vector<std::string>& AsrService::model_aliases() const {
  }
  
  std::string AsrService::backend_name() const {
@@ -546,24 +621,30 @@ index 3d15a36c..03ee0e82 100644
 +std::uint64_t AsrService::maximum_audio_seconds() const {
 +  return impl_->native_runtime ? impl_->native_runtime->MaximumAudioSeconds()
 +                               : 1800;
++}
++
++std::uint32_t AsrService::input_sample_rate() const {
++  return impl_->native_runtime ? impl_->native_runtime->InputSampleRate()
++                               : 16000;
  }
  
  std::string AsrService::RenderMetrics() const {
 diff --git a/src/serving/audio/asr_service.hpp b/src/serving/audio/asr_service.hpp
-index 6a7da217..fdc69913 100644
+index 6a7da217..ac576b02 100644
 --- a/src/serving/audio/asr_service.hpp
 +++ b/src/serving/audio/asr_service.hpp
-@@ -58,6 +58,8 @@ public:
+@@ -58,6 +58,9 @@ public:
    [[nodiscard]] bool serves_model(std::string_view name) const;
    [[nodiscard]] const std::vector<std::string>& model_aliases() const;
    [[nodiscard]] std::string backend_name() const;
 +  [[nodiscard]] std::size_t maximum_new_tokens() const;
 +  [[nodiscard]] std::uint64_t maximum_audio_seconds() const;
++  [[nodiscard]] std::uint32_t input_sample_rate() const;
  
    [[nodiscard]] std::string RenderMetrics() const;
  
 diff --git a/src/serving/audio/audio_buffer.cpp b/src/serving/audio/audio_buffer.cpp
-index 69459afc..e0c736d9 100644
+index 69459afc..66f63361 100644
 --- a/src/serving/audio/audio_buffer.cpp
 +++ b/src/serving/audio/audio_buffer.cpp
 @@ -170,15 +170,27 @@ AudioBuffer ToBuffer(core::DecodedAudio audio) {
@@ -608,11 +689,55 @@ index 69459afc..e0c736d9 100644
      return true;
    } catch (const core::AudioError& audio_error) {
      return fail(audio_error.status());
+@@ -309,6 +320,43 @@ std::vector<float> ResampleMono(const AudioBuffer& audio,
+   return result;
+ }
+ 
++std::vector<std::byte> EncodeMonoFloatWav(std::span<const float> samples,
++                                          std::uint32_t sample_rate) {
++  if (sample_rate < 8000 || sample_rate > 192000 || samples.empty() ||
++      samples.size() > (std::numeric_limits<std::uint32_t>::max() - 36U) / 4U)
++    throw std::invalid_argument("invalid normalized mono WAV dimensions");
++  std::vector<std::byte> bytes(44U + samples.size() * 4U);
++  const auto tag = [&](std::size_t offset, std::string_view text) {
++    for (std::size_t i = 0; i < text.size(); ++i)
++      bytes[offset + i] = static_cast<std::byte>(text[i]);
++  };
++  const auto put = [&](std::size_t offset, std::uint32_t value,
++                       unsigned width) {
++    for (unsigned i = 0; i < width; ++i)
++      bytes[offset + i] = static_cast<std::byte>((value >> (8U * i)) & 255U);
++  };
++  const auto payload = static_cast<std::uint32_t>(samples.size() * 4U);
++  tag(0, "RIFF");
++  put(4, 36U + payload, 4);
++  tag(8, "WAVEfmt ");
++  put(16, 16, 4);
++  put(20, 3, 2);
++  put(22, 1, 2);
++  put(24, sample_rate, 4);
++  put(28, sample_rate * 4U, 4);
++  put(32, 4, 2);
++  put(34, 32, 2);
++  tag(36, "data");
++  put(40, payload, 4);
++  for (std::size_t i = 0; i < samples.size(); ++i) {
++    if (!std::isfinite(samples[i]))
++      throw std::invalid_argument(
++          "normalized audio contains non-finite samples");
++    put(44U + i * 4U, std::bit_cast<std::uint32_t>(samples[i]), 4);
++  }
++  return bytes;
++}
++
+ std::vector<float> ResampleMono16k(const AudioBuffer& audio) {
+   return ResampleMono(audio, 16000);
+ }
 diff --git a/src/serving/audio/audio_buffer.hpp b/src/serving/audio/audio_buffer.hpp
-index d63d7ec1..54fd48b1 100644
+index d63d7ec1..dc18fc58 100644
 --- a/src/serving/audio/audio_buffer.hpp
 +++ b/src/serving/audio/audio_buffer.hpp
-@@ -26,14 +26,16 @@ struct AudioBuffer {
+@@ -26,18 +26,24 @@ struct AudioBuffer {
                                     std::string* error = nullptr);
  
  // Decodes an uploaded transcription file: WAV, FLAC, MP3, Ogg Vorbis, Ogg
@@ -631,6 +756,14 @@ index d63d7ec1..54fd48b1 100644
  
  [[nodiscard]] std::vector<float> ResampleMono(const AudioBuffer& audio,
                                                std::uint32_t output_sample_rate);
+ 
++/// Lossless float32 container for a normalized mono waveform.
++[[nodiscard]] std::vector<std::byte> EncodeMonoFloatWav(
++    std::span<const float> samples, std::uint32_t sample_rate);
++
+ [[nodiscard]] std::vector<float> ResampleMono16k(const AudioBuffer& audio);
+ 
+ }  // namespace gufo::server
 diff --git a/tests/cli/transcribe/transcribe_test.cpp b/tests/cli/transcribe/transcribe_test.cpp
 index aebd4439..eebb65f9 100644
 --- a/tests/cli/transcribe/transcribe_test.cpp
@@ -753,18 +886,22 @@ index aebd4439..eebb65f9 100644
  }
 diff --git a/tests/serving/api/audio_asr_result_test.cpp b/tests/serving/api/audio_asr_result_test.cpp
 new file mode 100644
-index 00000000..3465edf6
+index 00000000..d6754d3e
 --- /dev/null
 +++ b/tests/serving/api/audio_asr_result_test.cpp
-@@ -0,0 +1,360 @@
+@@ -0,0 +1,443 @@
 +#include "src/serving/api/audio_asr_result.hpp"
 +
 +#include <cassert>
++#include <cmath>
 +#include <limits>
++#include <memory>
++#include <numbers>
 +#include <string>
 +#include <vector>
 +
 +#include "src/serving/api/audio_asr_api.hpp"
++#include "src/serving/audio/audio_buffer.hpp"
 +
 +namespace {
 +
@@ -1102,9 +1239,88 @@ index 00000000..3465edf6
 +  }
 +}
 +
++std::uint32_t rate_under_test = 24000;
++bool native_rate_received = false;
++class NativeRateRunner final : public gufo::ext::AsrRunner {
++public:
++  std::uint32_t InputSampleRate() const override { return rate_under_test; }
++  bool Transcribe(const gufo::ext::TranscriptionRequest& request,
++                  const gufo::ext::CancellationCheck&,
++                  TranscriptionResult* result, std::string* error) override {
++    assert(request.pcm16k.empty());
++    gufo::server::AudioBuffer audio;
++    assert(gufo::server::DecodeWav(request.wav, &audio, error));
++    assert(audio.sample_rate == 24000 && audio.channels == 1);
++    assert(audio.samples.size() == 24000);
++    double power = 0;
++    for (const float sample : audio.samples)
++      power += static_cast<double>(sample) * sample;
++    // A real 10 kHz component survives 48k -> 24k. Passing through 16k first
++    // would discard it and fail this amplitude check.
++    assert(std::sqrt(power / audio.samples.size()) > 0.3);
++    native_rate_received = true;
++    result->text = "heard";
++    result->sample_rate = audio.sample_rate;
++    result->audio_samples = audio.samples.size();
++    if (request.on_text)
++      assert(request.on_text("heard"));
++    return true;
++  }
++};
++std::unique_ptr<gufo::ext::AsrRunner> MakeNativeRateRunner(const std::string&,
++                                                           std::size_t,
++                                                           std::string*) {
++  return std::make_unique<NativeRateRunner>();
++}
++void TestNativeInputRate() {
++  gufo::ext::RegisterAsrProvider(
++      {.id = "native-rate-test", .create = MakeNativeRateRunner});
++  for (const std::uint32_t bad : {0U, 7999U, 192001U}) {
++    rate_under_test = bad;
++    gufo::server::AsrService service(
++        {.validate_model = false, .model_id = "native-rate-test"});
++    assert(!service.ready());
++    assert(service.initialization_error().find("sample rate") !=
++           std::string::npos);
++  }
++  rate_under_test = 24000;
++  std::vector<float> signal(48000);
++  for (std::size_t i = 0; i < signal.size(); ++i)
++    signal[i] = 0.7F * std::sin(2.0 * std::numbers::pi * 10000.0 * i / 48000.0);
++  const auto wav = gufo::server::EncodeMonoFloatWav(signal, 48000);
++  for (const bool stream : {false, true}) {
++    native_rate_received = false;
++    gufo::server::AsrService service(
++        {.validate_model = false, .model_id = "native-rate-test"});
++    assert(service.ready() && service.input_sample_rate() == 24000);
++    std::string body =
++        "--native-rate-test\r\nContent-Disposition: form-data; name=\"file\"; "
++        "filename=\"audio.wav\"\r\n\r\n";
++    body.append(reinterpret_cast<const char*>(wav.data()), wav.size());
++    if (stream)
++      body +=
++          "\r\n--native-rate-test\r\nContent-Disposition: form-data; "
++          "name=\"stream\"\r\n\r\ntrue";
++    body += "\r\n--native-rate-test--\r\n";
++    const gufo::server::HttpRequest request{
++        .method = "POST",
++        .path = "/v1/audio/transcriptions",
++        .query = {},
++        .body = body,
++        .headers = {{"Content-Type",
++                     "multipart/form-data; boundary=native-rate-test"}}};
++    auto response = gufo::server::HandleAudioAsrApiRequest(request, service);
++    assert(response.status == 200);
++    if (stream)
++      response.streaming_body([](std::string_view) { return true; });
++    assert(native_rate_received);
++  }
++}
++
 +}  // namespace
 +
 +int main() {
++  TestNativeInputRate();
 +  TestTimedResult();
 +  TestTextOnlyAndOptionalSpeakers();
 +  TestRawModelText();

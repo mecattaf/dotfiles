@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "call_diarization",
   "version": "0.1.0",
-  "api_version": ">= 0.3.77",
+  "api_version": ">= 0.3.78",
   "entry": "call_diarization_register",
   "registration_target": "gufo_call_diarization",
   "depends": [],

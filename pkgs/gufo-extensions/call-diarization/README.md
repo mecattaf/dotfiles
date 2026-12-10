@@ -7,7 +7,7 @@ declares `serving.hip=false` so Gufo does not open HIP for this route. This
 integration does not claim a Gufo HIP decoder or DFlash acceleration.
 
 The provider is `nemotron-transcribe`; its public model ID is
-`nemotron-3.5-transcribe`. It requires Gufo extension API 0.3.77, including
+`nemotron-3.5-transcribe`. It requires Gufo extension API 0.3.78, including
 the typed speaker/timestamp, incomplete-result and execution-provenance
 contract in `tools/diarization-bench/gufo-segments.patch`. The installed SDK
 must include `nvidia_sdk_details.patch` at the pinned NVIDIA commit. CMake
