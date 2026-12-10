@@ -1,4 +1,5 @@
 #include "tokenizer.hpp"
+
 #include <array>
 #include <cmath>
 #include <iomanip>
@@ -6,13 +7,13 @@
 #include <sstream>
 #include <stdexcept>
 namespace gufo::models::vibevoice {
-Tokenizer::Tokenizer(const std::filesystem::path &directory) {
+Tokenizer::Tokenizer(const std::filesystem::path& directory) {
   auto root = ReadJson(directory / "tokenizer.json");
   // ByteLevel's decoder only joins byte-mapped token strings. Its encoder-only
   // add_prefix_space/use_regex flags are serialized as true by HF but do not
   // alter decode(). Adapt only these documented inert decoder attributes for
   // the public Gufo loader's conservative shared encoder/decoder check.
-  const auto *decoder = root.find("decoder");
+  const auto* decoder = root.find("decoder");
   if (!decoder || decoder->member_str("type") != "ByteLevel")
     throw std::invalid_argument(
         "VibeVoice tokenizer requires ByteLevel decoder");
@@ -27,13 +28,13 @@ Tokenizer::Tokenizer(const std::filesystem::path &directory) {
                                                                152064, &error);
   if (!impl_)
     throw std::invalid_argument("VibeVoice tokenizer: " + error);
-  if (const auto *added = root.find("added_tokens"))
-    for (const auto &token : added->items())
-      if (const auto *special = token.find("special");
+  if (const auto* added = root.find("added_tokens"))
+    for (const auto& token : added->items())
+      if (const auto* special = token.find("special");
           special && special->as_bool())
         special_.insert(static_cast<std::uint32_t>(token.member_size("id")));
   // The exact checkpoint assigns these three spellings to the injection slots.
-  for (const auto &[spelling, id] :
+  for (const auto& [spelling, id] :
        std::array<std::pair<std::string_view, std::uint32_t>, 3>{
            {{"<|object_ref_start|>", 151646},
             {"<|object_ref_end|>", 151647},
@@ -42,6 +43,9 @@ Tokenizer::Tokenizer(const std::filesystem::path &directory) {
     if (encoded != std::vector<std::uint32_t>{id})
       throw std::invalid_argument("unexpected VibeVoice audio special token");
   }
+}
+std::vector<std::uint32_t> Tokenizer::Encode(std::string_view text) const {
+  return impl_->Encode(text);
 }
 std::vector<std::uint32_t> Tokenizer::Prompt(std::size_t count, double seconds,
                                              std::string_view context) const {
@@ -81,4 +85,4 @@ std::string Tokenizer::Decode(std::span<const std::uint32_t> ids,
       kept.push_back(id);
   return impl_->Decode(kept);
 }
-} // namespace gufo::models::vibevoice
+}  // namespace gufo::models::vibevoice

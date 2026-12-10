@@ -1,25 +1,33 @@
-#include "../../src/vibevoice/model_files.hpp"
-#include "../../src/vibevoice/transcript.hpp"
 #include <cassert>
 #include <cmath>
 #include <limits>
 #include <numbers>
 #include <stdexcept>
 
+#include "../../src/vibevoice/model_files.hpp"
+#include "../../src/vibevoice/transcript.hpp"
+
 namespace v = gufo::models::vibevoice;
-template <class F> void Reject(F f) {
+template<class F>
+void Reject(F f) {
   bool rejected = false;
   try {
     f();
-  } catch (const std::exception &) {
+  } catch (const std::exception&) {
     rejected = true;
   }
   assert(rejected);
 }
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
   assert(argc == 2);
   auto config = v::ReadJson(argv[1]);
   v::ValidateConfig(config);
+  auto generation = v::ReadJson(std::filesystem::path(argv[1]).parent_path() /
+                                "generation_config.json");
+  v::ValidateGenerationConfig(generation);
+  generation["eos_token_id"] = 151645;
+  Reject([&] { v::ValidateGenerationConfig(generation); });
+
   auto bad = config;
   bad["text_config"]["hidden_size"] = 5120;
   Reject([&] { v::ValidateConfig(bad); });

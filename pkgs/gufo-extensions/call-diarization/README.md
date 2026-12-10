@@ -1,5 +1,21 @@
 # Call diarization
 
+This bundle presents separate NVIDIA and Microsoft ASR providers. Each runs
+inside Gufo. The Microsoft implementation reuses Gufo's native HIP primitives
+and tokenizer; it reads the original BF16 safetensors without a Python runtime.
+
+| Provider | Checkpoint | Output | Qualification |
+| --- | --- | --- | --- |
+| `nemotron-transcribe` | Nemotron 3.5 Transcribe | Overlapping speaker activity, transcript and aligned word times | Packaged whole-call path measured; new activity default under requalification |
+| `vibevoice-asr` | VibeVoice-ASR-HF | Native timestamped utterances, speaker labels and rich events | Native component and task-quality gates in progress |
+| `vibevoice-asr-streaming` | VibeVoice-ASR-Streaming-7B | Incremental audio and speaker-tagged text with chunk bounds | CPU state/metadata gates pass; GPU qualification pending |
+
+Only qualified profiles belong in production routes. The two Microsoft
+checkpoints have different tensor keys, prompts, sampling and session state;
+the streaming checkpoint does not provide fine word timestamps. Complete raw
+outputs remain available when comparing the vendors. Disagreement alone does
+not establish which model is correct.
+
 This Gufo ASR extension runs NVIDIA Nemotron 3.5 Transcribe inside the Gufo
 process through the pinned NeMo-Speech.cpp 0.3.1 C SDK. It launches no Python,
 HTTP server or child inference process. Its backend is Vulkan; the provider
@@ -48,8 +64,13 @@ same cancellation. Native work already executing may finish its current
 step before cancellation is acknowledged; the caller's samples stay alive
 until the native request is released.
 
-Segments are the parallel speaker encoder's native 10 ms activity, including
-simultaneous speakers. Words are its overlap-retimed CTC alignments. Both
+Segments come from the parallel speaker encoder's native 10 ms activity,
+including simultaneous speakers. The default `--nemotron-speaker-segments
+callhome` applies NeMo's frozen onset/offset hysteresis, duration filters and
+padding to these genuine probabilities. `native` preserves the original
+0.5-threshold intervals for comparison. This uses the existing 3.5 encoder;
+it does not load an extra diarization model. Words are its overlap-retimed
+CTC alignments. Both
 use the native `speaker_slot` as `slot:N`, stable within a recording; inline
 LLM speaker labels remain in `decoded`, exported in JSON as `raw_model_text`.
 The plain transcript and acoustic slots remain separate. Unknown word identities remain

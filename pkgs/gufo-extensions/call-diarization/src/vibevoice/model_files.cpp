@@ -10,23 +10,25 @@
 
 namespace gufo::models::vibevoice {
 namespace {
-void Number(const json::Value &c, const char *key, std::size_t n) {
-  const auto *v = c.find(key);
+void Number(const json::Value& c, const char* key, std::size_t n) {
+  const auto* v = c.find(key);
   if (!v || !v->is_number() || v->as_double() != static_cast<double>(n))
     throw std::invalid_argument(std::string("unsupported VibeVoice ") + key);
 }
-void Value(const json::Value &c, const char *key, std::string_view value) {
-  const auto *v = c.find(key);
+void Value(const json::Value& c, const char* key, std::string_view value) {
+  const auto* v = c.find(key);
   if (!v || v->dump() != value)
     throw std::invalid_argument(std::string("unsupported VibeVoice ") + key);
 }
-const json::Value &Object(const json::Value &c, const char *key) {
-  const auto *v = c.find(key);
+const json::Value& Object(const json::Value& c, const char* key) {
+  const auto* v = c.find(key);
   if (!v || !v->is_object())
     throw std::invalid_argument(std::string("missing VibeVoice ") + key);
   return *v;
 }
-void Encoder(const json::Value &c, std::size_t latent) {
+void Encoder(const json::Value& c, std::size_t latent) {
+  Value(c, "model_type", "\"vibevoice_acoustic_tokenizer_encoder\"");
+  Value(c, "dtype", "\"bfloat16\"");
   Number(c, "hidden_size", latent);
   Number(c, "num_filters", 32);
   Number(c, "channels", 1);
@@ -40,9 +42,9 @@ void Encoder(const json::Value &c, std::size_t latent) {
     throw std::invalid_argument(
         "unsupported VibeVoice encoder precision/noise configuration");
 }
-} // namespace
+}  // namespace
 
-json::Value ReadJson(const std::filesystem::path &path) {
+json::Value ReadJson(const std::filesystem::path& path) {
   std::ifstream in(path, std::ios::binary);
   if (!in)
     throw std::runtime_error("cannot open " + path.string());
@@ -58,7 +60,7 @@ json::Value ReadJson(const std::filesystem::path &path) {
   return json::parse(text);
 }
 
-void ValidateConfig(const json::Value &c) {
+void ValidateConfig(const json::Value& c) {
   Value(c, "model_type", "\"vibevoice_asr\"");
   Value(c, "architectures", "[\"VibeVoiceAsrForConditionalGeneration\"]");
   Encoder(Object(c, "acoustic_tokenizer_encoder_config"), 64);
@@ -67,7 +69,7 @@ void ValidateConfig(const json::Value &c) {
   Number(c, "audio_bos_token_id", 151646);
   Number(c, "audio_eos_token_id", 151647);
   Number(c, "audio_token_id", kAudioToken);
-  const auto &t = Object(c, "text_config");
+  const auto& t = Object(c, "text_config");
   Value(t, "model_type", "\"qwen2\"");
   Value(t, "hidden_act", "\"silu\"");
   Number(t, "hidden_size", kHidden);
@@ -79,34 +81,64 @@ void ValidateConfig(const json::Value &c) {
   Number(t, "max_position_embeddings", 131072);
   Value(t, "tie_word_embeddings", "false");
   Value(t, "use_sliding_window", "false");
+  Value(t, "use_mrope", "false");
+  Value(t, "dtype", "\"bfloat16\"");
+  const auto* layer_types = t.find("layer_types");
+  if (!layer_types || !layer_types->is_array() || layer_types->size() != 28)
+    throw std::invalid_argument("unsupported VibeVoice attention layout");
+  for (const auto& type : layer_types->items())
+    if (!type.is_string() || type.str() != "full_attention")
+      throw std::invalid_argument("unsupported VibeVoice attention layer");
   if (t.member_double("rms_norm_eps") != 1e-6)
     throw std::invalid_argument("unsupported VibeVoice Qwen2.5 RMS/RoPE");
-  const auto &rope = Object(t, "rope_parameters");
+  const auto& rope = Object(t, "rope_parameters");
   Value(rope, "rope_type", "\"default\"");
   if (rope.member_double("rope_theta") != 1e6)
     throw std::invalid_argument("unsupported VibeVoice RoPE theta");
-  if (const auto *scale = t.find("rope_scaling"); scale && !scale->is_null())
+  if (const auto* scale = t.find("rope_scaling"); scale && !scale->is_null())
     throw std::invalid_argument("VibeVoice scaled RoPE is unsupported");
+}
+
+void ValidateGenerationConfig(const json::Value& c) {
+  // im_end151645 is part of the native chat output, followed by newline and
+  // the actual checkpoint EOS151643. Do not truncate the raw decoder stream.
+  Number(c, "eos_token_id", kEosToken);
+  Value(c, "do_sample", "false");
+  Value(c, "use_cache", "true");
 }
 
 bool Probe(std::string_view path) {
   try {
     ValidateConfig(ReadJson(std::filesystem::path(path) / "config.json"));
+    ValidateGenerationConfig(
+        ReadJson(std::filesystem::path(path) / "generation_config.json"));
     return true;
-  } catch (const std::exception &) {
+  } catch (const std::exception&) {
     return false;
   }
 }
 
 ModelFiles::ModelFiles(std::filesystem::path path)
-    : directory_(std::move(path)) {
-  ValidateConfig(ReadJson(directory_ / "config.json"));
+    : ModelFiles(path,
+                 [directory = path](const json::Value& config) {
+                   ValidateConfig(config);
+                   ValidateGenerationConfig(
+                       ReadJson(directory / "generation_config.json"));
+                 },
+                 {}) {}
+ModelFiles::ModelFiles(std::filesystem::path path, ConfigValidator validator,
+                       NameMapper mapper)
+    : directory_(std::move(path)), name_mapper_(std::move(mapper)) {
+  if (!validator)
+    throw std::invalid_argument(
+        "model variant requires strict config validation");
+  validator(ReadJson(directory_ / "config.json"));
   std::set<std::string> files;
   const auto index = directory_ / "model.safetensors.index.json";
   if (std::filesystem::exists(index)) {
     const auto metadata = ReadJson(index);
-    const auto &map = Object(metadata, "weight_map");
-    for (const auto &[name, value] : map.members()) {
+    const auto& map = Object(metadata, "weight_map");
+    for (const auto& [name, value] : map.members()) {
       if (!value.is_string())
         throw std::invalid_argument("invalid shard for " + name);
       const std::filesystem::path relative(value.str());
@@ -118,7 +150,7 @@ ModelFiles::ModelFiles(std::filesystem::path path)
     files.insert("model.safetensors");
   if (files.empty())
     throw std::invalid_argument("empty safetensors index");
-  for (const auto &name : files) {
+  for (const auto& name : files) {
     std::string error;
     Shard shard;
     shard.mapping =
@@ -136,18 +168,20 @@ ModelFiles::ModelFiles(std::filesystem::path path)
   }
 }
 TensorView ModelFiles::Find(std::string_view name) const {
-  const auto it = tensors_.find(name);
+  const auto actual = name_mapper_ ? name_mapper_(name) : std::string(name);
+  const auto it = tensors_.find(actual);
   if (it == tensors_.end())
     throw std::invalid_argument("missing model tensor " + std::string(name));
-  const auto &shard = shards_.at(it->second.shard);
-  const auto &t = shard.header.tensors.at(it->second.tensor);
+  const auto& shard = shards_.at(it->second.shard);
+  const auto& t = shard.header.tensors.at(it->second.tensor);
   return {t.dtype, t.shape,
-          std::as_bytes(std::span(shard.mapping.data() +
-                                      shard.header.payload_offset + t.begin,
-                                  static_cast<std::size_t>(t.end - t.begin)))};
+          std::as_bytes(std::span(
+              shard.mapping.data() + shard.header.payload_offset + t.begin,
+              static_cast<std::size_t>(t.end - t.begin)))};
 }
 bool ModelFiles::Contains(std::string_view name) const {
-  return tensors_.contains(name);
+  return tensors_.contains(name_mapper_ ? name_mapper_(name)
+                                        : std::string(name));
 }
 
 std::vector<float> NormalizeWaveform(std::span<const float> audio) {
@@ -174,4 +208,4 @@ std::vector<float> NormalizeWaveform(std::span<const float> audio) {
       out[i] /= peak + 1e-6F;
   return out;
 }
-} // namespace gufo::models::vibevoice
+}  // namespace gufo::models::vibevoice

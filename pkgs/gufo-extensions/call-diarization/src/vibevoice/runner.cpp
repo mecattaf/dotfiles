@@ -1,13 +1,15 @@
 #include "runner.hpp"
+
+#include <chrono>
+#include <gufo/ext/audio.hpp>
+#include <mutex>
+#include <stdexcept>
+
 #include "hip/audio_encoder.hpp"
 #include "hip/text_decoder.hpp"
 #include "model_files.hpp"
 #include "tokenizer.hpp"
 #include "transcript.hpp"
-#include <chrono>
-#include <gufo/ext/audio.hpp>
-#include <mutex>
-#include <stdexcept>
 
 namespace gufo::models::vibevoice {
 namespace {
@@ -18,12 +20,14 @@ double Millis(Clock::time_point start) {
 }
 class Runner final : public ext::AsrRunner {
 public:
-  explicit Runner(const ext::AsrRunnerOptions &options)
+  explicit Runner(const ext::AsrRunnerOptions& options)
       : files_(std::make_shared<ModelFiles>(options.model_root)),
         tokenizer_(options.model_root),
         weights_(std::make_shared<hip::DeviceWeights>(files_)),
-        encoder_(weights_), decoder_(weights_, options.maximum_context_tokens) {
-    if (const auto *seed = ext::FindOption<std::int64_t>(
+        encoder_(weights_),
+        decoder_(weights_, options.maximum_context_tokens),
+        context_capacity_(options.maximum_context_tokens) {
+    if (const auto* seed = ext::FindOption<std::int64_t>(
             options.provider_options, "--vibevoice-noise-seed")) {
       if (*seed < 0)
         throw std::invalid_argument("VibeVoice noise seed must be nonnegative");
@@ -41,10 +45,10 @@ public:
   std::size_t MaximumNewTokens() const override { return 65536; }
   std::uint64_t MaximumAudioSeconds() const override { return 3600; }
   std::uint32_t InputSampleRate() const override { return kRate; }
-  bool Transcribe(const ext::TranscriptionRequest &request,
-                  const ext::CancellationCheck &stopped,
-                  ext::TranscriptionResult *result,
-                  std::string *error) override {
+  bool Transcribe(const ext::TranscriptionRequest& request,
+                  const ext::CancellationCheck& stopped,
+                  ext::TranscriptionResult* result,
+                  std::string* error) override {
     if (!result) {
       if (error)
         *error = "null VibeVoice transcription result";
@@ -56,8 +60,9 @@ public:
     result->timings.queue_ms = Millis(started);
     try {
       if (quarantined_)
-        throw std::runtime_error("VibeVoice HIP runner quarantined after "
-                                 "execution failure; unload/reload required");
+        throw std::runtime_error(
+            "VibeVoice HIP runner quarantined after "
+            "execution failure; unload/reload required");
       if (stopped && stopped())
         throw std::runtime_error("VibeVoice transcription cancelled");
       if (request.wav.empty() == request.pcm16k.empty())
@@ -81,7 +86,13 @@ public:
       result->audio_samples = audio.size();
       result->timings.decode_audio_ms = Millis(decode);
       const auto feature = Clock::now();
-      const auto normalized = NormalizeWaveform(audio);
+      std::vector<float> normalized;
+      try {
+        normalized = NormalizeWaveform(audio);
+      } catch (const std::invalid_argument&) {
+        result->invalid_audio = true;
+        throw;
+      }
       result->timings.feature_extraction_ms = Millis(feature);
       std::string context = request.context;
       if (request.language && !request.language->empty()) {
@@ -96,11 +107,18 @@ public:
       const auto prompt =
           tokenizer_.Prompt(normalized.size() / kHop,
                             static_cast<double>(audio.size()) / kRate, context);
+      if (prompt.size() > context_capacity_ ||
+          request.max_new_tokens > context_capacity_ - prompt.size())
+        throw std::invalid_argument(
+            "VibeVoice prompt plus output budget exceeds configured context");
       const auto encode = Clock::now();
-      const float *embeddings;
+      const float* embeddings;
       try {
-        embeddings =
-            encoder_.Encode(normalized, {.seed = noise_seed_}, stopped);
+        embeddings = encoder_.Encode(normalized,
+                                     {.seed = noise_seed_,
+                                      .sample = true,
+                                      .captured_additive_noise = {}},
+                                     stopped);
       } catch (...) {
         if (!(stopped && stopped()))
           quarantined_ = true;
@@ -136,12 +154,22 @@ public:
       result->decoded = tokenizer_.Decode(result->generated_ids, false);
       const auto plain = tokenizer_.Decode(result->generated_ids, true);
       const bool complete = !result->generated_ids.empty() &&
-                            (result->generated_ids.back() == kEosToken ||
-                             result->generated_ids.back() == 151643);
+                            result->generated_ids.back() == kEosToken;
       result->incomplete = !complete;
-      ParseTranscript(plain, static_cast<double>(audio.size()) / kRate, result);
-      result->alignment_status = complete ? "complete" : "partial";
-      if (!complete)
+      try {
+        ParseTranscript(plain, static_cast<double>(audio.size()) / kRate,
+                        result);
+        result->alignment_status = complete ? "complete" : "partial";
+      } catch (const std::exception& failure) {
+        // Preserve the actual failed model output, with no repaired JSON or
+        // invented speaker/time rows. The caller retains it as a candidate.
+        result->text = plain;
+        result->incomplete = true;
+        result->alignment_status = "unavailable";
+        result->timestamp_failure_reason =
+            std::string("native structured output: ") + failure.what();
+      }
+      if (!complete && !result->timestamp_failure_reason)
         result->timestamp_failure_reason =
             "native decoder did not reach end-of-turn within output budget";
       if (request.on_text && (!result->text.starts_with(published) ||
@@ -162,15 +190,14 @@ public:
       result->chunks = 1;
       result->timings.total_ms = Millis(started);
       return true;
-    } catch (const core::AudioError &e) {
+    } catch (const core::AudioError& e) {
       result->invalid_audio = true;
       if (error)
         *error = e.what();
-    } catch (const std::invalid_argument &e) {
-      result->invalid_audio = true;
+    } catch (const std::invalid_argument& e) {
       if (error)
         *error = e.what();
-    } catch (const std::exception &e) {
+    } catch (const std::exception& e) {
       if (error)
         *error = e.what();
     }
@@ -184,30 +211,31 @@ private:
   std::shared_ptr<hip::DeviceWeights> weights_;
   hip::AudioEncoder encoder_;
   hip::TextDecoder decoder_;
+  std::size_t context_capacity_;
   std::uint64_t noise_seed_{};
   std::string device_;
   std::mutex mutex_;
   bool quarantined_{};
 };
-} // namespace
-std::unique_ptr<ext::AsrRunner>
-CreateRunner(const ext::AsrRunnerOptions &options, std::string *error) {
+}  // namespace
+std::unique_ptr<ext::AsrRunner> CreateRunner(
+    const ext::AsrRunnerOptions& options, std::string* error) {
   try {
     return std::make_unique<Runner>(options);
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     if (error)
       *error = e.what();
     return {};
   }
 }
-bool Resolve(std::string_view directory, std::string *error) {
+bool Resolve(std::string_view directory, std::string* error) {
   try {
     ModelFiles files{std::filesystem::path(directory)};
     return true;
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     if (error)
       *error = e.what();
     return false;
   }
 }
-} // namespace gufo::models::vibevoice
+}  // namespace gufo::models::vibevoice

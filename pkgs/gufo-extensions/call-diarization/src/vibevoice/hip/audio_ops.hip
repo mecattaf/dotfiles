@@ -1,16 +1,20 @@
-#include "audio_ops.hpp"
-#include <cmath>
 #include <hip/hip_bfloat16.h>
+
+#include <cmath>
+
+#include "audio_ops.hpp"
 
 namespace gufo::models::vibevoice::hip {
 namespace {
-__device__ float B(float x) { return static_cast<float>(hip_bfloat16(x)); }
-__global__ void ToBf16(const float *x, hip_bfloat16 *o, std::size_t n) {
+__device__ float B(float x) {
+  return static_cast<float>(hip_bfloat16(x));
+}
+__global__ void ToBf16(const float* x, hip_bfloat16* o, std::size_t n) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i < n)
     o[i] = hip_bfloat16(x[i]);
 }
-__global__ void Im2Col(const float *x, const float *cache, hip_bfloat16 *out,
+__global__ void Im2Col(const float* x, const float* cache, hip_bfloat16* out,
                        std::size_t channels, std::size_t kernel,
                        std::size_t stride, std::size_t first,
                        std::size_t rows) {
@@ -28,7 +32,7 @@ __global__ void Im2Col(const float *x, const float *cache, hip_bfloat16 *out,
                   c]
           : x[std::size_t(t) * channels + c]);
 }
-__global__ void CacheUpdate(const float *x, const float *old, float *next,
+__global__ void CacheUpdate(const float* x, const float* old, float* next,
                             std::size_t rows, std::size_t c, std::size_t left) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i >= left * c)
@@ -39,8 +43,8 @@ __global__ void CacheUpdate(const float *x, const float *old, float *next,
   next[i] = t < 0 ? old[(static_cast<std::int64_t>(left) + t) * c + i % c]
                   : x[std::size_t(t) * c + i % c];
 }
-__global__ void Depthwise(const float *x, const float *cache,
-                          const hip_bfloat16 *w, const float *b, float *out,
+__global__ void Depthwise(const float* x, const float* cache,
+                          const hip_bfloat16* w, const float* b, float* out,
                           std::size_t rows, std::size_t c, std::size_t kernel) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i >= rows * c)
@@ -56,23 +60,24 @@ __global__ void Depthwise(const float *x, const float *cache,
               : x[std::size_t(t) * c + channel];
     sum = fmaf(v, static_cast<float>(w[channel * kernel + k]), sum);
   }
-  out[i] = B(sum + b[channel]);
+  out[i] = B(B(sum) + b[channel]);
 }
-__global__ void Bias(float *x, const float *b, std::size_t n, std::size_t c) {
+__global__ void Bias(float* x, const float* b, std::size_t n, std::size_t c,
+                     bool round_input) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i < n)
-    x[i] = B(x[i] + b[i % c]);
+    x[i] = B((round_input ? B(x[i]) : x[i]) + b[i % c]);
 }
-__global__ void Gelu(const float *x, const float *b, hip_bfloat16 *out,
-                     std::size_t n, std::size_t c) {
+__global__ void Gelu(const float* x, const float* b, hip_bfloat16* out,
+                     std::size_t n, std::size_t c, bool round_input) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i < n) {
-    const float v = B(x[i] + b[i % c]);
+    const float v = B((round_input ? B(x[i]) : x[i]) + b[i % c]);
     out[i] = hip_bfloat16(0.5F * v * (1.0F + erff(v * 0.7071067811865475F)));
   }
 }
-__global__ void Residual(float *h, const float *u, const float *b,
-                         const float *scale, std::size_t n, std::size_t c) {
+__global__ void Residual(float* h, const float* u, const float* b,
+                         const float* scale, std::size_t n, std::size_t c) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i < n) {
     float v = u[i];
@@ -83,7 +88,7 @@ __global__ void Residual(float *h, const float *u, const float *b,
     h[i] = B(h[i] + v);
   }
 }
-__global__ void Sum(const float *a, const float *b, float *o, std::size_t n) {
+__global__ void Sum(const float* a, const float* b, float* o, std::size_t n) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i < n)
     o[i] = B(a[i] + b[i]);
@@ -109,23 +114,24 @@ __device__ float Normal(std::uint64_t index, std::uint64_t seed) {
   const double b = (double(u.y) + 0.5) / 4294967296.0;
   return static_cast<float>(sqrt(-2.0 * log(a)) * cos(6.283185307179586 * b));
 }
-__global__ void Noise(float *a, const float *captured, std::size_t n,
-                      std::uint64_t seed, std::size_t offset) {
+__global__ void Noise(float* a, const float* captured, std::size_t n,
+                      std::uint64_t seed, std::size_t offset,
+                      std::uint64_t rng_offset) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i >= n)
     return;
-  const float noise =
-      captured
-          ? captured[offset + i]
-          : B(B(0.625F * B(Normal(0, seed))) * B(Normal(offset + i + 1, seed)));
+  const float noise = captured
+                          ? captured[offset + i]
+                          : B(B(0.625F * B(Normal(rng_offset, seed))) *
+                              B(Normal(rng_offset + offset + i + 1, seed)));
   a[i] = B(a[i] + noise);
 }
 // Qwen2.5 has QKV bias, no q/k RMSNorm, ordinary split-half RoPE.
 // Preserve BF16 boundaries: projection+bias, cos/sin, products, sum.
-__global__ void Qwen2RoPE(float *q, float *k, float *v, const float *qb,
-                          const float *kb, const float *vb, std::size_t rows,
+__global__ void Qwen2RoPE(float* q, float* k, float* v, const float* qb,
+                          const float* kb, const float* vb, std::size_t rows,
                           std::uint32_t start, std::uint32_t layer,
-                          std::uint32_t capacity, float *kc, float *vc) {
+                          std::uint32_t capacity, float* kc, float* vc) {
   const auto i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   constexpr std::size_t qwidth = 3584, kvwidth = 512, dim = 128, half = 64;
   if (i < rows * qwidth / 2) {
@@ -161,57 +167,58 @@ __global__ void Qwen2RoPE(float *q, float *k, float *v, const float *qb,
     vc[dst + half] = v[at + half];
   }
 }
-} // namespace
-void FloatToBfloat16(const float *x, void *o, std::size_t n, hipStream_t st) {
-  ToBf16<<<(n + 255) / 256, 256, 0, st>>>(x, static_cast<hip_bfloat16 *>(o), n);
+}  // namespace
+void FloatToBfloat16(const float* x, void* o, std::size_t n, hipStream_t st) {
+  ToBf16<<<(n + 255) / 256, 256, 0, st>>>(x, static_cast<hip_bfloat16*>(o), n);
 }
-void AudioIm2Col(const float *x, const float *cache, void *out, std::size_t,
+void AudioIm2Col(const float* x, const float* cache, void* out, std::size_t,
                  std::size_t c, std::size_t k, std::size_t s, std::size_t first,
                  std::size_t rows, hipStream_t stream) {
   Im2Col<<<(rows * c * k + 255) / 256, 256, 0, stream>>>(
-      x, cache, static_cast<hip_bfloat16 *>(out), c, k, s, first, rows);
+      x, cache, static_cast<hip_bfloat16*>(out), c, k, s, first, rows);
 }
-void AudioCacheUpdate(const float *x, const float *old, float *next,
+void AudioCacheUpdate(const float* x, const float* old, float* next,
                       std::size_t rows, std::size_t c, std::size_t left,
                       hipStream_t stream) {
   if (left)
     CacheUpdate<<<(left * c + 255) / 256, 256, 0, stream>>>(x, old, next, rows,
                                                             c, left);
 }
-void AudioDepthwise(const float *x, const float *cache, const void *w,
-                    const float *b, float *out, std::size_t rows, std::size_t c,
+void AudioDepthwise(const float* x, const float* cache, const void* w,
+                    const float* b, float* out, std::size_t rows, std::size_t c,
                     std::size_t k, hipStream_t stream) {
   Depthwise<<<(rows * c + 255) / 256, 256, 0, stream>>>(
-      x, cache, static_cast<const hip_bfloat16 *>(w), b, out, rows, c, k);
+      x, cache, static_cast<const hip_bfloat16*>(w), b, out, rows, c, k);
 }
-void AudioBias(float *x, const float *b, std::size_t r, std::size_t c,
-               hipStream_t st) {
-  Bias<<<(r * c + 255) / 256, 256, 0, st>>>(x, b, r * c, c);
+void AudioBias(float* x, const float* b, std::size_t r, std::size_t c,
+               hipStream_t st, bool round_input) {
+  Bias<<<(r * c + 255) / 256, 256, 0, st>>>(x, b, r * c, c, round_input);
 }
-void AudioGelu(const float *x, const float *b, void *o, std::size_t r,
-               std::size_t c, hipStream_t st) {
-  Gelu<<<(r * c + 255) / 256, 256, 0, st>>>(
-      x, b, static_cast<hip_bfloat16 *>(o), r * c, c);
+void AudioGelu(const float* x, const float* b, void* o, std::size_t r,
+               std::size_t c, hipStream_t st, bool round_input) {
+  Gelu<<<(r * c + 255) / 256, 256, 0, st>>>(x, b, static_cast<hip_bfloat16*>(o),
+                                            r * c, c, round_input);
 }
-void AudioScaledResidual(float *h, const float *u, const float *b,
-                         const float *g, std::size_t r, std::size_t c,
+void AudioScaledResidual(float* h, const float* u, const float* b,
+                         const float* g, std::size_t r, std::size_t c,
                          hipStream_t st) {
   Residual<<<(r * c + 255) / 256, 256, 0, st>>>(h, u, b, g, r * c, c);
 }
-void AudioSum(const float *a, const float *b, float *o, std::size_t n,
+void AudioSum(const float* a, const float* b, float* o, std::size_t n,
               hipStream_t st) {
   Sum<<<(n + 255) / 256, 256, 0, st>>>(a, b, o, n);
 }
-void AudioNoise(float *a, const float *captured, std::size_t n,
-                std::uint64_t seed, std::size_t off, hipStream_t st) {
-  Noise<<<(n + 255) / 256, 256, 0, st>>>(a, captured, n, seed, off);
+void AudioNoise(float* a, const float* captured, std::size_t n,
+                std::uint64_t seed, std::size_t off, hipStream_t st,
+                std::uint64_t rng_offset) {
+  Noise<<<(n + 255) / 256, 256, 0, st>>>(a, captured, n, seed, off, rng_offset);
 }
-void TextQwen2BiasRoPE(float *q, float *k, float *v, const float *qb,
-                       const float *kb, const float *vb, std::size_t rows,
+void TextQwen2BiasRoPE(float* q, float* k, float* v, const float* qb,
+                       const float* kb, const float* vb, std::size_t rows,
                        std::uint32_t start, std::uint32_t layer,
-                       std::uint32_t cap, float *kc, float *vc,
+                       std::uint32_t cap, float* kc, float* vc,
                        hipStream_t st) {
   Qwen2RoPE<<<(rows * 3584 / 2 + 255) / 256, 256, 0, st>>>(
       q, k, v, qb, kb, vb, rows, start, layer, cap, kc, vc);
 }
-} // namespace gufo::models::vibevoice::hip
+}  // namespace gufo::models::vibevoice::hip

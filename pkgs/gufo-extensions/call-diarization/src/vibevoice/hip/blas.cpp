@@ -39,7 +39,7 @@ constexpr std::size_t kWorkspaceBytes = 0;
 // Do not inherit the Qwen3-ASR 2048-wide model-specific rank-six sweep.
 constexpr std::size_t kMeasuredHeuristicRank = 0;
 
-[[nodiscard]] bool IsUsable(const hipblasLtMatmulHeuristicResult_t &result,
+[[nodiscard]] bool IsUsable(const hipblasLtMatmulHeuristicResult_t& result,
                             std::size_t workspace_capacity) {
   return result.state == HIPBLAS_STATUS_SUCCESS &&
          result.workspaceSize <= workspace_capacity;
@@ -70,14 +70,14 @@ struct Plan {
   }
 
   Plan() = default;
-  Plan(const Plan &) = delete;
-  Plan &operator=(const Plan &) = delete;
+  Plan(const Plan&) = delete;
+  Plan& operator=(const Plan&) = delete;
 };
 
-} // namespace
+}  // namespace
 
-void LaunchGemmBf16(hipblasHandle_t handle, const void *a_bf16,
-                    const void *x_bf16, float *y, std::size_t batch_size,
+void LaunchGemmBf16(hipblasHandle_t handle, const void* a_bf16,
+                    const void* x_bf16, float* y, std::size_t batch_size,
                     std::size_t m, std::size_t k, hipStream_t stream) {
   if (handle == nullptr || a_bf16 == nullptr || x_bf16 == nullptr ||
       y == nullptr || batch_size == 0U || m == 0U || k == 0U) {
@@ -103,7 +103,7 @@ void LaunchGemmBf16(hipblasHandle_t handle, const void *a_bf16,
 
 struct GemmLt::Impl {
   hipblasLtHandle_t handle{nullptr};
-  void *workspace{nullptr};
+  void* workspace{nullptr};
   std::map<std::tuple<std::size_t, std::size_t, std::size_t>,
            std::unique_ptr<Plan>>
       plans;
@@ -125,7 +125,7 @@ struct GemmLt::Impl {
   /// initialize. The name lookups are not diagnostics: hipBLASLt resolves the
   /// library lazily, and whether it is resolved changes the heuristic list
   /// returned for later shapes, so skipping them changes which kernels run.
-  void Install(Plan *plan, const hipblasLtMatmulHeuristicResult_t &result) {
+  void Install(Plan* plan, const hipblasLtMatmulHeuristicResult_t& result) {
     plan->algorithm = result.algo;
     plan->workspace_bytes = result.workspaceSize;
     plan->usable = true;
@@ -133,13 +133,13 @@ struct GemmLt::Impl {
     (void)hipblaslt_ext::getKernelNameFromAlgo(handle, plan->algorithm);
   }
 
-  Plan *Resolve(std::size_t batch_size, std::size_t m, std::size_t k) {
+  Plan* Resolve(std::size_t batch_size, std::size_t m, std::size_t k) {
     const auto key = std::make_tuple(batch_size, m, k);
     if (const auto found = plans.find(key); found != plans.end()) {
       return found->second.get();
     }
     auto plan = std::make_unique<Plan>();
-    Plan *raw = plan.get();
+    Plan* raw = plan.get();
     plans.emplace(key, std::move(plan));
     if (handle == nullptr) {
       return raw;
@@ -213,10 +213,10 @@ GemmLt::GemmLt() : impl_(std::make_unique<Impl>()) {
 }
 
 GemmLt::~GemmLt() = default;
-GemmLt::GemmLt(GemmLt &&) noexcept = default;
-GemmLt &GemmLt::operator=(GemmLt &&) noexcept = default;
+GemmLt::GemmLt(GemmLt&&) noexcept = default;
+GemmLt& GemmLt::operator=(GemmLt&&) noexcept = default;
 
-bool GemmLt::Run(const void *a_bf16, const void *x_bf16, float *y,
+bool GemmLt::Run(const void* a_bf16, const void* x_bf16, float* y,
                  std::size_t batch_size, std::size_t m, std::size_t k,
                  hipStream_t stream) {
   if (impl_ == nullptr || impl_->handle == nullptr || a_bf16 == nullptr ||
@@ -224,7 +224,7 @@ bool GemmLt::Run(const void *a_bf16, const void *x_bf16, float *y,
       k == 0U) {
     return false;
   }
-  Plan *plan = impl_->Resolve(batch_size, m, k);
+  Plan* plan = impl_->Resolve(batch_size, m, k);
   if (plan == nullptr || !plan->usable) {
     return false;
   }
@@ -238,6 +238,6 @@ bool GemmLt::Run(const void *a_bf16, const void *x_bf16, float *y,
   return true;
 }
 
-} // namespace gufo::models::vibevoice::hip
+}  // namespace gufo::models::vibevoice::hip
 
 #endif

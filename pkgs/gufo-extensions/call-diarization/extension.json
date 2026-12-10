@@ -39,6 +39,21 @@
       "serving": {
         "hip": true
       }
+    },
+    {
+      "id": "vibevoice-asr-streaming",
+      "capability": "speech_recognition",
+      "keys": [
+        "safetensors:vibevoice"
+      ],
+      "model_ids": [
+        "vibevoice-asr-streaming-7b"
+      ],
+      "target": "gufo_call_diarization_vibevoice_hip",
+      "entry": "vibevoice_asr_streaming_provider_register",
+      "serving": {
+        "hip": true
+      }
     }
   ],
   "targets": {
@@ -76,6 +91,26 @@
         "testing"
       ],
       "role": "test"
+    },
+    "vibevoice_streaming_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_streaming_trace": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "vibevoice_model_files_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "packages": [
@@ -92,9 +127,10 @@
         "transcribe"
       ],
       "providers": [
-        "vibevoice-asr"
+        "vibevoice-asr",
+        "vibevoice-asr-streaming"
       ],
-      "help": "Seed for the original VibeVoice acoustic VAE sampling (default 0); sampling remains enabled."
+      "help": "Seed for original VibeVoice acoustic VAE sampling (offline default 0; Streaming-7B default 42); sampling remains enabled."
     },
     {
       "name": "--nemotron-speaker-segments",
@@ -123,6 +159,16 @@
     {
       "target": "vibevoice_contract_test",
       "ctest": "call_diarization.vibevoice_contract",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_streaming_test",
+      "ctest": "call_diarization.vibevoice_streaming",
+      "check_pr": true
+    },
+    {
+      "target": "vibevoice_model_files_test",
+      "ctest": "call_diarization.vibevoice_model_files",
       "check_pr": true
     }
   ],

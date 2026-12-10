@@ -20,6 +20,10 @@ def main():
     p.add_argument("--audio", type=Path)
     p.add_argument("--seconds", type=float, default=3)
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--dtype", choices=("bfloat16", "float32"), default="bfloat16")
+    p.add_argument("--input-values", type=Path)
+    p.add_argument("--noise-input", type=Path)
+    p.add_argument("--max-new", type=int, default=64)
     args = p.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -51,17 +55,38 @@ def main():
     from unittest.mock import patch
     audio, _, _ = load_pcm(args.audio, 24000)
     audio = audio[:round(args.seconds * 24000)]
+    dtype = getattr(torch, args.dtype)
     model, loading = VibeVoiceAsrForConditionalGeneration.from_pretrained(
-        args.model, dtype=torch.bfloat16, local_files_only=True,
+        args.model, dtype=dtype, local_files_only=True,
         attn_implementation={"text_config": "eager"}, output_loading_info=True)
     if any(loading.get(k) for k in ("missing_keys", "mismatched_keys", "error_msgs")):
         raise RuntimeError(f"checkpoint mismatch: {loading}")
     model.to("cuda").eval()
-    inputs = processor.apply_transcription_request(audio=audio, audio_kwargs={"sampling_rate": 24000}).to("cuda", torch.bfloat16)
+    inputs = processor.apply_transcription_request(audio=audio, audio_kwargs={"sampling_rate": 24000}).to("cuda", dtype)
+    if args.input_values:
+        replay = np.fromfile(args.input_values, dtype="<f4").copy()
+        if replay.size != inputs["input_values"].numel():
+            raise RuntimeError("replayed waveform shape differs")
+        inputs["input_values"] = torch.from_numpy(replay).reshape(inputs["input_values"].shape).to("cuda", dtype)
+    replay_noise = None
+    if args.noise_input:
+        replay_noise = torch.from_numpy(np.fromfile(args.noise_input, dtype="<f4").copy()).reshape(1,-1,64).to("cuda", dtype)
     captured = {}
+    strides = {}
+    def linear_layout(name):
+        def hook(_module, values):
+            x = values[0]
+            strides.setdefault(name, []).append(dict(shape=list(x.shape), stride=list(x.stride()), contiguous=x.is_contiguous()))
+        return hook
+
     def projector_hook(_module, values):
+        if replay_noise is not None:
+            if values[0].shape != replay_noise.shape:
+                raise RuntimeError("replayed noise shape differs")
+            values = (values[0] + replay_noise, values[1])
         captured["acoustic"] = values[0].detach().clone()
         captured["semantic"] = values[1].detach().clone()
+        return values
     def projector_output(_module, _values, output):
         captured["projected"] = output.detach().clone()
     def layer_output(_module, _values, output):
@@ -69,6 +94,9 @@ def main():
     hooks = [model.model.multi_modal_projector.register_forward_pre_hook(projector_hook),
              model.model.multi_modal_projector.register_forward_hook(projector_output),
              model.model.language_model.layers[0].register_forward_hook(layer_output)]
+    for name, module in model.named_modules():
+        if isinstance(module, torch.nn.Linear) and ("multi_modal_projector" in name or "stem.stage.0.ffn" in name or "language_model.layers.0." in name):
+            hooks.append(module.register_forward_pre_hook(linear_layout(name)))
     original_randn, original_like = torch.randn, torch.randn_like
     def randn(*a, **kw):
         value = original_randn(*a, **kw)
@@ -81,12 +109,15 @@ def main():
     torch.manual_seed(args.seed)
     try:
         with torch.inference_mode(), patch.object(torch, "randn", randn), patch.object(torch, "randn_like", randn_like):
-            result = model(**inputs, use_cache=False, sample=True)
+            result = model(**inputs, use_cache=False, sample=replay_noise is None)
     finally:
         for hook in hooks:
             hook.remove()
-    sigma = model.config.acoustic_tokenizer_encoder_config.vae_std * captured["noise_scalar"]
-    noise = sigma[:, None, None] * captured["noise_standard"]
+    if replay_noise is not None:
+        noise = replay_noise
+    else:
+        sigma = model.config.acoustic_tokenizer_encoder_config.vae_std * captured["noise_scalar"]
+        noise = sigma[:, None, None] * captured["noise_standard"]
     if noise.shape != captured["acoustic"].shape:
         raise RuntimeError("captured sigma-VAE draw geometry differs")
     arrays = dict(input=inputs["input_values"], noise=noise, acoustic=captured["acoustic"],
@@ -99,13 +130,49 @@ def main():
         receipts[name] = dict(shape=list(value.shape), sha256=hashlib.sha256(data).hexdigest())
     prompt = inputs["input_ids"][0].cpu().numpy().astype("<u4").tobytes()
     (args.out / "prompt.u32").write_bytes(prompt)
+    (args.out / "component-receipt.json").write_text(json.dumps(dict(
+        model="microsoft/VibeVoice-ASR-HF", expected_revision=REVISION,
+        torch=torch.__version__, torch_git=getattr(torch.version, "git_version", None),
+        transformers=transformers.__version__, dtype=args.dtype, seed=args.seed,
+        arrays=receipts, linear_layouts=strides, linear_flatten_3d=os.environ.get("TORCH_LINEAR_FLATTEN_3D"), teacher_status="pending",
+        first_token=int(result.logits[0,-1].argmax())), indent=2)+"\n")
+    # Teacher generation reuses these exact embeddings, preventing a second
+    # stochastic encoder draw from contaminating decoder comparison.
+    with torch.inference_mode():
+        embedded = model.get_input_embeddings()(inputs["input_ids"])
+        mask = inputs["input_ids"] == model.config.audio_token_id
+        embedded[mask] = captured["projected"].reshape(-1, embedded.shape[-1])
+        # The outer audio model does not expose inputs_embeds generation.
+        # Construct only meta tensors, then borrow its existing Qwen modules;
+        # this allocates no second checkpoint or extra GPU weight storage.
+        from transformers import Qwen2ForCausalLM
+        import copy
+        with torch.device("meta"):
+            teacher_model = Qwen2ForCausalLM(model.config.text_config)
+        teacher_model.model = model.model.language_model
+        teacher_model.lm_head = model.lm_head
+        teacher_model.generation_config = copy.deepcopy(model.generation_config)
+        teacher_model.eval()
+        assert teacher_model.model is model.model.language_model
+        assert teacher_model.lm_head is model.lm_head
+        assert all(parameter.device.type == "cuda" for parameter in teacher_model.parameters())
+        generated = teacher_model.generate(input_ids=inputs["input_ids"], inputs_embeds=embedded,
+                                           attention_mask=inputs["attention_mask"], max_new_tokens=args.max_new,
+                                           do_sample=False, num_beams=1, use_cache=True)
+    teacher = generated[0, inputs["input_ids"].shape[1]:].cpu().numpy().astype("<u4")
+    (args.out / "teacher.u32").write_bytes(teacher.tobytes())
+    (args.out / "teacher.json").write_text(json.dumps(dict(ids=teacher.tolist(),
+        raw=processor.tokenizer.decode(teacher.tolist(), skip_special_tokens=False),
+        plain=processor.tokenizer.decode(teacher.tolist(), skip_special_tokens=True)), ensure_ascii=False, indent=2)+"\n")
     receipt = dict(model="microsoft/VibeVoice-ASR-HF", expected_revision=REVISION,
                    audio=str(args.audio), audio_sha256=hashlib.sha256(args.audio.read_bytes()).hexdigest(),
-                   seconds=len(audio)/24000, seed=args.seed, dtype="bfloat16", attention="eager",
+                   seconds=len(audio)/24000, seed=args.seed, dtype=args.dtype, attention="eager", linear_layouts=strides,
+                   torch_git=getattr(torch.version, "git_version", None),
                    torch=torch.__version__, transformers=transformers.__version__, rocm=torch.version.hip,
                    device=torch.cuda.get_device_name(), arrays=receipts,
                    prompt_sha256=hashlib.sha256(prompt).hexdigest(),
-                   first_token=int(result.logits[0,-1].argmax()), captured_noise="actual_additive_bf16")
+                   first_token=int(result.logits[0,-1].argmax()), captured_noise="replayed_additive" if replay_noise is not None else "actual_additive_bf16",
+                   teacher_sha256=hashlib.sha256(teacher.tobytes()).hexdigest())
     (args.out / "receipt.json").write_text(json.dumps(receipt, indent=2)+"\n")
     print("Official GPU component goldens captured")
 

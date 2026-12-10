@@ -1,10 +1,12 @@
 // Dense GQA execution and BF16 boundary ordering adapted from Gufo v0.41.0
 // Qwen3-ASR (MIT), with Qwen2.5 bias/no-QK-norm and bounded chunked prefill.
 #include "text_decoder.hpp"
+
+#include <array>
+
 #include "audio_ops.hpp"
 #include "blas.hpp"
 #include "text_ops.hpp"
-#include <array>
 
 namespace gufo::models::vibevoice::hip {
 namespace {
@@ -19,28 +21,32 @@ struct Layer {
   const void *q, *k, *v, *o, *gate, *up, *down;
   const float *qb, *kb, *vb, *norm, *post;
 };
-std::string Name(std::size_t layer, const char *suffix) {
+std::string Name(std::size_t layer, const char* suffix) {
   return "language_model.model.layers." + std::to_string(layer) + "." + suffix;
 }
-} // namespace
+}  // namespace
 struct TextDecoder::Impl {
   Impl(std::shared_ptr<DeviceWeights> w, std::size_t context)
-      : weights(std::move(w)), capacity(CheckedContext(context)),
-        hidden(kBatch * kHidden), q(kBatch * kHidden), k(kBatch * 512),
-        v(kBatch * 512), attention(kBatch * kHidden),
-        projection(kBatch * kHidden), gate(kBatch * kIntermediate),
-        up(kBatch * kIntermediate), ffn(kBatch * kHidden),
-        scratch(kBatch * kIntermediate), key_cache(kLayers * 512 * capacity),
-        value_cache(kLayers * 512 * capacity), logits(kVocab),
-        argmax(TextArgmaxScratchElements()), ids(kBatch), selected(1) {
+      : weights(std::move(w)),
+        capacity(CheckedContext(context)),
+        hidden(kBatch * kHidden),
+        q(kBatch * kHidden),
+        k(kBatch * 512),
+        v(kBatch * 512),
+        attention(kBatch * kHidden),
+        projection(kBatch * kHidden),
+        gate(kBatch * kIntermediate),
+        up(kBatch * kIntermediate),
+        ffn(kBatch * kHidden),
+        scratch(kBatch * kIntermediate),
+        key_cache(kLayers * 512 * capacity),
+        value_cache(kLayers * 512 * capacity),
+        logits(kVocab),
+        argmax(TextArgmaxScratchElements()),
+        ids(kBatch),
+        selected(1) {
     if (context < 2 || context > 131072)
       throw std::invalid_argument("VibeVoice context must be2..131072");
-    Check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking),
-          "create VibeVoice decoder stream");
-    CheckBlas(hipblasCreate(&blas), "create VibeVoice decoder BLAS");
-    CheckBlas(hipblasSetStream(blas, stream), "set decoder BLAS stream");
-    CheckBlas(hipblasSetAtomicsMode(blas, HIPBLAS_ATOMICS_NOT_ALLOWED),
-              "decoder BLAS atomics");
     for (std::size_t i = 0; i < kLayers; ++i) {
       Layer l{};
       l.q =
@@ -69,14 +75,8 @@ struct TextDecoder::Impl {
     norm = weights->Float("language_model.model.norm.weight", kHidden);
     Fence();
   }
-  ~Impl() {
-    if (stream)
-      (void)hipStreamSynchronize(stream);
-    if (blas)
-      (void)hipblasDestroy(blas);
-    if (stream)
-      (void)hipStreamDestroy(stream);
-  }
+  ~Impl() = default;
+
   void Stop() {
     if (cancelled && cancelled())
       throw std::runtime_error("VibeVoice text generation cancelled");
@@ -87,8 +87,8 @@ struct TextDecoder::Impl {
     Stop();
   }
   struct Projection {
-    const void *weight;
-    float *out;
+    const void* weight;
+    float* out;
     std::uint32_t rows;
   };
   void Gemms(std::span<const Projection> p, std::size_t rows,
@@ -101,13 +101,13 @@ struct TextDecoder::Impl {
                                scratch.get(), columns, stream))
         return;
     }
-    for (const auto &x : p)
+    for (const auto& x : p)
       if (!lt.Run(x.weight, scratch.get(), x.out, rows, x.rows, columns,
                   stream))
         LaunchGemmBf16(blas, x.weight, scratch.get(), x.out, rows, x.rows,
                        columns, stream);
   }
-  void Gemm(const void *w, float *out, std::size_t rows, std::uint32_t m,
+  void Gemm(const void* w, float* out, std::size_t rows, std::uint32_t m,
             std::size_t k) {
     const Projection p{w, out, m};
     Gemms(std::span(&p, 1), rows, k);
@@ -119,14 +119,22 @@ struct TextDecoder::Impl {
     LaunchTextEmbeddingLookup(embedding, ids.get(), hidden.get(), tokens.size(),
                               kHidden, stream);
   }
-  void Run(std::size_t rows, std::uint32_t start, TextTrace *trace,
+  void Run(std::size_t rows, std::uint32_t start, TextTrace* trace,
            bool output_logits) {
     Stop();
     LaunchTextRMSNorm(hidden.get(), layers.front().norm, scratch.get(), rows,
                       kHidden, 1e-6F, stream);
+    float* scores = nullptr;
+    if (std::size_t(start) + rows > 12288) {
+      const auto required =
+          rows * 28 * ((std::size_t(start) + rows + 255) / 256 * 256);
+      if (attention_scores.size() < required)
+        attention_scores.Reset(required);
+      scores = attention_scores.get();
+    }
     for (std::size_t i = 0; i < layers.size(); ++i) {
       Stop();
-      const auto &l = layers[i];
+      const auto& l = layers[i];
       const std::array<Projection, 3> qkv{
           {{l.q, q.get(), kHidden}, {l.k, k.get(), 512}, {l.v, v.get(), 512}}};
       Gemms(qkv, rows, kHidden);
@@ -138,11 +146,11 @@ struct TextDecoder::Impl {
           !LaunchTextDecodeAttention(
               q.get(), key_cache.get(), value_cache.get(), attention.get(),
               scratch.get(), static_cast<std::uint32_t>(i), start,
-              static_cast<std::uint32_t>(capacity), 28, 4, 128, stream))
+              static_cast<std::uint32_t>(capacity), 28, 4, 128, stream, scores))
         LaunchTextBatchedAttention(
             q.get(), key_cache.get(), value_cache.get(), attention.get(),
             scratch.get(), static_cast<std::uint32_t>(i), start, rows,
-            static_cast<std::uint32_t>(capacity), 28, 4, 128, stream);
+            static_cast<std::uint32_t>(capacity), 28, 4, 128, stream, scores);
       Gemm(l.o, projection.get(), rows, kHidden, kHidden);
       LaunchTextResidualAddRMSNorm(hidden.get(), projection.get(), l.post,
                                    scratch.get(), rows, kHidden, 1e-6F, stream);
@@ -152,10 +160,10 @@ struct TextDecoder::Impl {
       LaunchTextSwiGLU(gate.get(), up.get(), scratch.get(),
                        rows * kIntermediate, stream);
       Gemm(l.down, ffn.get(), rows, kHidden, kIntermediate);
-      LaunchTextResidualAddRMSNorm(hidden.get(), ffn.get(),
-                                   i + 1 < layers.size() ? layers[i + 1].norm
-                                                         : norm,
-                                   scratch.get(), rows, kHidden, 1e-6F, stream);
+      LaunchTextResidualAddRMSNorm(
+          hidden.get(), ffn.get(),
+          i + 1 < layers.size() ? layers[i + 1].norm : norm, scratch.get(),
+          rows, kHidden, 1e-6F, stream);
       if (i == 0 && trace) {
         const auto at = trace->layer0.size();
         trace->layer0.resize(at + rows * kHidden);
@@ -171,7 +179,7 @@ struct TextDecoder::Impl {
         Fence();
     }
     if (output_logits) {
-      const auto *last = scratch.get() + (rows - 1) * kHidden;
+      const auto* last = scratch.get() + (rows - 1) * kHidden;
       const TextDecodeGemvTensor output{head, logits.get(), kVocab};
       if (!LaunchTextDecodeGemv(&output, 1, last, kHidden, stream))
         LaunchGemmBf16(blas, head, last, logits.get(), 1, kVocab, kHidden,
@@ -191,12 +199,136 @@ struct TextDecoder::Impl {
       throw std::runtime_error("VibeVoice decoder has non-finite logits");
     return result;
   }
-  std::vector<std::uint32_t>
-  Generate(std::span<const std::uint32_t> prompt, const float *audio,
-           std::size_t audio_tokens, std::size_t maximum,
-           const std::function<bool()> &stop,
-           const std::function<bool(std::span<const std::uint32_t>)> &callback,
-           TextTrace *trace) {
+
+  struct SessionScope {
+    Impl& owner;
+    bool complete{false};
+    SessionScope(Impl& value, const std::function<bool()>& stop)
+        : owner(value) {
+      owner.cancelled = stop;
+    }
+    ~SessionScope() {
+      if (!complete) {
+        (void)hipStreamSynchronize(owner.stream);
+        owner.session_ready = false;
+        owner.session_logits = false;
+      }
+      owner.cancelled = {};
+    }
+    void Finish() {
+      owner.Fence();
+      complete = true;
+    }
+  };
+  void ResetSession() {
+    cancelled = {};
+    Fence();
+    cache_tokens = 0;
+    session_ready = false;
+    session_logits = false;
+    attention_scores.Reset(0);
+  }
+  void BeginSession(std::span<const std::uint32_t> prompt,
+                    const std::function<bool()>& stop) {
+    if (prompt.empty() || prompt.size() > capacity)
+      throw std::invalid_argument("streaming prompt exceeds context");
+    for (auto id : prompt)
+      if (id >= kVocab)
+        throw std::invalid_argument("streaming prompt token out of vocabulary");
+    SessionScope scope(*this, stop);
+    session_ready = false;
+    session_logits = false;
+    cache_tokens = 0;
+    attention_scores.Reset(0);
+    for (std::size_t first = 0; first < prompt.size(); first += kBatch) {
+      const auto rows = std::min(kBatch, prompt.size() - first);
+      Embed(prompt.subspan(first, rows));
+      Run(rows, static_cast<std::uint32_t>(first), nullptr, false);
+    }
+    cache_tokens = prompt.size();
+    scope.Finish();
+    session_ready = true;
+  }
+  void AppendSessionAudio(const float* audio, std::size_t tokens,
+                          std::uint32_t bos, std::uint32_t eos,
+                          const std::function<bool()>& stop) {
+    if (!session_ready || session_logits)
+      throw std::logic_error(
+          "begin a session and decode each audio chunk before appending "
+          "another");
+    if (!audio || !tokens || tokens > capacity - 2 ||
+        tokens + 2 > capacity - cache_tokens || bos >= kVocab || eos >= kVocab)
+      throw std::invalid_argument(
+          "streaming audio chunk exceeds context or has invalid boundaries");
+    std::vector<std::uint32_t> prompt(tokens + 2, kAudioToken);
+    prompt.front() = bos;
+    prompt.back() = eos;
+    SessionScope scope(*this, stop);
+    for (std::size_t first = 0; first < prompt.size(); first += kBatch) {
+      const auto rows = std::min(kBatch, prompt.size() - first);
+      Embed(std::span(prompt).subspan(first, rows));
+      const auto begin = std::max<std::size_t>(first, 1),
+                 end = std::min(first + rows, 1 + tokens);
+      if (begin < end) {
+        Check(hipMemcpyAsync(hidden.get() + (begin - first) * kHidden,
+                             audio + (begin - 1) * kHidden,
+                             (end - begin) * kHidden * sizeof(float),
+                             hipMemcpyDeviceToDevice, stream),
+              "append streaming audio embeddings");
+        LaunchTextRoundBfloat16(hidden.get() + (begin - first) * kHidden,
+                                (end - begin) * kHidden, stream);
+      }
+      Run(rows, static_cast<std::uint32_t>(cache_tokens + first), nullptr,
+          first + rows == prompt.size());
+    }
+    cache_tokens += prompt.size();
+    scope.Finish();
+    session_logits = true;
+  }
+  ChunkDecodeResult DecodeSessionChunk(
+      std::size_t maximum, std::uint32_t chunk_end, std::uint32_t eos,
+      const std::function<bool()>& stop,
+      const std::function<bool(std::span<const std::uint32_t>)>& callback) {
+    if (!session_ready || !session_logits)
+      throw std::logic_error("append audio before decoding a streaming chunk");
+    if (!maximum || maximum > 65536 || chunk_end >= kVocab || eos >= kVocab ||
+        maximum >= capacity - cache_tokens)
+      throw std::invalid_argument(
+          "streaming output budget plus chunk-end exceeds context");
+    SessionScope scope(*this, stop);
+    ChunkDecodeResult result;
+    result.ids.reserve(maximum);
+    for (std::size_t i = 0; i < maximum; ++i) {
+      const auto token = Select();
+      if (token == chunk_end || token == eos) {
+        result.reached_chunk_end = token == chunk_end;
+        result.reached_eos = token == eos;
+        break;
+      }
+      result.ids.push_back(token);
+      if (callback && !callback(result.ids))
+        throw std::runtime_error("streaming generation cancelled");
+      Embed(std::span(&token, 1));
+      Run(1, static_cast<std::uint32_t>(cache_tokens), nullptr, true);
+      ++cache_tokens;
+    }
+    result.incomplete = !result.reached_chunk_end && !result.reached_eos;
+    // The trained streaming protocol commits one chunk-end even when the
+    // selected stop was EOS or the explicit per-chunk output budget was hit.
+    Embed(std::span(&chunk_end, 1));
+    Run(1, static_cast<std::uint32_t>(cache_tokens), nullptr, false);
+    ++cache_tokens;
+    scope.Finish();
+    session_logits = false;
+    result.cached_tokens = cache_tokens;
+    return result;
+  }
+  std::vector<std::uint32_t> Generate(
+      std::span<const std::uint32_t> prompt, const float* audio,
+      std::size_t audio_tokens, std::size_t maximum,
+      const std::function<bool()>& stop,
+      const std::function<bool(std::span<const std::uint32_t>)>& callback,
+      TextTrace* trace) {
     if (prompt.empty() || !audio || !audio_tokens || !maximum ||
         prompt.size() > capacity || maximum > capacity - prompt.size())
       throw std::invalid_argument("VibeVoice prompt/output exceeds context");
@@ -214,6 +346,9 @@ struct TextDecoder::Impl {
     }
     if (count != audio_tokens)
       throw std::invalid_argument("audio placeholder count mismatch");
+    session_ready = false;
+    session_logits = false;
+    cache_tokens = 0;
     cancelled = stop;
     if (trace)
       *trace = {};
@@ -243,6 +378,8 @@ struct TextDecoder::Impl {
               "trace logits");
         Fence();
       }
+      Fence();
+      attention_scores.Reset(0);
       std::vector<std::uint32_t> out;
       out.reserve(maximum);
       auto token = Select();
@@ -250,7 +387,7 @@ struct TextDecoder::Impl {
       if (callback && !callback(out))
         throw std::runtime_error("VibeVoice generation cancelled");
       std::size_t position = prompt.size();
-      while (token != kEosToken && token != 151643 && out.size() < maximum) {
+      while (token != kEosToken && out.size() < maximum) {
         Embed(std::span(&token, 1));
         Run(1, static_cast<std::uint32_t>(position++), nullptr, true);
         token = Select();
@@ -269,26 +406,54 @@ struct TextDecoder::Impl {
   }
   std::shared_ptr<DeviceWeights> weights;
   std::size_t capacity;
-  hipStream_t stream{};
-  hipblasHandle_t blas{};
+  Stream stream;
+  Blas blas{stream};
   GemmLt lt;
   std::vector<Layer> layers;
   const void *embedding{}, *head{};
-  const float *norm{};
+  const float* norm{};
   Buffer<float> hidden, q, k, v, attention, projection, gate, up, ffn;
   Buffer<hip_bfloat16> scratch;
-  Buffer<float> key_cache, value_cache, logits, argmax;
+  Buffer<float> key_cache, value_cache, logits, argmax, attention_scores;
   Buffer<std::uint32_t> ids, selected;
   std::function<bool()> cancelled;
+  std::size_t cache_tokens{0};
+  bool session_ready{false}, session_logits{false};
 };
 TextDecoder::TextDecoder(std::shared_ptr<DeviceWeights> w, std::size_t c)
     : impl_(std::make_unique<Impl>(std::move(w), c)) {}
 TextDecoder::~TextDecoder() = default;
 std::vector<std::uint32_t> TextDecoder::Generate(
-    std::span<const std::uint32_t> p, const float *a, std::size_t n,
-    std::size_t m, const std::function<bool()> &c,
-    const std::function<bool(std::span<const std::uint32_t>)> &cb,
-    TextTrace *t) {
+    std::span<const std::uint32_t> p, const float* a, std::size_t n,
+    std::size_t m, const std::function<bool()>& c,
+    const std::function<bool(std::span<const std::uint32_t>)>& cb,
+    TextTrace* t) {
   return impl_->Generate(p, a, n, m, c, cb, t);
 }
-} // namespace gufo::models::vibevoice::hip
+
+void TextDecoder::Begin(std::span<const std::uint32_t> prompt,
+                        const std::function<bool()>& cancelled) {
+  impl_->BeginSession(prompt, cancelled);
+}
+void TextDecoder::AppendAudio(const float* audio, std::size_t tokens,
+                              std::uint32_t bos, std::uint32_t eos,
+                              const std::function<bool()>& cancelled) {
+  impl_->AppendSessionAudio(audio, tokens, bos, eos, cancelled);
+}
+ChunkDecodeResult TextDecoder::DecodeChunk(
+    std::size_t maximum, std::uint32_t chunk_end, std::uint32_t eos,
+    const std::function<bool()>& cancelled,
+    const std::function<bool(std::span<const std::uint32_t>)>& callback) {
+  return impl_->DecodeSessionChunk(maximum, chunk_end, eos, cancelled,
+                                   callback);
+}
+std::size_t TextDecoder::ContextCapacity() const {
+  return impl_->capacity;
+}
+std::size_t TextDecoder::CachedTokens() const {
+  return impl_->cache_tokens;
+}
+void TextDecoder::Reset() {
+  impl_->ResetSession();
+}
+}  // namespace gufo::models::vibevoice::hip

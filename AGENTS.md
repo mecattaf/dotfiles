@@ -1,7 +1,10 @@
-**Post-call NVIDIA diarization (Tom, 2026-12-10).** Tom authorized completing
-the NVIDIA Gufo integration for finished English recordings, with whole-call
-speaker activity, timestamps and transcription. Live streaming is outside
-this delivery. Only strix-coordinator opts into
+**Call diarization bundle (Tom, 2026-12-10, expanded directive).** Tom authorized
+one native Gufo `call-diarization` extension offering NVIDIA Nemotron 3.5
+Transcribe and Microsoft VibeVoice-ASR for English calls, with whole-call
+speaker activity, timestamps and transcription. He subsequently requested
+feasible live streaming and other omitted capabilities too; qualify the
+separate Streaming-7B checkpoint rather than claiming the offline checkpoint
+accepts incremental audio. Only strix-coordinator opts into
 `services.gufo-nemotron-speech.enable` and `useForCalls`; the module defaults
 remain off and strix-worker remains dormant. The route
 `nemotron-3.5-transcribe` uses the native NeMo-Speech.cpp SDK inside Gufo,
@@ -11,9 +14,12 @@ prove activation or actual GPU execution. Preserve the client and publisher's
 complete-output, source-hash and verified encoder/decoder GPU guards.
 Keep anonymous native speakers, overlaps, aligned words and complete raw text;
 do not infer participant names, rewrite lexical output or invent a join to a
-separate diarizer. The existing VibeVoice-Streaming-7B loan stays as the legacy
-comparison. The pinned Microsoft `VibeVoice-ASR-HF` offline reference is also
-authorized for this bounded comparison, not a new production route. This
+separate diarizer. Keep both vendors' original output available for comparison;
+disagreement is not evidence that an automatic selector knows the truth.
+The existing VibeVoice-Streaming-7B loan remains available, and the pinned
+Microsoft `VibeVoice-ASR-HF` original BF16 checkpoint is authorized for the
+native implementation and qualification. Add production routes only after
+their corresponding packaged quality and GPU gates pass. This
 supersedes the historical one-diarizer, no-Gufo-diarization and non-streaming
 VibeVoice retirement statements below. It changes no text, TTS, kernel, NPU,
 timer or worker policy. See `docs/nemotron-call-transcription.md` for evidence

@@ -18,8 +18,8 @@ namespace gufo::models::vibevoice::hip {
 /// This is the model-private replacement for the shared qwen wrapper, so that
 /// src/models/qwen3_asr depends on no other model's sources. Every weight in
 /// this checkpoint is BF16, so there is no format switch.
-void LaunchGemmBf16(hipblasHandle_t handle, const void *a_bf16,
-                    const void *x_bf16, float *y, std::size_t batch_size,
+void LaunchGemmBf16(hipblasHandle_t handle, const void* a_bf16,
+                    const void* x_bf16, float* y, std::size_t batch_size,
                     std::size_t m, std::size_t k, hipStream_t stream);
 
 /// hipBLASLt plans for the same operation, cached per (batch, m, k).
@@ -33,14 +33,14 @@ class GemmLt {
 public:
   GemmLt();
   ~GemmLt();
-  GemmLt(const GemmLt &) = delete;
-  GemmLt &operator=(const GemmLt &) = delete;
-  GemmLt(GemmLt &&) noexcept;
-  GemmLt &operator=(GemmLt &&) noexcept;
+  GemmLt(const GemmLt&) = delete;
+  GemmLt& operator=(const GemmLt&) = delete;
+  GemmLt(GemmLt&&) noexcept;
+  GemmLt& operator=(GemmLt&&) noexcept;
 
   /// Returns false when no usable plan exists, in which case the caller must
   /// fall back to LaunchGemmBf16().
-  [[nodiscard]] bool Run(const void *a_bf16, const void *x_bf16, float *y,
+  [[nodiscard]] bool Run(const void* a_bf16, const void* x_bf16, float* y,
                          std::size_t batch_size, std::size_t m, std::size_t k,
                          hipStream_t stream);
 
@@ -49,7 +49,7 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-} // namespace gufo::models::vibevoice::hip
+}  // namespace gufo::models::vibevoice::hip
 #endif
 
-#endif // GUFO_CALL_DIARIZATION_VIBEVOICE_HIP_BLAS_HPP_
+#endif  // GUFO_CALL_DIARIZATION_VIBEVOICE_HIP_BLAS_HPP_

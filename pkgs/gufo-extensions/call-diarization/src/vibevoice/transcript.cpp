@@ -1,4 +1,5 @@
 #include "transcript.hpp"
+
 #include <cctype>
 #include <cmath>
 #include <gufo/ext/json.hpp>
@@ -19,20 +20,20 @@ std::string_view Payload(std::string_view s) {
     s = Trim(s.substr(9));
   return s;
 }
-std::string Text(const json::Value &row) {
-  const auto *c = row.find("Content");
+std::string Text(const json::Value& row) {
+  const auto* c = row.find("Content");
   if (!row.is_object() || !c || !c->is_string())
     throw std::invalid_argument(
         "VibeVoice record requires original Content string");
   return c->str();
 }
-void Append(std::string &text, std::string_view content) {
+void Append(std::string& text, std::string_view content) {
   if (!text.empty())
     text += ' ';
   text.append(content);
 }
-std::optional<std::string> Speaker(const json::Value &row) {
-  const auto *v = row.find("Speaker");
+std::optional<std::string> Speaker(const json::Value& row) {
+  const auto* v = row.find("Speaker");
   if (!v || v->is_null())
     return {};
   if (v->is_string()) {
@@ -45,9 +46,9 @@ std::optional<std::string> Speaker(const json::Value &row) {
     return v->dump();
   throw std::invalid_argument("invalid native VibeVoice speaker");
 }
-} // namespace
+}  // namespace
 void ParseTranscript(std::string_view decoded, double duration,
-                     ext::TranscriptionResult *result) {
+                     ext::TranscriptionResult* result) {
   if (!result || !std::isfinite(duration) || duration < 0)
     throw std::invalid_argument("invalid transcript destination/duration");
   const auto root = json::parse(Payload(decoded));
@@ -55,10 +56,10 @@ void ParseTranscript(std::string_view decoded, double duration,
     throw std::invalid_argument("VibeVoice output is not a JSON array");
   std::vector<ext::TranscriptionSegment> segments;
   std::string text;
-  for (const auto &row : root.items()) {
+  for (const auto& row : root.items()) {
     const auto content = Text(row);
-    const auto *a = row.find("Start");
-    const auto *b = row.find("End");
+    const auto* a = row.find("Start");
+    const auto* b = row.find("End");
     if (!a || !b || !a->is_number() || !b->is_number())
       throw std::invalid_argument(
           "VibeVoice record requires native numeric Start/End");
@@ -119,11 +120,11 @@ std::string CompletePrefixText(std::string_view decoded) {
     try {
       const auto row = json::parse(s.substr(first, end - first));
       Append(text, Text(row));
-    } catch (const std::exception &) {
+    } catch (const std::exception&) {
       break;
     }
     first = end;
   }
   return std::string(Trim(text));
 }
-} // namespace gufo::models::vibevoice
+}  // namespace gufo::models::vibevoice

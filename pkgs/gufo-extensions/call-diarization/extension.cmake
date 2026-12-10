@@ -28,6 +28,11 @@ gufo_extension_target(
     src/vibevoice/transcript.cpp
     src/vibevoice/runner.cpp
     src/vibevoice/provider.cpp
+    src/vibevoice/streaming_model.cpp
+    src/vibevoice/streaming_session.cpp
+    src/vibevoice/streaming_resampler.cpp
+    src/vibevoice/streaming_runner.cpp
+    src/vibevoice/streaming_provider.cpp
     src/vibevoice/hip/audio_encoder.cpp
     src/vibevoice/hip/text_decoder.cpp
     src/vibevoice/hip/blas.cpp
@@ -44,6 +49,22 @@ if(TARGET gufo_call_diarization_vibevoice_hip)
 endif()
 
 gufo_extension_target(
+  NAME vibevoice_streaming_test
+  SOURCES
+    tests/vibevoice/streaming_test.cpp src/vibevoice/model_files.cpp
+    src/vibevoice/streaming_model.cpp src/vibevoice/streaming_session.cpp
+    src/vibevoice/streaming_resampler.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
+)
+if(TARGET vibevoice_streaming_test)
+  add_test(NAME call_diarization.vibevoice_streaming COMMAND vibevoice_streaming_test
+    "${GUFO_EXTENSION_BUILD_ROOT}/tests/vibevoice/fixtures/streaming-config.json"
+    "${GUFO_EXTENSION_BUILD_ROOT}/tests/vibevoice/fixtures/streaming-processor.json")
+  set_tests_properties(call_diarization.vibevoice_streaming PROPERTIES
+    LABELS "call-diarization;vibevoice;cpu;streaming")
+endif()
+
+gufo_extension_target(
   NAME vibevoice_contract_test
   SOURCES tests/vibevoice/contract_test.cpp src/vibevoice/model_files.cpp src/vibevoice/transcript.cpp
   LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
@@ -52,6 +73,17 @@ if(TARGET vibevoice_contract_test)
   add_test(NAME call_diarization.vibevoice_contract COMMAND vibevoice_contract_test
     "${GUFO_EXTENSION_BUILD_ROOT}/tests/vibevoice/fixtures/config.json")
   set_tests_properties(call_diarization.vibevoice_contract PROPERTIES LABELS "call-diarization;vibevoice;cpu")
+endif()
+
+gufo_extension_target(
+  NAME vibevoice_model_files_test
+  SOURCES tests/vibevoice/model_files_test.cpp src/vibevoice/model_files.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
+)
+if(TARGET vibevoice_model_files_test)
+  add_test(NAME call_diarization.vibevoice_model_files COMMAND vibevoice_model_files_test)
+  set_tests_properties(call_diarization.vibevoice_model_files PROPERTIES
+    LABELS "call-diarization;vibevoice;cpu")
 endif()
 
 gufo_extension_target(
@@ -76,4 +108,16 @@ gufo_extension_target(
 if(TARGET vibevoice_component_trace)
   target_compile_definitions(vibevoice_component_trace PRIVATE ENGINE_ENABLE_HIP=1)
   install(TARGETS vibevoice_component_trace RUNTIME DESTINATION libexec/call-diarization)
+endif()
+
+gufo_extension_target(
+  NAME vibevoice_streaming_trace
+  SOURCES tests/vibevoice/streaming_trace.cpp
+  LINK_LIBRARIES
+    gufo_call_diarization_vibevoice_hip gufo_ext_runtime gufo_ext_core gufo_ext_hip
+    gufo::qwen_family hip::host roc::hipblas roc::hipblaslt
+)
+if(TARGET vibevoice_streaming_trace)
+  target_compile_definitions(vibevoice_streaming_trace PRIVATE ENGINE_ENABLE_HIP=1)
+  install(TARGETS vibevoice_streaming_trace RUNTIME DESTINATION libexec/call-diarization)
 endif()
