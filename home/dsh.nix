@@ -10,7 +10,8 @@
 # plugins on the agent host and hands the wrapper the agenix key files of the
 # free lanes (modules/secrets.nix: three Gemini AI Studio keys, four OpenCode
 # Zen keys, three Groq, three Mistral, five Cohere, one NVIDIA, one Cloudflare
-# Workers AI token with its account id, one Hugging Face token, one
+# Workers AI token with its account id (metered: the token exists only with
+# mySecrets.cloudflareWorkersAi.enable), one Hugging Face token, one
 # Cerebras key, one Vercel AI Gateway key, four SubQ keys; the stored Grok key has no
 # reader. `DSH_KEY_SLOT=<n>` picks account n of every list per run,
 # docs/free-lanes.md). The QwenCloud credential was retired 2026-11-01.
@@ -64,6 +65,8 @@ in
           # name from the process environment and fills the endpoint's
           # {CLOUDFLARE_ACCOUNT_ID} placeholder (pkgs/dsh/config.nix). One
           # account, so one file beside its token; it is not a credential.
+          # The token is metered and declared only with Tom's consent
+          # (mySecrets.cloudflareWorkersAi.enable): without it, "" below.
           CLOUDFLARE_WORKERS_AI_TOKEN = slotFiles "cloudflare-workers-ai-token" 1;
           CLOUDFLARE_ACCOUNT_ID = [
             (lib.attrByPath [ "age" "secrets" "cloudflare-account-id" "path" ] "" osConfig)
