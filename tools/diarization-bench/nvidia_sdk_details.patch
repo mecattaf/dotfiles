@@ -1,0 +1,630 @@
+diff --git a/include/nemo_speech/asr.h b/include/nemo_speech/asr.h
+index 8658345..be8184c 100644
+--- a/include/nemo_speech/asr.h
++++ b/include/nemo_speech/asr.h
+@@ -8,7 +8,9 @@
+ // mirror Riva ASR (Recognize / StreamingRecognize / word time offsets / finals
+ // / force_eou).
+ //
+-// Compatibility (v1):
++// This patched SDK uses C ABI 3. Struct-returning default factories require
++// matching compiled headers/library; they are not append-only binary contracts.
++// Compatibility of size-tagged input prefixes:
+ //   - Exported symbols: only nemo_speech_asr_*.
+ //   - Config structs are append-only and start with `size`; a function tolerates
+ //     a smaller `size` by defaulting the missing tail fields. Subsystem configs
+@@ -18,6 +20,8 @@
+ #ifndef NEMO_SPEECH_ASR_H
+ #define NEMO_SPEECH_ASR_H
+ 
++#define NEMO_SPEECH_ASR_SDK_ABI_VERSION 3
++
+ #include <stdbool.h>
+ #include <stddef.h>
+ #include <stdint.h>
+@@ -169,6 +173,11 @@ typedef struct nemo_speech_asr_salm_config {
+     // 1: the batched CUDA path where available; 0: the upstream llama.cpp path (less GPU memory,
+     // no MTP); < 0 = default (1).
+     int32_t batched;
++    int32_t n_ctx_per_sequence;  // <= 0 = default
++    int32_t max_context;         // <= 0 = default
++    int32_t n_batch;             // <= 0 = default
++    int32_t encoder_max_batch;   // <= 0 = default
++    bool require_gpu_compute;  // fail on actual CPU-assigned neural graph operations
+ } nemo_speech_asr_salm_config;
+ 
+ typedef struct nemo_speech_asr_recognizer_config {
+@@ -194,6 +203,11 @@ typedef struct nemo_speech_asr_speech_context {
+     float boost;
+ } nemo_speech_asr_speech_context;
+ 
++// Callbacks stay valid until recognize_f32 returns. Native threads may call
++// them concurrently: callbacks must be thread-safe, cheap and must not throw.
++typedef bool (*nemo_speech_asr_cancel_check)(void* user_data);
++typedef bool (*nemo_speech_asr_text_callback)(void* user_data, const char* text, size_t length);
++
+ typedef struct nemo_speech_asr_recognition_options {
+     size_t size;
+     const char* request_id;     // echoed by transports; not used for state
+@@ -219,6 +233,15 @@ typedef struct nemo_speech_asr_recognition_options {
+     // loaded Sortformer model (four speakers for V2, eight for supported V3).
+     bool enable_speaker_diarization;
+     int32_t max_speaker_count;
++    const char* instructions;  // SALM: NULL/empty keeps the served prompt
++    // 0 keeps the native duration-derived budget; positive caps it. A result
++    // stopped at the cap reports generation_complete=false. At most INT32_MAX.
++    uint64_t max_output_tokens;
++    nemo_speech_asr_cancel_check is_cancelled;
++    void* cancel_user_data;
++    // Incremental UTF-8 pieces; false requests actual native cancellation.
++    nemo_speech_asr_text_callback on_text;
++    void* text_user_data;
+ } nemo_speech_asr_recognition_options;
+ 
+ // Zero-initialized structs with `size` set to the current sizeof, holding the
+@@ -316,10 +339,52 @@ nemo_speech_asr_result_language_count(const nemo_speech_asr_result* result, size
+ NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_language_code(
+     const nemo_speech_asr_result* result, size_t alt, size_t i);
+ 
++// Native SALM activity and overlap-retimed CTC words. Times are seconds;
++// speaker slots are zero-based, -1 is unknown. Strings live until result destroy.
++typedef struct nemo_speech_asr_salm_segment {
++    size_t size;
++    double start;
++    double end;
++    int32_t speaker_slot;
++} nemo_speech_asr_salm_segment;
++
++typedef struct nemo_speech_asr_salm_word {
++    size_t size;
++    const char* text;
++    double start;
++    double end;
++    int32_t speaker_slot;
++    int32_t inline_speaker;
++} nemo_speech_asr_salm_word;
++
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_has_salm(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_encoder_backend(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_encoder_device(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_decoder_backend(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_decoder_device(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_encoder_gpu_verified(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_decoder_gpu_verified(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_text(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_alignment_status(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API const char* nemo_speech_asr_result_salm_failure_reason(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_unaligned_words(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_generation_complete(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_prompt_tokens(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_audio_tokens(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_result_salm_completion_tokens(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API size_t nemo_speech_asr_result_salm_segment_count(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_segment_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_segment* out);
++NEMO_SPEECH_ASR_API size_t nemo_speech_asr_result_salm_word_count(const nemo_speech_asr_result* result);
++NEMO_SPEECH_ASR_API bool nemo_speech_asr_result_salm_word_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_word* out);
++
+ NEMO_SPEECH_ASR_API void nemo_speech_asr_result_destroy(nemo_speech_asr_result* result);
+ 
+ // ---- Misc ----
+ 
++NEMO_SPEECH_ASR_API uint32_t nemo_speech_asr_sdk_abi_version(void);
++
+ // Thread-local last error message for the most recent failed call on this
+ // thread. Valid until the next nemo_speech_asr_* call on the same thread.
+ NEMO_SPEECH_ASR_API const char* nemo_speech_asr_last_error(void);
+diff --git a/src/asr/CMakeLists.txt b/src/asr/CMakeLists.txt
+index 32a9ee3..926d856 100644
+--- a/src/asr/CMakeLists.txt
++++ b/src/asr/CMakeLists.txt
+@@ -91,11 +91,11 @@ target_include_directories(nemo_speech_asr_c PUBLIC
+     $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>
+     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+ target_compile_definitions(nemo_speech_asr_c PRIVATE NEMO_SPEECH_ASR_BUILD)
+-# SOVERSION 2: nemo_speech_asr_salm_config grew (n_cpu_moe, batched)
++# SOVERSION 3: patched SALM structs/factories require matching headers/library.
+ set_target_properties(nemo_speech_asr_c PROPERTIES
+     CXX_VISIBILITY_PRESET hidden
+     VISIBILITY_INLINES_HIDDEN ON
+-    SOVERSION 2)
++    SOVERSION 3)
+ if(UNIX AND NOT APPLE)
+     target_link_options(nemo_speech_asr_c PRIVATE
+         "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/c_api.map")
+diff --git a/src/asr/c_api.cpp b/src/asr/c_api.cpp
+index 184d0cc..563f0d1 100644
+--- a/src/asr/c_api.cpp
++++ b/src/asr/c_api.cpp
+@@ -2,6 +2,9 @@
+ // SPDX-License-Identifier: Apache-2.0
+ // Maps the nemo_speech_asr_* C ABI onto the C++ recognizer. Exceptions become status
+ // codes and thread-local errors; no C++ types cross the boundary.
++#include <algorithm>
++#include <atomic>
++#include <climits>
+ #include <cstddef>
+ #include <cstring>
+ #include <memory>
+@@ -199,6 +202,16 @@ to_config(const nemo_speech_asr_recognizer_config* c) {
+             cfg.salm.n_cpu_moe = s->n_cpu_moe;
+         if (HAS_FIELD(s, nemo_speech_asr_salm_config, batched) && s->batched >= 0)
+             cfg.salm.batched = s->batched != 0;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, n_ctx_per_sequence) && s->n_ctx_per_sequence > 0)
++            cfg.salm.n_ctx_per_sequence = s->n_ctx_per_sequence;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, max_context) && s->max_context > 0)
++            cfg.salm.max_context = s->max_context;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, n_batch) && s->n_batch > 0)
++            cfg.salm.n_batch = s->n_batch;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, encoder_max_batch) && s->encoder_max_batch > 0)
++            cfg.salm.encoder_max_batch = s->encoder_max_batch;
++        if (HAS_FIELD(s, nemo_speech_asr_salm_config, require_gpu_compute))
++            cfg.salm.require_gpu_compute = s->require_gpu_compute;
+     }
+     return cfg;
+ }
+@@ -227,6 +240,31 @@ to_options(const nemo_speech_asr_recognition_options* o) {
+     if (HAS_FIELD(o, nemo_speech_asr_recognition_options, max_speaker_count) &&
+         o->max_speaker_count > 0)
+         opts.max_speaker_count = o->max_speaker_count;
++    if (HAS_FIELD(o, nemo_speech_asr_recognition_options, instructions))
++        opts.speechlm.instructions = str_or_empty(o->instructions);
++    if (HAS_FIELD(o, nemo_speech_asr_recognition_options, max_output_tokens)) {
++        if (o->max_output_tokens > INT32_MAX)
++            throw std::invalid_argument("max_output_tokens exceeds INT32_MAX");
++        opts.speechlm.max_output_tokens = static_cast<int64_t>(o->max_output_tokens);
++    }
++    auto callback_cancelled = std::make_shared<std::atomic<bool>>(false);
++    const auto cancel = HAS_FIELD(o, nemo_speech_asr_recognition_options, is_cancelled)
++                            ? o->is_cancelled : nullptr;
++    void* cancel_data = HAS_FIELD(o, nemo_speech_asr_recognition_options, cancel_user_data)
++                            ? o->cancel_user_data : nullptr;
++    opts.cancelled = [cancel, cancel_data, callback_cancelled] {
++        return callback_cancelled->load(std::memory_order_relaxed) ||
++               (cancel && cancel(cancel_data));
++    };
++    if (HAS_FIELD(o, nemo_speech_asr_recognition_options, on_text) && o->on_text) {
++        auto callback = o->on_text;
++        void* data = HAS_FIELD(o, nemo_speech_asr_recognition_options, text_user_data)
++                         ? o->text_user_data : nullptr;
++        opts.speechlm.on_text = [callback, data, callback_cancelled](std::string_view text) {
++            if (!callback(data, text.data(), text.size()))
++                callback_cancelled->store(true, std::memory_order_relaxed);
++        };
++    }
+     if (HAS_FIELD(o, nemo_speech_asr_recognition_options, speech_context_count) &&
+         o->speech_contexts) {
+         for (size_t i = 0; i < o->speech_context_count; ++i) {
+@@ -261,6 +299,10 @@ guard(F&& f) {
+         set_last_error("out of memory");
+         return NEMO_SPEECH_ASR_ERROR_OUT_OF_MEMORY;
+     }
++    catch (const asr_core::Cancelled& e) {
++        set_last_error(e.what());
++        return NEMO_SPEECH_ASR_ERROR_CANCELLED;
++    }
+     catch (const std::invalid_argument& e) {
+         set_last_error(e.what());
+         return NEMO_SPEECH_ASR_ERROR_INVALID_ARGUMENT;
+@@ -287,6 +329,11 @@ guard(F&& f) {
+ 
+ extern "C" {
+ 
++uint32_t
++nemo_speech_asr_sdk_abi_version(void) {
++    return NEMO_SPEECH_ASR_SDK_ABI_VERSION;
++}
++
+ nemo_speech_asr_recognition_options
+ nemo_speech_asr_recognition_options_default(void) {
+     nemo_speech_asr_recognition_options o;
+@@ -518,6 +565,108 @@ nemo_speech_asr_result_language_code(const nemo_speech_asr_result* result, size_
+     const auto* a = alt_at(result, alt);
+     return (a && i < a->language_codes.size()) ? a->language_codes[i].c_str() : "";
+ }
++bool
++nemo_speech_asr_result_has_salm(const nemo_speech_asr_result* result) {
++    return result && result->value.speechlm != nullptr;
++}
++const char*
++nemo_speech_asr_result_salm_encoder_backend(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->encoder_backend.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_encoder_device(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->encoder_device.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_decoder_backend(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->decoder_backend.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_decoder_device(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->decoder_device.c_str() : "";
++}
++bool
++nemo_speech_asr_result_salm_encoder_gpu_verified(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) && result->value.speechlm->encoder_gpu_verified;
++}
++bool
++nemo_speech_asr_result_salm_decoder_gpu_verified(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) && result->value.speechlm->decoder_gpu_verified;
++}
++const char*
++nemo_speech_asr_result_salm_text(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->text.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_alignment_status(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->alignment_status.c_str() : "";
++}
++const char*
++nemo_speech_asr_result_salm_failure_reason(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->failure_reason.c_str() : "";
++}
++int32_t
++nemo_speech_asr_result_salm_unaligned_words(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->unaligned_words : 0;
++}
++bool
++nemo_speech_asr_result_salm_generation_complete(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) && result->value.speechlm->generation_complete;
++}
++int32_t
++nemo_speech_asr_result_salm_prompt_tokens(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->prompt_tokens : 0;
++}
++int32_t
++nemo_speech_asr_result_salm_audio_tokens(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->audio_tokens : 0;
++}
++int32_t
++nemo_speech_asr_result_salm_completion_tokens(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->completion_tokens : 0;
++}
++size_t
++nemo_speech_asr_result_salm_segment_count(const nemo_speech_asr_result* result) {
++    return nemo_speech_asr_result_has_salm(result) ? result->value.speechlm->diarization.size() : 0;
++}
++bool
++nemo_speech_asr_result_salm_segment_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_segment* out) {
++    if (!out || out->size < sizeof(size_t) || index >= nemo_speech_asr_result_salm_segment_count(result))
++        return false;
++    const auto& segment = result->value.speechlm->diarization[index];
++    nemo_speech_asr_salm_segment value{out->size, segment.start, segment.end, segment.speaker};
++    std::memcpy(out, &value, std::min(out->size, sizeof(value)));
++    return true;
++}
++size_t
++nemo_speech_asr_result_salm_word_count(const nemo_speech_asr_result* result) {
++    if (!nemo_speech_asr_result_has_salm(result))
++        return 0;
++    size_t count = 0;
++    for (const auto& stream : result->value.speechlm->speaker_words)
++        count += stream.second.size();
++    return count;
++}
++bool
++nemo_speech_asr_result_salm_word_at(
++    const nemo_speech_asr_result* result, size_t index, nemo_speech_asr_salm_word* out) {
++    if (!out || out->size < sizeof(size_t) || !nemo_speech_asr_result_has_salm(result))
++        return false;
++    for (const auto& stream : result->value.speechlm->speaker_words) {
++        if (index >= stream.second.size()) {
++            index -= stream.second.size();
++            continue;
++        }
++        const auto& word = stream.second[index];
++        nemo_speech_asr_salm_word value{
++            out->size, word.word.c_str(), word.start, word.end, word.speaker_slot, word.speaker};
++        std::memcpy(out, &value, std::min(out->size, sizeof(value)));
++        return true;
++    }
++    return false;
++}
++
+ void
+ nemo_speech_asr_result_destroy(nemo_speech_asr_result* result) {
+     delete result;
+diff --git a/src/asr/recognizer.h b/src/asr/recognizer.h
+index a655e86..6c40a91 100644
+--- a/src/asr/recognizer.h
++++ b/src/asr/recognizer.h
+@@ -61,6 +61,7 @@ struct SalmBackendConfig {
+     std::function<std::string(const std::string&)> resolve_draft;
+     int n_cpu_moe = 0;
+     bool batched = true;
++    bool require_gpu_compute = false;
+     void Register(common::ParameterParser& p) {
+         p.Register(
+             "encoder_path", &encoder_path,
+diff --git a/src/asr/types.h b/src/asr/types.h
+index 612fd55..238e17c 100644
+--- a/src/asr/types.h
++++ b/src/asr/types.h
+@@ -20,6 +20,7 @@ struct SpeechLmOptions {
+     // Client instructions: replace the served instruction text (" <|audio|>" is appended when
+     // absent; no language hint is added). Empty = the served prompt.
+     std::string instructions;
++    int64_t max_output_tokens = 0;  // 0 = native duration-derived budget; positive caps it
+     float temperature = 0.0f;  // 0 = greedy
+     bool has_seed = false;
+     uint64_t seed = 0;
+@@ -118,6 +119,9 @@ struct SpeechLmDetails {
+     double duration_seconds = 0.0;
+     // Word timestamps (requested with enable_word_time_offsets).
+     bool timestamps_requested = false;
++    bool generation_complete = true;  // false: output cap/context, not end-of-turn
++    std::string encoder_backend, encoder_device, decoder_backend, decoder_device;
++    bool encoder_gpu_verified = false, decoder_gpu_verified = false;
+     std::string alignment_status;       // "aligned" | "unavailable"
+     std::string alignment_model;        // empty = null
+     std::string failure_reason;         // empty = null
+diff --git a/src/runtime/ggml/runtime.h b/src/runtime/ggml/runtime.h
+index ad046b0..b6d1747 100644
+--- a/src/runtime/ggml/runtime.h
++++ b/src/runtime/ggml/runtime.h
+@@ -16,6 +16,7 @@
+ #define NEMO_SPEECH_CUDA_FAST_PATHS 1
+ #endif
+ 
++#include <atomic>
+ #include <chrono>
+ #include <cstdarg>
+ #include <cstdint>
+@@ -263,6 +264,7 @@ void keep_skinny_q8_weights_separate();
+ 
+ struct Params {
+     bool use_gpu = false;
++    bool require_gpu_compute = false;  // reject CPU-assigned non-view graph operations
+     int gpu_device_idx = 0;
+     char* pe_bin_path = nullptr;
+     int n_threads = 4;  // CPU backend threads
+@@ -296,6 +298,8 @@ class BackendManager {
+ 
+     // Non-owning handle to this manager's GPU backend, or nullptr for CPU-only use.
+     ggml_backend_t gpu_backend_handle() const { return gpu_backend; }
++    void record_verified_gpu_nodes(uint64_t count) { verified_gpu_nodes_.fetch_add(count); }
++    uint64_t verified_gpu_nodes() const { return verified_gpu_nodes_.load(); }
+ 
+    private:
+     Params params;
+@@ -305,6 +309,7 @@ class BackendManager {
+     ggml_backend_t gpu_backend = nullptr;
+     buft_list_t buft_list;
+     std::mutex compute_mu_;
++    std::atomic<uint64_t> verified_gpu_nodes_{0};
+ };
+ 
+ // Grow-only device buffers shared by every cached run's named tensors (inputs and registered aux
+diff --git a/src/runtime/ggml/session.cpp b/src/runtime/ggml/session.cpp
+index deac300..e556edd 100644
+--- a/src/runtime/ggml/session.cpp
++++ b/src/runtime/ggml/session.cpp
+@@ -60,6 +60,27 @@ backend_supports_compute_graph(ggml_backend_t backend, ggml_cgraph* graph) {
+     return true;
+ }
+ 
++// Strict inference records real scheduled arithmetic, not a configured device label.
++static uint64_t
++require_gpu_graph(ggml_cgraph* graph, ggml_backend_sched_t sched, ggml_backend_t direct) {
++    uint64_t count = 0;
++    for (int i = 0; i < ggml_graph_n_nodes(graph); ++i) {
++        auto* node = ggml_graph_node(graph, i);
++        if ((node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 || node->op == GGML_OP_NONE ||
++            (node->op == GGML_OP_VIEW || node->op == GGML_OP_RESHAPE ||
++             node->op == GGML_OP_PERMUTE || node->op == GGML_OP_TRANSPOSE))
++            continue;
++        auto* backend = direct ? direct : ggml_backend_sched_get_tensor_backend(sched, node);
++        auto* device = backend ? ggml_backend_get_device(backend) : nullptr;
++        const auto type = device ? ggml_backend_dev_type(device) : GGML_BACKEND_DEVICE_TYPE_CPU;
++        if (type != GGML_BACKEND_DEVICE_TYPE_GPU && type != GGML_BACKEND_DEVICE_TYPE_IGPU)
++            throw std::runtime_error(std::string("strict GPU inference: CPU/unassigned encoder op ") +
++                                     ggml_op_name(node->op) + " " + node->name);
++        ++count;
++    }
++    return count;
++}
++
+ // Cache-aware encoder graphs grow with the true batch dimension. Keep enough
+ // scheduler capacity for large batches while bounding its proportional hash,
+ // backend-ID, and graph-copy allocations. Near-capacity graphs fail explicitly.
+@@ -861,6 +882,8 @@ Session::run_impl(
+         const bool direct = !fresh && cr.direct_ok && state == nullptr && cr.state_views.empty();
+         if (direct) {
+             auto _t2d = _clk::now();
++            const uint64_t checked = params.require_gpu_compute
++                ? require_gpu_graph(cr.gf, nullptr, cr.direct_backend) : 0;
+             if (ggml_backend_graph_compute_async(cr.direct_backend, cr.gf) != GGML_STATUS_SUCCESS) {
+                 GGMLF_LOG_ERROR("Failed to compute graph (direct)\n");
+                 throw std::runtime_error("failed to compute graph");
+@@ -872,6 +895,7 @@ Session::run_impl(
+                 ggml_backend_synchronize(cr.direct_backend);
+             }
+             auto _t4d = _clk::now();
++            backend_manager_->record_verified_gpu_nodes(checked);
+             if (t_log) {
+                 auto ms = [](auto a, auto b) {
+                     return std::chrono::duration<double, std::milli>(b - a).count();
+@@ -965,6 +989,8 @@ Session::run_impl(
+         }
+ 
+         auto _t2 = _clk::now();
++        const uint64_t checked = params.require_gpu_compute
++            ? require_gpu_graph(cr.gf, sched.get(), nullptr) : 0;
+         if (!ggml_graph_compute_helper_async(
+                 sched.get(), cr.gf, backend_manager_->get_params().n_threads)) {
+             GGMLF_LOG_ERROR("Failed to compute graph\n");
+@@ -981,6 +1007,7 @@ Session::run_impl(
+         // direct path above.
+         ggml_backend_sched_synchronize(sched.get());
+         auto _t4 = _clk::now();
++        backend_manager_->record_verified_gpu_nodes(checked);
+         if (t_log) {
+             auto ms = [](auto a, auto b) {
+                 return std::chrono::duration<double, std::milli>(b - a).count();
+diff --git a/src/speechlm/salm_engine.cpp b/src/speechlm/salm_engine.cpp
+index f8cdd44..b8d64f7 100644
+--- a/src/speechlm/salm_engine.cpp
++++ b/src/speechlm/salm_engine.cpp
+@@ -169,6 +169,32 @@ constexpr size_t kEncoderAhead = 256;
+ 
+ struct SalmEngine::Impl {
+     SalmConfig cfg;
++    std::atomic<uint64_t> decoder_gpu_nodes{0};
++    std::atomic<bool> decoder_cpu_fallback{false};
++    static bool verify_decoder_node(ggml_tensor* tensor, bool ask, void* data) {
++        auto* self = static_cast<Impl*>(data);
++        if (!ask)
++            return !self->decoder_cpu_fallback.load();
++        if ((tensor->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 || tensor->op == GGML_OP_NONE ||
++            (tensor->op == GGML_OP_VIEW || tensor->op == GGML_OP_RESHAPE ||
++             tensor->op == GGML_OP_PERMUTE || tensor->op == GGML_OP_TRANSPOSE))
++            return false;
++        const ggml_tensor* storage = tensor;
++        while (storage->view_src)
++            storage = storage->view_src;
++        auto* type = storage->buffer ? ggml_backend_buffer_get_type(storage->buffer) : nullptr;
++        auto* device = type ? ggml_backend_buft_get_device(type) : nullptr;
++        const auto kind = device ? ggml_backend_dev_type(device) : GGML_BACKEND_DEVICE_TYPE_CPU;
++        const bool gpu = (kind == GGML_BACKEND_DEVICE_TYPE_GPU || kind == GGML_BACKEND_DEVICE_TYPE_IGPU)
++                         && !ggml_backend_buft_is_host(type);
++        if (!gpu) {
++            self->decoder_cpu_fallback.store(true);
++            // Observe this node so the callback can stop the graph immediately after it.
++            return true;
++        }
++        self->decoder_gpu_nodes.fetch_add(1);
++        return false;
++    }
+     std::vector<llama_model_tensor_buft_override> buft_overrides;  // null-terminated when set
+     std::vector<std::string> cpu_moe_patterns;   // the n_cpu_moe overrides' patterns, owned here
+     ggml_backend_dev_t decoder_devices[2] = {};  // the decoder's GPU (null-terminated list)
+@@ -460,7 +486,7 @@ struct SalmEngine::Impl {
+             mp.split_mode = LLAMA_SPLIT_MODE_NONE;
+             mp.main_gpu = 0;
+         }
+-        if (fast) {  // token embeddings on the GPU (mixed text/audio rows are looked up there)
++        if (fast || cfg.require_gpu_compute) {  // strict mode also keeps embedding lookup on GPU
+             if (!decoder_devices[0])
+                 throw std::runtime_error("embedding GPU device not found");
+             buft_overrides.push_back(
+@@ -524,6 +550,12 @@ struct SalmEngine::Impl {
+         cp.n_ubatch = fast ? cfg.n_batch : std::min(cfg.n_batch, kUpstreamUbatch);
+         cp.n_threads = cfg.threads;
+         cp.n_threads_batch = cfg.threads;
++        if (cfg.require_gpu_compute) {
++            if (cfg.gpu < 0 || cfg.n_cpu_moe != 0)
++                throw std::invalid_argument("strict GPU inference requires GPU and zero CPU MoE layers");
++            cp.cb_eval = &Impl::verify_decoder_node;
++            cp.cb_eval_user_data = this;
++        }
+         // One KV pool on every path: a sequence may use cells up to max_context while the pool
+         // holds them (the batched path's ragged batches need it too).
+         cp.kv_unified = true;
+@@ -901,6 +933,7 @@ struct SalmEngine::Impl {
+     static ggml_runtime::Params make_params(const SalmConfig& c) {
+         ggml_runtime::Params p;
+         p.use_gpu = c.gpu >= 0;
++        p.require_gpu_compute = c.require_gpu_compute;
+         p.gpu_device_idx = std::max(c.gpu, 0);
+         return p;
+     }
+@@ -2844,6 +2877,23 @@ SalmEngine::batched() const {
+     return impl_->fast;
+ }
+ 
++SalmGpuProvenance
++SalmEngine::gpu_provenance() const {
++    SalmGpuProvenance out;
++    auto* encoder = impl_->bm.gpu_backend_handle();
++    auto* device = encoder ? ggml_backend_get_device(encoder) : nullptr;
++    out.encoder_backend = encoder ? ggml_backend_name(encoder) : "";
++    out.encoder_device = device ? ggml_backend_dev_description(device) : "";
++    auto* decoder = impl_->decoder_devices[0];
++    auto* registry = decoder ? ggml_backend_dev_backend_reg(decoder) : nullptr;
++    out.decoder_backend = registry ? ggml_backend_reg_name(registry) : "";
++    out.decoder_device = decoder ? ggml_backend_dev_description(decoder) : "";
++    out.encoder_verified = impl_->cfg.require_gpu_compute && impl_->bm.verified_gpu_nodes() > 0;
++    out.decoder_verified = impl_->cfg.require_gpu_compute && impl_->decoder_gpu_nodes.load() > 0 &&
++                           !impl_->decoder_cpu_fallback.load();
++    return out;
++}
++
+ int
+ SalmEngine::sample_rate() const {
+     return impl_->pee.cfg().sample_rate;
+diff --git a/src/speechlm/salm_engine.h b/src/speechlm/salm_engine.h
+index ce25836..01a8ee8 100644
+--- a/src/speechlm/salm_engine.h
++++ b/src/speechlm/salm_engine.h
+@@ -35,6 +35,7 @@ struct SalmConfig {
+     std::string llm_path;  // llama.cpp GGUF of the decoder
+     int gpu = 0;           // GPU device index for encoder and decoder, -1 = CPU only
+     int threads = 8;       // CPU threads for host-side decoder work
++    bool require_gpu_compute = false;
+     // User turn; must contain exactly one audio locator.
+     std::string prompt =
+         "Produce a verbatim transcript of the audio. Preserve named entities, abbreviations, "
+@@ -152,6 +153,11 @@ using SalmPull = std::function<bool(std::vector<SalmRequest>& out, size_t max, b
+ // Completion sink: `ticket` is the request's position in pull order.
+ using SalmDone = std::function<void(size_t ticket, SalmResult&& result)>;
+ 
++struct SalmGpuProvenance {
++    std::string encoder_backend, encoder_device, decoder_backend, decoder_device;
++    bool encoder_verified = false, decoder_verified = false;
++};
++
+ class SalmEngine {
+    public:
+     explicit SalmEngine(SalmConfig cfg);
+@@ -182,6 +188,7 @@ class SalmEngine {
+     // The batched serving path (patched ggml, CUDA, Nemotron-H MoE decoder) rather than upstream
+     // llama.cpp behavior.
+     bool batched() const;
++    SalmGpuProvenance gpu_provenance() const;
+ 
+     // The first special token of the decoder's tokenizer that `text` tokenizes into (the added
+     // tokens: control or user-defined), other than the audio locator and the speaker, event and
+diff --git a/src/speechlm/salm_recognizer.cpp b/src/speechlm/salm_recognizer.cpp
+index f9f38da..bc6d82d 100644
+--- a/src/speechlm/salm_recognizer.cpp
++++ b/src/speechlm/salm_recognizer.cpp
+@@ -78,6 +78,7 @@ engine_config(const asr::RecognizerConfig& c) {
+     out.resolve_draft = s.resolve_draft;
+     out.n_cpu_moe = s.n_cpu_moe;
+     out.batched = s.batched;
++    out.require_gpu_compute = s.require_gpu_compute;
+     return out;
+ }
+ 
+@@ -143,7 +144,11 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+         const double seconds = static_cast<double>(n) / rate;
+         if (const auto error = policy::duration_limit_error(seconds))
+             throw std::invalid_argument(*error);
+-        const int64_t budget = policy::output_budget(seconds, {engine_.config().max_context});
++        int64_t budget = policy::output_budget(seconds, {engine_.config().max_context});
++        if (sl.max_output_tokens < 0 || sl.max_output_tokens > INT32_MAX)
++            throw std::invalid_argument("max_output_tokens must be in [0, INT32_MAX]");
++        if (sl.max_output_tokens > 0)
++            budget = std::min(budget, sl.max_output_tokens);
+         if (n == 0)
+             return {};
+         // Near-digital silence: an empty transcript, no encoder or decoder work and no usage.
+@@ -232,6 +237,14 @@ class SalmRecognitionBackend final : public asr::OfflineRecognitionBackend {
+         details->prompt_tokens = static_cast<int>(usage->prompt_tokens);
+         details->audio_tokens = static_cast<int>(usage->audio_tokens.value_or(0));
+         details->completion_tokens = static_cast<int>(usage->completion_tokens);
++        details->generation_complete = raw.end_of_turn;
++        const auto proof = engine_.gpu_provenance();
++        details->encoder_backend = proof.encoder_backend;
++        details->encoder_device = proof.encoder_device;
++        details->decoder_backend = proof.decoder_backend;
++        details->decoder_device = proof.decoder_device;
++        details->encoder_gpu_verified = proof.encoder_verified;
++        details->decoder_gpu_verified = proof.decoder_verified;
+         auto result = to_asr_result(raw, opts, language, postproc_);
+         result.speechlm = std::move(details);
+         return result;

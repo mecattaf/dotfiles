@@ -1,5 +1,6 @@
 """Completion publication is local, immutable, explicit and retryable."""
 import json
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import os
 import subprocess
@@ -100,6 +101,79 @@ class TranscriptPublicationTests(unittest.TestCase):
         with patch.object(publisher, 'read_regular', changing), self.assertRaises(ValueError):
             publisher.publish(self.source, self.output)
         self.assertFalse(list((self.output / 'transcripts').iterdir()))
+
+    def gufo_fixture(self, source=None, canonical=True):
+        source = self.source if source is None else source
+        source.mkdir(parents=True, exist_ok=True)
+        audio = b'unchanged private mixed capture'
+        (source / 'mix.wav').write_bytes(audio)
+        (source / 'transcript.md').write_text('# Gufo transcript\n\nAcoustic slot:0: hello.\n')
+        (source / 'review-queue.md').write_text('# Review\n\nNone.\n')
+        manifest = {
+            'schema': 1, 'backend': 'gufo', 'qualified': True,
+            'all_inference_gpu_backed': True, 'asr_model': 'nemotron-3.5-transcribe',
+            'source': {'path': 'mix.wav', 'size': len(audio), 'sha256': hashlib.sha256(audio).hexdigest()},
+            'artifacts': {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
+                          for name in ('transcript.md', 'review-queue.md')},
+        }
+        raw = source / ('asr-raw-gufo' if canonical else 'asr-raw')
+        raw.mkdir(exist_ok=True)
+        (raw / 'manifest.json').write_text(json.dumps(manifest))
+        (source / 'transcript.json').write_text(json.dumps({
+            'text': 'hello.', 'words': [{'word': 'hello.', 'start': 0, 'end': 1, 'speaker': 'slot:0'}],
+            'segments': [{'text': '', 'start': 0, 'end': 1, 'speaker': 'slot:0'}], 'manifest': manifest,
+        }))
+        return manifest
+
+    def test_qualified_gufo_snapshot_selects_native_manifest_and_preserves_structured_words(self):
+        self.gufo_fixture()
+        first = publisher.publish(self.source, self.output)
+        second = publisher.publish(self.source, self.output)
+        self.assertEqual(first, second)
+        manifest = json.loads((first / 'manifest.json').read_text())
+        self.assertEqual(manifest['backend'], 'gufo')
+        self.assertEqual((first / 'transcript.json').read_bytes(), (self.source / 'transcript.json').read_bytes())
+        self.assertEqual((first / 'transcript.json').stat().st_mode & 0o777, 0o600)
+
+    def test_gufo_requires_qualified_gpu_matching_source_and_lexical_outputs(self):
+        for field in ('qualified', 'all_inference_gpu_backed', 'backend', 'source', 'artifacts'):
+            with self.subTest(field=field):
+                manifest = self.gufo_fixture()
+                if field in ('qualified', 'all_inference_gpu_backed'):
+                    manifest[field] = False
+                elif field == 'backend':
+                    manifest[field] = 'vibevoice'
+                elif field == 'source':
+                    manifest['source']['sha256'] = '0' * 64
+                else:
+                    manifest['artifacts']['transcript.md'] = '0' * 64
+                (self.source / 'asr-raw-gufo/manifest.json').write_text(json.dumps(manifest))
+                with self.assertRaises(ValueError):
+                    publisher.publish(self.source, self.output)
+                self.assertFalse(self.output.exists())
+
+    def test_gufo_current_capture_and_structured_manifest_must_match(self):
+        self.gufo_fixture()
+        (self.source / 'mix.wav').write_bytes(b'changed after transcription')
+        with self.assertRaisesRegex(ValueError, 'source hash'):
+            publisher.publish(self.source, self.output)
+        self.gufo_fixture()
+        structured = json.loads((self.source / 'transcript.json').read_text())
+        structured['manifest']['asr_model'] = 'different backend'
+        (self.source / 'transcript.json').write_text(json.dumps(structured))
+        with self.assertRaisesRegex(ValueError, 'manifest disagree'):
+            publisher.publish(self.source, self.output)
+
+    def test_gufo_candidate_subdirectory_is_never_selected_or_staged_as_completion(self):
+        for name in publisher.FILES:
+            (self.source / name).unlink()
+        candidate = self.source / 'gufo-candidate'
+        self.gufo_fixture(candidate, canonical=False)
+        with self.assertRaises(OSError):
+            publisher.publish(self.source, self.output)
+        with self.assertRaisesRegex(ValueError, 'candidate artifacts'):
+            publisher.publish(candidate, self.output)
+        self.assertFalse(self.output.exists())
 
     @unittest.skipUnless(os.environ.get('RECORDING_STAGE_BIN'), 'built package CLI not supplied')
     def test_packaged_cli_resolves_local_storage_and_reuses_exact_receipt(self):

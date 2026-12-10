@@ -5,10 +5,10 @@ Bounded preparation for NVIDIA Nemotron 3.5 Transcribe on Strix Halo. Tom's
 is outside the delivery scope. NVIDIA is the implementation target. Microsoft
 is the comparison, not a second optimization project.
 
-The first GPU availability check is due **2026-12-10 03:50:37 UTC**. Until then,
-prepare sources, artifacts, builds, adapters, native Gufo components and CPU
-checks. GPU jobs must acquire the existing shared SVG lock on compute; never
-interrupt another session or change its lock path.
+The original GPU check time was 2026-12-10 03:50:37 UTC. Tom explicitly allowed
+an earlier check at 02:05 UTC after the SVG progress update. Reference jobs now
+use the existing shared SVG lock on compute. Never interrupt another session
+or change its lock path. CPU preparation continues independently.
 
 ## Common evidence
 

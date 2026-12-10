@@ -1,0 +1,71 @@
+diff --git a/app/transcribe.cpp b/app/transcribe.cpp
+index 1716025..8c5c301 100644
+--- a/app/transcribe.cpp
++++ b/app/transcribe.cpp
+@@ -12,6 +12,7 @@
+ #include <filesystem>
+ #include <limits>
+ #include <map>
++#include <memory>
+ #include <mutex>
+ #include <sstream>
+ #include <stdexcept>
+@@ -51,6 +52,7 @@ struct Transcript {
+     std::vector<nemo_speech::subtitle::Word> words;
+     // False when a speech-LLM could not align every word: `text` has words `words` lacks.
+     bool words_cover_text = true;
++    std::shared_ptr<const asr::SpeechLmDetails> speechlm;
+ };
+ 
+ enum class OutputFormat { Text, Json, Srt, Vtt };
+@@ -291,6 +293,8 @@ append_late_punctuation(Transcript& transcript, const std::string& punctuation)
+ void
+ append_result(Transcript& transcript, const asr::Result& result) {
+     append_late_punctuation(transcript, result.late_punctuation);
++    if (result.speechlm)
++        transcript.speechlm = result.speechlm;
+     if (result.speechlm && result.speechlm->unaligned_words > 0)
+         transcript.words_cover_text = false;
+     if (result.alternatives.empty())
+@@ -575,7 +579,40 @@ render(const Transcript& t, OutputFormat format, const fs::path& source) {
+                 output << ", \"speaker\": " << w.speaker;
+             output << '}';
+         }
+-        output << (t.words.empty() ? "" : "\n  ") << "]\n}\n";
++        output << (t.words.empty() ? "" : "\n  ") << "]";
++        // Benchmark receipt only: preserve existing native SALM details, including
++        // simultaneous speaker activity that the generic ASR word list cannot carry.
++        if (t.speechlm) {
++            const auto& d = *t.speechlm;
++            output << ",\n  \"speechlm\": {\n    \"text\": \"" << json_escape(d.text)
++                   << "\",\n    \"alignment_status\": \"" << json_escape(d.alignment_status)
++                   << "\",\n    \"alignment_failure_reason\": \"" << json_escape(d.failure_reason)
++                   << "\",\n    \"unaligned_words\": " << d.unaligned_words
++                   << ",\n    \"diarization_frame_seconds\": " << d.diarization_frame_seconds
++                   << ",\n    \"diarization\": [";
++            for (size_t i = 0; i < d.diarization.size(); ++i) {
++                const auto& segment = d.diarization[i];
++                output << (i ? "," : "") << "{\"start\":" << segment.start
++                       << ",\"end\":" << segment.end << ",\"speaker_slot\":"
++                       << segment.speaker << "}";
++            }
++            output << "],\n    \"speaker_words\": {";
++            size_t stream_index = 0;
++            for (const auto& stream : d.speaker_words) {
++                output << (stream_index++ ? "," : "") << "\"" << json_escape(stream.first)
++                       << "\":[";
++                for (size_t i = 0; i < stream.second.size(); ++i) {
++                    const auto& word = stream.second[i];
++                    output << (i ? "," : "") << "{\"text\":\"" << json_escape(word.word)
++                           << "\",\"start\":" << word.start << ",\"end\":" << word.end
++                           << ",\"speaker_slot\":" << word.speaker_slot
++                           << ",\"inline_speaker\":" << word.speaker << "}";
++                }
++                output << "]";
++            }
++            output << "}}";
++        }
++        output << "\n}\n";
+     } else {
+         output << nemo_speech::subtitle::render_cues(
+             nemo_speech::subtitle::make_cues(

@@ -1,0 +1,53 @@
+The SDK patch targets NVIDIA/NeMo-Speech.cpp commit
+`abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8` and its unchanged llama.cpp
+submodule `bd4f514db14d87fded667787a7a963bfbaa98e89`. It is independent of
+the reference CLI serialization patch. The production Nix package applies
+it to declared pinned source dependencies; compilation performs no downloads.
+
+The missing public contracts are concrete: expose the native speaker activity
+and overlap-retimed word streams already computed by SALM; expose alignment,
+unaligned-word and actual end-of-turn completion evidence; forward an explicit
+output cap, instruction and cancellation callbacks; configure the existing
+context and batching limits; and verify actual neural GPU placement.
+
+The patched C SDK is ABI 3, with `libnemo_speech_asr_c.so.3` and an explicit
+`nemo_speech_asr_sdk_abi_version()` check before Gufo calls a default factory.
+Matching headers and library are required. The upstream default factories
+return structures by value, so growing their return types breaks binary ABI
+even when size-tagged input prefixes are checked correctly. No claim of
+binary compatibility with upstream SONAME 2 is made.
+
+Positive `max_output_tokens` caps the runtime's existing duration-derived
+budget; zero preserves that native policy. `generation_complete` records
+the actual native `end_of_turn` flag, independently of alignment success.
+The existing cancellation predicate reaches the native queue/decoder, whose
+cancelled exception maps to the C CANCELLED status. A false text callback
+sets that same cancellation predicate. No client-side timeout pretends to
+cancel native work.
+
+Strict GPU verification is opt-in in the SDK and mandatory in the Gufo
+provider. Encoder sessions inspect actual GGML scheduler assignments before
+arithmetic runs, including cached direct GPU graphs. Decoder evaluation
+callbacks inspect the scheduled output tensor's actual buffer device and
+reject CPU or host-buffer arithmetic; token embedding lookup is explicitly
+placed on the GPU. Native CPU fallback fails the request. Verified evidence
+is emitted only after checked graph work has executed. Tokenization,
+resampling and CTC alignment bookkeeping remain CPU preprocessing and
+postprocessing, outside the neural execution claim.
+
+CPU preparation completed on strix-coordinator through runtime-test:
+
+- Patched Vulkan SDK built and installed under
+  `/tmp/gufo-diarization-bench/nemo-sdk`, independently of the unchanged
+  reference build under `build/vulkan-asr`.
+- Gufo v0.41.0 plus API 0.3.77 and the native extension built together under
+  `/tmp/gufo-diarization-bench/gufo-contract/build/nemotron-sdk`.
+- The fake C ABI test passed option forwarding, identity-slot consistency,
+  native activity and aligned word overlap, explicit partial completion,
+  failed execution evidence, invalid bounds/input and cancellation checks.
+- The Gufo version command reports the provider available without HIP.
+
+Actual GPU execution, numerical comparison, cancellation latency and call
+publication remain qualification work; CPU compilation and fake ABI tests do
+not establish those claims. The root agent owns serialized GPU execution and
+the production integration.

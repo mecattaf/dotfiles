@@ -16,7 +16,12 @@
   util-linux,
   utility-storage,
   torchRocm,
+  defaultAsrBackend ? "vibevoice",
+  defaultAsrEndpoint ? "",
+  defaultAsrRevision ? "",
+  defaultGufoPublish ? false,
 }:
+assert lib.elem defaultAsrBackend [ "vibevoice" "gufo" ];
 let
   version = "2.0.0";
   callRecord = ../../home/dot_local/bin/call-record;
@@ -184,6 +189,10 @@ stdenvNoCC.mkDerivation {
         ]
       } \
       --set-default LOCAL_MODEL_ENDPOINT ${(import ../../lib/local-model.nix).endpoint} \
+      --set-default CALL_DIARIZE_ASR_BACKEND ${lib.escapeShellArg defaultAsrBackend} \
+      --set-default CALL_DIARIZE_ASR_URL ${lib.escapeShellArg defaultAsrEndpoint} \
+      --set-default CALL_DIARIZE_ASR_REVISION ${lib.escapeShellArg defaultAsrRevision} \
+      --set-default CALL_DIARIZE_GUFO_PUBLISH ${lib.escapeShellArg (lib.boolToString defaultGufoPublish)} \
       --set CALL_DIARIZE_ENVIRONMENT_ID ${lib.escapeShellArg environmentId} \
       --set CALL_DIARIZE_PROJECT "$out/libexec/call-diarize" \
       --set CALL_DIARIZE_PYTHON ${lib.escapeShellArg "${python}/bin/python3"} \
@@ -197,7 +206,7 @@ stdenvNoCC.mkDerivation {
   };
 
   meta = {
-    description = "GPU-backed VibeVoice-ASR-Streaming-7B transcription for split call recordings";
+    description = "Call transcription with split-channel VibeVoice or opt-in whole-recording Gufo diarization";
     license = lib.licenses.mit;
     platforms = [ "x86_64-linux" ];
     mainProgram = "call-diarize";

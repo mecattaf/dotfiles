@@ -1,0 +1,341 @@
+"""Opt-in, complete-recording Gufo ASR with immutable HTTP evidence.
+
+Anonymous model speakers are independent of the legacy near/far identities.
+No lexical cleanup, duplicate reduction or inferred alignment runs here.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import math
+import re
+import secrets
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+from . import __version__
+from .pipeline import format_time, load_json, wav_seconds, write_json_exclusive, write_text_final
+
+
+MAX_RESPONSE_BYTES = 64 * 1024 * 1024
+TIMESTAMP_SOURCES = {"native", "forced_alignment", "chunk_bounds"}
+
+
+def output_token_budget(duration: float, requested: int | None) -> int:
+    if requested is not None:
+        if not 1 <= requested <= 65536:
+            raise ValueError("ASR output budget must be between 1 and 65536")
+        return requested
+    return min(65536, math.ceil(6 * duration) + 24)
+
+
+def transcriptions_url(value: str) -> str:
+    parts = urlsplit(value.strip())
+    if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username or parts.fragment or parts.query:
+        raise ValueError("ASR endpoint must be an HTTP(S) URL without credentials, query or fragment")
+    path = parts.path.rstrip("/")
+    if path.endswith("/v1/audio/transcriptions"):
+        pass
+    elif path.endswith("/v1"):
+        path += "/audio/transcriptions"
+    else:
+        path += "/v1/audio/transcriptions"
+    return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
+
+
+def source_identity(path: Path) -> dict[str, Any]:
+    before = path.stat()
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    after = path.stat()
+    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+        raise RuntimeError("mixed recording changed while its identity was read")
+    # Compute scratch has a fresh directory name on every dispatch. Its path
+    # is not an input change: the logical capture name, bytes and metadata are.
+    return {"path": path.name, "size": after.st_size, "mtime_ns": after.st_mtime_ns,
+            "sha256": digest.hexdigest()}
+
+
+def request_transcription(url: str, audio: Path, fields: dict[str, str], timeout: int) -> dict[str, Any]:
+    """One streaming multipart upload, no retry and no local model probe."""
+    boundary = "call-diarize-" + secrets.token_hex(16)
+    prefix = b""
+    for key, value in fields.items():
+        prefix += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n").encode()
+    prefix += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"mix.wav\"\r\n"
+               "Content-Type: audio/wav\r\n\r\n").encode()
+    suffix = f"\r\n--{boundary}--\r\n".encode()
+    parts = urlsplit(url)
+    connection_type = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+    connection = connection_type(parts.hostname, parts.port, timeout=timeout)
+    started = time.monotonic()
+    uploaded = hashlib.sha256()
+    try:
+        connection.putrequest("POST", parts.path)
+        connection.putheader("Content-Type", f"multipart/form-data; boundary={boundary}")
+        connection.putheader("Content-Length", str(len(prefix) + audio.stat().st_size + len(suffix)))
+        connection.endheaders()
+        connection.send(prefix)
+        with audio.open("rb") as source:
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                connection.send(block)
+                uploaded.update(block)
+        connection.send(suffix)
+        response = connection.getresponse()
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise RuntimeError("Gufo ASR response exceeds the 64 MiB limit")
+        return {"status": response.status, "body": body,
+                "content_type": response.getheader("Content-Type", ""),
+                "wall_seconds": time.monotonic() - started,
+                "uploaded_sha256": uploaded.hexdigest()}
+    finally:
+        # Interruptions close the transport. Gufo and its provider own model
+        # cancellation; this client never starts another request as a fallback.
+        connection.close()
+
+
+def _number(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{label} must be finite numeric seconds")
+    return float(value)
+
+
+def validate_response(value: Any, duration: float) -> dict[str, Any]:
+    if not isinstance(value, dict) or not isinstance(value.get("text"), str):
+        raise ValueError("Gufo ASR response must contain the complete text string")
+    reported_duration = _number(value.get("duration"), "duration")
+    if abs(reported_duration - duration) > max(0.02, 1 / 16000):
+        raise ValueError("Gufo ASR response duration does not match the whole recording")
+    for name, text_key in (("segments", "text"), ("words", "word")):
+        entries = value.get(name, [])
+        if not isinstance(entries, list):
+            raise ValueError(f"Gufo {name} must be an array")
+        provenance_key = "segment_timestamp_source" if name == "segments" else "word_timestamp_source"
+        if entries and value.get(provenance_key) not in TIMESTAMP_SOURCES:
+            raise ValueError(f"Gufo {name} lack explicit timestamp provenance")
+        for entry in entries:
+            if not isinstance(entry, dict) or not isinstance(entry.get(text_key), str):
+                raise ValueError(f"Gufo {name} have an invalid text field")
+            start, end = _number(entry.get("start"), "start"), _number(entry.get("end"), "end")
+            if start < 0 or end <= start or end > duration + 1e-6:
+                raise ValueError(f"Gufo {name} contain out-of-recording or reversed bounds")
+            if "speaker" in entry and (not isinstance(entry["speaker"], str) or not entry["speaker"].strip()):
+                raise ValueError("Gufo speaker IDs must be nonempty anonymous strings")
+    unaligned = value.get("unaligned_words", 0)
+    if isinstance(unaligned, bool) or not isinstance(unaligned, int) or unaligned < 0:
+        raise ValueError("unaligned_words must be a nonnegative integer")
+    if "incomplete" in value and not isinstance(value["incomplete"], bool):
+        raise ValueError("incomplete must be boolean")
+    for key in ("alignment_status", "timestamp_failure_reason"):
+        if key in value and not isinstance(value[key], str):
+            raise ValueError(f"{key} must be text")
+    return value
+
+
+def gpu_evidence(value: dict[str, Any]) -> tuple[bool, list[str]]:
+    """Require execution evidence for both model components, never GPU config."""
+    provenance = value.get("inference_provenance")
+    reasons = []
+    if not isinstance(provenance, dict) or not isinstance(provenance.get("source"), str) or not provenance["source"].strip():
+        return False, ["Gufo did not provide verified model execution provenance."]
+    for component in ("audio_encoder", "text_decoder"):
+        evidence = provenance.get(component)
+        if (not isinstance(evidence, dict) or evidence.get("device_type") != "gpu"
+                or evidence.get("execution_verified") is not True or evidence.get("cpu_fallback") is not False
+                or not isinstance(evidence.get("device_name"), str) or not evidence["device_name"].strip()
+                or not isinstance(evidence.get("backend"), str)
+                or evidence["backend"].lower() not in {"vulkan", "hip", "rocm", "cuda", "metal"}):
+            reasons.append(f"Gufo did not prove GPU execution without CPU fallback for {component}.")
+    return not reasons, reasons
+
+
+def known_speaker(value: Any) -> str | None:
+    if not isinstance(value, str) or value.strip().casefold() in {
+        "", "unknown", "unavailable", "unassigned", "none", "null", "-1", "?",
+        "slot:-1", "slot:unknown", "slot:unavailable",
+    }:
+        return None
+    return value
+
+
+def readable_word_turns(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group consecutive acoustic labels for display, keeping every word.
+
+    This does not alter activity spans, word times, speaker IDs or their order
+    in the JSON evidence. Interleaved speaker runs retain overlapping ranges.
+    """
+    turns: list[dict[str, Any]] = []
+    for word in words:
+        speaker = known_speaker(word.get("speaker"))
+        if not turns or turns[-1]["speaker"] != speaker:
+            turns.append({"start": word["start"], "end": word["end"],
+                          "speaker": speaker, "words": [word["word"]]})
+        else:
+            turn = turns[-1]
+            turn["start"] = min(turn["start"], word["start"])
+            turn["end"] = max(turn["end"], word["end"])
+            turn["words"].append(word["word"])
+    return turns
+
+
+def review_reasons(value: dict[str, Any]) -> list[str]:
+    reasons = []
+    if value.get("incomplete"):
+        reasons.append("The model reported an incomplete transcription.")
+    if value.get("unaligned_words", 0):
+        reasons.append(f"Word timing is unavailable for {value['unaligned_words']} word(s); all lexical text is retained.")
+    if value.get("timestamp_failure_reason"):
+        reasons.append("Timestamp alignment: " + value["timestamp_failure_reason"])
+    if value.get("alignment_status") not in (None, "aligned", "complete"):
+        reasons.append("Alignment status: " + value["alignment_status"])
+    if value["text"].strip() and not value.get("segments"):
+        reasons.append("Native speaker/timestamp segments are unavailable for the transcript.")
+    if any(known_speaker(item.get("speaker")) is None for item in value.get("segments", [])):
+        reasons.append("Some native segments have no speaker attribution.")
+    if value["text"].strip() and not value.get("words"):
+        reasons.append("Word-aligned transcription is unavailable; the complete model text is retained.")
+    if any(known_speaker(item.get("speaker")) is None for item in value.get("words", [])):
+        reasons.append("Some words have missing or unknown acoustic speaker attribution; no identity was inferred.")
+    return reasons
+
+
+def _write_once(path: Path, value: Any) -> None:
+    if path.exists():
+        if load_json(path) != value:
+            raise RuntimeError(f"existing Gufo evidence has different inputs/options: {path}")
+    else:
+        write_json_exclusive(path, value)
+
+
+def execute(args, hotwords: str) -> int:
+    call_dir = args.call_dir.expanduser().resolve()
+    audio = call_dir / "mix.wav"
+    duration = wav_seconds(audio)
+    if not 0 < duration <= 3600:
+        raise ValueError("Gufo post-call ASR requires a finished mixed recording of at most one hour")
+    if args.asr_timeout < 1:
+        raise ValueError("ASR timeout must be positive")
+    max_tokens = output_token_budget(duration, args.asr_max_tokens)
+    output = args.gufo_output_dir.expanduser().resolve() if args.gufo_output_dir else (
+        call_dir if args.gufo_publish else call_dir / "gufo-candidate"
+    )
+    raw_root = output / ("asr-raw-gufo" if output == call_dir else "asr-raw")
+    source = source_identity(audio)
+    endpoint = transcriptions_url(args.asr_endpoint)
+    identity = {"schema": 1, "backend": "gufo", "pipeline_version": __version__,
+                "source": source, "endpoint": endpoint, "model": args.asr_model,
+                "configured_revision": args.asr_revision,
+                "prompt_sha256": hashlib.sha256(hotwords.encode()).hexdigest(),
+                "language": "en", "max_tokens": max_tokens,
+                "max_tokens_requested": args.asr_max_tokens}
+    _write_once(raw_root / "run-config.json", identity)
+    cache_path = raw_root / "mix.response.json"
+    if cache_path.exists():
+        if not args.asr_revision:
+            raise RuntimeError("reusing Gufo evidence requires --asr-revision; use a new candidate output directory for an unpinned experiment")
+        cached = load_json(cache_path)
+        if cached.get("request") != identity:
+            raise RuntimeError("cached Gufo ASR request identity does not match current inputs")
+        http = cached.get("http", {})
+        body_name = http.get("body_file")
+        if not isinstance(body_name, str) or Path(body_name).name != body_name:
+            raise RuntimeError("cached Gufo ASR response lacks its raw body receipt")
+        body = (raw_root / body_name).read_bytes()
+        if (hashlib.sha256(body).hexdigest() != http.get("body_sha256")
+                or json.loads(body) != cached.get("response")):
+            raise RuntimeError("cached Gufo ASR response differs from its immutable raw body")
+    else:
+        attempt = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ") + "-" + secrets.token_hex(4)
+        record: dict[str, Any] = {"request": identity, "prompt": hotwords}
+        try:
+            response = request_transcription(endpoint, audio, {
+                "model": args.asr_model, "response_format": "verbose_json", "language": "en",
+                "prompt": hotwords, "max_tokens": str(max_tokens), "temperature": "0",
+            }, args.asr_timeout)
+            body = response.pop("body")
+            body_path = raw_root / f"attempt-{attempt}.body"
+            with body_path.open("xb") as destination:
+                destination.write(body)
+            record.update(response, body_file=body_path.name, body_sha256=hashlib.sha256(body).hexdigest())
+            if source_identity(audio) != source or response["uploaded_sha256"] != source["sha256"]:
+                raise RuntimeError("mixed recording changed during Gufo transcription; response cannot be reused")
+            if response["status"] != 200:
+                raise RuntimeError(f"Gufo ASR returned HTTP {response['status']}; raw response retained at {body_path}")
+            value = json.loads(body)
+            validate_response(value, duration)
+            cached = {"request": identity, "response": value, "http": record}
+            write_json_exclusive(cache_path, cached)
+        except BaseException as error:
+            record["error"] = {"type": type(error).__name__, "message": str(error)}
+            write_json_exclusive(raw_root / f"attempt-{attempt}.json", record)
+            raise
+    value = validate_response(cached["response"], duration)
+    if source_identity(audio) != source:
+        raise RuntimeError("mixed recording changed before publication")
+    gpu_backed, gpu_reasons = gpu_evidence(value)
+    reasons = review_reasons(value) + gpu_reasons
+    if not args.asr_revision:
+        reasons.append("No configured checkpoint/Gufo/extension revision identity was supplied.")
+    observed_revision = value.get("inference_provenance", {}).get("revision") if isinstance(value.get("inference_provenance"), dict) else None
+    if observed_revision is not None and observed_revision != args.asr_revision:
+        reasons.append("The service-observed revision differs from the configured revision identity.")
+    qualified = gpu_backed and not reasons
+    manifest = {"schema": 1, "pipeline_version": __version__, "backend": "gufo",
+                "asr_model": args.asr_model, "inference_endpoint": endpoint,
+                "configured_revision": args.asr_revision, "observed_revision": observed_revision,
+                "source": source, "audio_seconds": duration, "qualified": qualified,
+                "all_inference_gpu_backed": gpu_backed,
+                "inference_provenance": value.get("inference_provenance"),
+                "segment_timestamp_source": value.get("segment_timestamp_source"),
+                "word_timestamp_source": value.get("word_timestamp_source"),
+                "review_reasons": reasons, "http": cached["http"]}
+    transcript = ["# Call transcript", "", f"Gufo model: `{args.asr_model}`. "
+                  + ("Verified GPU execution." if gpu_backed else "Candidate: GPU execution remains unverified."), "",
+                  "The timed transcript uses anonymous acoustic speaker labels. Consecutive words with the same label "
+                  "are grouped for readability; their exact times and overlapping acoustic activity remain in `transcript.json`.", "",
+                  "## Timed transcript", ""]
+    for row in readable_word_turns(value.get("words", [])):
+        speaker = row["speaker"]
+        label = "Speaker unavailable" if speaker is None else (
+            "Acoustic " + speaker if speaker.startswith("slot:") else "Acoustic speaker " + speaker
+        )
+        transcript.extend([f"**[{format_time(row['start'])}–{format_time(row['end'])}] "
+                           f"{label}:** {' '.join(row['words'])}", ""])
+    if not value.get("words"):
+        transcript.extend(["_Word-aligned text is unavailable. The complete model text is retained below._", ""])
+    raw_fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", value["text"])), default=0))
+    transcript.extend(["## Raw model text (independent decoder speaker tags)", "",
+                       "Any `<spk:N>` tags below are decoder text labels. Their mapping to the acoustic labels above "
+                       "has not been established.", "", raw_fence + "text", value["text"], raw_fence, ""])
+    review = ["# Call transcript review queue", "", "Source recordings and raw responses are unchanged.", ""]
+    review.extend(["- " + reason for reason in reasons] or ["No model-reported completeness, alignment or GPU-provenance failures."])
+    if any(key in value for key in ("incomplete", "unaligned_words", "timestamp_failure_reason")):
+        review.extend(["", "Alignment failures have no invented time range. Native gaps between speaker turns can be silence."])
+    rendered = {name: "\n".join(lines).rstrip() + "\n"
+                for name, lines in (("review-queue.md", review), ("transcript.md", transcript))}
+    manifest["artifacts"] = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in rendered.items()}
+    _write_once(raw_root / "manifest.json", manifest)
+    if output == call_dir and not qualified:
+        raise RuntimeError("Gufo result lacks complete alignment or verified GPU execution; use --gufo-output-dir for candidate review")
+    # Check every existing final before publishing any lexical output. The
+    # manifest hashes also let the NAS publisher reject an interrupted pair.
+    for name, text in rendered.items():
+        path = output / name
+        if path.exists() and path.read_text() != text and not args.force:
+            raise RuntimeError(f"refusing to overwrite existing file: {path}")
+    _write_once(output / "transcript.json", {"text": value["text"], "segments": value.get("segments", []),
+                                           "words": value.get("words", []), "manifest": manifest})
+    for name, text in rendered.items():
+        path = output / name
+        if not path.exists() or path.read_text() != text:
+            write_text_final(path, text, args.force)
+    print(f"call-diarize: wrote Gufo {'qualified' if qualified else 'candidate'} artifacts: {output}", flush=True)
+    return 0 if qualified else 2

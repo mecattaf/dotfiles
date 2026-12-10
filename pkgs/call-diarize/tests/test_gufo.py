@@ -1,0 +1,319 @@
+from __future__ import annotations
+
+import io
+import json
+import os
+import shutil
+import tempfile
+import threading
+import unittest
+import wave
+from contextlib import contextmanager, redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+from call_diarize.cli import execute, parser
+from call_diarize.gufo import output_token_budget, transcriptions_url, validate_response
+from call_diarize.pipeline import load_json
+
+
+def response():
+    component = {"device_type": "gpu", "device_name": "test GPU", "backend": "vulkan",
+                 "execution_verified": True, "cpu_fallback": False}
+    return {"text": "Yes. Yes. Preserve the final word.", "duration": 2.0,
+            "segments": [{"start": 0.1, "end": 1.0, "speaker": "0", "text": "Yes."},
+                         {"start": 0.5, "end": 1.8, "speaker": "1", "text": "Yes. Preserve the final word."}],
+            "words": [{"start": 0.1, "end": 0.5, "speaker": "0", "word": "Yes."},
+                      {"start": 0.5, "end": 0.8, "speaker": "1", "word": "Yes."}],
+            "segment_timestamp_source": "native", "word_timestamp_source": "forced_alignment",
+            "alignment_status": "aligned", "unaligned_words": 0, "incomplete": False,
+            "inference_provenance": {"source": "test graph placement verification",
+                                     "revision": "test-pinned-revision",
+                                     "audio_encoder": component, "text_decoder": dict(component)}}
+
+
+@contextmanager
+def server(value, status=200):
+    payload = json.dumps(value).encode()
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append((self.path, self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *_):
+            pass
+
+    listener = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=listener.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{listener.server_port}", received, payload
+    finally:
+        listener.shutdown()
+        listener.server_close()
+        thread.join()
+
+
+class GufoTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.call_dir = Path(self.temporary.name) / "call"
+        self.call_dir.mkdir()
+        with wave.open(str(self.call_dir / "mix.wav"), "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(48000)
+            handle.writeframes(b"\0\0" * 96000)
+        self.source_bytes = (self.call_dir / "mix.wav").read_bytes()
+
+    def args(self, endpoint, *extra):
+        return parser().parse_args([str(self.call_dir), "--asr-backend", "gufo", "--asr-endpoint", endpoint,
+                                   "--asr-revision", "test-pinned-revision", *extra])
+
+    def execute(self, args):
+        with redirect_stdout(io.StringIO()), mock.patch("call_diarize.cli.gpu_probe") as local_gpu:
+            status = execute(args)
+            local_gpu.assert_not_called()
+            return status
+
+    def test_whole_mix_http_preserves_overlapping_anonymous_speakers_and_raw_body(self):
+        with server(response()) as (endpoint, received, body):
+            args = self.args(endpoint)
+            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(self.execute(args), 0)
+        self.assertEqual(len(received), 1)
+        self.assertEqual(received[0][0], "/v1/audio/transcriptions")
+        self.assertIn(self.source_bytes, received[0][1])
+        self.assertIn(b'name="max_tokens"\r\n\r\n36', received[0][1])
+        self.assertEqual((self.call_dir / "mix.wav").read_bytes(), self.source_bytes)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["text"], response()["text"])
+        self.assertEqual(artifact["segments"], response()["segments"])
+        self.assertEqual(artifact["words"], response()["words"])
+        text = (output / "transcript.md").read_text()
+        self.assertIn("Acoustic speaker 0", text)
+        self.assertIn("Acoustic speaker 1", text)
+        self.assertNotIn("Thomas", text)
+        self.assertNotIn("Remote", text)
+        self.assertEqual(next((output / "asr-raw").glob("attempt-*.body")).read_bytes(), body)
+
+    def test_missing_gpu_execution_proof_stays_candidate_and_cannot_replace_legacy(self):
+        value = response()
+        value["inference_provenance"]["audio_encoder"]["execution_verified"] = False
+        legacy = self.call_dir / "transcript.md"
+        legacy.write_text("Existing final evidence")
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+            with self.assertRaisesRegex(RuntimeError, "verified GPU"):
+                self.execute(self.args(endpoint, "--gufo-output-dir", str(self.call_dir), "--force"))
+        self.assertEqual(legacy.read_text(), "Existing final evidence")
+        self.assertFalse((self.call_dir / "transcript.json").exists())
+        manifest = load_json(self.call_dir / "gufo-candidate/asr-raw/manifest.json")
+        self.assertFalse(manifest["all_inference_gpu_backed"])
+
+    def test_partial_word_alignment_retains_all_text_and_marks_review(self):
+        value = response()
+        value.update(unaligned_words=4, incomplete=True, alignment_status="partial")
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+        output = self.call_dir / "gufo-candidate"
+        self.assertEqual(load_json(output / "transcript.json")["text"], value["text"])
+        self.assertIn("Preserve the final word.", (output / "transcript.md").read_text())
+        self.assertIn("4 word(s)", (output / "review-queue.md").read_text())
+
+    def test_invalid_bounds_and_missing_timestamp_provenance_are_rejected(self):
+        for field, invalid in (("start", float("nan")), ("start", -0.1), ("end", 3), ("end", 0.1)):
+            value = response()
+            value["segments"][0][field] = invalid
+            with self.subTest(field=field, value=invalid), self.assertRaises(ValueError):
+                validate_response(value, 2)
+        value = response()
+        del value["word_timestamp_source"]
+        with self.assertRaisesRegex(ValueError, "timestamp provenance"):
+            validate_response(value, 2)
+
+    def test_config_and_same_size_same_mtime_input_mutation_cannot_reuse_evidence(self):
+        with server(response()) as (endpoint, received, _):
+            args = self.args(endpoint)
+            self.assertEqual(self.execute(args), 0)
+            with self.assertRaisesRegex(RuntimeError, "different inputs/options"):
+                self.execute(self.args(endpoint, "--hotwords", "Different context"))
+            audio = self.call_dir / "mix.wav"
+            stat = audio.stat()
+            mutated = bytearray(audio.read_bytes())
+            mutated[-1] = 1
+            audio.write_bytes(mutated)
+            os.utime(audio, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            with self.assertRaisesRegex(RuntimeError, "different inputs/options"):
+                self.execute(args)
+            self.assertEqual(len(received), 1)
+
+    def test_cancelled_request_preserves_attempt_and_can_resume_pinned_request(self):
+        with server(response()) as (endpoint, received, _):
+            args = self.args(endpoint)
+            with mock.patch("call_diarize.gufo.request_transcription", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.execute(args)
+            raw = self.call_dir / "gufo-candidate/asr-raw"
+            attempt = next(raw.glob("attempt-*.json"))
+            preserved = attempt.read_bytes()
+            self.assertEqual(load_json(attempt)["error"]["type"], "KeyboardInterrupt")
+            self.assertFalse((self.call_dir / "gufo-candidate/transcript.md").exists())
+            self.assertEqual(self.execute(args), 0)
+            self.assertEqual(attempt.read_bytes(), preserved)
+            self.assertEqual(len(received), 1)
+
+    def test_http_failure_preserves_raw_response_and_publishes_no_transcript(self):
+        with server({"error": "busy"}, status=503) as (endpoint, received, body):
+            with self.assertRaisesRegex(RuntimeError, "HTTP 503"):
+                self.execute(self.args(endpoint))
+            self.assertEqual(len(received), 1)
+        raw = self.call_dir / "gufo-candidate/asr-raw"
+        self.assertEqual(next(raw.glob("attempt-*.body")).read_bytes(), body)
+        self.assertFalse((raw / "mix.response.json").exists())
+        self.assertFalse((self.call_dir / "gufo-candidate/transcript.md").exists())
+
+    def test_cached_response_must_still_match_raw_body(self):
+        with server(response()) as (endpoint, received, _):
+            args = self.args(endpoint)
+            self.assertEqual(self.execute(args), 0)
+            raw = self.call_dir / "gufo-candidate/asr-raw"
+            cache_path = raw / "mix.response.json"
+            cached = load_json(cache_path)
+            cached["response"]["text"] = "Changed after inference"
+            cache_path.write_text(json.dumps(cached))
+            with self.assertRaisesRegex(RuntimeError, "immutable raw body"):
+                self.execute(args)
+            self.assertEqual(len(received), 1)
+
+    def test_endpoint_accepts_base_v1_and_full_url(self):
+        expected = "http://compute:8731/v1/audio/transcriptions"
+        for value in ("http://compute:8731", "http://compute:8731/v1", expected + "/"):
+            self.assertEqual(transcriptions_url(value), expected)
+
+    def test_hour_budget_and_explicit_cap(self):
+        self.assertEqual(output_token_budget(3600, None), 21624)
+        self.assertEqual(output_token_budget(300, None), 1824)
+        self.assertEqual(output_token_budget(300, 8192), 8192)
+        for invalid in (0, 65537):
+            with self.assertRaises(ValueError):
+                output_token_budget(300, invalid)
+
+    def test_readable_word_runs_preserve_overlap_and_every_word_without_empty_activity_rows(self):
+        value = response()
+        value["text"] = "<spk:9> one two three four"
+        value["segments"] = [{"start": 0.0, "end": 1.4, "speaker": "slot:0", "text": ""},
+                             {"start": 0.3, "end": 1.0, "speaker": "slot:1", "text": ""}]
+        value["words"] = [{"start": 0.0, "end": 0.6, "speaker": "slot:0", "word": "one"},
+                          {"start": 0.3, "end": 0.8, "speaker": "slot:1", "word": "two"},
+                          {"start": 0.7, "end": 1.0, "speaker": "slot:1", "word": "three"},
+                          {"start": 0.8, "end": 1.4, "speaker": "slot:0", "word": "four"}]
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        output = self.call_dir / "gufo-candidate"
+        text = (output / "transcript.md").read_text()
+        timed = text.split("## Timed transcript\n", 1)[1].split("## Raw model text", 1)[0]
+        self.assertEqual(timed.count("**["), 3)
+        for word in ("one", "two", "three", "four"):
+            self.assertEqual(timed.count(word), 1)
+        self.assertIn("[00:00.30–00:01.00] Acoustic slot:1:** two three", timed)
+        self.assertIn("[00:00.80–00:01.40] Acoustic slot:0:** four", timed)
+        self.assertNotIn("spk:9", timed)
+        self.assertIn("mapping to the acoustic labels above has not been established", text)
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["text"], value["text"])
+        self.assertEqual(artifact["segments"], value["segments"])
+        self.assertEqual(artifact["words"], value["words"])
+
+    def test_missing_unknown_and_unavailable_word_alignment_require_review(self):
+        for index, speaker in enumerate((None, "unknown")):
+            value = response()
+            if speaker is None:
+                del value["words"][0]["speaker"]
+            else:
+                value["words"][0]["speaker"] = speaker
+            output = self.call_dir / f"unknown-{index}"
+            with server(value) as (endpoint, _, _):
+                self.assertEqual(self.execute(self.args(endpoint, "--gufo-output-dir", str(output))), 2)
+            self.assertIn("unknown acoustic speaker", (output / "review-queue.md").read_text())
+            self.assertIn("Speaker unavailable", (output / "transcript.md").read_text())
+            self.assertEqual(load_json(output / "transcript.json")["words"], value["words"])
+        value = response()
+        value["words"] = []
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+        output = self.call_dir / "gufo-candidate"
+        self.assertIn("Word-aligned transcription is unavailable", (output / "review-queue.md").read_text())
+        self.assertEqual(load_json(output / "transcript.json")["text"], value["text"])
+
+    def test_revision_mismatch_is_unqualified_and_unpinned_results_are_not_reused(self):
+        value = response()
+        value["inference_provenance"]["revision"] = "different-service-revision"
+        with server(value) as (endpoint, received, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+            manifest = load_json(self.call_dir / "gufo-candidate/asr-raw/manifest.json")
+            self.assertFalse(manifest["qualified"])
+            self.assertIn("service-observed revision", " ".join(manifest["review_reasons"]))
+            unpinned = self.args(endpoint, "--gufo-output-dir", str(self.call_dir / "unpinned"))
+            unpinned.asr_revision = ""
+            self.assertEqual(self.execute(unpinned), 2)
+            with self.assertRaisesRegex(RuntimeError, "requires --asr-revision"):
+                self.execute(unpinned)
+            self.assertEqual(len(received), 2)
+
+    def test_configured_production_publication_requires_qualification_and_explicit_directory_wins(self):
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(response()) as (endpoint, _, _):
+                self.assertEqual(self.execute(self.args(endpoint)), 0)
+        self.assertTrue((self.call_dir / "transcript.md").is_file())
+        manifest = load_json(self.call_dir / "asr-raw-gufo/manifest.json")
+        self.assertTrue(manifest["qualified"])
+        self.assertEqual(manifest["source"]["path"], "mix.wav")
+        self.assertFalse((self.call_dir / "asr-raw").exists())
+
+        other = self.call_dir / "explicit-research"
+        with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+            with server(response()) as (endpoint, _, _):
+                self.assertEqual(self.execute(self.args(endpoint, "--gufo-output-dir", str(other))), 0)
+        self.assertTrue((other / "asr-raw/manifest.json").is_file())
+
+    def test_production_publication_never_creates_lexical_outputs_for_partial_or_cpu_results(self):
+        for index, field in enumerate(("incomplete", "cpu_fallback")):
+            value = response()
+            if field == "incomplete":
+                value["incomplete"] = True
+            else:
+                value["inference_provenance"]["text_decoder"]["cpu_fallback"] = True
+            # Each immutable failed attempt has its own source directory.
+            if index:
+                self.call_dir = self.call_dir.parent / "another-call"
+                self.call_dir.mkdir()
+                (self.call_dir / "mix.wav").write_bytes(self.source_bytes)
+            with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
+                with server(value) as (endpoint, _, _):
+                    with self.assertRaisesRegex(RuntimeError, "complete alignment or verified GPU"):
+                        self.execute(self.args(endpoint))
+            self.assertFalse((self.call_dir / "transcript.md").exists())
+            self.assertFalse((self.call_dir / "transcript.json").exists())
+
+    def test_pinned_evidence_can_resume_after_remote_scratch_directory_changes(self):
+        with server(response()) as (endpoint, received, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            relocated = self.call_dir.parent / "new-compute-scratch"
+            shutil.copytree(self.call_dir, relocated)
+            self.call_dir = relocated
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+            self.assertEqual(len(received), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,73 @@
+This Gufo ASR extension runs NVIDIA Nemotron 3.5 Transcribe inside the Gufo
+process through the pinned NeMo-Speech.cpp 0.3.1 C SDK. It launches no Python,
+HTTP server or child inference process. Its backend is Vulkan; the provider
+declares `serving.hip=false` so Gufo does not open HIP for this route. This
+integration does not claim a Gufo HIP decoder or DFlash acceleration.
+
+The provider is `nemotron-transcribe`; its public model ID is
+`nemotron-3.5-transcribe`. It requires Gufo extension API 0.3.77, including
+the typed speaker/timestamp, incomplete-result and execution-provenance
+contract in `tools/diarization-bench/gufo-segments.patch`. The installed SDK
+must include `nvidia_sdk_details.patch` at the pinned NVIDIA commit. CMake
+finds its declared dependency with `find_package(NeMoSpeech 0.3.1 EXACT
+COMPONENTS ASR)`. No dependencies or weights are fetched during compilation.
+The patched SDK has C ABI 3 and SONAME 3. Matching headers and library are
+required because its default factories return structures by value; input
+size tags do not make those return values binary compatible. The provider
+checks the SDK ABI before entering a default factory. It cannot replace an
+unpatched SONAME 2 library for existing clients.
+
+The first reference artifact is NVIDIA's IQ4_NL decoder and matching F16
+encoder from the exact revision and SHA-256 values in
+`tools/diarization-bench/nvidia_selection.json`. The decoder's metadata names
+its encoder; the native runtime verifies their checkpoint identity and the
+presence of the CTC timing head. A model directory resolves the official
+IQ4_NL filename. `--mmproj` supplies an explicit encoder override through
+Gufo's public sidecar option when needed.
+
+One loaded native model owns one decode slot. MTP and DFlash2 are disabled
+because the official Vulkan path supports neither. Context capacity comes
+from Gufo's `--context`; the post-call route uses 73,728 tokens, NVIDIA's
+native SDK default for an hour. Its guard conservatively budgets 12.5 audio
+tokens and six output tokens per second plus prompt overhead. The model card
+advertises a 64K serving context and the decoder configuration allows a
+larger position range; these are distinct from an hour-long qualification.
+Only actual benchmark recordings establish tested duration and quality.
+Audio longer than 3,600 seconds fails; the extension does not split it into
+independent speaker contexts.
+
+The request's `max_new_tokens` is an actual upper bound on the native decode,
+capped at 65,536. An output stopped by that bound has `incomplete=true`.
+Omitting a language keeps native automatic selection; an explicit language
+is passed to the native prompt. Context terms extend the speaker-attributed
+instruction. Cancellation reaches the native queue/decoder through its
+existing cancellation check, and a rejected progress callback requests the
+same cancellation. Native work already executing may finish its current
+step before cancellation is acknowledged; the caller's samples stay alive
+until the native request is released.
+
+Segments are the parallel speaker encoder's native 10 ms activity, including
+simultaneous speakers. Words are its overlap-retimed CTC alignments. Both
+use the native `speaker_slot` as `slot:N`, stable within a recording; inline
+LLM speaker labels remain in `decoded`. Unknown word identities remain
+absent. Native segment times and forced-alignment word times carry separate
+provenance. Alignment failure or unaligned words is explicit and marks the
+result incomplete. Millisecond rounding at the final audio boundary is
+clamped by at most one millisecond; larger invalid bounds fail.
+
+The strict SDK option checks actual encoder graph scheduler assignments and
+the decoder's scheduled tensor buffers. A CPU-assigned non-view operation
+fails rather than qualifying through fallback. Token embeddings are placed
+on the GPU in strict mode. Successful results carry measured encoder and
+decoder device names only after checked graph work. Tokenization, audio
+decoding/resampling and CTC alignment bookkeeping are CPU preprocessing or
+postprocessing, outside the neural execution claim. A configured GPU number
+alone never produces verified provenance.
+
+The CPU test links a fake implementation of the same installed C ABI. It
+checks actual option forwarding, overlapping activity and words, identity
+slots, output-budget completion, partial alignment, unknown identity,
+invalid audio/bounds, failed GPU evidence and callback cancellation. A real
+GPU qualification is required before the provider is used to publish call
+transcripts. Build/load timings are separate from transcription timings;
+zero component timings are not measurements.
