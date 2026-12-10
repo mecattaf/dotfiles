@@ -158,6 +158,25 @@ assert builtins.elem ../../tools/diarization-bench/gufo-no-npu.patch speechPacka
 assert speechPackage.speechBackend == "vulkan";
 assert speechPackage.nativeSpeechSdk.backend == "vulkan";
 assert speechPackage.nativeSpeechSdk.drvPath == self.packages.x86_64-linux.nemo-speech-cpp.drvPath;
+assert speechPackage.extensionMetadata.selectionMode == "explicit";
+assert speechPackage.extensionMetadata.extensions == [ "nemotron_transcribe" ];
+assert
+  map (provider: provider.id) speechPackage.extensionMetadata.providers == [ "nemotron-transcribe" ];
+# The model is supported by its provider below. No native downloadable profile
+# is declared: advertising one here would incorrectly allow gufo-model-sync.
+assert speechPackage.extensionMetadata.models == [ ];
+assert speechPackage.extensionMetadata.options == [ ];
+assert speechPackage.doInstallCheck;
+assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''
+  speechPackage.installCheckPhase;
+assert !(pkgs.lib.hasInfix "Extension selection: discovery" speechPackage.installCheckPhase);
+assert pkgs.lib.hasInfix "$out/bin/gufo diagnose --section extensions --json"
+  speechPackage.installCheckPhase;
+assert pkgs.lib.hasInfix "$out/bin/gufo-server --help" speechPackage.installCheckPhase;
+assert pkgs.lib.hasInfix "$out/share/licenses/gufo/LICENSE" speechPackage.installCheckPhase;
+assert pkgs.lib.hasInfix "$out/share/licenses/gufo/third-party/DS4-GB10.txt"
+  speechPackage.installCheckPhase;
+assert !(pkgs.lib.hasInfix "third-party/LICENSE.ds4" speechPackage.installCheckPhase);
 assert builtins.length speechProviders == 1;
 assert speechProvider.capability == "speech_recognition";
 assert speechProvider.model_ids == [ speechModel ] && !speechProvider.serving.hip;

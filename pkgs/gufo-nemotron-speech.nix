@@ -1,4 +1,5 @@
 {
+  lib,
   gufo,
   nemo-speech-cpp,
   extensionRevision,
@@ -12,6 +13,28 @@ let
     outPath = ./gufo-extensions/nemotron-transcribe;
     rev = extensionRevision;
   };
+  manifest = builtins.fromJSON (builtins.readFile (extension.outPath + "/extension.json"));
+  providers = manifest.providers or [ ];
+  providerIds = map (provider: provider.id) providers;
+  # v0.41's Nix metadata helper represents lock/discovery selection only. Read
+  # this exact explicit manifest instead of advertising uncompiled providers.
+  extensionMetadata = {
+    inherit providers;
+    # Native model-sync profiles are distinct from supported provider model_ids.
+    models = map (model: {
+      inherit (model) id;
+      extension = manifest.name;
+    }) (manifest.models or [ ]);
+    options = map (option: option // { providers = option.providers or providerIds; }) (
+      manifest.options or [ ]
+    );
+    extensions = [ manifest.name ];
+    selectionMode = "explicit";
+  };
+  discoveryCheck = ''grep -Fx "Extension selection: discovery"'';
+  explicitCheck = ''grep -Fx "Extension selection: explicit"'';
+  staleLicenseCheck = "test -f $out/share/licenses/gufo/third-party/LICENSE.ds4";
+  installedLicenseCheck = "test -f $out/share/licenses/gufo/third-party/DS4-GB10.txt";
   base = gufo.override {
     checked = true;
     extensionsFromLock = false;
@@ -46,9 +69,25 @@ base.overrideAttrs (old: {
     ctest --output-on-failure -R '^(nemotron_transcribe[.]runner|transcribe_cli_test|audio_asr_result_test|audio_buffer_test)$'
     runHook postCheck
   '';
+  # Keep the upstream installed binary, license, help and extension checks;
+  # adjust its two-state selection expectation and stale DS4 license filename.
+  installCheckPhase =
+    assert lib.assertMsg (
+      builtins.length (lib.splitString discoveryCheck old.installCheckPhase) == 2
+    ) "gufo-nemotron-speech: upstream selection install check changed; inspect it before overriding";
+    assert lib.assertMsg (
+      builtins.length (lib.splitString staleLicenseCheck old.installCheckPhase) == 2
+    ) "gufo-nemotron-speech: upstream license install check changed; inspect it before overriding";
+    builtins.replaceStrings [ discoveryCheck staleLicenseCheck ] [ explicitCheck installedLicenseCheck ]
+      old.installCheckPhase;
 
   passthru = (old.passthru or { }) // {
-    inherit corePatchSha256 noNpuPatchSha256 extensionRevision;
+    inherit
+      corePatchSha256
+      noNpuPatchSha256
+      extensionRevision
+      extensionMetadata
+      ;
     nativeSpeechSdk = nemo-speech-cpp;
     speechBackend = "vulkan";
   };

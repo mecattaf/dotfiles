@@ -679,7 +679,18 @@
           gufo-nemotron-speech = pkgs.callPackage ./pkgs/gufo-nemotron-speech.nix {
             gufo = inputs.gufo.packages.${system}.default;
             nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
-            extensionRevision = self.rev or self.narHash or "unknown";
+            # Identify the actual extension tree. Updating a benchmark report
+            # or a host option must not rebuild an unchanged inference binary.
+            extensionRevision = "nix-source:${
+              builtins.baseNameOf (
+                toString (
+                  builtins.path {
+                    path = ./pkgs/gufo-extensions/nemotron-transcribe;
+                    name = "nemotron-transcribe";
+                  }
+                )
+              )
+            }";
           };
           d3-torch-rocm = strixAi.torch-rocm.override {
             wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);

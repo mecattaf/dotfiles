@@ -30,6 +30,8 @@ def main():
     parser.add_argument("--audio", type=Path, required=True)
     parser.add_argument("--fixture-id", required=True)
     parser.add_argument("--call-package", type=Path, required=True)
+    parser.add_argument("--client-program", type=Path,
+                        help="Exercise the actual packaged call-diarize launcher instead of the source function")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--prompt", default="")
     args = parser.parse_args()
@@ -75,12 +77,25 @@ def main():
                 asr_max_tokens=None, gufo_output_dir=None, gufo_publish=True,
                 asr_endpoint=f"http://127.0.0.1:{port}",
                 asr_model="nemotron-3.5-transcribe", asr_revision=revision, force=False)
-            receipt["producer_exit_code"] = execute(options, args.prompt)
+            if args.client_program:
+                client_argv = [str(args.client_program), str(call), "--asr-backend", "gufo",
+                    "--asr-endpoint", options.asr_endpoint, "--asr-model", options.asr_model,
+                    "--asr-revision", revision, "--gufo-output-dir", str(call)]
+                if args.prompt:
+                    client_argv += ["--hotwords", args.prompt]
+                receipt["client_argv"] = client_argv
+                receipt["client_sha256"] = sha256(args.client_program.resolve())
+                receipt["producer_exit_code"] = subprocess.run(client_argv, check=False).returncode
+                if receipt["producer_exit_code"]:
+                    raise RuntimeError(f"packaged producer exited {receipt['producer_exit_code']}")
+            else:
+                receipt["producer_exit_code"] = execute(options, args.prompt)
             cached = json.loads((call / "asr-raw-gufo/mix.response.json").read_text())
             value = cached["response"]
             manifest = json.loads((call / "asr-raw-gufo/manifest.json").read_text())
             receipt["qualified"] = manifest["qualified"]
             receipt["http_seconds"] = cached["http"]["wall_seconds"]
+            receipt["prompt"] = cached["http"]["prompt"]
             result = {"schema_version": 1, "fixture_id": args.fixture_id,
                 "model": "gufo-http:nemotron-3.5-transcribe:IQ4_NL/F16",
                 "timing_kind": value["segment_timestamp_source"],
