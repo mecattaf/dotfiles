@@ -20,5 +20,6 @@ python3 compare.py --native native.json --baseline baseline.json \
 
 The retired Nix appliance, exact patches and experiment instructions remain
 available in [Git history at the qualified commit](https://github.com/mecattaf/dotfiles/tree/48e817318be80f83db39b240688a3f865b4b336e/pkgs/vllm-d3).
-The current [runbook](../../d3-decision-runtime.md) describes the selected
-runtime, NAS Library, coordinator loan and llama-swap request path.
+The native `vllm-srun` route itself was retired on 2026-12-10; its
+[retirement record](../../d3-decision-runtime.md) says what was kept and where
+the removed code is in Git history.
