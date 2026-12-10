@@ -38,14 +38,16 @@ std::string Visible(const vv::Tokenizer& tokenizer, std::span<const std::uint32_
   return text;
 }
 struct Shared {
-  Shared(const std::filesystem::path& directory, std::size_t capacity, std::uint64_t initial_seed)
+  Shared(const std::filesystem::path& directory, std::size_t capacity, std::uint64_t initial_seed,
+         vv::AttentionMode attention)
       : files(std::make_shared<vv::ModelFiles>(directory,
               [directory](const json::Value& config) {
                 vv::ValidateStreamingConfig(config);
                 vv::ValidateStreamingProcessor(vv::ReadJson(directory / "preprocessor_config.json"));
               }, &vv::StreamingTensorName)),
         tokenizer(CheckedTokenizer(directory)), weights(std::make_shared<vv::hip::DeviceWeights>(files)),
-        encoder(weights, {.round_connector_input_before_bias = true}), decoder(weights, capacity), seed(initial_seed) {
+        encoder(weights, {.round_connector_input_before_bias = true}), decoder(weights, capacity, attention),
+        seed(initial_seed), attention_mode(attention) {
     int current;
     vv::hip::Check(hipGetDevice(&current), "streaming VibeVoice current HIP device");
     hipDeviceProp_t properties{};
@@ -58,6 +60,7 @@ struct Shared {
   vv::hip::AudioEncoder encoder;
   vv::hip::TextDecoder decoder;
   std::uint64_t seed;
+  vv::AttentionMode attention_mode;
   std::string device;
   std::mutex mutex;
   bool quarantined{false};
@@ -202,7 +205,9 @@ public:
       const ext::TranscriptionDeviceProof proof{.backend="hip", .device_type="gpu", .device_name=shared_->device,
                                                .execution_verified=true, .cpu_fallback=false};
       result->inference_provenance = ext::TranscriptionInferenceProvenance{
-          .source="call-diarization:vibevoice-streaming-native-hip:60d858:chunk26-v1", .audio_encoder=proof, .text_decoder=proof};
+          .source="call-diarization:vibevoice-streaming-native-hip:60d858:chunk26-v1:attention=" +
+                      std::string(vv::AttentionModeName(shared_->attention_mode)),
+          .audio_encoder=proof, .text_decoder=proof};
       return true;
     } catch (const core::AudioError& failure) {
       result->invalid_audio = failure.status() != core::AudioStatus::kStopped;
@@ -234,7 +239,11 @@ std::unique_ptr<ext::AsrRunner> CreateRunner(const ext::AsrRunnerOptions& option
     }
     if (options.maximum_context_tokens < 2 || options.maximum_context_tokens > 131072)
       throw std::invalid_argument("streaming VibeVoice context must be2..131072");
-    return std::make_unique<Runner>(std::make_shared<Shared>(options.model_root, options.maximum_context_tokens, seed));
+    auto attention = vv::AttentionMode::kEager;
+    if (const auto* configured = ext::FindOption<std::string>(options.provider_options, "--vibevoice-attention-mode"))
+      attention = vv::ParseAttentionMode(*configured);
+    return std::make_unique<Runner>(std::make_shared<Shared>(options.model_root, options.maximum_context_tokens, seed,
+                                                          attention));
   } catch (const std::exception& failure) { if (error) *error = failure.what(); return {}; }
 }
 }  // namespace gufo::models::vibevoice_streaming
