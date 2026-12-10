@@ -54,7 +54,7 @@ sidecar probes with explicit `GUFO_CORE_LIBRARY` and `GUFO_PLATFORM_LIBRARY`
 archives. The Gemma artifact probe calls the actual native
 `ModelWeights::Bind`, validates sidecar ordering and checks the trained F32
 readout without allocating GPU memory. The sidecar differential test is
-`tests/differential_sidecar.py`.
+`tools/dev-tests/differential_sidecar.py`.
 All executable checks run through `runtime-test` on compute.
 
 Compilation, module loading and CPU metadata checks do not qualify GPU outputs,

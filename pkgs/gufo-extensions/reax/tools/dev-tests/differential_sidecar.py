@@ -3,7 +3,7 @@
 """Reject valid-looking sidecars whose ordering differs from the trained head.
 
 Needs only a vocabulary GGUF carrying the converter's trained code metadata.
-Run the probe on compute through runtime-test; neither weights nor a GPU are
+Run the probe through runtime-test; neither weights nor a GPU are
 loaded. The same guard is called by the native member before model upload.
 """
 import argparse

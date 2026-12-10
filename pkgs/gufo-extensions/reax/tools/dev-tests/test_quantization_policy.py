@@ -5,7 +5,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-p=Path(__file__).resolve().parents[1]/'tools/inspect_quantization_policy.py'
+p=Path(__file__).resolve().parents[1]/'inspect_quantization_policy.py'
 spec=importlib.util.spec_from_file_location('policy',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 def reference():
