@@ -117,6 +117,7 @@
  "schema": "reax-public-selection/1",
  "seed": "reax14-20261210",
  "sets": {
+  "extra": 2000,
   "l": 6,
   "m": 12,
   "pset": 44,

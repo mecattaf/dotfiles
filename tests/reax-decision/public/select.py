@@ -19,6 +19,7 @@ Selection (frozen before any native output exists; SEED below is part of the con
                 fewer than 20 noul (or 20 score) fields, rows are appended (stratum smain-topup) in hash order.
   M           : 12 rows, most questions first (<= 16 questions, <= 4000 proxy tokens, status ok), distinct catalog_id
   L           : 6 rows: the 2 smallest coverage=partial rows, 2 with Gemma tokens in 24k-32k, 2 in 12k-16k
+  extra       : 2000 further rows in hash order (proxy_tokens <= 6000), only used for the CPU token-count parity
   P-set       : 15 frozen fixtures + future-reference-request + first 24 S-main rows (proxy_tokens <= 1500)
                 + first 4 M rows (proxy_tokens <= 2000) = 44; 6 rows are marked trace.
 """
@@ -30,6 +31,7 @@ RUN_SHA256 = "f16a7d8c8bbe143d9d1484047050c0fd2a992584ea0897ee62726b1f85b2834a"
 SMAIN_N, SMAIN_TOKENS = 860, 6000
 PREFIX_DEFAULT, PREFIX_MIN = 344, 172
 M_N, M_MAXQ, M_MAXTOK = 12, 16, 4000
+EXTRA_N = 2000  # token-parity rows beyond S-main/M/L: next rows in hash order (proxy_tokens <= 6000)
 PSET_SMAIN, PSET_SMAIN_TOK, PSET_M, PSET_M_TOK = 24, 1500, 4, 2000
 SCORE_TYPES = ("score",)
 
@@ -139,7 +141,9 @@ def select_sets(idx, fixtures, future_request):
     big = band(24000, 32000, set())
     mid = band(12000, 16000, set())
     l = part + big + mid
-    return smain, topup, m, l
+    used = {r["run_id"] for r in smain + topup + m + l}
+    extra = [r for r in sorted(ok, key=lambda r: r["hkey"]) if r["proxy_tokens"] <= SMAIN_TOKENS and r["run_id"] not in used][:EXTRA_N]
+    return smain, topup, m, l, extra
 
 
 def by_cat_flat(by_cat):
@@ -168,7 +172,7 @@ def main():
 
     fx = json.load(open(os.path.join(a.repo, "tests/reax-decision/fixtures.json")))["fixtures"]
     fut = json.load(open(os.path.join(a.repo, "pkgs/gufo-extensions/reax/preparation/reference/future-reference-request.json")))
-    smain, topup, m, l = select_sets(idx, fx, fut)
+    smain, topup, m, l, extra = select_sets(idx, fx, fut)
     smain_all = smain + topup
 
     # P-set
@@ -203,6 +207,7 @@ def main():
         "m": [mrow(i, r, "m") for i, r in enumerate(m)],
         "l": [mrow(i, r, "l-" + ("partial" if r["coverage"] == "partial" else "gemma24k-32k" if r["gemma_tokens"] >= 24000 else "gemma12k-16k")) for i, r in enumerate(l)],
     }
+    manifests["extra"] = [mrow(i, r, "parity-extra") for i, r in enumerate(extra)]
     pm = []
     for i, (kind, pid, req) in enumerate(pset):
         pm.append({"order": i, "run_id": pid, "payload_sha256": hashlib.sha256(json.dumps(req, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
