@@ -1,0 +1,280 @@
+// NOT IMPORTED. Documentation snippet only (docs/pods-linux.md).
+// modules/domicile.nix bundles exactly one config file, home/dot_config/domicile/domicile.tsx,
+// so nothing in docs/ reaches the desk. To try it, paste the component into
+// domicile.tsx by hand, after Tom lifts the 2026-09-30 speech-input rule.
+// Copied unchanged below from pods-linux domicile/widget.tsx (not type-checked here).
+//
+// pods-linux bar item for Manganese. Paste into Tom's domicile.tsx: the Nix
+// check copies only that one file (DESIGN.md section 8; dot:modules/domicile.nix:53-72),
+// so this is not a module to import. Then:
+//
+//   export const Shell = runManganese({
+//     bar: { ...DEFAULT_BAR, right: [<Pods key="pods" />, ...DEFAULT_BAR.right] },
+//     keybindings: { keybindings },
+//   });
+//
+// Two sources, no polling (DESIGN.md section 8, DOMICILE.md section 2):
+// - Device: pods' D-Bus object (com.superwhisper.Pods1 at /com/superwhisper/Pods,
+//   superultrainc/pods docs/dbus-api.md). One Properties.GetAll, then
+//   PropertiesChanged folded in. Works with pods-linux off.
+// - Dictation: `pods-linux watch --json` through processes.spawn: one reply line
+//   with "status", then {"event": {...}} lines; {"type": "dictation", "state",
+//   "text"?} is the one used (src/pods_linux/daemon.py _on_dictation_state).
+// The bar shows lowest bud battery, mode glyph, dictation state and elapsed
+// time. Never the pending text: the bar shows in a screen share (D9, Q9).
+// The popover has per-part battery, mode buttons and the last transcript.
+//
+// APIs read in cprussin/domicile@3efaed8; Tom pins a9f73782, not in the clone.
+
+import { Popover } from "@domicile-desktop/sdk-component-library/Popover"; // TODO(confirm): resolvable from a user config bundle at Tom's pin
+import { Bus, ListenedKind } from "@domicile-desktop/sdk/system";
+import { useDomicile } from "@domicile-desktop/sdk-react/domicile-provider";
+import { useEffect, useState } from "react";
+
+const PODS = {
+  bus: Bus.Session,
+  destination: "com.superwhisper.Pods",
+  path: "/com/superwhisper/Pods",
+  interface: "com.superwhisper.Pods1",
+} as const;
+
+/** `(available, charging, level)`; a struct arrives as an array (system.ts DbusCall doc). */
+type Part = [boolean, boolean, number];
+type Device = {
+  Connected?: boolean;
+  Batteries?: Record<string, Part>; // keys left, right, case, headset
+  InEar?: Record<string, boolean>;
+  NoiseMode?: string;
+  Mic?: string;
+  MicDictation?: string;
+};
+type Dictation = { state: string; since: number; last?: string };
+
+const MODES = ["off", "transparency", "adaptive", "anc"] as const;
+const GLYPH: Readonly<Record<string, string>> = { off: "○", transparency: "◐", adaptive: "◑", anc: "●" };
+const LABEL: Readonly<Record<string, string>> = {
+  off: "Off", transparency: "Transparency", adaptive: "Adaptive", anc: "Noise cancellation",
+};
+/** pods-linux pipeline states worth a chip; `idle` shows none. */
+const CHIP: Readonly<Record<string, string>> = {
+  listening: "Listening", transcribing: "Transcribing", pending: "Type?",
+  typed: "Typed", cancelled: "Cancelled", error: "Dictation failed",
+};
+
+/** A{sv} as dbus_json writes it: each value `{ signature, value }`. */
+const unwrap = (props: Record<string, { value: unknown }>): Device =>
+  Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v.value])) as Device;
+
+const usePodsDevice = (): Device | undefined => {
+  const { dbus } = useDomicile();
+  const [device, setDevice] = useState<Device>();
+  useEffect(() => {
+    let alive = true;
+    const stops: (() => void)[] = [];
+    // One GetAll: at start, after a compositor restart (Missed), and when podsd
+    // takes its name. Failure (podsd absent) hides the device part.
+    const read = async () => {
+      const reply = await dbus.call({
+        bus: PODS.bus, destination: PODS.destination, path: PODS.path,
+        interface: "org.freedesktop.DBus.Properties", member: "GetAll",
+        signature: "s", body: [PODS.interface],
+      });
+      if (alive) {
+        // TODO(confirm): Result.match from @cprussin/option-result, as dbus-properties.ts uses it.
+        setDevice(reply.match({
+          Ok: ({ body }) => unwrap(body[0] as Record<string, { value: unknown }>),
+          Err: () => undefined,
+        }));
+      }
+    };
+    const listen = async (
+      match: Parameters<typeof dbus.match>[0],
+      heard: (body: unknown[]) => void,
+    ) => {
+      (await dbus.match(match)).match({
+        Ok: async (listening) => {
+          if (!alive) return listening.stop();
+          stops.push(listening.stop);
+          for await (const item of listening.items) {
+            if (item.kind === ListenedKind.Missed) void read();
+            else heard(item.item.body);
+          }
+        },
+        Err: () => undefined,
+      });
+    };
+    // Listen before reading, as watchProperties does (sdk/desktop/dbus-properties.ts),
+    // so no change falls between. Not watchProperties itself: its first GetAll
+    // failing (podsd not up yet) ends the watch, and nothing would bring it back.
+    void listen(
+      { bus: PODS.bus, sender: PODS.destination, path: PODS.path,
+        interface: "org.freedesktop.DBus.Properties", member: "PropertiesChanged" },
+      ([iface, changed]) => {
+        if (iface !== PODS.interface || !alive) return;
+        setDevice((now) => ({ ...now, ...unwrap(changed as Record<string, { value: unknown }>) }));
+      },
+    );
+    // DbusMatch has no arg0 field, so filter the name in the page.
+    void listen(
+      { bus: PODS.bus, sender: "org.freedesktop.DBus", interface: "org.freedesktop.DBus",
+        member: "NameOwnerChanged" },
+      ([name, , owner]) => {
+        if (name !== PODS.destination) return;
+        if (owner === "") setDevice(undefined);
+        else void read();
+      },
+    );
+    void read();
+    return () => {
+      alive = false;
+      stops.forEach((stop) => stop());
+    };
+  }, [dbus]);
+  return device;
+};
+
+const usePodsLinuxDictation = (): Dictation | undefined => {
+  const { processes } = useDomicile();
+  const [dictation, setDictation] = useState<Dictation>();
+  useEffect(() => {
+    let alive = true;
+    let kill: (() => void) | undefined;
+    const apply = (state: string, text: string | undefined) =>
+      setDictation((now) => ({
+        state,
+        since: now?.state === state ? now.since : Date.now(),
+        // Keep the last transcript for the popover; never shown on the bar.
+        last: text || now?.last,
+      }));
+    void (async () => {
+      // Ends on shell reload (SHELL-SYSTEM-ACCESS.md:240-242). It also ends
+      // when pods-linux is off or restarts; it is not restarted here, because
+      // pods-linux ships disabled (D14). TODO: restart on the unit's start if
+      // that is wanted, without a timer.
+      (await processes.spawn(["pods-linux", "watch", "--json"])).match({
+        Ok: async (child) => {
+          if (!alive) return child.kill();
+          kill = () => child.kill();
+          const decoder = new TextDecoder();
+          let buffered = "";
+          for await (const chunk of child.stdout) {
+            buffered += decoder.decode(chunk, { stream: true });
+            const lines = buffered.split("\n");
+            buffered = lines.pop() ?? "";
+            for (const line of lines) {
+              if (!alive || line === "") continue;
+              const parsed = JSON.parse(line);
+              if (parsed.status?.dictation) apply(parsed.status.dictation.state, parsed.status.dictation.text);
+              else if (parsed.event?.type === "dictation") apply(parsed.event.state, parsed.event.text);
+            }
+          }
+          if (alive) setDictation(undefined);
+        },
+        Err: () => undefined,
+      });
+    })();
+    return () => {
+      alive = false;
+      kill?.();
+    };
+  }, [processes]);
+  return dictation;
+};
+
+/** Re-render once a second only while a chip shows time; no reads. */
+const useNow = (ticking: boolean): number => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!ticking) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [ticking]);
+  return now;
+};
+
+const lowestBud = (batteries: Device["Batteries"]): number | undefined => {
+  const levels = ["left", "right"]
+    .map((bud) => batteries?.[bud])
+    .filter((part): part is Part => part?.[0] === true)
+    .map((part) => part[2]);
+  return levels.length === 0 ? undefined : Math.min(...levels);
+};
+
+const elapsed = (ms: number): string => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+export const Pods = () => {
+  const { dbus } = useDomicile();
+  const device = usePodsDevice();
+  const dictation = usePodsLinuxDictation();
+  const chip = dictation ? CHIP[dictation.state] : undefined;
+  const now = useNow(dictation?.state === "listening" || dictation?.state === "transcribing");
+  const [open, setOpen] = useState(false);
+
+  const connected = device?.Connected === true;
+  if (!connected && chip === undefined) {
+    return undefined; // An item hides by rendering nothing (TOP-BAR.md:35-40).
+  }
+  const lowest = connected ? lowestBud(device?.Batteries) : undefined;
+  const words = [
+    lowest === undefined ? undefined : `${lowest}%`,
+    connected && device?.NoiseMode ? GLYPH[device.NoiseMode] : undefined,
+    chip && dictation ? `${chip} ${elapsed(now - dictation.since)}` : undefined,
+  ].filter((w): w is string => w !== undefined);
+
+  const setMode = (mode: string) =>
+    void dbus.call({
+      bus: PODS.bus, destination: PODS.destination, path: PODS.path,
+      interface: PODS.interface, member: "SetNoiseMode", signature: "s", body: [mode],
+    });
+  const part = (key: string, label: string) => {
+    const p = device?.Batteries?.[key];
+    return p?.[0] ? <div key={key}>{label} {p[2]}%{p[1] ? " charging" : ""}{key in (device?.InEar ?? {}) && device?.InEar?.[key] ? " in ear" : ""}</div> : undefined;
+  };
+
+  // TODO(confirm): Popover's `trigger`/`side`/`align`/`tone`/`open`/`onOpenChange`
+  // as Manganese's Keymap item uses them (bar-modules/keymap/src/Keymap.tsx:36-68).
+  // Inline styles: no build setup (CUSTOM-BAR-ITEMS.md:3-9).
+  return (
+    <Popover
+      align="center"
+      onOpenChange={setOpen}
+      open={open}
+      side="bottom"
+      tone="overPhoto"
+      trigger={
+        <button aria-label="AirPods" style={{ whiteSpace: "nowrap", padding: "0 8px" }} type="button">
+          {words.join(" ")}
+        </button>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {connected ? (
+          <>
+            {part("left", "Left")}
+            {part("right", "Right")}
+            {part("case", "Case")}
+            <div style={{ display: "flex", gap: 4 }}>
+              {MODES.map((mode) => (
+                <button
+                  aria-pressed={device?.NoiseMode === mode}
+                  key={mode}
+                  onClick={() => setMode(mode)}
+                  type="button"
+                >
+                  {GLYPH[mode]} {LABEL[mode]}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div>AirPods not connected</div>
+        )}
+        {device?.MicDictation && device.MicDictation !== "off" ? <div>Mic: {device.Mic} ({device.MicDictation})</div> : undefined}
+        {dictation?.last ? <div style={{ maxWidth: 320, overflowWrap: "anywhere" }}>Last: {dictation.last}</div> : undefined}
+      </div>
+    </Popover>
+  );
+};
