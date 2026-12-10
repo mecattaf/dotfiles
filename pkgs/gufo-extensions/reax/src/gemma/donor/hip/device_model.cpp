@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <gufo/ext/experimental/ggml_dequant.hpp>
 #include <gufo/ext/experimental/managed_alloc.hpp>
 #include <gufo/ext/experimental/weight_upload.hpp>
@@ -16,6 +18,7 @@
 #include "hip/gemv.hpp"
 #include "hip/kernels.hpp"
 #include "hip/moe.hpp"
+#include "hip/nvfp4_gemm.hpp"
 
 namespace reax::gemma::native_donor::rocm {
 namespace {
@@ -93,12 +96,175 @@ struct Uploader {
   std::vector<HalfConversion> halves;
   /// Widest reduction of a binary16 dense projection.
   std::size_t max_half_cols{0};
+  /// The mapped files the stager reads. A tensor inside them is staged from
+  /// disk as before; any other host memory (a tensor a loader materialised,
+  /// or REAX's compressed-tensors NVFP4 arrays outside these mappings) is
+  /// copied directly.
+  std::span<const ::gufo::core::GgufMappedRegion> regions{};
+  /// NVFP4 scale arrays, checked for E4M3FN NaN encodings once uploaded.
+  struct ScaleCheck {
+    const void* data;
+    std::size_t count;
+    std::string name;
+  };
+  std::vector<ScaleCheck> nv_scale_checks{};
 
   void Fail(const std::string& message) {
     if (ok && error != nullptr) {
       *error = message;
     }
     ok = false;
+  }
+
+  [[nodiscard]] bool Mapped(const void* source, std::size_t size) const {
+    const auto at = reinterpret_cast<std::uintptr_t>(source);
+    for (const auto& region : regions) {
+      const auto base = reinterpret_cast<std::uintptr_t>(region.data);
+      if (region.data != nullptr && at >= base && size <= region.size &&
+          at - base <= region.size - size) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// REAX L1's WeightSource marks a tensor whose bytes only Materialize()
+  /// produces with this shard (src/gemma/source.hpp kDerivedShard); its
+  /// `data` is an opaque identity, not readable bytes.
+  static constexpr std::uint32_t kDerivedShard = 0xFFFFFFFFU;
+
+  /// Copies tensor `t`'s `size` bytes at t.data to `device`: through the
+  /// stager by shard and offset when t.data lies in the mapped files (the
+  /// GGUF route, unchanged), else straight from host memory at t.data (a
+  /// caller's buffer). A derived tensor is refused: materialise it first.
+  bool CopyTensor(const TensorRef& t, std::size_t size, void* device) {
+    if (t.shard == kDerivedShard) {
+      Fail(std::string(t.name) +
+           " is a derived tensor (shard 0xFFFFFFFF): materialise it before "
+           "upload");
+      return false;
+    }
+    const bool copied =
+        Mapped(t.data, size)
+            ? stager.Copy(shard_base + t.shard, t.file_offset, size, device,
+                          error)
+            : hipMemcpy(device, t.data, size, hipMemcpyHostToDevice) ==
+                  hipSuccess;
+    if (!copied) {
+      Fail("upload failed for " + std::string(t.name));
+    }
+    return copied;
+  }
+
+  /// Copies `size` host bytes at `source` (inside or outside the mapped
+  /// files) to `device`.
+  bool CopyBytes(const void* source, std::size_t size, void* device,
+                 std::string_view what) {
+    const bool copied =
+        Mapped(source, size)
+            ? stager.CopyMapped(source, size, device, error)
+            : hipMemcpy(device, source, size, hipMemcpyHostToDevice) ==
+                  hipSuccess;
+    if (!copied) {
+      Fail("upload failed for " + std::string(what));
+    }
+    return copied;
+  }
+
+  /// Uploads compressed-tensors NVFP4 `parts` (same width; one part, or the
+  /// q|k|v or gate|up segments) into one allocation, verbatim: the packed
+  /// rows back to back, then their scale rows, then one FP32
+  /// 1 / weight_global_scale per row (FP32 division, as nv4_ct.py's wg0),
+  /// so every segment keeps its own global scale. `views` (empty, or one per
+  /// part) receive each part. Returns an empty tensor (nothing uploaded) when
+  /// the parts differ.
+  DeviceTensor Nvfp4(std::initializer_list<const TensorRef*> parts,
+                     std::initializer_list<DeviceTensor*> views) {
+    DeviceTensor d;
+    const TensorRef& first = **parts.begin();
+    std::uint64_t rows = 0;
+    for (const TensorRef* t : parts) {
+      if (t->empty() || t->nv_scales == nullptr || t->cols != first.cols ||
+          t->experts != 1) {
+        return d;
+      }
+      if (t->shard == kDerivedShard) {
+        Fail(std::string(t->name) +
+             ": NVFP4 tensors must be addressed (packed bytes and scales "
+             "readable), not derived");
+        return d;
+      }
+      rows += t->rows;
+    }
+    if (!ok) {
+      return d;
+    }
+    const std::string name =
+        std::string(first.name) + (parts.size() > 1 ? " (fused)" : "");
+    if (first.cols == 0 || first.cols % 32 != 0) {
+      Fail(name + ": NVFP4 width " + std::to_string(first.cols) +
+           " is not a multiple of 32");
+      return d;
+    }
+    for (const TensorRef* t : parts) {
+      const float g = t->nv_weight_global_scale;
+      if (!std::isfinite(g) || !(g > 0.0F) || !std::isfinite(1.0F / g)) {
+        Fail(std::string(t->name) + ": NVFP4 weight_global_scale " +
+             std::to_string(g) + " is not a positive finite scale");
+        return d;
+      }
+    }
+    const std::size_t cols = first.cols;
+    const std::size_t packed_bytes = rows * (cols / 2);
+    const std::size_t scale_at = packed_bytes;  // a multiple of 16
+    const std::size_t scale_bytes = rows * (cols / 16);
+    const std::size_t row_scale_at = (scale_at + scale_bytes + 255) / 256 * 256;
+    auto* ptr = static_cast<std::uint8_t*>(
+        Allocate(row_scale_at + rows * sizeof(float), name));
+    if (ptr == nullptr) {
+      return d;
+    }
+    auto* row_scale = reinterpret_cast<float*>(ptr + row_scale_at);
+    std::vector<float> row_scales;
+    row_scales.reserve(rows);
+    auto view = views.begin();
+    std::uint64_t row = 0;
+    for (const TensorRef* t : parts) {
+      std::uint8_t* codes = ptr + row * (cols / 2);
+      std::uint8_t* scales = ptr + scale_at + row * (cols / 16);
+      if (!CopyBytes(t->data, t->rows * (cols / 2), codes, t->name) ||
+          !CopyBytes(t->nv_scales, t->rows * (cols / 16), scales, t->name)) {
+        return d;
+      }
+      row_scales.insert(row_scales.end(), t->rows,
+                        1.0F / t->nv_weight_global_scale);
+      if (views.size() != 0) {
+        DeviceTensor& v = **view++;
+        v.data = codes;
+        v.nv_scales = scales;
+        v.nv_row_scale = row_scale + row;
+        v.nv_input_global_scale = t->nv_input_global_scale;
+        v.type = kNvfp4Type;
+        v.cols = static_cast<std::uint32_t>(cols);
+        v.rows = static_cast<std::uint32_t>(t->rows);
+      }
+      row += t->rows;
+    }
+    if (hipMemcpy(row_scale, row_scales.data(), rows * sizeof(float),
+                  hipMemcpyHostToDevice) != hipSuccess) {
+      Fail("upload failed for " + name + " row scales");
+      return d;
+    }
+    nv_scale_checks.push_back({ptr + scale_at, scale_bytes, name});
+    max_cols = std::max<std::size_t>(max_cols, cols);
+    d.data = ptr;
+    d.nv_scales = ptr + scale_at;
+    d.nv_row_scale = row_scale;
+    d.nv_input_global_scale = first.nv_input_global_scale;
+    d.type = kNvfp4Type;
+    d.cols = static_cast<std::uint32_t>(cols);
+    d.rows = static_cast<std::uint32_t>(rows);
+    return d;
   }
 
   void* Allocate(std::size_t size, const std::string& what) {
@@ -120,13 +286,19 @@ struct Uploader {
     if (t.empty() || !ok) {
       return d;
     }
+    if (t.nv_scales != nullptr) {
+      d = Nvfp4({&t}, {});
+      if (d.empty()) {
+        Fail("NVFP4 upload failed for " + std::string(t.name));
+      }
+      return d;
+    }
     const std::size_t size = t.SizeBytes();
     void* ptr = Allocate(size, std::string(t.name));
     if (ptr == nullptr) {
       return d;
     }
-    if (!stager.Copy(shard_base + t.shard, t.file_offset, size, ptr, error)) {
-      Fail("upload failed for " + std::string(t.name));
+    if (!CopyTensor(t, size, ptr)) {
       return d;
     }
     d.data = ptr;
@@ -157,11 +329,15 @@ struct Uploader {
                     std::initializer_list<DeviceTensor*> views) {
     DeviceTensor d;
     const TensorRef& first = **parts.begin();
+    if (first.nv_scales != nullptr) {
+      return Nvfp4(parts, views);
+    }
     std::size_t size = 0;
     std::uint64_t rows = 0;
     for (const TensorRef* t : parts) {
       if (t->empty() || t->type != first.type || t->cols != first.cols ||
-          t->experts != 1 || t->type == ::gufo::core::GgmlType::kF32) {
+          t->experts != 1 || t->type == ::gufo::core::GgmlType::kF32 ||
+          t->nv_scales != nullptr) {
         return d;
       }
       size += t->SizeBytes();
@@ -178,9 +354,7 @@ struct Uploader {
     auto view = views.begin();
     std::size_t at = 0;
     for (const TensorRef* t : parts) {
-      if (!stager.Copy(shard_base + t->shard, t->file_offset, t->SizeBytes(),
-                       ptr + at, error)) {
-        Fail("upload failed for " + std::string(t->name));
+      if (!CopyTensor(*t, t->SizeBytes(), ptr + at)) {
         return d;
       }
       DeviceTensor& v = **view++;
@@ -323,6 +497,7 @@ std::unique_ptr<DeviceModel> DeviceModel::Upload(
   const ::gufo::hip::WeightAllocator placement(file_bytes);
   Uploader up{*stager,   placement,    m->allocations_,
               m->bytes_, m->max_cols_, error_msg};
+  up.regions = shards;
   m->token_embd_ = up.Copy(weights.token_embd);
   m->output_ = weights.TiedOutput() ? m->token_embd_ : up.Copy(weights.output);
   m->output_norm_ = up.Copy(weights.output_norm);
@@ -366,6 +541,39 @@ std::unique_ptr<DeviceModel> DeviceModel::Upload(
   }
   if (!up.ok || !stager->Finish(error_msg)) {
     return nullptr;
+  }
+  if (!up.nv_scale_checks.empty()) {
+    // E4M3FN 0x7F and 0xFF are NaN; the GEMM would read them as finite
+    // scales, so a checkpoint holding any is refused.
+    std::uint32_t* nan_counts = nullptr;
+    std::vector<std::uint32_t> counts(up.nv_scale_checks.size());
+    const std::size_t count_bytes = counts.size() * sizeof(std::uint32_t);
+    bool checked =
+        ::gufo::hip::AllocateDevice(&nan_counts, count_bytes) == hipSuccess &&
+        hipMemset(nan_counts, 0, count_bytes) == hipSuccess;
+    for (std::size_t i = 0; checked && i < counts.size(); ++i) {
+      CountNvfp4NanScales(up.nv_scale_checks[i].data,
+                          up.nv_scale_checks[i].count, nan_counts + i, nullptr);
+    }
+    checked = checked && hipMemcpy(counts.data(), nan_counts, count_bytes,
+                                   hipMemcpyDeviceToHost) == hipSuccess;
+    (void)hipFree(nan_counts);
+    if (!checked) {
+      if (error_msg != nullptr) {
+        *error_msg = "NVFP4 scale check failed";
+      }
+      return nullptr;
+    }
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+      if (counts[i] != 0) {
+        if (error_msg != nullptr) {
+          *error_msg = "tensor " + up.nv_scale_checks[i].name + " has " +
+                       std::to_string(counts[i]) +
+                       " NaN E4M3FN block scales";
+        }
+        return nullptr;
+      }
+    }
   }
   m->max_half_cols_ = up.max_half_cols;
   m->half_prefill_ = m->config_.HasExperts();

@@ -28,8 +28,19 @@ struct DeviceTensor {
   std::uint32_t cols{0};
   std::uint32_t rows{0};
   std::uint32_t experts{1};  ///< Stacked [rows][cols] expert matrices.
+  /// compressed-tensors NVFP4 (TensorRef::nv_scales; REAX Karpo): `data`
+  /// holds the packed E2M1 nibbles [rows][cols / 2] verbatim, nv_scales the
+  /// E4M3FN block scales [rows][cols / 16] verbatim and nv_row_scale one
+  /// FP32 1 / weight_global_scale per row (each segment's own in a fused
+  /// tensor); `type` is kNvfp4Type. Projected by Nvfp4F16Gemm.
+  void* nv_scales{nullptr};
+  float* nv_row_scale{nullptr};
+  /// The tensor's input_global_scale (the first segment's in a fused
+  /// tensor); read only by the A4 activation path.
+  float nv_input_global_scale{0.0F};
 
   [[nodiscard]] bool empty() const noexcept { return data == nullptr; }
+  [[nodiscard]] bool nvfp4() const noexcept { return nv_scales != nullptr; }
   [[nodiscard]] const float* f32() const noexcept {
     return static_cast<const float*>(data);
   }
@@ -58,13 +69,20 @@ struct DeviceDraft {
   std::vector<DeviceLayer> layers;
 };
 
+/// The DeviceTensor type tag of compressed-tensors NVFP4 projections
+/// (DeviceTensor::nvfp4()). It borrows ggml's NVFP4 id as Inkling 2 Mini
+/// does; the layout is compressed-tensors', never ggml's, and no GGUF tensor
+/// of type 40 is accepted by the decision contract.
+inline constexpr ::gufo::core::GgmlType kNvfp4Type =
+    static_cast<::gufo::core::GgmlType>(40);
+
 /// The target (and optionally its MTP drafter) resident on the GPU.
 /// Projection formats with a binary16-activation prefill GEMM.
 [[nodiscard]] constexpr bool HalfPrefillFormat(::gufo::core::GgmlType type) noexcept {
   return type == ::gufo::core::GgmlType::kQ4_0 || type == ::gufo::core::GgmlType::kQ5_0 ||
          type == ::gufo::core::GgmlType::kQ4_K || type == ::gufo::core::GgmlType::kQ5_K ||
          type == ::gufo::core::GgmlType::kQ6_K || type == ::gufo::core::GgmlType::kQ8_0 ||
-         type == ::gufo::core::GgmlType::kF16;
+         type == ::gufo::core::GgmlType::kF16 || type == kNvfp4Type;
 }
 
 class DeviceModel {
