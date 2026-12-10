@@ -1,0 +1,49 @@
+{
+  "purpose": "matched decoder precision control; no universal noninferiority claim from one meeting",
+  "source_revision": "16ec754cea39dacada9cf72aa512a47618e5e761",
+  "native_source_revision": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+  "llama_cpp_revision": "bd4f514db14d87fded667787a7a963bfbaa98e89",
+  "encoder_sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+  "binary": "/nix/store/zpszgs4y572p6bdsgv94r2746xw2fkbh-gufo-call-diarization-0-unstable-06aea4c-call-diarization-bd345c0944bc-nonpu-f0f2d9fb9e3d/bin/gufo",
+  "binary_sha256": "ce046675ed922d0bf254ca35c4a2f05070221349a56daca4d1e7464e2f6ef210",
+  "context": 32768,
+  "prompt": "",
+  "language": "en",
+  "max_tokens": "ceil(6*duration_seconds)+24, max65536",
+  "n_batch": 1024,
+  "encoder_max_batch": 4,
+  "max_sequences": 1,
+  "mtp_draft": 0,
+  "batched": false,
+  "require_gpu_compute": true,
+  "fixtures": [
+    "ami-es2004a-overlap",
+    "ami-es2004a-whole"
+  ],
+  "primary_metrics": [
+    "DER zero collar, overlap included",
+    "Miss/FA/Confusion",
+    "JER",
+    "cpWER whole-recording speaker permutation",
+    "tcpWER 5s constraint",
+    "completion/unaligned/point-word count"
+  ],
+  "secondary_metrics": [
+    "DER \u00b1250ms collar, overlap included"
+  ],
+  "profiles": {
+    "IQ4_NL": "native tensor_rules(iq4_nl,q8_0) from same BF16 intermediate as Q8, regenerated numerically identical F16 encoder; compare exact stored payloads to shipped profile before quality attribution",
+    "BF16": "exact official source via pinned native BF16 converter",
+    "Q8_0": "native tensor_rules(q8_0,q8_0): raises routed experts only vs shipped IQ4_NL, preserves BF16 embeddings/output"
+  },
+  "speed_scope": "BF16/Q8/IQ4 source-derived profiles read from NAS; task times remain descriptive, with cold/warm status recorded",
+  "supersedes_plan_sha256": "de5a856d2674287999f043d09de7a26f825e689d1cc45feeca6aacae34949f33",
+  "amendment_reason": "Before any precision GPU run, parent selected actual built combined NVIDIA/Microsoft Gufo package for all matched controls; no precision-specific binary change.",
+  "shipped_encoder_sha256": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+  "source_checkpoint_id": "0b5820fad1103208f65895b586bd65d2",
+  "model_reuse": "One owned native HTTP server per precision, overlap then whole, independent fixture raw/cache/scoring receipts; startup900s allowance, inference timings separate.",
+  "identity": "configured revision binds binary, exact model, encoder, official HF source and frozen producer source digests; no stock IQ4 revision reused for controls",
+  "bf16_scope": "Overlap control first; whole only if resource/time permit; IQ4/Q8 both fixed fixtures",
+  "native_executable_sha256": "f8bcfa1214884cc6519456bd817a3ceea2c2021a5c9b61734c9f21f6b05f4726",
+  "sdk": "/nix/store/gavmmi8a94jr3g52aj1731lzqgpahvra-nemo-speech-cpp-0.3.1-gufo-sdk3"
+}

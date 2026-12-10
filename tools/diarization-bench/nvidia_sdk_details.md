@@ -55,6 +55,34 @@ initializes only the CPU backend and uses no model or GPU. The SDK's Nix
 installed-package check builds and runs this test alongside its public CMake
 consumer compile/link check.
 
+The diagnostic additions retain the encoder's genuine frame-major `activity10`
+probabilities in the result and expose an encoder-only recognition operation.
+That operation reuses SALM's existing diarization-only queue path, forwards
+native cancellation, and reports only encoder execution evidence: it never
+inherits a decoder proof from warmup or an earlier request. It generates no
+text. Regular transcription also retains these probabilities, without changing
+its decoding or native activity intervals.
+
+Standalone diarization now accepts an append-only `require_gpu_compute` flag.
+When enabled, it uses the same actual pre-arithmetic scheduler checks as the
+encoder, including cached graphs. A finished, successful job with checked
+neural work can expose verified execution; failed, unfinished and empty jobs
+cannot. The backend/device strings alone are configuration, not proof. The
+node counter is a model-wide monotonic counter: its delta is diagnostic and
+can include concurrent streams on that model, rather than an exact per-job
+operation count. The strict check applies to every neural graph regardless.
+Legacy non-strict standalone execution and its resource lifetime are preserved.
+
+The pure C `nemo_speech_diar_postprocess_f32` entry point applies the existing
+native segment postprocessor to retained probabilities, without loading a
+model. It preserves overlap and the original CallHome defaults; it does not
+assign words or speaker identities. Its two-call output contract validates
+finite probability values, geometry and buffer capacity before writing. The
+installed-package CPU test checks overlap, unchanged probability bytes, invalid
+shape/NaN/buffer rejection, missing GPU proof and strict CPU refusal. No model
+or GPU initialization is needed for those checks. These additions remain part
+of the unreleased matching-header/library ABI3 package.
+
 CPU preparation completed on strix-coordinator through runtime-test:
 
 - Patched Vulkan SDK built and installed under

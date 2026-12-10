@@ -1,0 +1,85 @@
+{
+  "source": {
+    "hfUrl": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+    "revision": "16ec754cea39dacada9cf72aa512a47618e5e761"
+  },
+  "files": [
+    {
+      "name": "model.safetensors",
+      "path": "model.safetensors",
+      "bytes": 67496013734,
+      "oid": "03142dde5176c1d4df21ee829642745a1d670ea4d79e1a4684c64d53195acff2",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/model.safetensors"
+    },
+    {
+      "name": "config.json",
+      "path": "config.json",
+      "bytes": 431098,
+      "oid": "5470c2642bbb32572a45aa417a06ad226f4a10c78e7f3eab163b84ff2707343a",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/config.json"
+    },
+    {
+      "name": "llm_backbone/config.json",
+      "path": "llm_backbone/config.json",
+      "bytes": 2403,
+      "oid": "8f11ffe191b8ade26ff9b43196a2cfcc356f6ee73cfb3c6a6336968f178611d0",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/llm_backbone/config.json"
+    },
+    {
+      "name": "tokenizer.json",
+      "path": "tokenizer.json",
+      "bytes": 17078144,
+      "oid": "d071004cb4450d3aa31f87aab979cd09ffc99c4e709e6cf72c324346cd948d0d",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/tokenizer.json"
+    },
+    {
+      "name": "tokenizer_config.json",
+      "path": "tokenizer_config.json",
+      "bytes": 10775,
+      "oid": "bdd7791f1dd47081adf0e2c03ce8a26844c5f2f2246f1df4883a7af8a934ed93",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/tokenizer_config.json"
+    },
+    {
+      "name": "generation_config.json",
+      "path": "generation_config.json",
+      "bytes": 56,
+      "oid": "d48f72c695fa8a239373070371a404a51d778d30018a1768307a2d0209549e43",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/generation_config.json"
+    },
+    {
+      "name": "LICENSE",
+      "path": "LICENSE",
+      "bytes": 2694,
+      "oid": "18c3a96fd1ee779263aa9210e3d962d5899511890254f3f3efd70ece81d89866",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/LICENSE"
+    },
+    {
+      "name": "README.md",
+      "path": "README.md",
+      "bytes": 123062,
+      "oid": "436e7e41f8c0914361d41cae1485733407c25efd9d8188adcac8f6464d202dc6",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/README.md"
+    },
+    {
+      "name": "THIRD_PARTY_NOTICES.md",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 2305,
+      "oid": "d61d7ca8e896ccc5de6573ce75cc91335fe7460718b8cd84a8f1312fd5b1b72c",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "name": "licenses/Qwen3-ASR-LICENSE.txt",
+      "path": "licenses/Qwen3-ASR-LICENSE.txt",
+      "bytes": 11343,
+      "oid": "a44a6081c73ad75f0255bb2bb5cab74ef1829565a895a24e53a4f11290ab7655",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/licenses/Qwen3-ASR-LICENSE.txt"
+    },
+    {
+      "name": "licenses/vLLM-LICENSE.txt",
+      "path": "licenses/vLLM-LICENSE.txt",
+      "bytes": 11357,
+      "oid": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B/resolve/16ec754cea39dacada9cf72aa512a47618e5e761/licenses/vLLM-LICENSE.txt"
+    }
+  ]
+}

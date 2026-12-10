@@ -1,0 +1,40 @@
+{
+  "purpose": "matched decoder precision control; no universal noninferiority claim from one meeting",
+  "source_revision": "16ec754cea39dacada9cf72aa512a47618e5e761",
+  "native_source_revision": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+  "llama_cpp_revision": "bd4f514db14d87fded667787a7a963bfbaa98e89",
+  "encoder_sha256": "98b97e3b591a268229762fed39b7cbb26a322aa89a15f0bbee49d340bbdf6fe1",
+  "binary": "/nix/store/j1wqc8pbx385kc95iqgchg8lnvnliik8-gufo-nemotron-speech-0-unstable-06aea4c-nemotron-94684c185e8e-nonpu-f0f2d9fb9e3d/bin/gufo",
+  "binary_sha256": "08baf73e9c200d7e1d7091e912e5150180d56ad73914eccf634a91701dd5f848",
+  "context": 32768,
+  "prompt": "",
+  "language": "en",
+  "max_tokens": "ceil(6*duration_seconds)+24, max65536",
+  "n_batch": 1024,
+  "encoder_max_batch": 4,
+  "max_sequences": 1,
+  "mtp_draft": 0,
+  "batched": false,
+  "require_gpu_compute": true,
+  "fixtures": [
+    "ami-es2004a-overlap",
+    "ami-es2004a-whole"
+  ],
+  "primary_metrics": [
+    "DER zero collar, overlap included",
+    "Miss/FA/Confusion",
+    "JER",
+    "cpWER whole-recording speaker permutation",
+    "tcpWER 5s constraint",
+    "completion/unaligned/point-word count"
+  ],
+  "secondary_metrics": [
+    "DER \u00b1250ms collar, overlap included"
+  ],
+  "profiles": {
+    "IQ4_NL": "official decoder at6a0b4021...; fixed F16 encoder",
+    "BF16": "exact official source via pinned native BF16 converter",
+    "Q8_0": "native tensor_rules(q8_0,q8_0): raises routed experts only vs shipped IQ4_NL, preserves BF16 embeddings/output"
+  },
+  "speed_scope": "NAS reads for BF16/Q8 vs locally borrowed IQ4; task times descriptive and not isolated engine speed comparisons"
+}
