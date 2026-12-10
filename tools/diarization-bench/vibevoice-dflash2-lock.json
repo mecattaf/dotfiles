@@ -1,0 +1,27 @@
+{
+  "repo_id": "Ar4ikov/VibeVoice-ASR-DFlash2-Drafter",
+  "revision": "795e2a5df698ecf54b99bd629aca50758d062be9",
+  "license": "mit",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 6192,
+      "sha256": "39435c8fe73f0c77ab124043539eea2673f8e00bfcf7416deea26a79b902293d",
+      "url": "https://huggingface.co/Ar4ikov/VibeVoice-ASR-DFlash2-Drafter/resolve/795e2a5df698ecf54b99bd629aca50758d062be9/README.md"
+    },
+    {
+      "path": "config.json",
+      "bytes": 979,
+      "sha256": "63ef230a3eda7f156e2deaebc7623ef2e0be0cc80c2853b8aeda22b6ca0c72da",
+      "url": "https://huggingface.co/Ar4ikov/VibeVoice-ASR-DFlash2-Drafter/resolve/795e2a5df698ecf54b99bd629aca50758d062be9/config.json"
+    },
+    {
+      "path": "model.safetensors",
+      "bytes": 1662770416,
+      "sha256": "68e8e7471c01ffae182a4578bb7f6abc246ae9293cc3b9d9b74c2cf368f9fbd9",
+      "url": "https://huggingface.co/Ar4ikov/VibeVoice-ASR-DFlash2-Drafter/resolve/795e2a5df698ecf54b99bd629aca50758d062be9/model.safetensors"
+    }
+  ],
+  "purpose": "optional native HIP DFlash2 port; no inference/acceptance/speed qualification yet",
+  "runtime_donor_revision": "998aafe6cfb4b6960ef1ae66af347eae54d946d4"
+}

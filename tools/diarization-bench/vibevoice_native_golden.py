@@ -21,6 +21,7 @@ def main():
     p.add_argument("--seconds", type=float, default=3)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--dtype", choices=("bfloat16", "float32"), default="bfloat16")
+    p.add_argument("--text-attention", choices=("eager", "sdpa"), default="eager")
     p.add_argument("--input-values", type=Path)
     p.add_argument("--noise-input", type=Path)
     p.add_argument("--max-new", type=int, default=64)
@@ -70,7 +71,7 @@ def main():
     dtype = getattr(torch, args.dtype)
     model, loading = VibeVoiceAsrForConditionalGeneration.from_pretrained(
         args.model, dtype=dtype, local_files_only=True,
-        attn_implementation={"text_config": "eager"}, output_loading_info=True)
+        attn_implementation={"text_config": args.text_attention}, output_loading_info=True)
     if any(loading.get(k) for k in ("missing_keys", "mismatched_keys", "error_msgs")):
         raise RuntimeError(f"checkpoint mismatch: {loading}")
     model.to("cuda").eval()
@@ -153,6 +154,7 @@ def main():
         model="microsoft/VibeVoice-ASR-HF", expected_revision=REVISION,
         torch=torch.__version__, torch_git=getattr(torch.version, "git_version", None),
         transformers=transformers.__version__, dtype=args.dtype, seed=args.seed,
+        attention=args.text_attention,
         arrays=receipts, linear_layouts=strides, linear_flatten_3d=os.environ.get("TORCH_LINEAR_FLATTEN_3D"), teacher_status="pending",
         context=context, native_language_hint=args.language, noise_mode=args.noise_mode,
         first_token=int(result.logits[0,-1].argmax())), indent=2)+"\n")
@@ -200,7 +202,7 @@ def main():
         plain=processor.tokenizer.decode(teacher.tolist(), skip_special_tokens=True)), ensure_ascii=False, indent=2)+"\n")
     receipt = dict(model="microsoft/VibeVoice-ASR-HF", expected_revision=REVISION,
                    audio=str(args.audio), audio_sha256=hashlib.sha256(args.audio.read_bytes()).hexdigest(),
-                   seconds=len(audio)/24000, seed=args.seed, dtype=args.dtype, attention="eager", linear_layouts=strides,
+                   seconds=len(audio)/24000, seed=args.seed, dtype=args.dtype, attention=args.text_attention, linear_layouts=strides,
                    context=context, native_language_hint=args.language, noise_mode=args.noise_mode,
                    torch_git=getattr(torch.version, "git_version", None),
                    torch=torch.__version__, transformers=transformers.__version__, rocm=torch.version.hip,

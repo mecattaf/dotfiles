@@ -2,9 +2,11 @@
 // Qwen3-ASR (MIT), with Qwen2.5 bias/no-QK-norm and bounded chunked prefill.
 #include <array>
 
+#include "../dflash_model.hpp"
 #include "aot_attention.hpp"
 #include "audio_ops.hpp"
 #include "blas.hpp"
+#include "dflash.hpp"
 #include "text_decoder.hpp"
 #include "text_ops.hpp"
 
@@ -100,6 +102,18 @@ struct TextDecoder::Impl {
   };
   void Gemms(std::span<const Projection> p, std::size_t rows,
              std::size_t columns) {
+    if (verifying_block) {
+      std::array<TextDecodeGemvTensor, kTextDecodeGemvMaxTensors> t{};
+      if (p.size() > t.size())
+        throw std::logic_error("too many target verification projections");
+      for (std::size_t i = 0; i < p.size(); ++i)
+        t[i] = {p[i].weight, p[i].out, p[i].rows};
+      if (!LaunchTextBlockGemv(t.data(), p.size(), scratch.get(), rows, columns,
+                               stream))
+        throw std::runtime_error(
+            "target verification projection is unsupported");
+      return;
+    }
     if (rows == 1 && p.size() <= kTextDecodeGemvMaxTensors) {
       std::array<TextDecodeGemvTensor, kTextDecodeGemvMaxTensors> t{};
       for (std::size_t i = 0; i < p.size(); ++i)
@@ -152,7 +166,7 @@ struct TextDecoder::Impl {
                         value_cache.get(), stream);
       if (aot_attention)
         aot_attention->Run(q.get(), k.get(), v.get(), scratch.get(), rows,
-                           start, i, stream);
+                           start, i, stream, verifying_block);
       else if (rows != 1 ||
                !LaunchTextDecodeAttention(
                    q.get(), key_cache.get(), value_cache.get(), attention.get(),
@@ -177,6 +191,9 @@ struct TextDecoder::Impl {
           hidden.get(), ffn.get(),
           i + 1 < layers.size() ? layers[i + 1].norm : norm, scratch.get(),
           rows, kHidden, 1e-6F, stream);
+      if (active_draft)
+        active_draft->Capture(i, hidden.get(), rows, start, stream,
+                              verifying_block, cancelled);
       if (i == 0 && trace) {
         const auto at = trace->layer0.size();
         trace->layer0.resize(at + rows * kHidden);
@@ -192,6 +209,17 @@ struct TextDecoder::Impl {
         Fence();
     }
     if (output_logits) {
+      if (verifying_block) {
+        verification_logits.Reset(rows * kVocab);
+        const TextDecodeGemvTensor output{head, verification_logits.get(),
+                                          kVocab};
+        if (!LaunchTextBlockGemv(&output, 1, scratch.get(), rows, kHidden,
+                                 stream))
+          throw std::runtime_error("target verification head is unsupported");
+        LaunchTextRoundBfloat16(verification_logits.get(), rows * kVocab,
+                                stream);
+        return;
+      }
       const auto* last = scratch.get() + (rows - 1) * kHidden;
       const TextDecodeGemvTensor output{head, logits.get(), kVocab};
       if (!LaunchTextDecodeGemv(&output, 1, last, kHidden, stream))
@@ -341,10 +369,14 @@ struct TextDecoder::Impl {
       std::size_t audio_tokens, std::size_t maximum,
       const std::function<bool()>& stop,
       const std::function<bool(std::span<const std::uint32_t>)>& callback,
-      TextTrace* trace, std::span<const std::uint32_t> teacher = {}) {
+      TextTrace* trace, std::span<const std::uint32_t> teacher = {},
+      DFlash* draft = nullptr) {
     if (prompt.empty() || !audio || !audio_tokens || !maximum ||
         prompt.size() > capacity || maximum > capacity - prompt.size())
       throw std::invalid_argument("VibeVoice prompt/output exceeds context");
+    if (draft && !teacher.empty())
+      throw std::invalid_argument(
+          "teacher forcing and speculation are separate diagnostics");
     if (!teacher.empty()) {
       if (!trace || teacher.size() != maximum || teacher.size() > 2048)
         throw std::invalid_argument("invalid bounded teacher trace");
@@ -370,9 +402,13 @@ struct TextDecoder::Impl {
     session_logits = false;
     cache_tokens = 0;
     cancelled = stop;
+    active_draft = draft;
+    verifying_block = false;
     if (trace)
       *trace = {};
     try {
+      if (draft)
+        draft->Reset();
       for (std::size_t first = 0; first < prompt.size(); first += kBatch) {
         const auto rows = std::min(kBatch, prompt.size() - first);
         Embed(prompt.subspan(first, rows));
@@ -420,11 +456,56 @@ struct TextDecoder::Impl {
         throw std::runtime_error("VibeVoice generation cancelled");
       std::size_t position = prompt.size();
       while ((!teacher.empty() || token != kEosToken) && out.size() < maximum) {
+        const auto remaining = maximum - out.size();
+        if (draft && remaining >= 2 && capacity - position >= dflash::kBlock) {
+          if (draft->ContextTokens() != position)
+            throw std::logic_error("target/draft context frontiers diverged");
+          const auto proposals = draft->Propose(token, cancelled);
+          const auto rows = std::min<std::size_t>(dflash::kBlock, remaining);
+          std::vector<std::uint32_t> inputs;
+          inputs.reserve(rows);
+          inputs.push_back(token);
+          inputs.insert(inputs.end(), proposals.begin(),
+                        proposals.begin() + rows - 1);
+          Embed(inputs);
+          verifying_block = true;
+          Run(rows, static_cast<std::uint32_t>(position), nullptr, true);
+          verifying_block = false;
+          std::vector<std::uint32_t> target(rows);
+          for (std::size_t row = 0; row < rows; ++row) {
+            LaunchTextArgmax(verification_logits.get() + row * kVocab,
+                             selected.get(), kVocab, argmax.get(), stream);
+            Check(hipMemcpyAsync(&target[row], selected.get(), 4,
+                                 hipMemcpyDeviceToHost, stream),
+                  "read target verification ID");
+          }
+          Fence();
+          for (auto id : target)
+            if (id >= kVocab)
+              throw std::runtime_error(
+                  "target verification has non-finite logits");
+          const auto accepted = dflash::Accept(
+              std::span(proposals).first(rows - 1), target, remaining);
+          draft->CommitCaptured(accepted.committed_rows, cancelled);
+          position += accepted.committed_rows;
+          out.insert(out.end(), accepted.emitted.begin(),
+                     accepted.emitted.end());
+          token = out.back();
+          if (trace) {
+            ++trace->draft_cycles;
+            trace->accepted_draft_tokens += accepted.accepted_proposals;
+          }
+          if (callback && !callback(out))
+            throw std::runtime_error("VibeVoice generation cancelled");
+          continue;
+        }
         const auto input_token =
             teacher.empty() ? token : teacher[out.size() - 1];
         Embed(std::span(&input_token, 1));
         Run(1, static_cast<std::uint32_t>(position++), nullptr, true);
         token = Select();
+        if (trace && draft)
+          ++trace->plain_steps;
         capture_teacher_logits();
         out.push_back(token);
         if (callback && !callback(out))
@@ -432,10 +513,14 @@ struct TextDecoder::Impl {
       }
       Fence();
       cancelled = {};
+      active_draft = nullptr;
+      verifying_block = false;
       return out;
     } catch (...) {
       (void)hipStreamSynchronize(stream);
       cancelled = {};
+      active_draft = nullptr;
+      verifying_block = false;
       throw;
     }
   }
@@ -456,6 +541,9 @@ struct TextDecoder::Impl {
   std::size_t cache_tokens{0};
   bool session_ready{false}, session_logits{false};
   std::unique_ptr<AotAttention> aot_attention;
+  DFlash* active_draft{nullptr};
+  bool verifying_block{false};
+  Buffer<float> verification_logits;
 };
 TextDecoder::TextDecoder(std::shared_ptr<DeviceWeights> w, std::size_t c,
                          AttentionMode attention)
@@ -464,9 +552,9 @@ TextDecoder::~TextDecoder() = default;
 std::vector<std::uint32_t> TextDecoder::Generate(
     std::span<const std::uint32_t> p, const float* a, std::size_t n,
     std::size_t m, const std::function<bool()>& c,
-    const std::function<bool(std::span<const std::uint32_t>)>& cb,
-    TextTrace* t) {
-  return impl_->Generate(p, a, n, m, c, cb, t);
+    const std::function<bool(std::span<const std::uint32_t>)>& cb, TextTrace* t,
+    DFlash* draft) {
+  return impl_->Generate(p, a, n, m, c, cb, t, {}, draft);
 }
 
 std::vector<std::uint32_t> TextDecoder::TraceTeacher(
@@ -477,6 +565,44 @@ std::vector<std::uint32_t> TextDecoder::TraceTeacher(
     throw std::invalid_argument("teacher trace needs at least one ID");
   return impl_->Generate(prompt, audio, audio_tokens, teacher.size(), cancelled,
                          {}, &trace, teacher);
+}
+
+std::vector<float> TextDecoder::TraceVerification(
+    std::span<const std::uint32_t> prompt, const float* audio,
+    std::size_t audio_tokens, std::span<const std::uint32_t> inputs,
+    const std::function<bool()>& cancelled) {
+  if (inputs.empty() || inputs.size() > dflash::kBlock ||
+      prompt.size() > impl_->capacity ||
+      inputs.size() > impl_->capacity - prompt.size())
+    throw std::invalid_argument("invalid target verification trace budget");
+  for (auto id : inputs)
+    if (id >= kVocab)
+      throw std::invalid_argument(
+          "verification input outside target vocabulary");
+  // Rebuild the same complete prompt, then run one speculative input block.
+  // Compare with ordinary M1 logits after exactly these previous teacher IDs.
+  impl_->Generate(prompt, audio, audio_tokens, 1, cancelled, {}, nullptr);
+  impl_->cancelled = cancelled;
+  impl_->verifying_block = true;
+  try {
+    impl_->Embed(inputs);
+    impl_->Run(inputs.size(), static_cast<std::uint32_t>(prompt.size()),
+               nullptr, true);
+    std::vector<float> result(inputs.size() * kVocab);
+    Check(hipMemcpyAsync(result.data(), impl_->verification_logits.get(),
+                         result.size() * sizeof(float), hipMemcpyDeviceToHost,
+                         impl_->stream),
+          "read target row logits");
+    impl_->Fence();
+    impl_->cancelled = {};
+    impl_->verifying_block = false;
+    return result;
+  } catch (...) {
+    (void)hipStreamSynchronize(impl_->stream);
+    impl_->cancelled = {};
+    impl_->verifying_block = false;
+    throw;
+  }
 }
 
 void TextDecoder::Begin(std::span<const std::uint32_t> prompt,

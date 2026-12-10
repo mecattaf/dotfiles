@@ -179,22 +179,39 @@ ModelFiles::ModelFiles(std::filesystem::path path, ConfigValidator validator,
     files.insert("model.safetensors");
   if (files.empty())
     throw std::invalid_argument("empty safetensors index");
-  for (const auto& name : files) {
-    std::string error;
-    Shard shard;
-    shard.mapping =
-        platform::ReadOnlyMappedFile::Open(directory_ / name, &error);
-    if (!shard.mapping.valid())
-      throw std::runtime_error("cannot map " + name + ": " + error);
-    shard.header = safetensors::Parse(
-        std::as_bytes(std::span(shard.mapping.data(), shard.mapping.size())));
-    const auto si = shards_.size();
-    for (std::size_t i = 0; i < shard.header.tensors.size(); ++i)
-      if (!tensors_.emplace(shard.header.tensors[i].name, Location{si, i})
-               .second)
-        throw std::invalid_argument("duplicate model tensor");
-    shards_.push_back(std::move(shard));
-  }
+  for (const auto& name : files)
+    AddShard(directory_ / name);
+}
+ModelFiles::ModelFiles(const std::filesystem::path& file, SingleFileTag)
+    : directory_(file.parent_path()) {
+  if (file.extension() != ".safetensors" ||
+      !std::filesystem::is_regular_file(file))
+    throw std::invalid_argument("component must be one safetensors file");
+  AddShard(file);
+}
+std::shared_ptr<ModelFiles> ModelFiles::OpenSingleSafetensors(
+    const std::filesystem::path& file,
+    const std::function<void(const ModelFiles&)>& validator) {
+  if (!validator)
+    throw std::invalid_argument("component requires strict tensor validation");
+  auto model =
+      std::shared_ptr<ModelFiles>(new ModelFiles(file, SingleFileTag{}));
+  validator(*model);
+  return model;
+}
+void ModelFiles::AddShard(const std::filesystem::path& file) {
+  std::string error;
+  Shard shard;
+  shard.mapping = platform::ReadOnlyMappedFile::Open(file, &error);
+  if (!shard.mapping.valid())
+    throw std::runtime_error("cannot map " + file.string() + ": " + error);
+  shard.header = safetensors::Parse(
+      std::as_bytes(std::span(shard.mapping.data(), shard.mapping.size())));
+  const auto si = shards_.size();
+  for (std::size_t i = 0; i < shard.header.tensors.size(); ++i)
+    if (!tensors_.emplace(shard.header.tensors[i].name, Location{si, i}).second)
+      throw std::invalid_argument("duplicate model tensor");
+  shards_.push_back(std::move(shard));
 }
 TensorView ModelFiles::Find(std::string_view name) const {
   const auto actual = name_mapper_ ? name_mapper_(name) : std::string(name);

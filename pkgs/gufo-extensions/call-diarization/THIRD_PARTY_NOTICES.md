@@ -17,7 +17,7 @@ geometry-independent HIP primitives and hipBLASLt wrapper from Gufo v0.41.0
 gufo contributors. The Qwen2.5 bias/no-QK-norm graph, dual causal ConvNeXt audio
 encoders and input contract follow Microsoft/Hugging Face's Apache-2.0
 Transformers implementation, revision9b339312c742d8f9c48b4afbc8a5d9b28a51e273.
-Native model-file mapping follows Tom's MIT granite-gufo-extension patterns.
+Native model-file mapping follows Tom's Apache-2.0 granite-gufo-extension patterns.
 These are source adaptations, not dependencies on private host C++ headers.
 
 Microsoft VibeVoice-ASR-HF checkpoint f22241c2062b3b25272bf117397e03d73381037a
@@ -30,7 +30,15 @@ The streaming polyphase resampler adapts gufo-extensions/nemotron_asr,
 Copyright (c) 2026 mduka, MIT; its full license is in LICENSE.nemotron_asr.
 The full Gufo source license is retained in LICENSE.gufo.
 
-The optional, unadvertised DFlash2 proposal/cache work follows vibevoice.c's
+Native AOTriton attention and its source dependency recipes adapt Tom's
+granite-gufo-extension at bbb2157d8d72182dd72f59cc7f75ba39571609a0,
+Apache-2.0. The complete license is retained in LICENSE.granite. The adapter
+is modified for Qwen2.5 GQA geometry, head-major retained KV and chunked
+prefill. Its separately packaged ROCm AOTriton source library is MIT licensed;
+that package preserves its license and exact source/image pins. No Torch or
+Python inference runtime is used by this native path.
+
+The optional DFlash2 proposal/cache implementation follows vibevoice.c's
 dflash2 branch at 998aafe6cfb4b6960ef1ae66af347eae54d946d4, Copyright (c) 2026
 Nikita Davidchuk and vibevoice.c contributors, MIT. Its complete license is
 retained in LICENSE.vibevoice_c. The native HIP target verifier preserves

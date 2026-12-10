@@ -6,6 +6,7 @@
 #include <gufo/ext/platform/mapped_file.hpp>
 #include <gufo/ext/safetensors.hpp>
 #include <map>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -46,14 +47,24 @@ public:
   // The default constructor retains the offline config+EOS contract.
   ModelFiles(std::filesystem::path directory, ConfigValidator validator,
              NameMapper mapper);
+  // Optional native components can be installed as one namespaced file. A
+  // complete, component-specific tensor validator is mandatory; no config
+  // from the target model's directory is interpreted as component metadata.
+  static std::shared_ptr<ModelFiles> OpenSingleSafetensors(
+      const std::filesystem::path& file,
+      const std::function<void(const ModelFiles&)>& validator);
 
   ModelFiles(const ModelFiles&) = delete;
   ModelFiles& operator=(const ModelFiles&) = delete;
   TensorView Find(std::string_view name) const;
   bool Contains(std::string_view name) const;
+  std::size_t TensorCount() const { return tensors_.size(); }
   const std::filesystem::path& directory() const { return directory_; }
 
 private:
+  struct SingleFileTag {};
+  ModelFiles(const std::filesystem::path& file, SingleFileTag);
+  void AddShard(const std::filesystem::path& file);
   struct Shard {
     gufo::platform::ReadOnlyMappedFile mapping;
     gufo::safetensors::Header header;

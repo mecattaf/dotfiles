@@ -3,7 +3,9 @@
 #include <mutex>
 #include <stdexcept>
 
+#include "dflash_model.hpp"
 #include "hip/audio_encoder.hpp"
+#include "hip/dflash.hpp"
 #include "hip/text_decoder.hpp"
 #include "model_files.hpp"
 #include "runner.hpp"
@@ -21,7 +23,7 @@ AttentionMode Attention(const ext::AsrRunnerOptions& options) {
   if (const auto* mode = ext::FindOption<std::string>(
           options.provider_options, "--vibevoice-attention-mode"))
     return ParseAttentionMode(*mode);
-  return AttentionMode::kEager;
+  return AttentionMode::kAotriton;
 }
 class Runner final : public ext::AsrRunner {
 public:
@@ -42,6 +44,17 @@ public:
     if (const auto* mode = ext::FindOption<std::string>(
             options.provider_options, "--vibevoice-noise-mode"))
       noise_mode_ = ParseNoiseMode(*mode);
+    if (const auto* path = ext::FindOption<std::string>(
+            options.provider_options, "--vibevoice-draft");
+        path && !path->empty() && *path != "off") {
+      if (attention_mode_ != AttentionMode::kAotriton)
+        throw std::invalid_argument(
+            "VibeVoice DFlash2 requires qualified aotriton target attention");
+      auto draft_files = dflash::LoadFiles(*path);
+      auto draft_weights = std::make_shared<hip::DeviceWeights>(draft_files);
+      draft_ = std::make_unique<hip::DFlash>(weights_, draft_weights,
+                                             context_capacity_);
+    }
     int device;
     hip::Check(hipGetDevice(&device), "VibeVoice current HIP device");
     hipDeviceProp_t prop{};
@@ -151,9 +164,9 @@ public:
       };
       const auto generate = Clock::now();
       try {
-        result->generated_ids =
-            decoder_.Generate(prompt, embeddings, encoder_.tokens(),
-                              request.max_new_tokens, stopped, callback);
+        result->generated_ids = decoder_.Generate(
+            prompt, embeddings, encoder_.tokens(), request.max_new_tokens,
+            stopped, callback, nullptr, draft_.get());
       } catch (...) {
         if (!(stopped && stopped()))
           quarantined_ = true;
@@ -199,7 +212,8 @@ public:
               (noise_mode_ == NoiseMode::kSample
                    ? "sample:seed=" + std::to_string(noise_seed_)
                    : std::string("mean")) +
-              ":attention=" + std::string(AttentionModeName(attention_mode_)),
+              ":attention=" + std::string(AttentionModeName(attention_mode_)) +
+              (draft_ ? ":draft=dflash2-bf16-v1:verify=canonical-m1" : ""),
           .audio_encoder = proof,
           .text_decoder = proof};
       result->chunks = 1;
@@ -228,6 +242,7 @@ private:
   AttentionMode attention_mode_;
   hip::TextDecoder decoder_;
   std::size_t context_capacity_;
+  std::unique_ptr<hip::DFlash> draft_;
   std::uint64_t noise_seed_{};
   NoiseMode noise_mode_{NoiseMode::kSample};
   std::string device_;

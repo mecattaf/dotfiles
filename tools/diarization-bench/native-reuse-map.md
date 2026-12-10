@@ -33,10 +33,9 @@ component comparisons. End-to-end transcription/diarization quality remains
 a separate gate before installation or community publication.
 
 The exact optional DFlash2 checkpoint and files are recorded in
-`vibevoice-dflash2-lock.json`. The actual 83-tensor BF16 header has hidden size
-3584, five layers, taps 1/7/13/19/25, block size 8 and an I32 draft vocabulary
-of 32768
-unique target IDs. Its training target's complete BPE vocabulary, merges and
+`vibevoice-dflash2-lock.json`. The actual header has 82 tensors plus metadata,
+with hidden size 3584, five layers, taps 1/7/13/19/25, block size 8 and an I32
+draft vocabulary of 32768 unique target IDs. Its training target's complete BPE vocabulary, merges and
 special-token spellings match the selected HF tokenizer. Its reduced draft
 vocabulary includes im_end 151645 but omits actual HF EOS 151643: that EOS must
 remain available to full-vocabulary target verification and bonus selection.
@@ -46,8 +45,26 @@ The native HIP block-projection foundation passed 42 explicit GPU bitwise
 checks against unchanged M1 projection arithmetic: rows 2..8, fused Q/K/V and
 gate/up, full target head and partial LDS/output tails. Kernel-only event
 timings are retained in the benchmark receipt; these are not an end-to-end
-DFlash speed claim. The separate proposal graph compiles but remains unused
-until complete target-row, cache acceptance and generation parity are proven.
+DFlash speed claim. The complete native proposal graph now passes exact
+target-row logits for B1/2/4/8 and complete generated-ID parity on 3s, 75s and
+300s recordings, including actual target EOS. Verification keeps canonical
+one-query AOTriton dispatch per row; the accepted prefix commits target and
+draft KV/taps together while leaving the last selected token unfed. The
+300s mean/AOT control retains all 2596 target IDs and byte-identical raw output
+to the qualified HTTP result. Generation takes 183.892s plain versus 89.646s
+with DFlash (2.05x); complete fresh-process time is 194.350s versus 107.000s
+(1.82x). These are finite component measurements, not a claim about all audio
+or the server route. Receipts are `runs/vibevoice-dflash-r12-{short-r2,boundary-r1,primary-r1}`.
+The optional graph stays off unless `--vibevoice-draft` names the pinned
+checkpoint, and requires AOTriton target attention. A native optional model
+component can supply its single safetensors file: exact 82 tensor names,
+shapes, dtypes and unique I32 vocabulary are checked independently of the
+target config. Directory mode also validates the drafter's own config.
+The single-file runtime probe passes exact prefixes for output budgets
+1/2/7/8/9/15/64, actual EOS, cancellation followed by clean reuse, and tight
+context fallback. Each successful request leaves the committed frontier at
+prompt length plus selected output length minus the unfed anchor. The
+corresponding receipt is `runs/vibevoice-dflash-r14-runtime-r1`.
 
 Full references and native HTTP requests need the same actual input boundary.
 HTTP `server::ResampleMono` uses the pinned 48-tap C++ Hann-sinc implementation;
