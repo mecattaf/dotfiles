@@ -80,6 +80,12 @@ reax_add_test_target(reax_gemma_pass_test
   INCLUDES ${_reax_gemma_include})
 reax_add_ctest(reax.gemma_pass reax_gemma_pass_test LABELS "reax;cpu;gemma;memory")
 
+reax_add_test_target(reax_gemma_prefix_test
+  SOURCES tests/gemma_prefix_test.cpp
+  LINK gufo_reax_gemma gufo_reax ${_reax_runtime}
+  INCLUDES ${_reax_gemma_include})
+reax_add_ctest(reax.gemma_prefix reax_gemma_prefix_test LABELS "reax;cpu;gemma;prefix")
+
 reax_add_test_target(reax_d3_pass_test
   SOURCES tests/d3_pass_test.cpp
   LINK gufo_reax_d3 gufo_reax ${_reax_runtime})
