@@ -456,6 +456,24 @@ class GufoTests(unittest.TestCase):
         with server(value) as (endpoint, _, _):
             self.assertEqual(self.execute(self.args(endpoint)), 2)
 
+    def test_coarse_word_bounds_remain_exact_review_evidence_without_canonical_publication(self):
+        value = response()
+        value["word_timestamp_source"] = "chunk_bounds"
+        with server(value) as (endpoint, _, body):
+            args = self.args(endpoint)
+            args.gufo_publish = True
+            self.assertEqual(self.execute(args), 2)
+        self.assertFalse((self.call_dir / "transcript.md").exists())
+        self.assertFalse((self.call_dir / "transcript.json").exists())
+        candidate = self.call_dir / "gufo-candidate"
+        artifact = load_json(candidate / "transcript.json")
+        self.assertEqual(artifact["words"], value["words"])
+        self.assertEqual(artifact["manifest"]["word_timestamp_source"], "chunk_bounds")
+        self.assertFalse(artifact["manifest"]["qualified"])
+        self.assertIn("Word timestamps are coarse chunk bounds", (candidate / "review-queue.md").read_text())
+        receipt = load_json(candidate / "asr-raw/mix.response.json")
+        self.assertEqual((candidate / "asr-raw" / receipt["http"]["body_file"]).read_bytes(), body)
+
     def test_explicit_sound_events_keep_native_content_and_optional_speakers(self):
         value = response()
         value["words"] = []

@@ -262,6 +262,8 @@ def review_reasons(value: dict[str, Any]) -> list[str]:
         reasons.append("The timed transcript does not conserve every decoded lexical token and repetition.")
     if any(known_speaker(item.get("speaker")) is None for item in value.get("words", [])):
         reasons.append("Some words have missing or unknown acoustic speaker attribution; no identity was inferred.")
+    if value.get("words") and value.get("word_timestamp_source") not in {"native", "forced_alignment"}:
+        reasons.append("Word timestamps are coarse chunk bounds; native or forced-alignment word timing is required for publication.")
     return reasons
 
 
