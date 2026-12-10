@@ -7,14 +7,15 @@ let
   coordinator = self.nixosConfigurations.strix-coordinator;
   production = coordinator.config;
   productionProxy = production.services.llama-swap.package;
-  # The host opts in explicitly. Also exercise the imported module with both
-  # opt-ins forced off, independently of that production choice.
+  # The host opts in explicitly. Also exercise the imported module with every
+  # opt-in forced off, independently of that production choice.
   baseline = coordinator.extendModules {
     modules = [
       {
         services.gufo-nemotron-speech = {
           enable = pkgs.lib.mkForce false;
           useForCalls = pkgs.lib.mkForce false;
+          microsoft.offline.enable = pkgs.lib.mkForce false;
         };
       }
     ];
@@ -213,10 +214,13 @@ assert builtins.elem "qwen38-flash-next-gguf" extended.services.local-models.art
 # Neither route existence nor short streaming tests qualify offline diarization.
 assert !coordinator.options.services.gufo-nemotron-speech.microsoft.offline.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.microsoft.streaming.enable.default;
-assert !production.services.gufo-nemotron-speech.microsoft.offline.enable;
+# The coordinator opts into offline Microsoft only (Tom, 2026-12-10); Streaming
+# failed four-speaker diarization and stays off.
+assert production.services.gufo-nemotron-speech.microsoft.offline.enable;
 assert !production.services.gufo-nemotron-speech.microsoft.streaming.enable;
-assert !(production.services.llama-swap.settings.models ? ${microsoftOfflineId});
+assert production.services.llama-swap.settings.models ? ${microsoftOfflineId};
 assert !(production.services.llama-swap.settings.models ? ${microsoftStreamingId});
+assert !(c.services.llama-swap.settings.models ? ${microsoftOfflineId});
 assert microsoftRoutes.pkgs.call-diarize.drvPath == speechOnly.pkgs.call-diarize.drvPath;
 assert microsoftCallPackage.drvPath != speechCallPackage.drvPath;
 assert !microsoftCallPackage.includePythonReference;
@@ -227,7 +231,6 @@ assert microsoft.services.gufo.package.drvPath == speech.services.gufo.package.d
 assert microsoft.services.llama-swap.settings.models.${speechModel} == speechRoute;
 assert
   builtins.removeAttrs microsoft.services.llama-swap.settings.models [
-    microsoftOfflineId
     microsoftStreamingId
   ] == speech.services.llama-swap.settings.models;
 assert
@@ -286,7 +289,15 @@ assert microsoftCfg.offline.revision != sampleCfg.revision;
 assert offlineModel.serve.vibevoiceAttentionMode == "aotriton";
 assert coordinator.options.services.gufo-nemotron-speech.microsoft.offline.useDraft.default;
 assert !(coordinator.options.services.gufo-nemotron-speech.microsoft.streaming ? useDraft);
-assert !(builtins.elem draftArtifact production.services.local-models.artifacts);
+assert !(builtins.elem draftArtifact c.services.local-models.artifacts);
+assert !(builtins.elem "vibevoice-asr-hf-reference" c.services.local-models.artifacts);
+assert builtins.all
+  (id: builtins.length (builtins.filter (x: x == id) production.services.local-models.artifacts) == 1)
+  [
+    draftArtifact
+    "vibevoice-asr-hf-reference"
+  ];
+assert production.services.llama-swap.settings.models.${microsoftOfflineId} == offlineRoute;
 assert offlineModel.extraArtifacts == [ draftArtifact ];
 assert
   offlineModel.serve.vibevoiceDraft == "/var/lib/local-models/${draftArtifact}/model.safetensors";
@@ -345,8 +356,14 @@ assert
   ));
 assert production.services.llama-swap.settings.models.${speechModel} == speechRoute;
 assert
-  builtins.attrNames production.services.llama-swap.settings.models
-  == builtins.sort builtins.lessThan (builtins.attrNames models ++ [ speechModel ]);
+  builtins.attrNames production.services.llama-swap.settings.models == builtins.sort builtins.lessThan
+    (
+      builtins.attrNames models
+      ++ [
+        speechModel
+        microsoftOfflineId
+      ]
+    );
 assert !(production.services.llama-swap.settings ? hooks);
 assert !(production.services.llama-swap.settings ? groups);
 # Disabling both opt-ins removes the route and loan and retains legacy calls.
@@ -361,7 +378,11 @@ assert !(worker.services.llama-swap.settings.models ? ${speechModel});
 assert !(builtins.elem speechArtifact worker.services.local-models.artifacts);
 assert speech.services.gufo.package.drvPath == c.services.gufo.package.drvPath;
 assert speechOnly.pkgs.call-diarize.drvPath == baseline.pkgs.call-diarize.drvPath;
-assert builtins.removeAttrs speech.services.llama-swap.settings.models [ speechModel ] == models;
+assert
+  builtins.removeAttrs speech.services.llama-swap.settings.models [
+    speechModel
+    microsoftOfflineId
+  ] == models;
 assert !(builtins.elem speechPackage speech.environment.systemPackages);
 assert speech.services.local-models.requirements.gufo-nemotron-speech == [ speechArtifact ];
 assert
@@ -447,7 +468,12 @@ assert pkgs.lib.hasInfix
   speechCallPackage.installPhase;
 assert pkgs.lib.hasInfix
   (builtins.unsafeDiscardStringContext "--set-default CALL_DIARIZE_ASR_MODEL_REVISIONS ${
-    pkgs.lib.escapeShellArg (builtins.toJSON { ${speechModel} = speechRevision; })
+    pkgs.lib.escapeShellArg (
+      builtins.toJSON {
+        ${speechModel} = speechRevision;
+        ${microsoftOfflineId} = production.services.gufo-nemotron-speech.microsoft.offline.revision;
+      }
+    )
   }")
   speechCallPackage.installPhase;
 assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_GUFO_PUBLISH true"

@@ -21,8 +21,10 @@ successful GPU execution do not substitute for diarization quality.
 
 No community release or system activation has happened. NVIDIA is the new
 configured post-call default; the active system still uses the previous
-pipeline. Optional Microsoft routes are being prepared separately;
-a compiled provider is not evidence that a production route is enabled.
+pipeline. The coordinator also declares the offline Microsoft route as an
+explicit `--asr-model vibevoice-asr` alternative (mean noise, AOTriton,
+DFlash2 draft); its candidates still need attribution review. Streaming
+stays disabled. A compiled provider is not evidence that a route is enabled.
 
 The package reuses Gufo v0.41.0 at
 `06aea4c2a05a199eb053e10a14ec6ee4b858673f`, with the typed ASR contract in
