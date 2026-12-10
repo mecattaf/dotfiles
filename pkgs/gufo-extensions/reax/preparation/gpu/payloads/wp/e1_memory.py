@@ -13,6 +13,8 @@ the kit holds the GPU lock, so every change in it is this process's.
   weights     the "gemma weights uploaded: bytes=" log line
   transient   P2 - baseline - weights: the wide workspace plus whatever the HIP
               runtime and module keep (an upper bound for the pass alone)
+  R           P1 - baseline - weights - PassBytes(narrow): capacity-independent
+  pass (two-point)  P2 - baseline - weights - R = (P2 - P1) + PassBytes(narrow)
   growth      P2 - P1, against PassBytes(wide) - PassBytes(narrow)
   peak        max GTT sampled during the growth request, minus P2
 Stdlib only; run with -I.
@@ -80,9 +82,21 @@ def main():
             res["pass_bytes"] = {str(a.narrow): pb[a.narrow], str(a.wide): pb[a.wide]}
             want = pb[a.wide] - pb[a.narrow]
             res["growth_minus_passbytes_delta_bytes"] = (P2 - P1) - want
+            res["growth_ratio"] = (P2 - P1) / want
             res["transient_vs_passbytes_wide"] = transient / pb[a.wide] - 1
-            res["within_3pct"] = abs(transient / pb[a.wide] - 1) <= 0.03
             res["at_most_12_5_gib"] = transient <= 12.5 * GIB
+            # Two-point reading: R, the capacity-independent residency beside
+            # the weights (HIP runtime, module code, small device tensors), is
+            # what the narrow state holds beyond its workspace; the wide pass
+            # is then what P2 holds beyond weights and R.
+            r = P1 - base - weights[0] - pb[a.narrow]
+            pass_wide = P2 - base - weights[0] - r
+            res["residency_R_bytes"] = r
+            res["pass_wide_two_point_bytes"] = pass_wide
+            res["pass_wide_two_point_gib"] = pass_wide / GIB
+            res["pass_wide_vs_passbytes"] = pass_wide / pb[a.wide] - 1
+            res["pass_wide_within_3pct"] = abs(pass_wide / pb[a.wide] - 1) <= 0.03
+            res["pass_wide_at_most_12_5_gib"] = pass_wide <= 12.5 * GIB
         if during:
             res["peak_above_p2_bytes"] = max(during) - P2
     text = json.dumps(res, indent=1)
