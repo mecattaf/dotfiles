@@ -6,15 +6,58 @@ and tokenizer; it reads the original BF16 safetensors without a Python runtime.
 
 | Provider | Checkpoint | Output | Qualification |
 | --- | --- | --- | --- |
-| `nemotron-transcribe` | Nemotron 3.5 Transcribe | Overlapping speaker activity, transcript and aligned word times | Packaged whole-call path measured; new activity default under requalification |
-| `vibevoice-asr` | VibeVoice-ASR-HF | Native timestamped utterances, speaker labels and rich events | Native component and task-quality gates in progress |
-| `vibevoice-asr-streaming` | VibeVoice-ASR-Streaming-7B | Incremental audio and speaker-tagged text with chunk bounds | CPU state/metadata gates pass; GPU qualification pending |
+| `nemotron-transcribe` | Nemotron 3.5 Transcribe | Overlapping speaker activity, transcript and aligned word times | Packaged whole recording and independent heldout qualify |
+| `vibevoice-asr` | VibeVoice-ASR-HF | Native timestamped utterances, speaker labels and rich events | Native FlashAttention/encoder-mean passes the five-minute overlap producer; longer gates running |
+| `vibevoice-asr-streaming` | VibeVoice-ASR-Streaming-7B | Incremental audio and speaker-tagged text with chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
 
 Only qualified profiles belong in production routes. The two Microsoft
 checkpoints have different tensor keys, prompts, sampling and session state;
 the streaming checkpoint does not provide fine word timestamps. Complete raw
 outputs remain available when comparing the vendors. Disagreement alone does
 not establish which model is correct.
+
+## Native model installation
+
+The three model profiles follow Granite's directory-snapshot approach. Gufo's
+native installer checks every locked file's size and SHA-256 and reuses a
+matching Hugging Face cache. Install only the profiles you want:
+
+```sh
+gufo model install nemotron-3.5-transcribe
+gufo model verify nemotron-3.5-transcribe
+gufo model install vibevoice-asr
+gufo model verify vibevoice-asr
+gufo model install vibevoice-asr-streaming-7b
+gufo model verify vibevoice-asr-streaming-7b
+```
+
+The NVIDIA pair is about 22 GB; each Microsoft snapshot is about 17 GB.
+`models.lock.json` pins the original revisions and complete tokenizer/config
+files. Weights are not included in the extension. Existing verified local
+snapshot directories also work with `--model`.
+
+For offline Microsoft, the measured five-minute configuration is:
+
+```sh
+gufo serve asr --model vibevoice-asr --context 32768 \
+  --vibevoice-attention-mode aotriton --vibevoice-noise-mode mean
+```
+
+`mean` is the original model's explicit deterministic encoder control;
+`sample` retains its stochastic features. Native seeds and Torch seeds do not
+identify identical random draws. AOTriton uses native FlashAttention, adapted
+from Tom's Granite extension with its original Apache-2.0 notice. No Torch or
+Python inference runtime is needed. Eager and FP32 math attention are explicit
+comparison modes; matching the reference's actual attention dispatch matters
+for task quality. A larger context permits longer input/output budgets but is
+not itself an hour-long quality measurement.
+
+The separate Streaming-7B checkpoint supports `gufo transcribe --live --format
+json` and the existing ASR live WebSocket path. Its chunk bounds are coarse;
+its four-speaker quality is unqualified. It is not a substitute for the
+offline model's native utterance timestamps.
+
+## NVIDIA execution contract
 
 This Gufo ASR extension runs NVIDIA Nemotron 3.5 Transcribe inside the Gufo
 process through the pinned NeMo-Speech.cpp 0.3.1 C SDK. It launches no Python,

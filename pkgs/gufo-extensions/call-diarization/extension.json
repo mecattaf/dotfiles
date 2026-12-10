@@ -167,9 +167,10 @@
         "transcribe"
       ],
       "providers": [
-        "vibevoice-asr"
+        "vibevoice-asr",
+        "vibevoice-asr-streaming"
       ],
-      "help": "Native decoder attention: eager (original BF16 intermediate rounding), math (FP32 scores/probabilities), or aotriton (FlashAttention via AOTriton); default eager until task qualification."
+      "help": "Native decoder attention: eager (BF16 intermediate rounding), math (FP32 scores/probabilities), or aotriton (FlashAttention via AOTriton). Default eager; offline mean plus AOTriton has separate task qualification. Streaming four-speaker quality is unqualified."
     }
   ],
   "licenses": [
