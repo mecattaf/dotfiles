@@ -12,9 +12,12 @@ namespace reax {
 // release's own 4-bit activation quantizer (W4A4).
 enum class KarpoActivations { kA16, kA4 };
 inline constexpr KarpoActivations kKarpoActivations = KarpoActivations::kA16;
-// Gemma shared-prefix reuse across question branches: off, so every branch
-// runs its full sequence as the published release does.
-inline constexpr bool kGemmaPrefixReuse = false;
+// Gemma shared-prefix reuse across question branches: on. One segmented pass
+// serves every question of a request instead of one full pass per question
+// (4-12x faster on multi-question requests). Not bitwise with the per-question
+// path, but within T3 on 85 Utopia and 33 Karpo multi-question rows with no
+// flips (evidence/gpu/r4-prefix-reuse.json, r4-default-addendum.json).
+inline constexpr bool kGemmaPrefixReuse = true;
 
 [[nodiscard]] constexpr std::string_view KarpoActivationsName(KarpoActivations value) {
   return value == KarpoActivations::kA16 ? "a16" : "a4";
