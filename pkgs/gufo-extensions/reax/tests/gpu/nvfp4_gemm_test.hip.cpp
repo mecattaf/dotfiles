@@ -21,7 +21,11 @@
 // Microbenchmark (--bench): 4096 rows on every Gemma projection shape of
 // layers 0 and 29: each NVFP4 plan, DenseF16Gemm on Q8_0 weights of the same
 // shape with the plan the executor picks (HalfPlan), DenseF16GeGluGemm for
-// [gate | up], and UnquantizedF16Gemm (today's binary16 Karpo route).
+// [gate | up], and UnquantizedF16Gemm (today's binary16 Karpo route). The
+// candidates of one shape are timed in interleaved rounds (each round runs
+// every candidate once, after two warm-up rounds), so drift in the shared
+// CPU/GPU power and memory budget hits them alike; each reports its median
+// and minimum and the median over rounds of q8_0_ms / its ms.
 //
 // Build (gfx1151; same flags as the module's half_gemm.hip.cpp):
 //   clang -x hip --offload-arch=gfx1151 --rocm-path=$CLR
@@ -44,6 +48,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <sstream>
 #include <stdexcept>
@@ -259,27 +264,40 @@ std::uint64_t SplitMix(std::uint64_t& s) {
   return z ^ (z >> 31);
 }
 
-template<typename F>
-double TimeMs(F&& launch, int reps = 10) {
+struct Timed {
+  double median_ms;
+  double min_ms;
+  std::vector<double> ms;
+};
+
+/// Times every candidate once per round, `rounds` rounds after two warm-up
+/// rounds, on the null stream.
+std::vector<Timed> TimeInterleaved(const std::vector<std::function<void()>>& fns,
+                                   int rounds = 15) {
   hipEvent_t a, b;
   CHECK_HIP(hipEventCreate(&a));
   CHECK_HIP(hipEventCreate(&b));
-  for (int i = 0; i < 2; ++i) launch();
-  CHECK_HIP(hipDeviceSynchronize());
-  std::vector<double> ms;
-  for (int i = 0; i < reps; ++i) {
-    CHECK_HIP(hipEventRecord(a, nullptr));
-    launch();
-    CHECK_HIP(hipEventRecord(b, nullptr));
-    CHECK_HIP(hipEventSynchronize(b));
-    float t = 0;
-    CHECK_HIP(hipEventElapsedTime(&t, a, b));
-    ms.push_back(t);
+  std::vector<Timed> out(fns.size());
+  for (int r = -2; r < rounds; ++r) {
+    for (std::size_t c = 0; c < fns.size(); ++c) {
+      CHECK_HIP(hipEventRecord(a, nullptr));
+      fns[c]();
+      CHECK_HIP(hipEventRecord(b, nullptr));
+      CHECK_HIP(hipEventSynchronize(b));
+      float t = 0;
+      CHECK_HIP(hipEventElapsedTime(&t, a, b));
+      if (r >= 0) out[c].ms.push_back(t);
+    }
   }
   CHECK_HIP(hipEventDestroy(a));
   CHECK_HIP(hipEventDestroy(b));
-  std::sort(ms.begin(), ms.end());
-  return ms[ms.size() / 2];
+  for (Timed& t : out) {
+    std::vector<double> v = t.ms;
+    std::sort(v.begin(), v.end());
+    t.median_ms = v[v.size() / 2];
+    t.min_ms = v.front();
+  }
+  return out;
 }
 
 }  // namespace
@@ -479,43 +497,63 @@ int main(int argc, char** argv) {
         benches << (first_bench ? "" : ",") << "\n  {\"tensor\": \"" << t.name << "\", \"m\": " << t.rows
                 << ", \"k\": " << t.cols << ", \"batch\": " << batch << ", \"gflop\": " << flop / 1e9;
         first_bench = false;
-        const auto entry = [&](const char* name, double ms) {
-          benches << ", \"" << name << "\": {\"ms\": " << ms << ", \"tflops\": " << tflops(ms) << "}";
+        std::vector<std::string> names;
+        std::vector<std::function<void()>> fns;
+        const auto add = [&](std::string name, std::function<void()> fn) {
+          names.push_back(std::move(name));
+          fns.push_back(std::move(fn));
         };
-        if (t.geglu) {
-          for (const PlanName& p : kGeGluPlans) {
-            entry((std::string("nvfp4_geglu_") + p.name).c_str(), TimeMs([&] {
-                    (void)rocm::Nvfp4F16GeGluGemm(d_packed, d_scale, d_rs, d_x, d_out_h, batch, t.rows,
-                                                  t.cols, nullptr, p.plan);
-                  }));
-          }
-          entry("nvfp4_rows128_plus_geglu_pass", TimeMs([&] {
-                  (void)rocm::Nvfp4F16Gemm(d_packed, d_scale, d_rs, d_x, d_out, batch, t.rows, t.cols,
-                                           nullptr, rocm::Nvfp4Plan::kRows128);
-                  RefGeGluKernel<<<Blocks(batch * t.rows / 2), 256>>>(
-                      d_out, d_out_h, static_cast<std::uint32_t>(t.rows / 2), batch * t.rows / 2);
-                }));
-          entry("q8_0_dense_geglu", TimeMs([&] {
-                  (void)rocm::DenseF16GeGluGemm(d_q8, d_x, d_ref_h, batch, t.rows, t.cols, nullptr);
-                }));
-          entry("f16_dense_geglu", TimeMs([&] {
-                  (void)rocm::DenseF16GeGluGemm(d_w16, d_x, d_ref_h, batch, t.rows, t.cols, nullptr, false,
-                                                true);
-                }));
-        }
+        add("q8_0_dense_halfplan", [&] {
+          (void)rocm::DenseF16Gemm(d_q8, d_x, d_ref, batch, t.rows, t.cols, nullptr,
+                                   HalfPlan(t.rows, t.cols));
+        });
         for (const PlanName& p : kPlans) {
-          entry((std::string("nvfp4_") + p.name).c_str(), TimeMs([&] {
-                  (void)rocm::Nvfp4F16Gemm(d_packed, d_scale, d_rs, d_x, d_out, batch, t.rows, t.cols,
-                                           nullptr, p.plan);
-                }));
+          add(std::string("nvfp4_") + p.name, [&, p] {
+            (void)rocm::Nvfp4F16Gemm(d_packed, d_scale, d_rs, d_x, d_out, batch, t.rows, t.cols,
+                                     nullptr, p.plan);
+          });
         }
-        entry("q8_0_dense_halfplan", TimeMs([&] {
-                (void)rocm::DenseF16Gemm(d_q8, d_x, d_ref, batch, t.rows, t.cols, nullptr,
-                                         HalfPlan(t.rows, t.cols));
-              }));
-        entry("f16_unquantized_wide128", TimeMs([&] {
-                (void)rocm::UnquantizedF16Gemm(d_w16, d_x, d_ref, batch, t.rows, t.cols, nullptr, 128);
-              }));
+        add("f16_unquantized_wide128", [&] {
+          (void)rocm::UnquantizedF16Gemm(d_w16, d_x, d_ref, batch, t.rows, t.cols, nullptr, 128);
+        });
+        std::size_t q8_geglu = 0;
+        if (t.geglu) {
+          q8_geglu = names.size();
+          add("q8_0_dense_geglu", [&] {
+            (void)rocm::DenseF16GeGluGemm(d_q8, d_x, d_ref_h, batch, t.rows, t.cols, nullptr);
+          });
+          for (const PlanName& p : kGeGluPlans) {
+            add(std::string("nvfp4_geglu_") + p.name, [&, p] {
+              (void)rocm::Nvfp4F16GeGluGemm(d_packed, d_scale, d_rs, d_x, d_out_h, batch, t.rows,
+                                            t.cols, nullptr, p.plan);
+            });
+          }
+          add("nvfp4_rows256_tokens128_t512_walk7_plus_geglu_pass", [&] {
+            (void)rocm::Nvfp4F16Gemm(d_packed, d_scale, d_rs, d_x, d_out, batch, t.rows, t.cols,
+                                     nullptr, rocm::Nvfp4Plan::kRows256Tokens128Walk7);
+            RefGeGluKernel<<<Blocks(batch * t.rows / 2), 256>>>(
+                d_out, d_out_h, static_cast<std::uint32_t>(t.rows / 2), batch * t.rows / 2);
+          });
+          add("f16_dense_geglu", [&] {
+            (void)rocm::DenseF16GeGluGemm(d_w16, d_x, d_ref_h, batch, t.rows, t.cols, nullptr, false,
+                                          true);
+          });
+        }
+        const std::vector<Timed> timed = TimeInterleaved(fns);
+        for (std::size_t c = 0; c < names.size(); ++c) {
+          const bool geglu_side = t.geglu && c >= q8_geglu;
+          const Timed& base = timed[geglu_side ? q8_geglu : 0];
+          std::vector<double> ratio;
+          for (std::size_t r = 0; r < timed[c].ms.size(); ++r) {
+            ratio.push_back(base.ms[r] / timed[c].ms[r]);
+          }
+          std::sort(ratio.begin(), ratio.end());
+          benches << ", \"" << names[c] << "\": {\"ms\": " << timed[c].median_ms
+                  << ", \"tflops\": " << tflops(timed[c].median_ms) << ", \"min_ms\": "
+                  << timed[c].min_ms << ", \"tflops_best\": " << tflops(timed[c].min_ms)
+                  << ", \"" << (geglu_side ? "vs_q8_0_geglu" : "vs_q8_0") << "_paired_median\": "
+                  << ratio[ratio.size() / 2] << ", \"rounds\": " << timed[c].ms.size() << "}";
+        }
         benches << "}";
         CHECK_HIP(hipFree(d_q8));
       }
