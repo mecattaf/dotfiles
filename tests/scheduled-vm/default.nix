@@ -3,9 +3,10 @@
 # One VM `nas`: the fleet-role module with the brain role, a lingering
 # uid-1000 user tom, and the real home/scheduled.nix under Home Manager, so
 # the heartbeat timer and service under test are the NAS's own text. The
-# node adds one line to that text, SCHEDULED_FLOOR_UNIT=floor-stub.service;
-# the NAS itself names no floor unit tonight (the null-floor subtest runs
-# that mode). A specialisation `next` changes only the service text.
+# node turns the floor nudge off (services.scheduledHeartbeat.floorNudge;
+# the NAS names agency-floor-nudge.service) and adds one line to that text,
+# SCHEDULED_FLOOR_UNIT=floor-stub.service. A specialisation `next` changes
+# only the service text.
 #
 # The floor is a stub user unit, floor-stub.service, declared and not
 # wanted by default.target (like a real floor unit would be): while it runs, a loop drains the inbox every second with the stub
@@ -20,7 +21,7 @@
 # OnStartupSec tick after it), S3 switch (the timer is not restarted, the
 # next tick runs the new text), S6 surfacing (the floor unit named is not
 # found and a record waits: the tick fails the unit, nothing is started),
-# null-floor (no SCHEDULED_FLOOR_UNIT, the NAS's mode tonight: a due tick
+# null-floor (no SCHEDULED_FLOOR_UNIT, the nudge switched off: a due tick
 # links its record, exits 0, logs no floor line and the record waits),
 # withdraw (an item disabled while its record waits and the floor is
 # stopped), the run-now storm (1000 runs, one without a bus; the drain
@@ -95,7 +96,9 @@ pkgs.testers.runNixOSTest {
       useUserPackages = true;
       users.tom = {
         imports = [ ../../home/scheduled.nix ];
-        # The one line the NAS does not have tonight: the floor unit to wake.
+        # The floor unit to wake is the stub, in place of the NAS's
+        # agency-floor-nudge.service (no agency core in this VM).
+        services.scheduledHeartbeat.floorNudge = false;
         systemd.user.services.scheduled-heartbeat.Service.Environment = [
           "SCHEDULED_FLOOR_UNIT=${floorUnit}"
         ];
@@ -142,8 +145,8 @@ pkgs.testers.runNixOSTest {
     STUB_FLOOR = "${stubFloor}"
     FLOOR = "${floorUnit}"
     # The installed command carries the inbox as a default (home/scheduled.nix):
-    # a login shell runs it with no environment. It names no floor unit (the
-    # NAS's mode), so CLI names the stub's; the storm sets it empty.
+    # a login shell runs it with no environment. With the nudge off it names
+    # no floor unit, so CLI names the stub's; the storm sets it empty.
     CLI = f"env -u SCHEDULED_INBOX SCHEDULED_FLOOR_UNIT={FLOOR}"
     CLI_NO_FLOOR = "env -u SCHEDULED_INBOX SCHEDULED_FLOOR_UNIT="
     # A runtime drop-in for the heartbeat service: S6 and null-floor change
@@ -419,8 +422,8 @@ pkgs.testers.runNixOSTest {
         assert len(records()) == len(waiting) + 1, (records(), waiting)
         assert floor_state() == "inactive" and show("missing.service", "ActiveState") == "inactive"
 
-    with subtest("null-floor: no SCHEDULED_FLOOR_UNIT (the NAS tonight); a due tick links its record, exits 0, logs no floor line"):
-        # The NAS's unit has no floor variable at all; the drop-in takes the node's away.
+    with subtest("null-floor: no SCHEDULED_FLOOR_UNIT (the nudge off); a due tick links its record, exits 0, logs no floor line"):
+        # With the nudge off the unit has no floor variable at all; the drop-in takes the node's away.
         dropin("UnsetEnvironment=SCHEDULED_FLOOR_UNIT")
         assert "SCHEDULED_FLOOR_UNIT" in show("scheduled-heartbeat.service", "UnsetEnvironment")
         waiting = records()
