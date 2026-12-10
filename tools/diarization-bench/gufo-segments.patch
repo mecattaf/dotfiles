@@ -1,13 +1,14 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 4ecda24f..03d5ab40 100644
+index 4ecda24f..df046a12 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1270,6 +1270,18 @@ endfunction()
+@@ -1270,6 +1270,19 @@ endfunction()
    add_test(NAME http_server_test COMMAND http_server_test)
    set_tests_properties(http_server_test PROPERTIES LABELS "cpu;server;http" TIMEOUT 30)
  
 +  add_executable(audio_asr_result_test
 +    tests/serving/api/audio_asr_result_test.cpp)
++  target_link_libraries(audio_asr_result_test PRIVATE gufo_http)
 +  add_test(NAME audio_asr_result_test COMMAND audio_asr_result_test)
 +  set_tests_properties(audio_asr_result_test PROPERTIES
 +    LABELS "cpu;server;audio;asr" TIMEOUT 10)
@@ -35,10 +36,10 @@ index bf0c0dd8..620003a7 100644
    component_text_cache_test text_model_runner_test
    bench_cli_test prompt_cli_test text_cli_dispatch_test
 diff --git a/docs/internal/server.md b/docs/internal/server.md
-index e87ea6cf..806e109d 100644
+index e87ea6cf..8bb2c72f 100644
 --- a/docs/internal/server.md
 +++ b/docs/internal/server.md
-@@ -642,8 +642,33 @@ Qwen3-ASR serving uses its own model process:
+@@ -642,8 +642,39 @@ Qwen3-ASR serving uses its own model process:
  
  `POST /v1/audio/transcriptions` accepts OpenAI-compatible multipart fields
  `file`, `model`, `language`, `prompt`, `response_format`, `temperature`, and
@@ -64,7 +65,13 @@ index e87ea6cf..806e109d 100644
 +When a provider supplies non-empty `TranscriptionResult::decoded`, both CLI JSON
 +and HTTP `verbose_json` retain it unchanged as `raw_model_text`. This optional
 +field preserves decoder markup independently of plain `text` and speaker/timing
-+structures; empty values are omitted. Text responses and SSE are unchanged.
++structures; empty values are omitted. Text responses remain unchanged. SSE
++`transcript.text.done` includes the same validated typed fields and raw text;
++preceding deltas are provisional until this final event. Invalid final bounds
++or a final text revision emit an error without a successful done event. The
++final event also reports `streaming_capabilities.generated_text` and
++`streaming_capabilities.incremental_audio`; generated-text callbacks do not
++imply support for incremental audio input.
 +Providers may supply an exact generated-token count without exposing token IDs;
 +CLI usage prefers that count and otherwise uses the ID-vector length.
 +HTTP input duration is bounded by the provider's `MaximumAudioSeconds()`;
@@ -76,10 +83,10 @@ index e87ea6cf..806e109d 100644
  and logprobs (`include[]`) requests are rejected; unknown fields are ignored.
 diff --git a/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md b/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md
 new file mode 100644
-index 00000000..94b07499
+index 00000000..8ec024e7
 --- /dev/null
 +++ b/include/gufo/ext/changes/0.3/asr-timed-speaker-results.md
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,33 @@
 +# Timed speaker-attributed transcription results
 +
 +Add optional `TranscriptionSegment` and `TranscriptionWord` vectors to
@@ -102,6 +109,13 @@ index 00000000..94b07499
 +and potentially CPU-backed; selecting a backend is not execution evidence.
 +Optional `generated_token_count` reports exact generation usage for providers
 +that expose a count but no token IDs; absent values keep the token-ID count.
++CLI JSON and HTTP verbose JSON preserve nonempty `decoded` as `raw_model_text`.
++The final `transcript.text.done` SSE event carries the same validated timed
++results, raw text, completeness and execution evidence after generation and
++alignment finish. Invalid final results emit an error instead of a done event.
++Earlier text deltas remain provisional until that final event. Its
++`streaming_capabilities` distinguishes generated-text output from incremental
++audio input, reported using the provider's existing live-transcription support.
 +
 +The host does not synthesize timing or speaker identities. Existing providers
 +may leave all new members empty; their text and live callbacks are unchanged.
@@ -264,7 +278,7 @@ index 0a53e950..e723382a 100644
    /// model has none.
    [[nodiscard]] virtual std::unique_ptr<LiveTranscription>
 diff --git a/src/serving/api/audio_asr_api.cpp b/src/serving/api/audio_asr_api.cpp
-index c383bd2d..46326003 100644
+index c383bd2d..40707556 100644
 --- a/src/serving/api/audio_asr_api.cpp
 +++ b/src/serving/api/audio_asr_api.cpp
 @@ -20,6 +20,7 @@
@@ -307,7 +321,49 @@ index c383bd2d..46326003 100644
        if (request.is_cancelled && request.is_cancelled()) {
          return Error(499, "Client Closed Request", "transcription cancelled",
                       "cancelled");
-@@ -282,7 +286,8 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -215,6 +219,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+     response.headers = {{"Content-Type", "text/event-stream"},
+                         {"Cache-Control", "no-cache"},
+                         {"X-Accel-Buffering", "no"},
++                        {"X-Gufo-Backend", service.backend_name()},
+                         {"X-Gufo-Schema", std::string(kAudioAsrApiSchema)}};
+     response.stream_log = std::make_shared<HttpResponse::StreamLog>();
+     response.streaming_body =
+@@ -273,16 +278,40 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+             }
+             return;
+           }
+-          if (!progress(result.text))
+-            return;
+           auto done = json::Value::object();
+           done["type"] = "transcript.text.done";
+           done["text"] = result.text;
++          if (!AppendTranscriptionTimestamps(result, &done, &error)) {
++            log->error_code = "invalid_transcription_result";
++            auto event = json::Value::object();
++            event["type"] = "error";
++            event["code"] = log->error_code;
++            event["message"] = error;
++            log->error_event_sent = send(std::move(event));
++            return;
++          }
++          auto streaming = json::Value::object();
++          streaming["generated_text"] = true;
++          streaming["incremental_audio"] = service.supports_live();
++          done["streaming_capabilities"] = std::move(streaming);
++          try {
++            if (!progress(result.text))
++              return;
++          } catch (const std::exception& failure) {
++            log->error_code = "transcription_failed";
++            auto event = json::Value::object();
++            event["type"] = "error";
++            event["code"] = log->error_code;
++            event["message"] = failure.what();
++            log->error_event_sent = send(std::move(event));
++            return;
++          }
+           send(std::move(done));
            log->details = "model=" + service.model_id() +
                           " chunks=" + std::to_string(result.chunks) +
                           " generated_tokens=" +
@@ -317,7 +373,7 @@ index c383bd2d..46326003 100644
          };
      return response;
    }
-@@ -322,9 +327,10 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -322,9 +351,10 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
      if (format == "verbose_json") {
        body["task"] = "transcribe";
        body["language"] = Lower(result.language);
@@ -331,7 +387,7 @@ index c383bd2d..46326003 100644
      }
      response.body = body.dump();
    }
-@@ -336,7 +342,9 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
+@@ -336,7 +366,9 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
        "model=" + service.model_id() +
        " chunks=" + std::to_string(result.chunks) +
        " audio_tokens=" + std::to_string(result.audio_tokens) +
@@ -697,15 +753,18 @@ index aebd4439..eebb65f9 100644
  }
 diff --git a/tests/serving/api/audio_asr_result_test.cpp b/tests/serving/api/audio_asr_result_test.cpp
 new file mode 100644
-index 00000000..675d5b76
+index 00000000..3465edf6
 --- /dev/null
 +++ b/tests/serving/api/audio_asr_result_test.cpp
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,360 @@
 +#include "src/serving/api/audio_asr_result.hpp"
 +
 +#include <cassert>
 +#include <limits>
 +#include <string>
++#include <vector>
++
++#include "src/serving/api/audio_asr_api.hpp"
 +
 +namespace {
 +
@@ -909,6 +968,140 @@ index 00000000..675d5b76
 +  assert(decoder->find("cpu_fallback")->as_bool());
 +}
 +
++std::string SseRequestBody() {
++  std::string wav = "RIFF";
++  const auto u16 = [&](std::uint16_t value) {
++    wav += static_cast<char>(value);
++    wav += static_cast<char>(value >> 8);
++  };
++  const auto u32 = [&](std::uint32_t value) {
++    u16(static_cast<std::uint16_t>(value));
++    u16(static_cast<std::uint16_t>(value >> 16));
++  };
++  u32(36 + 64000);
++  wav += "WAVEfmt ";
++  u32(16);
++  u16(1);
++  u16(1);
++  u32(16000);
++  u32(32000);
++  u16(2);
++  u16(16);
++  wav += "data";
++  u32(64000);
++  wav.append(64000, '\0');
++  return "--asr-result-test\r\nContent-Disposition: form-data; "
++         "name=\"stream\"\r\n\r\ntrue\r\n"
++         "--asr-result-test\r\nContent-Disposition: form-data; name=\"file\"; "
++         "filename=\"audio.wav\"\r\n"
++         "Content-Type: audio/wav\r\n\r\n" +
++         wav + "\r\n--asr-result-test--\r\n";
++}
++
++enum class SseMode {
++  kComplete,
++  kPartial,
++  kInvalidBounds,
++  kChangedPrefix,
++  kDisconnect
++};
++
++void TestSseResult(SseMode mode) {
++  bool cancellation_observed = false;
++  gufo::server::AsrService service(
++      {.validate_model = false,
++       .model_id = "asr-result-test",
++       .runner = [&](const gufo::ext::TranscriptionRequest& request,
++                     const gufo::ext::CancellationCheck& stopped,
++                     TranscriptionResult* result, std::string* error) {
++         if (!request.on_text("Hello") || !request.on_text("Hello Yes")) {
++           cancellation_observed = stopped();
++           *error = "transcription cancelled";
++           return false;
++         }
++         *result = TimedResult();
++         result->text =
++             mode == SseMode::kChangedPrefix ? "Changed" : "Hello Yes";
++         result->decoded = "<spk:0> Hello <spk:1> Yes";
++         result->words.push_back({1.0, 1.0, "point", "speaker-0"});
++         result->alignment_status = "aligned";
++         const gufo::ext::TranscriptionDeviceProof proof{
++             .backend = "vulkan",
++             .device_type = "gpu",
++             .device_name = "mock GPU",
++             .execution_verified = true,
++             .cpu_fallback = false};
++         result->inference_provenance =
++             gufo::ext::TranscriptionInferenceProvenance{
++                 .source = "mock-executed-ops",
++                 .audio_encoder = proof,
++                 .text_decoder = proof};
++         if (mode == SseMode::kPartial) {
++           result->incomplete = true;
++           result->unaligned_words = 1;
++           result->alignment_status = "partial";
++         }
++         if (mode == SseMode::kInvalidBounds)
++           result->words[0].end = 3.0;
++         return true;
++       }});
++  assert(service.ready());
++  const gufo::server::HttpRequest request{
++      .method = "POST",
++      .path = "/v1/audio/transcriptions",
++      .query = {},
++      .body = SseRequestBody(),
++      .headers = {
++          {"Content-Type", "multipart/form-data; boundary=asr-result-test"}}};
++  auto response = gufo::server::HandleAudioAsrApiRequest(request, service);
++  assert(response.status == 200 && response.streaming_body);
++  std::vector<Value> events;
++  response.streaming_body([&](std::string_view bytes) {
++    if (mode == SseMode::kDisconnect)
++      return false;
++    const auto begin = bytes.find("\ndata: ");
++    assert(begin != std::string_view::npos);
++    events.push_back(
++        gufo::json::parse(bytes.substr(begin + 7, bytes.size() - begin - 9)));
++    return true;
++  });
++  if (mode == SseMode::kDisconnect) {
++    assert(cancellation_observed && events.empty());
++    assert(response.stream_log->error_code == "cancelled");
++    return;
++  }
++  assert(events.size() == 3);
++  assert(events[0].member_str("type") == "transcript.text.delta");
++  assert(events[0].member_str("delta") == "Hello");
++  const auto& terminal = events.back();
++  if (mode == SseMode::kInvalidBounds || mode == SseMode::kChangedPrefix) {
++    assert(terminal.member_str("type") == "error");
++    assert(response.stream_log->error_event_sent);
++    assert(terminal.member_str("code") == (mode == SseMode::kInvalidBounds
++                                               ? "invalid_transcription_result"
++                                               : "transcription_failed"));
++    return;
++  }
++  assert(terminal.member_str("type") == "transcript.text.done");
++  assert(terminal.member_str("text") == "Hello Yes");
++  assert(terminal.member_str("raw_model_text") == "<spk:0> Hello <spk:1> Yes");
++  assert(terminal.member_double("duration") == 2.0);
++  const auto& segments = terminal.find("segments")->items();
++  assert(segments[0].member_double("end") > segments[1].member_double("start"));
++  assert(terminal.find("words")->items().size() == 3);
++  const auto& point = terminal.find("words")->items().back();
++  assert(point.member_double("start") == point.member_double("end"));
++  assert(terminal.find("inference_provenance")->member_str("source") ==
++         "mock-executed-ops");
++  const auto* streaming = terminal.find("streaming_capabilities");
++  assert(streaming->find("generated_text")->as_bool());
++  assert(!streaming->find("incremental_audio")->as_bool());
++  if (mode == SseMode::kPartial) {
++    assert(terminal.find("incomplete")->as_bool());
++    assert(terminal.member_size("unaligned_words") == 1);
++  }
++}
++
 +}  // namespace
 +
 +int main() {
@@ -919,6 +1112,10 @@ index 00000000..675d5b76
 +  TestIncompleteAlignment();
 +  TestProviderCapabilities();
 +  TestExecutionProvenance();
++  for (const auto mode :
++       {SseMode::kComplete, SseMode::kPartial, SseMode::kInvalidBounds,
++        SseMode::kChangedPrefix, SseMode::kDisconnect})
++    TestSseResult(mode);
 +}
 diff --git a/tests/serving/audio/audio_buffer_test.cpp b/tests/serving/audio/audio_buffer_test.cpp
 new file mode 100644

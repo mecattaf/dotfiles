@@ -18,8 +18,13 @@ proof remains omitted or unverified; selecting Vulkan is not GPU qualification.
 `word`. It rejects non-finite, negative, reversed and out-of-duration bounds,
 empty supplied speakers and missing timing provenance with HTTP 500
 `invalid_transcription_result`. Optional words remain absent for text-only
-providers. Existing HTTP `text`, `json`, SSE callbacks and rejection of
-`timestamp_granularities[]` remain intact. No standalone diarization registry
+providers. Existing HTTP `text`, `json`, SSE deltas and rejection of
+`timestamp_granularities[]` remain intact. The SSE terminal
+`transcript.text.done` event carries the same validated typed fields as verbose
+JSON. Deltas remain provisional: invalid final metadata or a final prefix
+revision emits an error without a successful done event. Terminal
+`streaming_capabilities` distinguishes generated-text output from incremental
+audio input; selected Nemotron 3.5 supports the former and not the latter. No standalone diarization registry
 or live timed-callback contract is introduced.
 
 CLI `gufo transcribe --format json` calls the same serializer, retains its
@@ -30,7 +35,8 @@ CLI help describes native speech recognition without assuming HIP.
 HTTP verbose JSON and CLI JSON also preserve the provider's existing non-empty
 `decoded` string as optional `raw_model_text`, including decoder speaker markup.
 The host neither derives it from plain `text` nor rewrites the structured speaker
-or timestamp fields. Empty values are omitted; text and SSE remain unchanged.
+or timestamp fields. Empty values are omitted; text remains unchanged. SSE
+retains the raw value only in its successful final event.
 This adds no result member or extension API version.
 Providers with exact completion usage but no token IDs may set optional
 `generated_token_count`. CLI JSON and HTTP logs prefer it over the token-ID
@@ -86,6 +92,13 @@ CPU validation on strix-coordinator, 2026-12-10, through `runtime-test`:
   unchanged plain text, overlapping segments and zero-length point events.
   API inventory remains 0.3.77; docs and changed-file format checks passed.
 
-Model HTTP/CLI inference remains pending integration qualification. No GPU
+- After adding SSE final metadata, `audio_asr_result_test` rebuilt and passed.
+  Direct endpoint tests cover complete/partial terminal results, overlapping
+  activity, native point words, raw decoder text and GPU evidence; invalid
+  bounds and final prefix changes emit errors without success; a disconnected
+  writer propagates cancellation. Incremental-audio capability remains false
+  for the selected offline model.
+
+Model HTTP/CLI inference remains a separate integration qualification. No GPU
 execution, model download, dispatch proof or quality/speed improvement is
 claimed by this patch.
