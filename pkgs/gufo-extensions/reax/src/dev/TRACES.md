@@ -1,6 +1,8 @@
 # Native layer traces and part provenance
 
-Diagnostics for qualification only. Nothing here changes an answer.
+Diagnostics for qualification only. Nothing here changes an answer. Component
+profiles and traces exist only in the development build (`REAX_DEV=ON`,
+`src/dev`); the released extension has neither.
 
 ## Part provenance (every response)
 
@@ -47,7 +49,8 @@ Traces are off unless `REAX_TRACE_DIR` is set. A request is traced only if it
 has at most 4 questions, and then only for members whose official `tokens`
 count is at most 4,096. The other members are listed as skipped. Each traced
 request gets a new directory `<REAX_TRACE_DIR>/<sequence>-<pid>-<fnv1a64>`.
-The sequence is the 0-based count of decisions this process has answered, and the hash is
+The sequence is the 0-based count of requests this process has offered for
+tracing (admitted ensemble requests and component requests), and the hash is
 FNV-1a 64 of the request's compact JSON. The response names that directory in
 `provenance.trace`. Without tracing, the response has no `trace` field and no
 file is written.
