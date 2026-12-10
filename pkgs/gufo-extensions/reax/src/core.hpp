@@ -62,6 +62,19 @@ enum class Attention { kGemmaGlobal, kGemmaSliding, kD3Full, kD3Linear };
 bool Visible(const Token& query, const Token& key, Attention attention,
               std::size_t sliding_window = 1024);
 
+// Where a traced member stores its raw float32 arrays and its index. Only the
+// development diagnostics (src/dev, REAX_DEV=ON) create one; the release
+// never traces and this file writes nothing.
+class TraceSink {
+public:
+  virtual ~TraceSink() = default;
+  // Stores `values` (C order, `shape`) as `file`; returns its index entry.
+  virtual Value Array(const std::string& file, std::span<const float> values,
+                      const std::vector<std::size_t>& shape) = 0;
+  // Stores the member's index once all its arrays are stored.
+  virtual void Index(const Value& index) = 0;
+};
+
 // A native member implementation owns immutable tokenization/planning here.
 // Plans must be made before any member runs. A planner may reject an input;
 // Run failures must propagate instead of silently turning into partial coverage.
@@ -72,9 +85,9 @@ struct MemberPlan {
   // planned sequence's whole length; D3: every question's full state+question
   // row. Planners set it; runners report it in provenance.parts.
   std::size_t tokens = 0;
-  // Empty unless a development diagnostic traces this request. The member
-  // then writes raw float32 arrays and index.json into this directory.
-  std::filesystem::path trace;
+  // Null unless a development diagnostic traces this request; the member
+  // then hands its arrays and index to this sink.
+  std::shared_ptr<TraceSink> trace;
 };
 class Member {
 public:
@@ -181,12 +194,4 @@ struct RunnerResources {
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(
     std::vector<WeightedMember> members, Ensemble ensemble,
     RunnerResources resources);
-
-// Raw little-endian float32 (C order) diagnostic arrays for members that
-// trace a plan (MemberPlan::trace): writes values to directory/file and
-// returns its index entry {"file", "dtype", "shape"}.
-Value WriteTraceArray(const std::filesystem::path& directory,
-                      const std::string& file, std::span<const float> values,
-                      const std::vector<std::size_t>& shape);
-void WriteTraceIndex(const std::filesystem::path& directory, const Value& index);
 }  // namespace reax

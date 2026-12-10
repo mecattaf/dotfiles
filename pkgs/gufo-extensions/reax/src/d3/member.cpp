@@ -122,7 +122,7 @@ public:
       scoped=std::make_unique<Engine>(source_,capacity);
       engine=scoped.get();
     }
-    const bool traced=!plan.trace.empty();
+    const bool traced=plan.trace!=nullptr;
     Value units=Value::array();
     Value out=Value::object();
     for (std::size_t index=0;index<plan.packs.size();++index) {
@@ -148,7 +148,6 @@ public:
     }
     if (traced) {
       Value index=Value::object();
-      index["schema"]="reax14-native-trace-part-v1";
       index["part"]="d3u";
       index["tokens"]=plan.tokens;
       index["temperature"]=plan.temperature;
@@ -156,7 +155,7 @@ public:
       index["hidden"]=5120;
       index["boundary"]="layers[l][q]: residual x+y after layer l's MLP at question q's last token in the packed state-once forward; final_hidden: final RMSNorm output, BF16-rounded as the readout reads it; logits: FP32 trained readout of all 255 codes before temperature";
       index["units"]=std::move(units);
-      WriteTraceIndex(plan.trace,index);
+      plan.trace->Index(index);
     }
     return out;
   }
@@ -200,9 +199,9 @@ private:
     unit["rows"]=std::move(rows);
     unit["forward_tokens"]=pack.ids.size();
     unit["state_end"]=static_cast<std::size_t>(pack.ends[0]);
-    unit["layers"]=WriteTraceArray(plan.trace,stem+"-layers.f32",residuals,{64,questions,5120});
-    unit["final_hidden"]=WriteTraceArray(plan.trace,stem+"-final_hidden.f32",Flat(hidden),{questions,5120});
-    unit["logits"]=WriteTraceArray(plan.trace,stem+"-logits.f32",Flat(logits),{questions,255});
+    unit["layers"]=plan.trace->Array(stem+"-layers.f32",residuals,{64,questions,5120});
+    unit["final_hidden"]=plan.trace->Array(stem+"-final_hidden.f32",Flat(hidden),{questions,5120});
+    unit["logits"]=plan.trace->Array(stem+"-logits.f32",Flat(logits),{questions,255});
     return unit;
   }
   std::shared_ptr<const WeightSource> source_;

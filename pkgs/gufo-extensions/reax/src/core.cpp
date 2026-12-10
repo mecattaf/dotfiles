@@ -4,12 +4,10 @@
 #include "core.hpp"
 
 #include <algorithm>
-#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <mutex>
 #include <numeric>
 #include <set>
@@ -212,36 +210,6 @@ bool Visible(const Token& query, const Token& key, Attention attention,
   }
   if (attention == Attention::kD3Linear) return key.position <= query.position;
   return true;
-}
-
-Value WriteTraceArray(const std::filesystem::path& directory,
-                      const std::string& file, std::span<const float> values,
-                      const std::vector<std::size_t>& shape) {
-  static_assert(std::endian::native == std::endian::little,
-                "REAX trace files are little-endian float32");
-  std::size_t count = 1;
-  for (const auto extent : shape) count *= extent;
-  if (shape.empty() || count != values.size())
-    throw std::logic_error("REAX trace array does not match its shape: " + file);
-  std::ofstream output(directory / file, std::ios::binary | std::ios::trunc);
-  output.write(reinterpret_cast<const char*>(values.data()),
-               static_cast<std::streamsize>(values.size_bytes()));
-  output.close();
-  if (!output) throw std::runtime_error("cannot write REAX trace file " + (directory / file).string());
-  Value entry = Value::object();
-  entry["file"] = file;
-  entry["dtype"] = "<f4";
-  Value dimensions = Value::array();
-  for (const auto extent : shape) dimensions.push_back(extent);
-  entry["shape"] = std::move(dimensions);
-  return entry;
-}
-
-void WriteTraceIndex(const std::filesystem::path& directory, const Value& index) {
-  std::ofstream output(directory / "index.json", std::ios::binary | std::ios::trunc);
-  output << index.dump() << '\n';
-  output.close();
-  if (!output) throw std::runtime_error("cannot write REAX trace index in " + directory.string());
 }
 
 namespace {

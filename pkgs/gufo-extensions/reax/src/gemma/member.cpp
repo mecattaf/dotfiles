@@ -104,7 +104,7 @@ class GemmaMember final : public Member {
       scoped=std::make_unique<Engine>(source_,capacity);
       engine=scoped.get();
     }
-    const bool traced=!plan->trace.empty();
+    const bool traced=plan->trace!=nullptr;
     Value units=Value::array();
     Value out=Value::object();
     for(std::size_t index=0;index<plan->sequences.size();++index) {
@@ -123,14 +123,13 @@ class GemmaMember final : public Member {
     }
     if(traced) {
       Value index=Value::object();
-      index["schema"]="reax14-native-trace-part-v1";
       index["part"]=name_;
       index["tokens"]=plan->tokens;
       index["layers"]=60;
       index["hidden"]=5376;
       index["boundary"]="layers[l]: decoder layer l output (after post-feed-forward norm, residual add and layer scale) at the virtual branch's marker row; final_hidden: final norm output at that row, FP32 before the readout's BF16 rounding; logits: BF16(final_hidden) @ F32 trained head for all 255 codes before softcap 30 and temperature";
       index["units"]=std::move(units);
-      WriteTraceIndex(plan->trace,index);
+      plan->trace->Index(index);
     }
     return out;
   }
@@ -165,9 +164,9 @@ class GemmaMember final : public Member {
       unit["virtual_tokens"]=static_cast<std::size_t>(trace.virtual_tokens);
       unit["virtual_shared_rows"]=static_cast<std::size_t>(trace.shared_rows);
       unit["virtual_marker_row"]=static_cast<std::size_t>(trace.marker);
-      unit["layers"]=WriteTraceArray(plan.trace,stem+"-layers.f32",trace.layers,{60,5376});
-      unit["final_hidden"]=WriteTraceArray(plan.trace,stem+"-final_hidden.f32",trace.final_hidden,{5376});
-      unit["logits"]=WriteTraceArray(plan.trace,stem+"-logits.f32",trace.logits,{255});
+      unit["layers"]=plan.trace->Array(stem+"-layers.f32",trace.layers,{60,5376});
+      unit["final_hidden"]=plan.trace->Array(stem+"-final_hidden.f32",trace.final_hidden,{5376});
+      unit["logits"]=plan.trace->Array(stem+"-logits.f32",trace.logits,{255});
       units.push_back(std::move(unit));
     }
   }

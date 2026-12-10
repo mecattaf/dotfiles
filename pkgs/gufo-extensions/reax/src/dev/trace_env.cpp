@@ -5,14 +5,73 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace reax::dev {
+Value WriteTraceArray(const std::filesystem::path& directory,
+                      const std::string& file, std::span<const float> values,
+                      const std::vector<std::size_t>& shape) {
+  static_assert(std::endian::native == std::endian::little,
+                "REAX trace files are little-endian float32");
+  std::size_t count = 1;
+  for (const auto extent : shape) count *= extent;
+  if (shape.empty() || count != values.size())
+    throw std::logic_error("REAX trace array does not match its shape: " + file);
+  std::ofstream output(directory / file, std::ios::binary | std::ios::trunc);
+  output.write(reinterpret_cast<const char*>(values.data()),
+               static_cast<std::streamsize>(values.size_bytes()));
+  output.close();
+  if (!output) throw std::runtime_error("cannot write REAX trace file " + (directory / file).string());
+  Value entry = Value::object();
+  entry["file"] = file;
+  entry["dtype"] = "<f4";
+  Value dimensions = Value::array();
+  for (const auto extent : shape) dimensions.push_back(extent);
+  entry["shape"] = std::move(dimensions);
+  return entry;
+}
+
+void WriteTraceIndex(const std::filesystem::path& directory, const Value& index) {
+  std::ofstream output(directory / "index.json", std::ios::binary | std::ios::trunc);
+  output << index.dump() << '\n';
+  output.close();
+  if (!output) throw std::runtime_error("cannot write REAX trace index in " + directory.string());
+}
+
+namespace {
+class DirectorySink final : public TraceSink {
+public:
+  explicit DirectorySink(std::filesystem::path directory) : directory_(std::move(directory)) {}
+  Value Array(const std::string& file, std::span<const float> values,
+              const std::vector<std::size_t>& shape) override {
+    return WriteTraceArray(directory_, file, values, shape);
+  }
+  // The part schema first, then the member's fields in its own order (the
+  // files members wrote before the sink existed).
+  void Index(const Value& index) override {
+    Value out = Value::object();
+    out["schema"] = "reax14-native-trace-part-v1";
+    for (const auto& [key, value] : index.members()) out[key] = value;
+    WriteTraceIndex(directory_, out);
+  }
+
+private:
+  std::filesystem::path directory_;
+};
+}  // namespace
+
+std::shared_ptr<TraceSink> DirectoryTraceSink(const std::filesystem::path& directory) {
+  return std::make_shared<DirectorySink>(directory);
+}
+
 namespace {
 // Decisions traced or not by any runner of this process (names directories).
 std::atomic<std::size_t> decisions{0};
@@ -50,8 +109,9 @@ public:
       Value entry = Value::object();
       entry["tokens"] = part.plan->tokens;
       if (part.plan->tokens <= kTraceTokens) {
-        part.plan->trace = directory_ / part.name;
-        std::filesystem::create_directory(part.plan->trace);
+        const auto directory = directory_ / part.name;
+        std::filesystem::create_directory(directory);
+        part.plan->trace = DirectoryTraceSink(directory);
         entry["index"] = part.name + "/index.json";
       } else {
         entry["skipped"] = "more than " + std::to_string(kTraceTokens) + " official tokens";

@@ -50,13 +50,12 @@ public:
   reax::Value Run(const reax::MemberPlan& plan) override {
     calls_->push_back("run:" + name_);
     if (fail_) throw std::runtime_error("native member execution failed");
-    if (!plan.trace.empty()) {
+    if (plan.trace) {
       calls_->push_back("trace:" + name_);
-      if (!std::filesystem::is_directory(plan.trace)) throw std::runtime_error("trace directory missing");
       const std::array<float, 6> values{1, 2, 3, 4, 5, 6};
       auto index = reax::Value::object();
-      index["array"] = reax::WriteTraceArray(plan.trace, "a.f32", values, {2, 3});
-      reax::WriteTraceIndex(plan.trace, index);
+      index["array"] = plan.trace->Array("a.f32", values, {2, 3});
+      plan.trace->Index(index);
     }
     return result_;
   }
@@ -179,6 +178,10 @@ int main() {
   Check(index.find("parts")->find("d3u")->find("skipped") != nullptr);
   Check(std::filesystem::file_size(traced / "karpo" / "a.f32") == 24);
   Check(ReadJson(traced / "karpo" / "index.json").find("array")->find("shape")->size() == 2);
+  // The sink adds the part schema ahead of the member's own fields.
+  Check(ReadJson(traced / "karpo" / "index.json").member_str("schema") ==
+        "reax14-native-trace-part-v1");
+  Check(ReadJson(traced / "karpo" / "index.json").members().front().first == "schema");
   Check(!std::filesystem::exists(traced / "d3u"));
   Check(std::count(calls.begin(), calls.end(), std::string("trace:d3u")) == 0);
   Check(std::count(calls.begin(), calls.end(), std::string("trace:utopia")) == 1);
@@ -193,7 +196,7 @@ int main() {
   Check(!runner->Decide(many).find("provenance")->find("trace"));
   for (const auto& call : calls) Check(call.rfind("trace:", 0) != 0);
   Throws([&]{ const std::array<float, 2> two{1, 2};
-              (void)reax::WriteTraceArray(traces, "bad.f32", two, {3}); });
+              (void)reax::dev::WriteTraceArray(traces, "bad.f32", two, {3}); });
   ::unsetenv("REAX_TRACE_DIR");
 
   // Component mode: one member, per-request refusals keep the session alive.

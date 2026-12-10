@@ -4,8 +4,11 @@
 #pragma once
 
 #include <cstddef>
+#include <filesystem>
 #include <memory>
 #include <span>
+#include <string>
+#include <vector>
 
 #include "core.hpp"
 
@@ -24,4 +27,14 @@ std::unique_ptr<RequestDiagnostics> TraceRequest(
     std::span<const PlannedPart> parts);
 // TraceRequest as the ensemble runner's diagnostics hook.
 DiagnosticsHook TraceHook();
+
+// Raw little-endian float32 (C order) diagnostic arrays: writes values to
+// directory/file and returns its index entry {"file", "dtype", "shape"}.
+Value WriteTraceArray(const std::filesystem::path& directory,
+                      const std::string& file, std::span<const float> values,
+                      const std::vector<std::size_t>& shape);
+void WriteTraceIndex(const std::filesystem::path& directory, const Value& index);
+// A member's TraceSink over a fresh directory: Array writes raw files there,
+// Index writes index.json with the part schema reax14-native-trace-part-v1.
+std::shared_ptr<TraceSink> DirectoryTraceSink(const std::filesystem::path& directory);
 }  // namespace reax::dev
