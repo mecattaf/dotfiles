@@ -11,7 +11,7 @@ CURL=${CURL:-/run/current-system/sw/bin/curl}
 JQ=${JQ:-/etc/profiles/per-user/tom/bin/jq}
 FLOCK=${FLOCK:-/run/current-system/sw/bin/flock}
 PYTHON3=${PYTHON3:-/etc/profiles/per-user/tom/bin/python3}
-LOCK=/var/tmp/gufo-unlimited-svg/gpu.lock
+LOCK=$Q/gpu.lock   # the kit's own lock (the earlier shared lock directory was removed on 2026-12-10)
 GTT=/sys/class/drm/card1/device/mem_info_gtt_used
 VRAM=/sys/class/drm/card1/device/mem_info_vram_used
 case "$STEP" in *[!A-Za-z0-9._-]*|"") echo "bad step id" >&2; exit 2;; esac
@@ -60,7 +60,7 @@ n=$(swapn) || refuse "cannot query llama-swap /running"
 a=$(avail); [ "$a" -ge "$NEED" ] || refuse "MemAvailable ${a} GiB < need $NEED GiB"
 g=$(cat "$GTT" 2>/dev/null) || refuse "cannot read GTT counter"
 [ "$g" -lt $((2*1024*1024*1024)) ] || refuse "GTT used $g >= 2 GiB"
-[ -e "$LOCK" ] || refuse "lock file missing"
+[ -e "$LOCK" ] || : > "$LOCK" || refuse "cannot create lock file"
 
 # 2. LOCK inside isolation; busy means stop
 exec 9<>"$LOCK"

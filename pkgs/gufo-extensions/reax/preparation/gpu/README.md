@@ -13,4 +13,4 @@ Launch from NAS (stage the kit at `/tmp/reax-gpu-qualification/run/`; payload en
 
 Payloads: `decide_jsonl.sh` (+ `decide_driver.py`, resumable), `serve_eval.sh` (port 18814, frozen evaluator),
 `torch_ref.sh`. Tool paths (curl, jq, flock, python3) are absolute defaults overridable by env.
-The lock path appears only inside `gpu_job.sh` text. Do not rename these scripts to gpu_step.sh, xc_gstep.sh or chain-*.sh.
+The lock is `/tmp/reax-gpu-qualification/gpu.lock` (created on demand). Do not rename these scripts to gpu_step.sh, xc_gstep.sh or chain-*.sh.
