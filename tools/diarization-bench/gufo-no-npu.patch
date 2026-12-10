@@ -1,0 +1,126 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -76,6 +76,8 @@
+ pkg_check_modules(WEBP REQUIRED IMPORTED_TARGET libwebp)
+ # Extension-only libraries come from each selected extension's manifest
+ # `packages` (gufo_build_discovered_extensions).
++option(ENGINE_ENABLE_NPU "Build the XDNA NPU runtime and designs" ON)
++if (ENGINE_ENABLE_NPU)
+ # The NPU runtime only needs XRT's coreutil library. Import it directly:
+ # XRT's package config validates every exported target, including optional
+ # static OpenCL libraries that may not be installed. On Windows, use XRT from
+@@ -112,6 +114,7 @@
+ endif()
+ unset(_GUFO_XRT_PREFIXES)
+ unset(_GUFO_XRT_CONFIG_PREFIX)
++endif()
+ set(GUFO_FFMPEG_EXECUTABLE "ffmpeg" CACHE STRING
+   "FFmpeg executable used for generated media")
+ set(GUFO_FFPROBE_EXECUTABLE "ffprobe" CACHE STRING
+@@ -425,11 +428,13 @@
+ 
+ add_subdirectory(src/platform/os)
+ add_subdirectory(src/platform/ffi/rust_bundle)
++if (ENGINE_ENABLE_NPU)
+ # The in-tree NPU designs, compiled with IRON when available (or prebuilt) and
+ # installed to share/gufo/npu/<name>, where gufo::npu::FindDesign looks for them.
+ include(cmake/GufoNpuDesigns.cmake)
+ include(cmake/GufoNpuDesignList.cmake)
+ add_subdirectory(src/platform/npu)
++endif()
+ 
+ add_library(gufo_core STATIC
+   src/formats/base64/cpp/base64.cpp
+@@ -451,8 +456,12 @@
+   src/formats/audio_decode/cpp/audio.cpp
+ )
+ target_include_directories(gufo_core PUBLIC ${CMAKE_SOURCE_DIR})
+-target_link_libraries(gufo_core PUBLIC gufo_platform gufo_npu ICU::uc ICU::i18n
++target_link_libraries(gufo_core PUBLIC gufo_platform ICU::uc ICU::i18n
+   Threads::Threads gufo_json gufo_safetensors gufo_rust PkgConfig::WEBP)
++if (ENGINE_ENABLE_NPU)
++  target_link_libraries(gufo_core PUBLIC gufo_npu)
++  target_compile_definitions(gufo_core PUBLIC ENGINE_ENABLE_NPU=1)
++endif()
+ 
+ # Family libraries come before the model that needs them; they may depend on
+ # gufo_core and on each other, never on a model directory.
+@@ -1984,6 +1993,7 @@
+       ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:platform_library_fixture>")
+   endif()
+ 
++  if (ENGINE_ENABLE_NPU)
+   add_library(npu_dispatch_fixture SHARED tests/platform/npu/npu_dispatch_fixture.cpp)
+   set_target_properties(npu_dispatch_fixture PROPERTIES
+     WINDOWS_EXPORT_ALL_SYMBOLS ON
+@@ -2020,6 +2030,8 @@
+     add_dependencies(npu_bfp_device_test npu_design_bfpgemm)
+     add_test(NAME npu_bfp_device_test COMMAND npu_bfp_device_test "${bfpgemm_NPU_DIR}")
+     set_tests_properties(npu_bfp_device_test PROPERTIES LABELS "npu" SKIP_RETURN_CODE 77)
++  endif()
++
+   endif()
+ 
+   # the publish suite drives descriptors through dup2
+diff --git a/src/families/qwen/CMakeLists.txt b/src/families/qwen/CMakeLists.txt
+--- a/src/families/qwen/CMakeLists.txt
++++ b/src/families/qwen/CMakeLists.txt
+@@ -42,7 +42,9 @@
+   add_subdirectory(qwen4exp_kernels)
+ endif()
+ add_subdirectory(qwen4exp_engine)
+-add_subdirectory(npu)
++if (ENGINE_ENABLE_NPU)
++  add_subdirectory(npu)
++endif()
+ if (BUILD_TESTING OR GUFO_BUILD_TOOLS)
+   add_subdirectory(bench)
+ endif()
+@@ -56,8 +58,10 @@
+ target_link_libraries(gufo_qwen_family INTERFACE
+   $<LINK_ONLY:gufo_qwen_config>
+   $<LINK_ONLY:gufo_qwen_text>
+-  $<LINK_ONLY:gufo_qwen_vision>
+-  $<LINK_ONLY:gufo_qwen_npu>)
++  $<LINK_ONLY:gufo_qwen_vision>)
++if (ENGINE_ENABLE_NPU)
++  target_link_libraries(gufo_qwen_family INTERFACE $<LINK_ONLY:gufo_qwen_npu>)
++endif()
+ if (ENGINE_ENABLE_HIP)
+   target_link_libraries(gufo_qwen_family INTERFACE $<LINK_ONLY:gufo_qwen_kernels>)
+ endif()
+diff --git a/src/cli/diagnose/diagnose.cpp b/src/cli/diagnose/diagnose.cpp
+--- a/src/cli/diagnose/diagnose.cpp
++++ b/src/cli/diagnose/diagnose.cpp
+@@ -11,7 +11,9 @@
+ #include <vector>
+ 
+ #include "src/cli/extension_diagnostics.hpp"
++#if defined(ENGINE_ENABLE_NPU)
+ #include "src/platform/npu/npu.hpp"
++#endif
+ #include "src/runtime/diagnostics/allocation_benchmark.hpp"
+ #include "src/runtime/diagnostics/artifact_validator.hpp"
+ #include "src/runtime/diagnostics/bandwidth.hpp"
+@@ -191,6 +193,8 @@
+   if (section == "all" || section == "npu" || section == "inventory") {
+     diagnostics::DiagnosticCheck check;
+     check.name = "npu";
++
++#if defined(ENGINE_ENABLE_NPU)
+     const auto devices = npu::ProbeDevices();
+     check.details["devices"] = std::to_string(devices.size());
+     if (devices.empty()) {
+@@ -213,6 +217,11 @@
+                         " found, but XRT cannot open it: " + e.what();
+       }
+     }
++
++#else
++    check.status = diagnostics::DiagnosticStatus::kWarn;
++    check.message = "NPU support disabled at build time";
++#endif
+     report.AddCheck(std::move(check));
+   }
+ 

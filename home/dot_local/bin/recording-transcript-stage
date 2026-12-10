@@ -97,6 +97,13 @@ def publish(source, root=None):
         structured = json.loads(contents["transcript.json"])
         if not isinstance(structured, dict) or structured.get("manifest") != manifest:
             raise ValueError("Gufo structured transcript and completion manifest disagree")
+        if any(key not in structured for key in ("text", "segments", "words")):
+            raise ValueError("Gufo structured transcript lacks its complete payload")
+        payload = json.dumps({key: structured[key] for key in ("text", "segments", "words")},
+                             ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                             allow_nan=False).encode("utf-8")
+        if hashlib.sha256(payload).hexdigest() != manifest.get("structured_payload_sha256"):
+            raise ValueError("Gufo structured payload does not match its completion digest")
     elif manifest.get("backend") == "gufo":
         raise ValueError("Gufo candidate artifacts are not canonical call completion")
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}

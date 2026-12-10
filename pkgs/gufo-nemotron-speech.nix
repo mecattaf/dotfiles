@@ -6,6 +6,8 @@
 let
   corePatch = ../tools/diarization-bench/gufo-segments.patch;
   corePatchSha256 = builtins.hashFile "sha256" corePatch;
+  noNpuPatch = ../tools/diarization-bench/gufo-no-npu.patch;
+  noNpuPatchSha256 = builtins.hashFile "sha256" noNpuPatch;
   extension = {
     outPath = ./gufo-extensions/nemotron-transcribe;
     rev = extensionRevision;
@@ -18,14 +20,22 @@ let
     # permanently retired; do not inherit Gufo's default XRT/IRON scope.
     xrt = null;
     iron = null;
-    revision = "${gufo.revision}-nemotron-${builtins.substring 0 12 corePatchSha256}";
+    revision = "${gufo.revision}-nemotron-${builtins.substring 0 12 corePatchSha256}-nonpu-${
+      builtins.substring 0 12 noNpuPatchSha256
+    }";
   };
 in
 base.overrideAttrs (old: {
   pname = "gufo-nemotron-speech";
-  patches = (old.patches or [ ]) ++ [ corePatch ];
+  patches = (old.patches or [ ]) ++ [
+    corePatch
+    noNpuPatch
+  ];
   buildInputs = (old.buildInputs or [ ]) ++ [ nemo-speech-cpp ];
-  cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DENGINE_ENABLE_HIP=OFF" ];
+  cmakeFlags = (old.cmakeFlags or [ ]) ++ [
+    "-DENGINE_ENABLE_HIP=OFF"
+    "-DENGINE_ENABLE_NPU=OFF"
+  ];
 
   doCheck = true;
   checkPhase = ''
@@ -37,7 +47,7 @@ base.overrideAttrs (old: {
   '';
 
   passthru = (old.passthru or { }) // {
-    inherit corePatchSha256 extensionRevision;
+    inherit corePatchSha256 noNpuPatchSha256 extensionRevision;
     nativeSpeechSdk = nemo-speech-cpp;
     speechBackend = "vulkan";
   };

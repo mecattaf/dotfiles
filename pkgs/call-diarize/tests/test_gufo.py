@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from call_diarize.cli import execute, parser
-from call_diarize.gufo import output_token_budget, transcriptions_url, validate_response
+from call_diarize.gufo import output_token_budget, structured_payload_sha256, transcriptions_url, validate_response
 from call_diarize.pipeline import load_json
 
 
@@ -140,6 +140,36 @@ class GufoTests(unittest.TestCase):
         del value["word_timestamp_source"]
         with self.assertRaisesRegex(ValueError, "timestamp provenance"):
             validate_response(value, 2)
+
+    def test_native_word_points_remain_exact_and_qualified_but_activity_points_fail(self):
+        value = response()
+        value["words"][0]["end"] = value["words"][0]["start"]
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["words"], value["words"])
+        self.assertTrue(artifact["manifest"]["qualified"])
+        self.assertEqual(artifact["manifest"]["point_timestamp_words"], 1)
+        self.assertIn("point timestamps (start equals end)", (output / "review-queue.md").read_text())
+        value["segments"][0]["end"] = value["segments"][0]["start"]
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            validate_response(value, 2)
+
+    def test_structured_payload_is_digest_bound_and_resumed_tampering_is_rejected(self):
+        with server(response()) as (endpoint, received, _):
+            args = self.args(endpoint)
+            self.assertEqual(self.execute(args), 0)
+            output = self.call_dir / "gufo-candidate"
+            artifact = load_json(output / "transcript.json")
+            digest = artifact["manifest"]["structured_payload_sha256"]
+            self.assertEqual(digest, structured_payload_sha256(artifact))
+            artifact["words"][0]["speaker"] = "different speaker"
+            self.assertNotEqual(digest, structured_payload_sha256(artifact))
+            (output / "transcript.json").write_text(json.dumps(artifact))
+            with self.assertRaisesRegex(RuntimeError, "different inputs/options"):
+                self.execute(args)
+            self.assertEqual(len(received), 1)
 
     def test_config_and_same_size_same_mtime_input_mutation_cannot_reuse_evidence(self):
         with server(response()) as (endpoint, received, _):

@@ -125,7 +125,7 @@ def validate_response(value: Any, duration: float) -> dict[str, Any]:
             if not isinstance(entry, dict) or not isinstance(entry.get(text_key), str):
                 raise ValueError(f"Gufo {name} have an invalid text field")
             start, end = _number(entry.get("start"), "start"), _number(entry.get("end"), "end")
-            if start < 0 or end <= start or end > duration + 1e-6:
+            if start < 0 or end < start or (name == "segments" and end == start) or end > duration + 1e-6:
                 raise ValueError(f"Gufo {name} contain out-of-recording or reversed bounds")
             if "speaker" in entry and (not isinstance(entry["speaker"], str) or not entry["speaker"].strip()):
                 raise ValueError("Gufo speaker IDs must be nonempty anonymous strings")
@@ -215,6 +215,14 @@ def _write_once(path: Path, value: Any) -> None:
         write_json_exclusive(path, value)
 
 
+def structured_payload_sha256(payload: dict[str, Any]) -> str:
+    """Bind only transcript data; the embedded manifest contains this digest."""
+    encoded = json.dumps({key: payload[key] for key in ("text", "segments", "words")},
+                         ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                         allow_nan=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def execute(args, hotwords: str) -> int:
     call_dir = args.call_dir.expanduser().resolve()
     audio = call_dir / "mix.wav"
@@ -288,6 +296,9 @@ def execute(args, hotwords: str) -> int:
     if observed_revision is not None and observed_revision != args.asr_revision:
         reasons.append("The service-observed revision differs from the configured revision identity.")
     qualified = gpu_backed and not reasons
+    payload = {"text": value["text"], "segments": value.get("segments", []),
+               "words": value.get("words", [])}
+    point_words = sum(word["start"] == word["end"] for word in payload["words"])
     manifest = {"schema": 1, "pipeline_version": __version__, "backend": "gufo",
                 "asr_model": args.asr_model, "inference_endpoint": endpoint,
                 "configured_revision": args.asr_revision, "observed_revision": observed_revision,
@@ -296,7 +307,9 @@ def execute(args, hotwords: str) -> int:
                 "inference_provenance": value.get("inference_provenance"),
                 "segment_timestamp_source": value.get("segment_timestamp_source"),
                 "word_timestamp_source": value.get("word_timestamp_source"),
-                "review_reasons": reasons, "http": cached["http"]}
+                "review_reasons": reasons, "http": cached["http"],
+                "point_timestamp_words": point_words,
+                "structured_payload_sha256": structured_payload_sha256(payload)}
     transcript = ["# Call transcript", "", f"Gufo model: `{args.asr_model}`. "
                   + ("Verified GPU execution." if gpu_backed else "Candidate: GPU execution remains unverified."), "",
                   "The timed transcript uses anonymous acoustic speaker labels. Consecutive words with the same label "
@@ -317,6 +330,9 @@ def execute(args, hotwords: str) -> int:
                        "has not been established.", "", raw_fence + "text", value["text"], raw_fence, ""])
     review = ["# Call transcript review queue", "", "Source recordings and raw responses are unchanged.", ""]
     review.extend(["- " + reason for reason in reasons] or ["No model-reported completeness, alignment or GPU-provenance failures."])
+    if point_words:
+        review.extend(["", f"{point_words} aligned word(s) have point timestamps (start equals end). "
+                       "These native alignment positions are retained exactly; no duration was invented."])
     if any(key in value for key in ("incomplete", "unaligned_words", "timestamp_failure_reason")):
         review.extend(["", "Alignment failures have no invented time range. Native gaps between speaker turns can be silence."])
     rendered = {name: "\n".join(lines).rstrip() + "\n"
@@ -331,8 +347,7 @@ def execute(args, hotwords: str) -> int:
         path = output / name
         if path.exists() and path.read_text() != text and not args.force:
             raise RuntimeError(f"refusing to overwrite existing file: {path}")
-    _write_once(output / "transcript.json", {"text": value["text"], "segments": value.get("segments", []),
-                                           "words": value.get("words", []), "manifest": manifest})
+    _write_once(output / "transcript.json", {**payload, "manifest": manifest})
     for name, text in rendered.items():
         path = output / name
         if not path.exists() or path.read_text() != text:

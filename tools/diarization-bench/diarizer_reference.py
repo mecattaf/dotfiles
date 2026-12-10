@@ -48,6 +48,7 @@ def run(args, result, emit):
     if args.device == "cuda" and (not torch.version.hip or not torch.cuda.is_available()):
         raise RuntimeError("requested ROCm GPU is unavailable; no CPU fallback")
     dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[args.dtype]
+    torch.manual_seed(42)
     audio, duration, audio_metadata = load_pcm(args.audio, 16000)
     result["audio_duration"] = duration
     load_started = time.monotonic()
@@ -76,11 +77,14 @@ def run(args, result, emit):
                    transformers_reference=TRANSFORMERS_REFERENCE,
                    device=torch.cuda.get_device_name() if args.device == "cuda" else "cpu",
                    dtype=args.dtype, attention="sdpa", threshold=args.threshold,
+                   seed=42,
                    load_seconds=time.monotonic() - load_started,
                    unexpected_checkpoint_keys=len(loading.get("unexpected_keys", [])),
                    postprocessing="Transformers processor.extract_speaker_dict threshold",
                    streaming_mode=args.streaming_mode if args.mode == "live" else None,
                    input_buffer_ms=processor.streaming_latency_ms if args.mode == "live" else None)
+    runtime["offline_geometry"] = {key: getattr(model.config, key) for key in (
+        "chunk_length", "chunk_right_context", "fifo_length", "speaker_cache_update_period")}
     frame_seconds = processor.feature_extractor.hop_length / processor.feature_extractor.sampling_rate
     inference_started = time.monotonic()
     compute_seconds = 0.0

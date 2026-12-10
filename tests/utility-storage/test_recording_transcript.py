@@ -118,11 +118,15 @@ class TranscriptPublicationTests(unittest.TestCase):
         }
         raw = source / ('asr-raw-gufo' if canonical else 'asr-raw')
         raw.mkdir(exist_ok=True)
-        (raw / 'manifest.json').write_text(json.dumps(manifest))
-        (source / 'transcript.json').write_text(json.dumps({
+        payload = {
             'text': 'hello.', 'words': [{'word': 'hello.', 'start': 0, 'end': 1, 'speaker': 'slot:0'}],
-            'segments': [{'text': '', 'start': 0, 'end': 1, 'speaker': 'slot:0'}], 'manifest': manifest,
-        }))
+            'segments': [{'text': '', 'start': 0, 'end': 1, 'speaker': 'slot:0'}],
+        }
+        manifest['structured_payload_sha256'] = hashlib.sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False
+        ).encode('utf-8')).hexdigest()
+        (raw / 'manifest.json').write_text(json.dumps(manifest))
+        (source / 'transcript.json').write_text(json.dumps({**payload, 'manifest': manifest}))
         return manifest
 
     def test_qualified_gufo_snapshot_selects_native_manifest_and_preserves_structured_words(self):
@@ -174,6 +178,22 @@ class TranscriptPublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'candidate artifacts'):
             publisher.publish(candidate, self.output)
         self.assertFalse(self.output.exists())
+
+    def test_gufo_payload_tampering_is_rejected_even_with_unchanged_embedded_manifest(self):
+        for field in ('text', 'words', 'segments'):
+            with self.subTest(field=field):
+                self.gufo_fixture()
+                path = self.source / 'transcript.json'
+                structured = json.loads(path.read_text())
+                if field == 'text':
+                    structured[field] = 'different lexical output'
+                else:
+                    structured[field][0]['speaker'] = 'different speaker'
+                    structured[field][0]['end'] = 999
+                path.write_text(json.dumps(structured))
+                with self.assertRaisesRegex(ValueError, 'completion digest'):
+                    publisher.publish(self.source, self.output)
+                self.assertFalse(self.output.exists())
 
     @unittest.skipUnless(os.environ.get('RECORDING_STAGE_BIN'), 'built package CLI not supplied')
     def test_packaged_cli_resolves_local_storage_and_reuses_exact_receipt(self):

@@ -7,7 +7,6 @@ terminates only its child server; no installed service is changed.
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import socket

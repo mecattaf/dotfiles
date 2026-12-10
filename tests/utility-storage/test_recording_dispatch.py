@@ -73,6 +73,48 @@ class RecordingDispatchTests(unittest.TestCase):
                                          for command in self.commands))
                 self.assertEqual((self.source / 'mix.wav').read_bytes(), b'original recording')
 
+    def test_candidate_status_returns_evidence_without_publication_and_preserves_nonzero(self):
+        def candidate(command, *, check):
+            self.fake_run(command, check=check)
+            if command[0] == 'fleet-exec':
+                raise subprocess.CalledProcessError(2, command)
+            if command[0] == 'rsync' and command[-1] == str(self.source) + '/':
+                (self.source / 'gufo-candidate').mkdir()
+                (self.source / 'gufo-candidate/review-queue.md').write_text('Incomplete alignment')
+
+        with self.assertRaises(subprocess.CalledProcessError) as raised:
+            module.dispatch(self.source, ['--asr-backend', 'gufo'], candidate)
+        self.assertEqual(raised.exception.returncode, 2)
+        self.assertTrue((self.source / 'gufo-candidate/review-queue.md').exists())
+        self.assertEqual([item[0] for item in self.commands], ['ssh', 'rsync', 'fleet-exec', 'rsync', 'ssh'])
+        self.assertEqual(self.commands[-1][-4:], ['rm', '-rf', '--', self.commands[0][-1]])
+
+    def test_candidate_copyback_failure_retains_compute_evidence(self):
+        def candidate_failed_return(command, *, check):
+            self.fake_run(command, check=check)
+            if command[0] == 'fleet-exec':
+                raise subprocess.CalledProcessError(2, command)
+            if command[0] == 'rsync' and command[-1] == str(self.source) + '/':
+                raise subprocess.CalledProcessError(23, command)
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), self.assertRaises(subprocess.CalledProcessError) as raised:
+            module.dispatch(self.source, [], candidate_failed_return)
+        self.assertEqual(raised.exception.returncode, 23)
+        self.assertIn('Compute scratch retained', stderr.getvalue())
+        self.assertFalse(any('rm' in command for command in self.commands))
+
+    def test_remote_output_directory_must_be_call_relative_including_argparse_abbreviations(self):
+        for option in ('--gufo-output-dir', '--gufo-out', '--g'):
+            for path in ('/tmp/unreturned', '../outside', 'nested/../../outside', '~/outside', ''):
+                with self.subTest(option=option, path=path), self.assertRaisesRegex(ValueError, 'recording'):
+                    module.dispatch(self.source, [option + '=' + path], self.fake_run)
+        with self.assertRaisesRegex(ValueError, 'requires'):
+            module.dispatch(self.source, ['--gufo-output-dir'], self.fake_run)
+        self.assertFalse(self.commands)
+        module.dispatch(self.source, ['--gufo-output-dir', 'gufo-candidate'], self.fake_run)
+        self.assertIn('gufo-candidate', self.commands[2])
+
     def test_returned_completion_reaches_real_local_publisher_before_scratch_cleanup(self):
         output = self.source.parent / 'private transcripts'
 
