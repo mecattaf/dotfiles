@@ -26,7 +26,7 @@
     }
   },
   "published_run_token_parity_stand_in": {
-    "note": "The frozen P-set manifest from S2 did not exist yet (tests/reax-decision/public/manifests empty). Stand-in: 293 rows of the published run (every 470th row of 140,620, status ok, proxy_tokens<=6000), compared to raw_output.parts.<part>.tokens. Re-run on the frozen P-set rows by the same command once S2 publishes pset.requests.jsonl.",
+    "note": "Earlier stand-in run before the S2 manifests existed; superseded by pset_token_parity, kept as extra evidence (293 rows spread over the published run).",
     "rows": 293,
     "multi_question_rows": 37,
     "utopia_gemma": {
@@ -41,13 +41,38 @@
     }
   },
   "scripts": {
-    "d3_reference.py": "53661623f147fee2a4019e3d433bacc9e487693c6e11a33c203dd93a4022e501",
-    "gemma_reference.py": "28b8c91b4167c99a110a2d9e9f08eb10618f7c8dbb756f21244a39ca14ced417",
+    "d3_reference.py": "b3603cfacd773caa25fd5860029886e91e9f73cbd2d765d433fd469b6beb1843",
+    "gemma_reference.py": "4164bfabadb5c362197de48158febfa4701371b7cedcba58b369c727fd051cec",
     "reference-sources.json": "0b601d10112854d009583fb755fb25c7acbd88641e576dd94b03110ca7459860"
   },
   "unverified": [
     "Trace hooks (layer residuals, final hidden, 255 logits), --resume and the memory watchdog are exercised only by compile/argument checks: no weights were loaded, so the first GPU job is their first run.",
     "Gemma Tracer assumes the Gemma4 decoder layer returns a tensor or a tuple whose first item is the hidden state.",
     "D3 Tracer in state-once mode wraps StateOnce._layer/questions and the module-level state_once_batches of d3_runtime; per-row mode hooks PromptEncoder's layer calls."
-  ]
+  ],
+  "pset_token_parity": {
+    "source": "/tmp/reax-gpu-qualification/data/pset.requests.jsonl (S2 frozen 44-row P-set) vs pset.official.jsonl parts.<part>.tokens",
+    "rows": 44,
+    "rows_with_official_tokens": 40,
+    "rows_without": [
+      "d3-appliance:code",
+      "d3-appliance:billing",
+      "d3-appliance:long-summary",
+      "future-reference-request (synthetic fixtures, no published run)"
+    ],
+    "utopia_gemma": {
+      "match": 40,
+      "mismatch": 0,
+      "unsupported": 0
+    },
+    "d3u": {
+      "match": 40,
+      "mismatch": 0,
+      "unsupported": 0,
+      "definition": "official d3u tokens = sum of full per-question prompt tokens (tokens_per_row), not the state-once usage"
+    },
+    "trace_flagged_rows_in_pset": 5,
+    "note": "S2 flags 5 trace rows (plan said 6)"
+  },
+  "cli_added_for_s2_formats": "--official FILE and --trace-flagged read the S2 request/official JSONL layout (rows: id, request, trace; official: parts.<part>.tokens)"
 }

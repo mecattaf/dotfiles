@@ -87,15 +87,28 @@ def opener(path):
     return gzip.open(path, 'rt', encoding='utf-8') if str(path).endswith('.gz') else open(path, encoding='utf-8')
 
 
+def load_official(path, part):
+    """{id: official part tokens} from an official-reference JSONL (rows: id, parts.<part>.tokens)."""
+    out = {}
+    with opener(path) as f:
+        for line in f:
+            if line.strip():
+                row = json.loads(line)
+                parts = row.get('parts') or (row.get('raw_output') or {}).get('parts') or {}
+                if isinstance(parts.get(part), dict):
+                    out[str(row.get('id') or row.get('run_id'))] = parts[part].get('tokens')
+    return out
+
+
 def load_requests(paths):
     """-> list of dict(id, state, questions, golden, official_tokens)."""
     out, seen = [], set()
 
-    def add(rid, state, questions, golden=None, official=None):
+    def add(rid, state, questions, golden=None, official=None, flagged=False):
         if rid in seen:
             raise ValueError(f'duplicate request id {rid!r}')
         seen.add(rid)
-        out.append({'id': rid, 'state': state, 'questions': questions, 'golden': golden, 'official_tokens': official})
+        out.append({'id': rid, 'state': state, 'questions': questions, 'golden': golden, 'official_tokens': official, 'trace': flagged})
     for path in paths:
         path = Path(path)
         stem = path.name.split('.')[0]
@@ -105,13 +118,13 @@ def load_requests(paths):
                     if not line.strip():
                         continue
                     row = json.loads(line)
-                    body = row.get('payload', row)
+                    body = row.get('payload') or row.get('request') or row
                     rid = str(row.get('id') or row.get('run_id') or f'{stem}:{number}')
                     official = None
                     parts = (row.get('raw_output') or {}).get('parts') or row.get('parts') or {}
                     if isinstance(parts.get(PART), dict):
                         official = parts[PART].get('tokens')
-                    add(rid, body['state'], body['questions'], None, official)
+                    add(rid, body['state'], body['questions'], None, official, bool(row.get('trace')))
         else:
             data = json.loads(path.read_text(encoding='utf-8'))
             if 'cases' in data:
@@ -366,6 +379,8 @@ def main():
     p.add_argument('--requests', type=Path, action='append', default=[], help='request file, repeatable')
     p.add_argument('--request', type=Path, help='single {state, questions} JSON (legacy form)')
     p.add_argument('--trace-requests', default='', help='comma-separated request ids (or @file with one id per line)')
+    p.add_argument('--trace-flagged', action='store_true', help='also trace every request row with "trace": true')
+    p.add_argument('--official', type=Path, help='official-reference JSONL (id, parts.<part>.tokens) for token-count checks')
     p.add_argument('--trace-dir', type=Path)
     p.add_argument('--limit', type=int, help='only the first N requests (smoke tests)')
     p.add_argument('--resume', action='store_true', help='skip request ids already present in --output')
@@ -383,9 +398,16 @@ def main():
     if a.trace_requests:
         text = Path(a.trace_requests[1:]).read_text().split() if a.trace_requests.startswith('@') else a.trace_requests.split(',')
         trace_ids = {t.strip() for t in text if t.strip()}
-    if trace_ids and not a.trace_dir:
-        p.error('--trace-requests needs --trace-dir')
     requests = load_requests(paths)
+    if a.official:
+        official = load_official(a.official, PART)
+        for r in requests:
+            if r['official_tokens'] is None:
+                r['official_tokens'] = official.get(r['id'])
+    if a.trace_flagged:
+        trace_ids |= {r['id'] for r in requests if r['trace']}
+    if trace_ids and not a.trace_dir:
+        p.error('tracing needs --trace-dir')
     if a.limit:
         requests = requests[:a.limit]
     unknown = trace_ids - {r['id'] for r in requests}

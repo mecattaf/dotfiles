@@ -12,8 +12,7 @@ RELEASE=/mnt/library/weights/reax-1.4-release; TF=$PREP/vendor
 REQ=$Q/data/pset.requests.jsonl; TRACE_IDS=$Q/data/pset.trace-ids.txt
 mkdir -p "$REFS/traces"
 [ -r "$REQ" ] || { echo "missing $REQ (S2 frozen P-set requests)" >&2; exit 66; }
-TRACE=(); [ -r "$TRACE_IDS" ] && TRACE=(--trace-requests "@$TRACE_IDS" --trace-dir "$REFS/traces") \
-  || echo "WARNING: no $TRACE_IDS: running without layer traces" >&2
+TRACE=(); [ -r "$TRACE_IDS" ] && TRACE=(--trace-requests "@$TRACE_IDS")  # extra ids; rows flagged "trace": true are always traced
 case $MODE in
   d3-row)   SCRIPT=d3_reference.py;    EXTRA=(--state-once 0) ;;
   d3-state) SCRIPT=d3_reference.py;    EXTRA=(--state-once 1) ;;
@@ -23,7 +22,7 @@ esac
 cd "$PREP" || exit 65
 python3 /tmp/reax-model-prep/tools/compute_python.py "$SCRIPT" --run-gpu \
   --release "$RELEASE" --transformers-source "$TF" "${EXTRA[@]}" \
-  --requests "$REQ" "${TRACE[@]}" --resume --min-avail-gib 10 \
+  --requests "$REQ" --official "$Q/data/pset.official.jsonl" --trace-flagged --trace-dir "$REFS/traces" "${TRACE[@]}" --resume --min-avail-gib 10 \
   --output "$REFS/results.jsonl"
 RC=$?
 cp -f "$REFS/results.jsonl" "$REFS/results.meta.json" "$OUT/" 2>/dev/null
