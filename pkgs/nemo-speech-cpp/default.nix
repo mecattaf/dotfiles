@@ -62,6 +62,9 @@ stdenv.mkDerivation {
 
   cmakeFlags = [
     "-DCMAKE_INSTALL_LIBDIR=lib"
+    # Upstream's package config prefixes this value with PACKAGE_PREFIX_DIR.
+    # Keep it relative rather than accepting the Nix CMake hook's absolute path.
+    "-DCMAKE_INSTALL_INCLUDEDIR=include"
     "-DNEMO_SPEECH_BUILD_ASR=ON"
     "-DNEMO_SPEECH_BUILD_DIAR=ON"
     "-DNEMO_SPEECH_BUILD_SPEECHLM=ON"
@@ -87,6 +90,29 @@ stdenv.mkDerivation {
     test -f "$out/include/nemo_speech/asr.h"
     test -e "$out/lib/libnemo_speech_asr_c.so.3"
     grep -Fx '#define NEMO_SPEECH_ASR_SDK_ABI_VERSION 3' "$out/include/nemo_speech/asr.h"
+  '';
+
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    mkdir -p "$TMPDIR/nemo-sdk-consumer"
+    cat > "$TMPDIR/nemo-sdk-consumer/CMakeLists.txt" <<'EOF'
+    cmake_minimum_required(VERSION 3.20)
+    project(NeMoSdkConsumer LANGUAGES CXX)
+    find_package(NeMoSpeech 0.3.1 EXACT CONFIG REQUIRED COMPONENTS ASR)
+    add_executable(sdk_consumer sdk_consumer.cpp)
+    target_link_libraries(sdk_consumer PRIVATE NeMoSpeech::ASR)
+    EOF
+    cat > "$TMPDIR/nemo-sdk-consumer/sdk_consumer.cpp" <<'EOF'
+    #include <nemo_speech/asr.h>
+    static_assert(NEMO_SPEECH_ASR_SDK_ABI_VERSION == 3);
+    int main() { return nemo_speech_asr_sdk_abi_version() != 3; }
+    EOF
+    cmake -S "$TMPDIR/nemo-sdk-consumer" -B "$TMPDIR/nemo-sdk-consumer/build" \
+      -DNeMoSpeech_DIR="$out/lib/cmake/NeMoSpeech"
+    # Compile/link the public consumer without loading a model or probing a GPU.
+    cmake --build "$TMPDIR/nemo-sdk-consumer/build" --parallel 1
+    runHook postInstallCheck
   '';
 
   passthru = {

@@ -1,9 +1,17 @@
 """Validate rich-event handling without loading a model or inventing identity."""
 import unittest
-from vibevoice_offline import native_segments
+from vibevoice_offline import NON_SPEECH_EVENTS, native_segments
 
 
 class RichEventsTest(unittest.TestCase):
+    def test_explicit_nonlexical_events_stay_verbatim_outside_speech(self):
+        rows = [{"Start": index, "End": index + 0.5, "Content": marker}
+                for index, marker in enumerate(sorted(NON_SPEECH_EVENTS))]
+        segments, events, invalid = native_segments(rows, 8)
+        self.assertEqual(segments, [])
+        self.assertEqual(events, rows)
+        self.assertEqual(invalid, [])
+        self.assertTrue(native_segments([{"Start": 0, "End": 1, "Content": "[Unrecognized]"}], 8)[2])
     def test_explicit_silence_needs_no_speaker_and_is_not_speech(self):
         parsed = [{"Start": 0, "End": 1, "Content": "[Silence]"},
                   {"Start": 1, "End": 2, "Speaker": 3, "Content": "silence"}]

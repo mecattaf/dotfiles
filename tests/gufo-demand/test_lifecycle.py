@@ -1,6 +1,8 @@
 """Exercise the real supervisor against disposable text/audio HTTP backends."""
 import concurrent.futures
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+import wave
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -26,7 +29,17 @@ def backend(port, marker, model):
             self.end_headers()
             self.wfile.write(json.dumps({'status': 'ready', 'data': [{'id': model}]}).encode())
         def do_POST(self):
-            data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            body = self.rfile.read(int(self.headers['Content-Length']))
+            content_type = self.headers.get('Content-Type', '')
+            if content_type.startswith('multipart/form-data;'):
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    'model': model, 'body_sha256': hashlib.sha256(body).hexdigest(),
+                    'bytes': len(body), 'content_type': content_type}).encode())
+                return
+            data = json.loads(body)
             self.send_response(200)
             if data.get('stream'):
                 self.send_header('Content-Type', 'text/event-stream')
@@ -57,7 +70,7 @@ class Lifecycle(unittest.TestCase):
         self.port = free_port()
         config = {'healthCheckTimeout': 15, 'logToStdout': 'both', 'captureBuffer': 0,
                   'performance': {'disabled': True}, 'startPort': free_port(), 'models': {}}
-        for model in ['text-a', 'text-b', 'audio']:
+        for model in ['text-a', 'text-b', 'audio', 'nemotron-3.5-transcribe']:
             import shlex
             config['models'][model] = {
                 'cmd': shlex.join([sys.executable, __file__, '--backend', '${PORT}', str(self.marker), model]),
@@ -144,6 +157,35 @@ class Lifecycle(unittest.TestCase):
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
             self.assertEqual(list(pool.map(lambda _: call(), range(2))), ['text-a', 'text-a'])
         self.assertEqual(self.marker.read_text().splitlines(), ['text-a'])
+
+    def test_speech_multipart_with_matching_model_preserves_uploaded_bytes(self):
+        # This route intentionally omits useModelName, as the native speech
+        # module does: the proxy must forward the original multipart upload.
+        model = 'nemotron-3.5-transcribe'
+        audio = io.BytesIO()
+        with wave.open(audio, 'wb') as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(bytes(range(256)) * 2)
+        boundary = 'gufo-native-speech-upload'
+        fields = [('model', model), ('response_format', 'verbose_json'),
+                  ('timestamp_granularities[]', 'segment'),
+                  ('timestamp_granularities[]', 'word')]
+        body = b''.join(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
+            for key, value in fields)
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+                 'filename="recording.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode()
+        body += audio.getvalue() + f'\r\n--{boundary}--\r\n'.encode()
+        content_type = f'multipart/form-data; boundary={boundary}'
+        request = Request(f'http://127.0.0.1:{self.port}/v1/audio/transcriptions', data=body,
+                          headers={'Content-Type': content_type})
+        with urlopen(request, timeout=10) as response:
+            result = json.load(response)
+        self.assertEqual(result, {'model': model, 'body_sha256': hashlib.sha256(body).hexdigest(),
+                                  'bytes': len(body), 'content_type': content_type})
+        self.assertEqual(self.marker.read_text().splitlines(), [model])
 
     def test_switch_waits_for_an_active_stream(self):
         with self.request(stream=True) as response:

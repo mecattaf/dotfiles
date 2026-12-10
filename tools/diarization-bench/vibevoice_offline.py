@@ -18,6 +18,9 @@ from diarizer_common import arguments, capture, load_pcm
 
 MODEL = "microsoft/VibeVoice-ASR-HF"
 REVISION = "f22241c2062b3b25272bf117397e03d73381037a"
+# Explicit nonlexical rich-output events, retained verbatim outside words-only
+# speech scoring. Unknown bracketed text is not silently treated as an event.
+NON_SPEECH_EVENTS = frozenset({"[Silence]", "[Environmental Sounds]", "[Human Sounds]", "[Music]"})
 
 
 def native_segments(parsed, duration):
@@ -30,7 +33,7 @@ def native_segments(parsed, duration):
             if (not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start
                     or end > duration + 0.02 or not isinstance(text, str)):
                 raise ValueError("invalid native segment values")
-            if text.strip() == "[Silence]":
+            if text.strip() in NON_SPEECH_EVENTS:
                 events.append(dict(item))
                 continue
             speaker = item["Speaker"]
@@ -142,7 +145,7 @@ def run(args, result, emit):
                    compute_rtf=generation_seconds / duration,
                    generated_tokens=len(ids), terminated_with_eos=terminated,
                    strict_json_complete=strict_json, invalid_segments=invalid,
-                   normalization_version=2,
+                   normalization_version=3,
                    peak_gpu_memory_bytes=torch.cuda.max_memory_allocated(),
                    peak_gpu_reserved_bytes=torch.cuda.max_memory_reserved())
     result["limitations"] = ["Timestamps are model-generated utterance boundaries, not forced-aligned word times."]

@@ -33,6 +33,7 @@ base.overrideAttrs (old: {
   ];
   buildInputs = (old.buildInputs or [ ]) ++ [ nemo-speech-cpp ];
   cmakeFlags = (old.cmakeFlags or [ ]) ++ [
+    "-DGUFO_EXTENSIONS=nemotron_transcribe"
     "-DENGINE_ENABLE_HIP=OFF"
     "-DENGINE_ENABLE_NPU=OFF"
   ];

@@ -4,7 +4,8 @@
   inputs,
 }:
 let
-  c = self.nixosConfigurations.strix-coordinator.config;
+  coordinator = self.nixosConfigurations.strix-coordinator;
+  c = coordinator.config;
   worker = self.nixosConfigurations.strix-worker.config;
   emb = models."qwen3-embedding-8b";
   embCfg = c.services.gufo-embedding;
@@ -27,6 +28,25 @@ let
       ];
     }).config;
   extra = extended.services.llama-swap.settings.models."flash-short";
+  speechArtifact = "nemotron-3.5-transcribe-iq4-nl-reference";
+  speechModel = "nemotron-3.5-transcribe";
+  speechOnly = coordinator.extendModules {
+    modules = [ { services.gufo-nemotron-speech.enable = true; } ];
+  };
+  speech = speechOnly.config;
+  speechCfg = speech.services.gufo-nemotron-speech;
+  speechRoute = speech.services.llama-swap.settings.models.${speechModel};
+  speechPackage = speechCfg.package;
+  speechProviders = builtins.filter (
+    provider: provider.id == "nemotron-transcribe"
+  ) speechPackage.extensionMetadata.providers;
+  speechProvider = builtins.head speechProviders;
+  speechCalls = speechOnly.extendModules {
+    modules = [ { services.gufo-nemotron-speech.useForCalls = true; } ];
+  };
+  speechCallPackage = speechCalls.pkgs.call-diarize;
+  speechSource = self.lib.localModelCatalog.artifacts.${speechArtifact}.source;
+  speechRevision = "${speechPackage}|${speechSource.hfUrl}@${speechSource.revision}";
   ids = [
     "Qwen-Image-2.1"
     "qwen3-asr-1.7b"
@@ -101,6 +121,59 @@ assert builtins.all (id: builtins.hasAttr id extended.services.llama-swap.settin
 assert extra.ttl == 180 && extra.capabilities.context == 32768;
 assert extra.useModelName == "flash-short";
 assert builtins.elem "qwen38-flash-next-gguf" extended.services.local-models.artifacts;
+# The unqualified offline speech route is opt-in. Importing its options cannot
+# load a model, borrow its 22 GB bundle, or replace either production package.
+assert !c.services.gufo-nemotron-speech.enable;
+assert !c.services.gufo-nemotron-speech.useForCalls;
+assert !(models ? ${speechModel});
+assert !(c.services.local-models.requirements ? gufo-nemotron-speech);
+assert !(builtins.elem speechArtifact c.services.local-models.artifacts);
+assert !worker.services.gufo-nemotron-speech.enable;
+assert !(worker.services.llama-swap.settings.models ? ${speechModel});
+assert speech.services.gufo.package.drvPath == c.services.gufo.package.drvPath;
+assert speechOnly.pkgs.call-diarize.drvPath == coordinator.pkgs.call-diarize.drvPath;
+assert builtins.removeAttrs speech.services.llama-swap.settings.models [ speechModel ] == models;
+assert !(builtins.elem speechPackage speech.environment.systemPackages);
+assert speech.services.local-models.requirements.gufo-nemotron-speech == [ speechArtifact ];
+assert
+  builtins.length (builtins.filter (id: id == speechArtifact) speech.services.local-models.artifacts)
+  == 1;
+assert speechRoute.checkEndpoint == "/ready" && speechRoute.ttl == 120;
+assert speechRoute.timeouts.responseHeader == 3600;
+assert !(speechRoute ? useModelName) && !(speechRoute ? capabilities);
+assert pkgs.lib.hasSuffix "-gufo-demand-nemotron-speech \${PORT}" speechRoute.cmd;
+assert pkgs.lib.hasPrefix "${speechPackage}/bin/gufo serve " speechCfg.command;
+assert pkgs.lib.hasInfix
+  "--host 127.0.0.1 --max-request-bytes 536870912 --port $GUFO_DEMAND_PORT asr --model /var/lib/local-models/${speechArtifact}/${speechSource.primary} --served-model-name ${speechModel} --context 73728"
+  speechCfg.command;
+# This is a tested native Vulkan SDK provider. Null XRT/IRON dependencies alone
+# are insufficient: the patched CMake NPU switch must also be explicitly off.
+assert speechPackage.checked && speechPackage.doCheck;
+assert speechPackage.xrt == null && speechPackage.iron == null;
+assert builtins.elem "-DGUFO_EXTENSIONS=nemotron_transcribe" speechPackage.cmakeFlags;
+assert builtins.elem "-DENGINE_ENABLE_HIP=OFF" speechPackage.cmakeFlags;
+assert builtins.elem "-DENGINE_ENABLE_NPU=OFF" speechPackage.cmakeFlags;
+assert builtins.elem "-DBUILD_TESTING=ON" speechPackage.cmakeFlags;
+assert builtins.elem ../../tools/diarization-bench/gufo-no-npu.patch speechPackage.patches;
+assert speechPackage.speechBackend == "vulkan";
+assert speechPackage.nativeSpeechSdk.backend == "vulkan";
+assert speechPackage.nativeSpeechSdk.drvPath == self.packages.x86_64-linux.nemo-speech-cpp.drvPath;
+assert builtins.length speechProviders == 1;
+assert speechProvider.capability == "speech_recognition";
+assert speechProvider.model_ids == [ speechModel ] && !speechProvider.serving.hip;
+# The calls opt-in must take effect after the normal call-diarize overlay. Check
+# the resulting wrapper configuration, so a hidden/overwritten overlay fails.
+assert speechCallPackage.drvPath != coordinator.pkgs.call-diarize.drvPath;
+assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_ASR_BACKEND gufo"
+  speechCallPackage.installPhase;
+assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_ASR_URL http://127.0.0.1:8731"
+  speechCallPackage.installPhase;
+assert pkgs.lib.hasInfix
+  (builtins.unsafeDiscardStringContext "--set-default CALL_DIARIZE_ASR_REVISION ${pkgs.lib.escapeShellArg speechRevision}")
+  speechCallPackage.installPhase;
+assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_GUFO_PUBLISH true"
+  speechCallPackage.installPhase;
+assert builtins.all (entry: entry.assertion) speechCalls.config.assertions;
 pkgs.runCommand "gufo-demand"
   {
     nativeBuildInputs = [
