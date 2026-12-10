@@ -1289,6 +1289,8 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
     const auto gate_up_half = DenseHalfFormat(L.ffn_gate_up.type);
     const bool gate_up_q8 = L.ffn_gate_up.type == ::gufo::core::GgmlType::kQ8_0;
     const bool gate_up_f16 = L.ffn_gate_up.type == ::gufo::core::GgmlType::kF16;
+    // REAX: compressed-tensors NVFP4 [gate | up] (Karpo).
+    const bool gate_up_nv = L.ffn_gate_up.nvfp4();
     // A decision executor runs the dense MLP over row chunks (its gate/up,
     // GeGLU and binary16 down-input buffers hold kDecisionMlpRows rows); every
     // other forward is one chunk of all n rows, the original launches. Each
@@ -1314,7 +1316,8 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
       WmmaPackOut down_pack{};
       const bool gate_up_packed = PackedPrefill(L.ffn_gate_up, rows);
       if (!L.ffn_gate_up.empty() && half &&
-          (gate_up_half || gate_up_packed || gate_up_q8 || gate_up_f16) &&
+          (gate_up_half || gate_up_packed || gate_up_q8 || gate_up_f16 ||
+           gate_up_nv) &&
           half_only({&L.ffn_down}) &&
           ((gate_up_packed &&
             LaunchPackedPrefillGemm(
@@ -1333,7 +1336,17 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
                 L.ffn_gate_up.data, static_cast<const __half*>(f_rows),
                 static_cast<__half*>(static_cast<void*>(gate_)), rows,
                 L.ffn_gate_up.rows, L.ffn_gate_up.cols, stream_,
-                L.ffn_gate_up.grouped, gate_up_f16)))) {
+                L.ffn_gate_up.grouped, gate_up_f16)) ||
+           // NVFP4: the packed GEMM with the same GeGLU epilogue. Its values
+           // equal Project() followed by GeGluPacked (the route below, which
+           // still serves chunks of fewer than 96 rows).
+           (gate_up_nv &&
+            rocm::Nvfp4F16GeGluGemm(
+                L.ffn_gate_up.data, L.ffn_gate_up.nv_scales,
+                L.ffn_gate_up.nv_row_scale,
+                static_cast<const __half*>(f_rows),
+                static_cast<__half*>(static_cast<void*>(gate_)), rows,
+                L.ffn_gate_up.rows, L.ffn_gate_up.cols, stream_)))) {
         // The GEMM writes GeGLU of each binary16 [gate | up] pair into the
         // (free) gate rows as the down projection's binary16 input.
         gq = gate_;
