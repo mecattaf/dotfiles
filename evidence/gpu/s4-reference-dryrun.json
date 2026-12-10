@@ -1,0 +1,53 @@
+{
+  "schema": "reax-s4-reference-dryrun-v1",
+  "date_utc": "2026-12-10",
+  "gpu_used": false,
+  "weights_loaded": false,
+  "host": "strix-coordinator (runtime-test without --allow-gpu, compute_python GPU-hidden closure, Transformers 5.17.0 source overlay)",
+  "reax_engine_revision": "2cccfee650459a3f49fdf33cef1080ac12ac55f6",
+  "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "source_pins_verified_files": 36,
+  "source_manifest_sha256": "0b601d10112854d009583fb755fb25c7acbd88641e576dd94b03110ca7459860",
+  "fixture_token_identity": {
+    "requests": 16,
+    "composition": "protocol-goldens.json (3) + protocol-goldens-expanded.json (12) + future-reference-request.json (1)",
+    "d3": {
+      "golden_checked_requests": 15,
+      "golden_rows_compared": 19,
+      "problems": [],
+      "compared": "token ids, state_block count, option count, temperature per row vs d3_rows/d3_info; runtime = shipped D3.prepare() with tokenizer-only shell",
+      "result": "identical on all 15 golden requests (19 prompt rows: 5 in the base file, 14 in the expanded file), 0 differences; future-reference-request encodes without error"
+    },
+    "gemma_utopia": {
+      "golden_checked_requests": 15,
+      "problems": [],
+      "compared": "input_ids, positions, segments, markers, keys, counts of every layout sequence (engine KarpoGemmaBackend.layout.plan)",
+      "result": "identical, 0 differences"
+    }
+  },
+  "published_run_token_parity_stand_in": {
+    "note": "The frozen P-set manifest from S2 did not exist yet (tests/reax-decision/public/manifests empty). Stand-in: 293 rows of the published run (every 470th row of 140,620, status ok, proxy_tokens<=6000), compared to raw_output.parts.<part>.tokens. Re-run on the frozen P-set rows by the same command once S2 publishes pset.requests.jsonl.",
+    "rows": 293,
+    "multi_question_rows": 37,
+    "utopia_gemma": {
+      "official_match": 293,
+      "mismatch": 0,
+      "unsupported": 0
+    },
+    "d3u": {
+      "official_match": 293,
+      "mismatch": 0,
+      "finding": "the official d3u part tokens = SUM OF FULL PROMPT TOKENS PER QUESTION (no state sharing): equal in 293/293 rows (256 single-question rows also equal state-once usage; the 37 multi-question rows differ from state-once usage state+sum(question blocks)). d3_reference.py records both tokens_per_row (official definition) and usage_input_tokens (runtime state-once usage)."
+    }
+  },
+  "scripts": {
+    "d3_reference.py": "53661623f147fee2a4019e3d433bacc9e487693c6e11a33c203dd93a4022e501",
+    "gemma_reference.py": "28b8c91b4167c99a110a2d9e9f08eb10618f7c8dbb756f21244a39ca14ced417",
+    "reference-sources.json": "0b601d10112854d009583fb755fb25c7acbd88641e576dd94b03110ca7459860"
+  },
+  "unverified": [
+    "Trace hooks (layer residuals, final hidden, 255 logits), --resume and the memory watchdog are exercised only by compile/argument checks: no weights were loaded, so the first GPU job is their first run.",
+    "Gemma Tracer assumes the Gemma4 decoder layer returns a tensor or a tuple whose first item is the hidden state.",
+    "D3 Tracer in state-once mode wraps StateOnce._layer/questions and the module-level state_once_batches of d3_runtime; per-row mode hooks PromptEncoder's layer calls."
+  ]
+}
