@@ -136,10 +136,10 @@ the Scheduled heartbeat (D52). Tom, 2026-11-10: "one systemd timer
 cnfigured in the dotfiels, the rest are not timers at all." The
 heartbeat holds no schedule of its own: each hourly tick decodes the
 cron times in those files, hands due work to the floor and wakes it.
-dshd and the Master dsh profiles were retired on 2026-11-26, and the
-standalone factory floor's unit on 2026-12-08. The replacement floor is the
-Agency plugin, installed into the core and not declared here; until a floor
-unit is named, the heartbeat links records and wakes nothing. The floor stays free of
+The floor is the Agency plugin, installed into the core and not declared
+here; the heartbeat wakes it through `agency-floor-nudge.service`, a
+oneshot that runs `agency floor.nudge` (switch:
+`services.scheduledHeartbeat.floorNudge`). The floor stays free of
 clocks (Tom: "NO SCHEDULES EVER"). Substrate does not decide what is due (Tom,
 2026-11-10: `re: "substrate decides what's due" NO.`). Silent-hours
 releases (paper 06:05, speech 06:05) stay. Reactive triggers (a scan
