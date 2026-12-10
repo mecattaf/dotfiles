@@ -4,7 +4,8 @@ Reviewer: V1 (Opus), 2026-12-10, one pass and no panel, per Tom's standing rule.
 Base: `prep/reax-native-gufo` at `a9730751` (E5's integrated head plus kit
 commits). The reviewed tree is the export of that head
 (`release/export_release.py`, 154 files), not the development tree. Fixes were
-made on `reax/v1` and delivered to prep; see "Delivery" at the end.
+made on `reax/v1`, rebased onto prep after R4 (`804c5763`) and C5 (`caffc525`)
+landed, and delivered to prep; R4's diff is reviewed in its own section.
 
 Line numbers refer to the tree after the V1 commits.
 
@@ -21,7 +22,7 @@ Integrated in the same delivery (orchestrator item 1, not a finding): E5's
 side commit `8508a85b` (fused NVFP4 GeGLU for Karpo's gate|up), cherry-picked
 as `75a79315`. Reviewed: the fused route is taken only when the chunk has
 at least 96 rows (`Nvfp4F16GeGluGemm` returns false otherwise and the
-`Project` + `GeGluPacked` route runs, `executor.cpp:1264`), writes binary16
+`Project` + `GeGluPacked` route runs, `executor.cpp:1344`), writes binary16
 GeGLU rows into `gate_` (which holds `mlp_rows x 2 x ffn` FP32, more than the
 `rows x ffn` binary16 it writes), uses each segment's own row scale
 (`nv_row_scale`, per row) and needs `half_only(ffn_down)`, which holds for
@@ -34,12 +35,38 @@ past that, so only virtual branches of 17-95 rows keep the unfused route.
 | --- | --- | --- | --- |
 | O1 | `tests/cpu_profile_construction.py`, `tests/differential_sidecar.py` | Export lint: HOSTPATH (9), HOSTNAME (3), PROFILEID (8) in dev-only Python checks. | `tests/` belongs to C5 (running in parallel; its step "remove host paths from tests"). The src/ findings are all fixed; see the lint result below. |
 | O2 | `src/d3/member.cpp:109` | Under the runner the D3 engine keeps its activation pointers into the arena after `Run` returns (the Gemma member drops its workspace with an RAII guard, `gemma/member.cpp:72`). | Safe as written: every `Run` reserves before `Scores`, `Impl::Reserve` unreserves before its `Take` (`d3/engine.hip:975`), and `Forward` refuses when nothing is reserved. Only `Residency()` (dev diagnostics) reports the stale capacity. Low. |
-| O3 | `src/gemma/member.cpp:48`, `src/d3/member.cpp:79` | Load admission uses a pre-load figure (Gemma `Engine::WeightBytes`, a formula that mirrors the uploader; D3 the sum of source tensor sizes). Equality with the uploaded bytes is not asserted. | D3's figure includes the host-side readout and output norm (about 5.2 MB more than uploaded: conservative). A Gemma miss is bounded by the 2 GiB margin and shows as an upload allocation failure, not a crash. Low. |
+| O3 | `src/gemma/member.cpp:54`, `src/d3/member.cpp:79` | Load admission uses a pre-load figure (Gemma `Engine::WeightBytes`, a formula that mirrors the uploader; D3 the sum of source tensor sizes). Equality with the uploaded bytes is not asserted. | D3's figure includes the host-side readout and output norm (about 5.2 MB more than uploaded: conservative). A Gemma miss is bounded by the 2 GiB margin and shows as an upload allocation failure, not a crash. Low. |
 | O4 | `src/gemma/donor/hip/device_model.cpp:286` | A fused NVFP4 group (q|k|v, gate|up) keeps only its first segment's `input_global_scale`. | Unused: W4A16 ships (`static_assert`, `provider.cpp:49`) and no A4 code exists. Must become per segment if W4A4 is ever enabled. Informational. |
-| O5 | `src/gemma/donor/hip/executor.cpp:885` | A Gemma virtual branch of 16 rows or fewer throws `runtime_error` at Run time, failing the whole request, instead of being refused at planning. | Unreachable in practice: the karpo-blocks template adds its fixed prompt and option block to every branch (the smallest P-set request plans 246 Gemma tokens). It fails closed (no partial answer). Informational. |
+| O5 | `src/gemma/donor/hip/executor.cpp:886` | A Gemma virtual branch of 16 rows or fewer throws `runtime_error` at Run time, failing the whole request, instead of being refused at planning. | Unreachable in practice: the karpo-blocks template adds its fixed prompt and option block to every branch (the smallest P-set request plans 246 Gemma tokens). It fails closed (no partial answer). Informational. |
 | O6 | `src/gemma/donor/hip/attention_wmma.hip.cpp:554` | Compiler warning: `v_following` may be used uninitialized. | Pre-existing donor code: on the last unrolled step `v_cur = v_following` copies an unset value that is never read. Harmless. |
 | O7 | `extension.cmake` | `-ffast-math -fno-finite-math-only` on the Gemma GEMM sources; `-fno-fast-math -ffp-contract=off` on attention, GEMV, MoE and D3. | Qualified as built; a reviewer will read the flags (scoping 4.4/item 16). README text, not code. |
 | O8 | release route | Weight shards are not re-hashed at load; identity is the four pinned small files (`release_layout.hpp:30`) plus each readout's SHA-256. | Design: `gufo model install` verifies every file against `models.lock.json`. Loaders still bound-check every header (below). |
+
+## R4 shared-prefix reuse (brief review)
+
+R4 landed as `644fbed3`, `c70f4919`, `524c6699` and `804c5763`, with
+`kGemmaPrefixReuse = false` (`src/release_defaults.hpp:17`).
+
+- Off is inert by reading. `GemmaMember::Plan` takes
+  `max(capacity, Engine::PassRows(layout, false))`, and `PassRows` without
+  reuse is the longest virtual branch, which the positions already gave
+  (`gemma/member.cpp:45-49`). `Engine::Forward` enters the shared pass only
+  when the runtime flag is set. With one decision segment, `ForwardImpl`
+  computes the same key ends (S for shared rows, n for the rest), the same
+  `key_limit` n and the same row-0 offsets as before; the 16-row WMMA branch
+  needs a segment of 16 rows or fewer, which `ForwardDecision` refuses first.
+  R4 measured Utopia 10/10 and Karpo 8/8 rows bitwise against ext-r1 with
+  reuse off, and the V1 GPU job below covers U, K and D on the 12 P-set rows.
+- On (not shipped): per layer, each branch writes its K/V at positions
+  [S, S+b) of the single K and V slabs and attends before the next branch
+  overwrites them, on one stream: the ordering is correct. Admission
+  reserves S + sum(b) rows, and the pass falls back to Expand when tracing
+  or when a virtual branch has fewer than 96 rows.
+
+| # | Where | Finding | Status |
+| --- | --- | --- | --- |
+| R1 | `src/gemma/engine.hpp:88` | The comment says the reuse probabilities "are meant to be bitwise". R4 measured 37/85 Utopia and 6/20 Karpo multi-question rows bitwise (within T3; M9 missed, cause open). | Open, nit. Correct the comment when the default is reconsidered. |
+| R2 | `src/gemma/engine.hpp:90`, `src/gemma/engine.cpp` | `Engine::SetPrefixReuse` and `prefix_reuse()` have no caller, so the runtime flag always equals the constant. | Open, nit: unused API that a reviewer may ask about. Harmless. |
 
 ## Reviewed, no finding
 
@@ -57,7 +84,7 @@ In the order the package asked for:
   with a device synchronize, unmap at the end, also on exceptions (`End` syncs
   before `ReleaseTransient`). `Take` cannot underflow (`offset <= size`).
   Gemma takes exactly `PassBytes` (two whole 2 MiB takes, `CountedPass` check
-  at `gemma/engine.cpp:162`); D3 one take of `PassBytes`, admitted as
+  at `gemma/engine.cpp:164`); D3 one take of `PassBytes`, admitted as
   `TakeBytes` (`d3/member.cpp:92`). ScratchArena carves at 2 MiB.
 - KV aliasing (`decision_pass.hpp:118`, `executor.cpp` `CreateDecisionCache`).
   One K slab and one V slab for all layers: a layer writes positions [0, n)
