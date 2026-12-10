@@ -6,7 +6,7 @@ supervised reboot are his and wait until the REAX session has released the
 GPU. **Nothing here is deployed.** No GPU or NPU compute was run to write it.
 One exception to disclose: on 2026-12-10 at about 16:59, while the GPU lane
 was closed, `llama-bench --help` was run on strix outside `runtime-test` and
-with `HIP_VISIBLE_DEVICES` set, to read its flag names. llama.cpp loads its
+without emptying `HIP_VISIBLE_DEVICES`, to read its flag names. llama.cpp loads its
 backends before it parses arguments, and the HIP backend's registration
 enumerates the devices, so that call most likely initialised the ROCm runtime
 on the GPU for a moment. **[read in code]** (llama.cpp tag b9925,
