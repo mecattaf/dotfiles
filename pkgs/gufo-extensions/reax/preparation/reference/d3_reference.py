@@ -470,7 +470,7 @@ def main():
     model = d3.D3.from_pretrained(str(a.release / 'part-d3u'), device='cuda:0', local_files_only=True,
                                   verify='fast', permutation_average=False)
     watcher.set()
-    if model.fast is not None or (a.state_once == '1') != (type(model.state_once) is d3.StateOnce) or model.state_once_fused:
+    if model.fast is not None or (a.state_once == '1') != (type(model.state_once) is d3.StateOnce):  # state_once_fused is the reason string 'D3_FUSED=0' when fusion is off, so it is not tested; FusedStateOnce fails the type check
         raise RuntimeError('model is not in the requested reference configuration (D3_FAST/D3_FUSED/D3_STATE_ONCE)')
     meta.update({'torch': torch.__version__, 'torch_hip': torch.version.hip, 'kernel_bindings': kernels,
                  'load_seconds': round(model.loaded_seconds, 1), 'mem_available_gib_after_load': round(meminfo_gib(), 1)})
