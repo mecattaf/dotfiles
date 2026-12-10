@@ -90,6 +90,11 @@ assert offCli != null && offCli.inbox == inbox && offCli.floorUnit == null;
 assert !(off.home.sessionVariables ? SCHEDULED_FLOOR_UNIT);
 assert !(hm.home.sessionVariables ? SCHEDULED_INBOX);
 assert !(hm.home.sessionVariables ? SCHEDULED_FLOOR_UNIT);
+# Not declared on the NAS.
+assert !(units.services ? factory-floor);
+assert !(units.services ? scheduled-panel-tunnel);
+assert !(nas ? dshd);
+assert !(hm.programs.dsh ? master);
 assert tick.Service.Nice == 10;
 # Its own state is systemd's StateDirectory, never inside .agency/state.
 assert tick.Service.StateDirectory == "scheduled";
