@@ -1,0 +1,60 @@
+# C67P dry run of release/verify_release.sh on the head a863b7c7 export (112 files)
+# Host: compute host, 2026-12-10. Export tree digest sha256:03eb2b937fcef603cff177b204c12fe68141f6578d0d3864214b5cfeba3fc5ee
+# Command: verify_release.sh <export> --registry <read-only clone copy> --gufo <gufo 0.41.0> --sdk <0.41.0 sdk>
+# Expected today: S1 lint FAIL (54 findings, all attributed in release/LINT-STATUS.md to E4/E5/C5/C3); S4..S6 build the CURRENT head (src integration by E5 not complete: it still installs);
+# S7, S8, S10 need the release candidate (PENDING-RC).
+
+## run output
+S1-lint    FAIL         summary {"CALL": 5, "HOSTNAME": 3, "HOSTPATH": 10, "MISSING": 1, "PROFILEID": 35} (see logs/lint.log)
+S2-bare    PASS         bare remote /tmp/reax-release/verify-v0.1.0-c67p-dry2/reax-gufo-extension.git, v0.1.0 at ddee6998ea998670b485a83040c39990ed5bcc18
+S3-digest  PASS         registry.py digest of the clean clone: sha256:a3e95d02573a89d7784b9ee6b305aba5edebfabd84bf94a47d10c1ca95f4cf49
+S4-install PASS         rc 0 in 52s, 26 compiler warnings, last line: Installed reax 0.1.0 (https://github.com/mecattaf/reax-gufo-extension@ddee6998ea998670b485a83040c39990ed5bcc18)
+S5-diagnose PASS         provider reax14 available; installed digest equals registry.py digest
+S6-offline PASS         unshare -rn install from the clean clone rc 0 in 57s, clone_changed_files 0
+S7-ctest-cpu PENDING-RC   needs --test-build DIR (Gufo build tree configured with this extension) and declared tests
+S8-model   PENDING-RC   no models.lock.json in the export (C3 branch not merged yet)
+S9-registry-check PASS         PASS: 27 extension entries and index.json
+S9-registry-verify PASS         PASS: reax 0.1.0 at ddee6998ea998670b485a83040c39990ed5bcc18
+S10-gpu    PENDING-RC   ctest -L gpu and one decide request go through the GPU kit (gpu_job.sh), not from this script; run them on the final module
+
+summary: 7 pass, 1 fail, 3 pending-rc, 0 skipped -> /tmp/reax-release/verify-v0.1.0-c67p-dry2/verify-result.json
+rc=1
+
+## first run (without an SDK): S4 failed in 0 s with 'this gufo has no extension SDK'; fixed by the --sdk option
+
+## extra observations
+install-url warnings: 26
+      8 warning: argument to '#pragma unroll' should not be in parentheses in CUDA C/C++ [-Wcuda-compat]
+      6 warning: variable 'v_following' is used uninitialized whenever 'if' condition is false [-Wsometimes-uninitialized]
+      2 warning: unused function 'NormRopeHead' [-Wunused-function]
+      2 warning: unused function 'FoldKeyWeight' [-Wunused-function]
+      2 warning: unused function 'BlockSum' [-Wunused-function]
+      1 warning: unused variable ‘c’ [-Wunused-variable]
+      1 warning: unused parameter 'b' [-Wunused-parameter]
+      1 warning: unused parameter 'a' [-Wunused-parameter]
+
+lint summary:
+summary {"CALL": 5, "HOSTNAME": 3, "HOSTPATH": 10, "MISSING": 1, "PROFILEID": 35}
+
+registry diff:
+ index.json | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+ M index.json
+?? extensions/reax.json
+
+## preseed wiring dry run (C3 script and lock from branch reax/c3-lock; nothing linked)
+preseed --dry-run over the staged release: 'linked 0 blobs (dry run), not staged 37'. The staged release directory lacks the small metadata files of the lock (for example part-d3u/assets/*, .gitattributes, .eval_results/*).
+Consequence: an offline 'gufo model install reax-1.4' will need those files too, or the lock must exclude them (C3/C5 decision). S8 stays PENDING-RC.
+
+## steps.jsonl
+{"step":"S1-lint","status":"FAIL","detail":"summary {\"CALL\": 5, \"HOSTNAME\": 3, \"HOSTPATH\": 10, \"MISSING\": 1, \"PROFILEID\": 35} (see logs/lint.log)","at":"2026-12-10T17:42:15Z"}
+{"step":"S2-bare","status":"PASS","detail":"bare remote /tmp/reax-release/verify-v0.1.0-c67p-dry2/reax-gufo-extension.git, v0.1.0 at ddee6998ea998670b485a83040c39990ed5bcc18","at":"2026-12-10T17:42:15Z"}
+{"step":"S3-digest","status":"PASS","detail":"registry.py digest of the clean clone: sha256:a3e95d02573a89d7784b9ee6b305aba5edebfabd84bf94a47d10c1ca95f4cf49","at":"2026-12-10T17:42:15Z"}
+{"step":"S4-install","status":"PASS","detail":"rc 0 in 52s, 26 compiler warnings, last line: Installed reax 0.1.0 (https://github.com/mecattaf/reax-gufo-extension@ddee6998ea998670b485a83040c39990ed5bcc18)","at":"2026-12-10T17:43:07Z"}
+{"step":"S5-diagnose","status":"PASS","detail":"provider reax14 available; installed digest equals registry.py digest","at":"2026-12-10T17:43:07Z"}
+{"step":"S6-offline","status":"PASS","detail":"unshare -rn install from the clean clone rc 0 in 57s, clone_changed_files 0","at":"2026-12-10T17:44:04Z"}
+{"step":"S7-ctest-cpu","status":"PENDING-RC","detail":"needs --test-build DIR (Gufo build tree configured with this extension) and declared tests","at":"2026-12-10T17:44:04Z"}
+{"step":"S8-model","status":"PENDING-RC","detail":"no models.lock.json in the export (C3 branch not merged yet)","at":"2026-12-10T17:44:04Z"}
+{"step":"S9-registry-check","status":"PASS","detail":"PASS: 27 extension entries and index.json","at":"2026-12-10T17:44:05Z"}
+{"step":"S9-registry-verify","status":"PASS","detail":"PASS: reax 0.1.0 at ddee6998ea998670b485a83040c39990ed5bcc18","at":"2026-12-10T17:44:05Z"}
+{"step":"S10-gpu","status":"PENDING-RC","detail":"ctest -L gpu and one decide request go through the GPU kit (gpu_job.sh), not from this script; run them on the final module","at":"2026-12-10T17:44:05Z"}

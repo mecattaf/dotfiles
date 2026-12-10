@@ -1,0 +1,219 @@
+{
+ "step": "e1-gemma-pass",
+ "wp": "E1",
+ "qualified": false,
+ "gpu_used": true,
+ "host": "<compute-host>",
+ "branch": "reax/e1-gemma-pass",
+ "module_source_commit": "14bddc4a",
+ "module": {
+  "extensions_dir": "<host-path>",
+  "so_sha256": "19c9ab08cc952f8fd4b1ca8c8e60b073a1fa43f9e433900f111777fedab24e5e",
+  "bytes": 24466680,
+  "staged_source": "<host-path> (97 files, byte-identical to 14bddc4a)",
+  "build": "gufo extension install --yes (O1 route) under <tool>, flock build-0 slot, CMAKE_BUILD_PARALLEL_LEVEL=4; 43 steps, rc 0, no warnings in E1-changed files"
+ },
+ "asbuilt_module": {
+  "extensions_dir": "<host-path>",
+  "so_sha256": "97f51b772197ea3122c5fc98c82d553967230da6e478e5e8f1f8114faff8d49f"
+ },
+ "weights": {
+  "utopia_q8": "<host-path> via profiles/<profile-id> (sha256 1de8c2ac...12de, equal to the Library copy that <profile-id> names; the profiles differ only in the weights path)",
+  "karpo_reference": "profiles/<profile-id>"
+ },
+ "pass_bytes": {
+  "definition": "Engine::PassBytes(rows) = DecisionPassBytes(kDense31BWidths, rows): one 2 MiB-aligned scratch take plus one 2 MiB-aligned K/V slab take; Reserve checks the bytes taken equal it",
+  "table": {
+   "1024": {
+    "bytes": 505413632,
+    "gib": 0.471,
+    "as_built_buffers_gib": 1.42
+   },
+   "4096": {
+    "bytes": 2019557376,
+    "gib": 1.881,
+    "as_built_buffers_gib": 5.68
+   },
+   "8192": {
+    "bytes": 3156213760,
+    "gib": 2.939,
+    "as_built_buffers_gib": 11.36
+   },
+   "16384": {
+    "bytes": 5429526528,
+    "gib": 5.057,
+    "as_built_buffers_gib": 22.73
+   },
+   "32768": {
+    "bytes": 9976152064,
+    "gib": 9.291,
+    "as_built_buffers_gib": 45.46
+   }
+  },
+  "as_built_bytes_per_row": 1489544,
+  "cpu_test": "tests/gemma_pass_test.cpp: layout, alignment, no overlap, PassBytes against an independent per-buffer sum, MLP chunks for every width 1..32768: ok"
+ },
+ "acceptance": {
+  "1_pset_bitwise": {
+   "<profile-id>": {
+    "requests": 44,
+    "errors": 0,
+    "compared_with_ref": 44,
+    "bitwise_equal_with_ref": 44,
+    "repeats": 0,
+    "bitwise_equal_repeats": 0,
+    "first_wall_s": 15.7727,
+    "mean_wall_s_excluding_first": 5.180906976744186,
+    "ref_mean_wall_s_excluding_first": 3.6652604651162792,
+    "refs": [
+     "wp/E1/runs/asbuilt-pset-utopia-q8/results.jsonl"
+    ],
+    "weights_upload_log_lines": 1,
+    "workspace_log_lines": [
+     "2026-12-10 16:26:34 [INFO] [reax] gemma pass workspace reserved: rows=8192 bytes=3156213760"
+    ],
+    "job": "e1-pset-utopia-q8-local-20261210T152622Z",
+    "ref_note": "as-built module, same Q8 bytes via the Library path (job e1-pset-utopia-q8-20261210T150930Z); a second as-built run (local path) is also 44/44 equal to it"
+   },
+   "<profile-id>": {
+    "requests": 44,
+    "errors": 0,
+    "compared_with_ref": 44,
+    "bitwise_equal_with_ref": 44,
+    "repeats": 0,
+    "bitwise_equal_repeats": 0,
+    "first_wall_s": 9.471,
+    "mean_wall_s_excluding_first": 3.847711627906977,
+    "ref_mean_wall_s_excluding_first": 3.827813953488372,
+    "refs": [
+     "wp/E1/runs/asbuilt-pset-utopia-q8-t2/results.jsonl"
+    ],
+    "weights_upload_log_lines": 1,
+    "workspace_log_lines": [
+     "2026-12-10 17:39:12 [INFO] [reax] gemma pass workspace reserved: rows=8192 bytes=3156213760"
+    ],
+    "job": "e1-pset-karpo-timing-20261210T163559Z"
+   },
+   "<profile-id>": {
+    "requests": 44,
+    "errors": 0,
+    "compared_with_ref": 44,
+    "bitwise_equal_with_ref": 44,
+    "repeats": 0,
+    "bitwise_equal_repeats": 0,
+    "first_wall_s": 14.795,
+    "mean_wall_s_excluding_first": 3.993079069767442,
+    "ref_mean_wall_s_excluding_first": 3.781513953488372,
+    "refs": [
+     "refs/native-karpo/results.jsonl"
+    ],
+    "weights_upload_log_lines": 1,
+    "workspace_log_lines": [
+     "2026-12-10 17:36:10 [INFO] [reax] gemma pass workspace reserved: rows=8192 bytes=3156213760"
+    ],
+    "job": "e1-pset-karpo-timing-20261210T163559Z",
+    "ref_note": "G2 as-built refs/native-karpo/results.jsonl"
+   },
+   "met": true
+  },
+  "2_memory_32k": {
+   "job": "e1-growth-32k-20261210T163032Z",
+   "baseline_gtt": 17240064,
+   "weights_bytes_logged": 33943517184,
+   "P1_gtt_after_8192_tier": 37708832768,
+   "P2_gtt_after_32768_tier": 44528771072,
+   "growth_bytes": 6819938304,
+   "passbytes_delta": 6819938304,
+   "growth_minus_passbytes_delta": 0,
+   "peak_during_32768_token_forward_above_P2": 0,
+   "residency_R_capacity_independent_bytes": 591861760,
+   "pass_32768_two_point_bytes": 9976152064,
+   "pass_32768_two_point_gib": 9.291,
+   "pass_32768_vs_PassBytes": 0.0,
+   "upper_bound_P2_minus_baseline_minus_weights_bytes": 10568013824,
+   "upper_bound_gib": 9.8422,
+   "upper_bound_vs_PassBytes": 0.0593,
+   "as_built_same_job_gtt_at_32768": 83592421376,
+   "as_built_minus_e1_at_32768_bytes": 39063650304,
+   "as_built_minus_e1_at_8192_bytes": 9110028288,
+   "probe": "synth-30098 (exactly 32,768 Gemma tokens, generator e1_synth.py), one 32,768-row forward, MLP in 8 chunks of <= 4,096 rows",
+   "reading": "GTT rose by exactly PassBytes(32768) - PassBytes(8192) on growth and did not move during the 32k forward. R (0.551 GiB) is what the process holds beside the weights at every capacity (HIP runtime, module code, small device tensors outside resident_bytes; the as-built process holds a similar 0.61 GiB). The pass itself is 9.291 GiB = PassBytes(32768) to the byte; with R included the bound is 9.842 GiB (+5.9% of PassBytes).",
+   "met": true
+  },
+  "3_growth_weights_once": {
+   "job": "e1-growth-32k-20261210T163032Z",
+   "weights_upload_log_lines": [
+    "2026-12-10 17:30:39 [INFO] [reax] gemma weights uploaded: bytes=33943517184 ms=5973"
+   ],
+   "workspace_log_lines": [
+    "2026-12-10 17:30:39 [INFO] [reax] gemma pass workspace reserved: rows=8192 bytes=3156213760",
+    "2026-12-10 17:31:06 [INFO] [reax] gemma pass workspace reserved: rows=32768 bytes=9976152064"
+   ],
+   "resident_after": {
+    "capacity_tokens": 32768,
+    "engine_loads": 1,
+    "workspace_builds": 2,
+    "pass_bytes": 9976152064
+   },
+   "requests": 21,
+   "bitwise_equal_with_asbuilt": 21,
+   "repeats_after_growth_bitwise": "8/8",
+   "refs": "P-set rows: as-built Q8 at 8192; synth-30098 and synth-5000: as-built at 32768 (same job); 3 POP909 S-main rows (7,409/7,306/6,305 tokens, 2 MLP chunks each): G2b as-built at 32768",
+   "met": true
+  },
+  "4_timing_8192": {
+   "target": "within 5% of 3.80 s (G2 as-built Utopia reference mean, first request excluded): <= 3.99 s",
+   "utopia_q8_same_window_ab": {
+    "job": "e1-pset-karpo-timing-20261210T163559Z (passes 2 and 3)",
+    "e1_mean_s": 3.8477,
+    "asbuilt_mean_s": 3.8278,
+    "e1_vs_asbuilt": 0.0052,
+    "rows": {
+     "median_row_ratio": 1.003,
+     "min": 0.9318,
+     "max": 1.4243
+    },
+    "host_loadavg1_e1": {
+     "min": 6.85,
+     "median": 13.25,
+     "max": 15.41
+    },
+    "host_loadavg1_asbuilt": {
+     "min": 5.43,
+     "median": 6.08,
+     "max": 10.22
+    }
+   },
+   "karpo_vs_g2": {
+    "e1_mean_s": 3.9931,
+    "g2_asbuilt_mean_s": 3.7815,
+    "e1_vs_asbuilt": 0.0559,
+    "rows": {
+     "median_row_ratio": 1.0482,
+     "min": 1.03,
+     "max": 1.1251
+    },
+    "host_loadavg1_e1": {
+     "min": 9.6,
+     "median": 11.24,
+     "max": 14.91
+    },
+    "note": "different windows: G2 ran at 12:52Z; E1 at 16:36Z under host load 10-15"
+   },
+   "met": "partial: Utopia Q8 E1 3.848 s (<= 3.99 s; +0.5% against the as-built pass in the same job). Karpo E1 3.993 s exceeds 3.99 s by 0.003 s (+5.6% against G2's as-built 3.78 s from another window, host load 10-15); the same-window Karpo A/B could not run (kit lock missing).",
+   "noisy_run_excluded": {
+    "job": "e1-pset-utopia-q8-local-20261210T152622Z",
+    "e1_mean_s": 5.1809,
+    "note": "1.7x slower on single-branch rows while the host 5-minute load average was ~20 (other packages' builds); the as-built pass right after it ran at its usual speed; not repeated in the same-window A/B"
+   }
+  }
+ },
+ "kv_aliasing": "Decision cache: every layer's K points at one slab, every layer's V at another. QkvPost writes a layer's slots key % ring for positions [0, n) (ring = RingSlots(window + max_rows) > n, so no wrap); that layer's attention reads keys in [block_lo, block_hi) within [0, n); the 10 global K=V layers read their unrotated key dims from their own V write of the same layer; one stream orders layer l's reads before layer l+1's writes. Bitwise equality on 44+44+21 rows is consistent with that.",
+ "mlp_chunks": "DecisionMlpChunk: one chunk up to 4,096 rows; above, ceil(n/4096) near-equal chunks rounded to 128-row token tiles, each >= 1,921 rows (n=4097), so DenseF16GeGluGemm (>= 96 rows) and DenseF16Gemm's planned kernel (>= 1,024 rows) are the whole launch's kernels. Exercised on GPU at 5,578, 6,305, 7,306, 7,409 (2 chunks) and 32,768 (8 chunks) rows, all bitwise equal to the unchunked as-built.",
+ "gemv_guard": "ForwardDecision throws for branches of 16 rows or fewer (the decode GEMV route); no P-set or probe branch is that short.",
+ "unverified": [
+  "Decision-mode NVFP4 (E2) and any Project() fallback that would reach the Q8_1 staging (q8_ is null in decision mode).",
+  "Timing under a quiet host: every E1 timing ran with host load 6-25 from concurrent packages.",
+  "Karpo same-window timing A/B (job e1-karpo-ab: as-built then E1, P-set, 8192): every kit preflight from 17:16:10Z refused with 'lock file missing' (flags/kit-lock-missing-seen-by-e3); not run."
+ ]
+}
