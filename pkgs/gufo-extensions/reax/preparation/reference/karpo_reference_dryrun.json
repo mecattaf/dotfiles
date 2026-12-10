@@ -1,0 +1,414 @@
+{
+ "schema": "reax-karpo-reference-dryrun-v1",
+ "package": "O2",
+ "host": "strix-coordinator",
+ "gpu_used": false,
+ "isolation": "fleet-exec + runtime-test (no --allow-gpu) + compute_python.py (HIP/ROCR/CUDA_VISIBLE_DEVICES empty)",
+ "runs": {
+  "w4a16": {
+   "argv": [
+    "--cpu-dry-run",
+    "--release",
+    "/mnt/library/weights/reax-1.4-release",
+    "--transformers-source",
+    "/tmp/reax-reference-prep/vendor",
+    "--activation",
+    "bf16",
+    "--a4-gemm",
+    "bf16",
+    "--weights-manifest",
+    "/tmp/reax-gpu-qualification/refs/karpo/o2-karpo-converter-equivalence.json",
+    "--requests",
+    "/tmp/reax-gpu-qualification/data/pset.requests.jsonl",
+    "--official",
+    "/tmp/reax-gpu-qualification/data/pset.official.jsonl",
+    "--limit",
+    "2",
+    "--trace-requests",
+    "BANKING77:test:511",
+    "--trace-dir",
+    "/tmp/reax-gpu-qualification/refs/karpo/dryrun/traces-w4a16",
+    "--output",
+    "/tmp/reax-gpu-qualification/refs/karpo/dryrun/dry-w4a16.jsonl"
+   ],
+   "script_sha256": "733d43bfe8e1b1f9ab0826532339e004b5a1481a12376ba489ad22d11302534a",
+   "harness_sha256": "4164bfabadb5c362197de48158febfa4701371b7cedcba58b369c727fd051cec",
+   "emulation_sha256": "4d8c0e9433fb1afafc5493ff8941e72873d33783527204f08764dda3c4264b02",
+   "pinned_files_verified": 23,
+   "precision": "W4A16: released NVFP4 weights decoded to BF16, BF16 activations",
+   "torch": "2.13.0+rocm10.1.0",
+   "transformers": "5.17.0",
+   "load_seconds": 65.1,
+   "run_seconds": 60.8,
+   "answered": 2,
+   "load": {
+    "build_and_copy_s": 14.57,
+    "decode_s": 48.94,
+    "checkpoint_tensors_copied": 44,
+    "checkpoint_tensors_skipped_layers": 378,
+    "projections_to_decode": 41,
+    "non_persistent_buffers": [
+     "embed_tokens.embed_scale",
+     "rotary_emb.full_attention_inv_freq",
+     "rotary_emb.full_attention_original_inv_freq",
+     "rotary_emb.sliding_attention_inv_freq",
+     "rotary_emb.sliding_attention_original_inv_freq"
+    ],
+    "projections_decoded": 41,
+    "projections_sha256_verified": 41,
+    "decode_device": "cpu",
+    "decode_chunk_rows": 1024,
+    "layers_loaded": 6,
+    "layers_total": 60,
+    "parameter_bytes": 8676193792,
+    "decode_chunk_transient_bound_bytes": 807862272,
+    "largest_checkpoint_tensor_bytes": 2818572288,
+    "host_rss_anon_before_load": 759267328,
+    "host_rss_anon_after_load": 9413644288,
+    "host_rss_anon_peak_during_load": 9874128896,
+    "host_rss_anon_peak_minus_after": 460484608,
+    "one_tensor_bound_bytes": 2818572288,
+    "host_peak_within_weights_plus_one_tensor": true
+   },
+   "dtype_casts": [],
+   "host_peak_rss_bytes": 14784393216,
+   "activation_self_test": null,
+   "max_batch_items": 8,
+   "max_batch_tokens": 32768,
+   "output_sha256": "9baf32ee4b4f19b25ac129242fbd1c3afddbea174c85bedb2441e9c5af70c207",
+   "requests": [
+    {
+     "id": "BANKING77:test:511",
+     "tokens": 1347,
+     "official_tokens": 1347,
+     "tokens_match_official": true,
+     "answers": {
+      "q1": {
+       "choice": "option_42",
+       "confidence": 0.995312622494719
+      }
+     },
+     "max_abs_prob_diff_vs_w4a16": 0.0,
+     "trace": {
+      "files": {
+       "q1": {
+        "layers": "BANKING77_test_511-5fd347df/000.layers.npy",
+        "final": "BANKING77_test_511-5fd347df/000.final.npy",
+        "logits255": "BANKING77_test_511-5fd347df/000.logits255.npy",
+        "layers_shape": [
+         6,
+         5376
+        ]
+       }
+      },
+      "max_abs_prob_rederivation_error": 0.0
+     }
+    },
+    {
+     "id": "BANKING77:test:410",
+     "tokens": 1337,
+     "official_tokens": 1337,
+     "tokens_match_official": true,
+     "answers": {
+      "q1": {
+       "choice": "option_42",
+       "confidence": 0.9972175416116504
+      }
+     },
+     "max_abs_prob_diff_vs_w4a16": 0.0,
+     "trace": null
+    }
+   ],
+   "trace_layers_rel_l2_vs_w4a16": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "w4a4emu-bf16": {
+   "argv": [
+    "--cpu-dry-run",
+    "--release",
+    "/mnt/library/weights/reax-1.4-release",
+    "--transformers-source",
+    "/tmp/reax-reference-prep/vendor",
+    "--activation",
+    "nvfp4",
+    "--a4-gemm",
+    "bf16",
+    "--weights-manifest",
+    "/tmp/reax-gpu-qualification/refs/karpo/o2-karpo-converter-equivalence.json",
+    "--requests",
+    "/tmp/reax-gpu-qualification/data/pset.requests.jsonl",
+    "--official",
+    "/tmp/reax-gpu-qualification/data/pset.official.jsonl",
+    "--limit",
+    "2",
+    "--trace-requests",
+    "BANKING77:test:511",
+    "--trace-dir",
+    "/tmp/reax-gpu-qualification/refs/karpo/dryrun/traces-w4a4emu-bf16",
+    "--output",
+    "/tmp/reax-gpu-qualification/refs/karpo/dryrun/dry-w4a4emu-bf16.jsonl"
+   ],
+   "script_sha256": "733d43bfe8e1b1f9ab0826532339e004b5a1481a12376ba489ad22d11302534a",
+   "harness_sha256": "4164bfabadb5c362197de48158febfa4701371b7cedcba58b369c727fd051cec",
+   "emulation_sha256": "4d8c0e9433fb1afafc5493ff8941e72873d33783527204f08764dda3c4264b02",
+   "pinned_files_verified": 23,
+   "precision": "W4A4-emulated (activation rounding only), GEMM bf16",
+   "torch": "2.13.0+rocm10.1.0",
+   "transformers": "5.17.0",
+   "load_seconds": 79.9,
+   "run_seconds": 148.0,
+   "answered": 2,
+   "load": {
+    "build_and_copy_s": 18.63,
+    "decode_s": 59.67,
+    "checkpoint_tensors_copied": 44,
+    "checkpoint_tensors_skipped_layers": 378,
+    "projections_to_decode": 41,
+    "non_persistent_buffers": [
+     "embed_tokens.embed_scale",
+     "rotary_emb.full_attention_inv_freq",
+     "rotary_emb.full_attention_original_inv_freq",
+     "rotary_emb.sliding_attention_inv_freq",
+     "rotary_emb.sliding_attention_original_inv_freq"
+    ],
+    "projections_decoded": 41,
+    "projections_sha256_verified": 41,
+    "decode_device": "cpu",
+    "decode_chunk_rows": 1024,
+    "layers_loaded": 6,
+    "layers_total": 60,
+    "parameter_bytes": 8676193792,
+    "decode_chunk_transient_bound_bytes": 807862272,
+    "largest_checkpoint_tensor_bytes": 2818572288,
+    "host_rss_anon_before_load": 759132160,
+    "host_rss_anon_after_load": 9413279744,
+    "host_rss_anon_peak_during_load": 9875525632,
+    "host_rss_anon_peak_minus_after": 462245888,
+    "one_tensor_bound_bytes": 2818572288,
+    "host_peak_within_weights_plus_one_tensor": true,
+    "nvfp4_activation_projections": 41
+   },
+   "dtype_casts": [],
+   "host_peak_rss_bytes": 15531626496,
+   "activation_self_test": {
+    "status": "passed",
+    "device": "cpu",
+    "cases": 32,
+    "inputs": 28256,
+    "goldens_sha256": "0db2477538514d63dd6ef6d30cd6d3a01aaacf0483f74571b33a2f37dba2da53",
+    "goldens_schema": "reax-nvfp4-static-goldens-v1",
+    "engine_revision": "2cccfee650459a3f49fdf33cef1080ac12ac55f6"
+   },
+   "max_batch_items": 8,
+   "max_batch_tokens": 32768,
+   "output_sha256": "81b61248efe5e8a8b7378c3e9429718d75c20b90c91b20b8325e3e117dc3b72b",
+   "requests": [
+    {
+     "id": "BANKING77:test:511",
+     "tokens": 1347,
+     "official_tokens": 1347,
+     "tokens_match_official": true,
+     "answers": {
+      "q1": {
+       "choice": "option_42",
+       "confidence": 0.9966799146881593
+      }
+     },
+     "max_abs_prob_diff_vs_w4a16": 0.0013734402600675821,
+     "trace": {
+      "files": {
+       "q1": {
+        "layers": "BANKING77_test_511-5fd347df/000.layers.npy",
+        "final": "BANKING77_test_511-5fd347df/000.final.npy",
+        "logits255": "BANKING77_test_511-5fd347df/000.logits255.npy",
+        "layers_shape": [
+         6,
+         5376
+        ]
+       }
+      },
+      "max_abs_prob_rederivation_error": 0.0
+     }
+    },
+    {
+     "id": "BANKING77:test:410",
+     "tokens": 1337,
+     "official_tokens": 1337,
+     "tokens_match_official": true,
+     "answers": {
+      "q1": {
+       "choice": "option_42",
+       "confidence": 0.9971110610046576
+      }
+     },
+     "max_abs_prob_diff_vs_w4a16": 0.00013319915160536766,
+     "trace": null
+    }
+   ],
+   "trace_layers_rel_l2_vs_w4a16": [
+    0.01993,
+    0.01381,
+    0.01347,
+    0.01189,
+    0.01208,
+    0.01027
+   ]
+  },
+  "w4a4emu-fp32": {
+   "argv": [
+    "--cpu-dry-run",
+    "--release",
+    "/mnt/library/weights/reax-1.4-release",
+    "--transformers-source",
+    "/tmp/reax-reference-prep/vendor",
+    "--activation",
+    "nvfp4",
+    "--a4-gemm",
+    "fp32",
+    "--weights-manifest",
+    "/tmp/reax-gpu-qualification/refs/karpo/o2-karpo-converter-equivalence.json",
+    "--requests",
+    "/tmp/reax-gpu-qualification/data/pset.requests.jsonl",
+    "--official",
+    "/tmp/reax-gpu-qualification/data/pset.official.jsonl",
+    "--limit",
+    "2",
+    "--trace-requests",
+    "BANKING77:test:511",
+    "--trace-dir",
+    "/tmp/reax-gpu-qualification/refs/karpo/dryrun/traces-w4a4emu-fp32",
+    "--output",
+    "/tmp/reax-gpu-qualification/refs/karpo/dryrun/dry-w4a4emu-fp32.jsonl"
+   ],
+   "script_sha256": "733d43bfe8e1b1f9ab0826532339e004b5a1481a12376ba489ad22d11302534a",
+   "harness_sha256": "4164bfabadb5c362197de48158febfa4701371b7cedcba58b369c727fd051cec",
+   "emulation_sha256": "4d8c0e9433fb1afafc5493ff8941e72873d33783527204f08764dda3c4264b02",
+   "pinned_files_verified": 23,
+   "precision": "W4A4-emulated (activation rounding only), GEMM fp32",
+   "torch": "2.13.0+rocm10.1.0",
+   "transformers": "5.17.0",
+   "load_seconds": 106.2,
+   "run_seconds": 81.3,
+   "answered": 2,
+   "load": {
+    "build_and_copy_s": 41.79,
+    "decode_s": 62.13,
+    "checkpoint_tensors_copied": 44,
+    "checkpoint_tensors_skipped_layers": 378,
+    "projections_to_decode": 41,
+    "non_persistent_buffers": [
+     "embed_tokens.embed_scale",
+     "rotary_emb.full_attention_inv_freq",
+     "rotary_emb.full_attention_original_inv_freq",
+     "rotary_emb.sliding_attention_inv_freq",
+     "rotary_emb.sliding_attention_original_inv_freq"
+    ],
+    "projections_decoded": 41,
+    "projections_sha256_verified": 41,
+    "decode_device": "cpu",
+    "decode_chunk_rows": 1024,
+    "layers_loaded": 6,
+    "layers_total": 60,
+    "parameter_bytes": 8676193792,
+    "decode_chunk_transient_bound_bytes": 807862272,
+    "largest_checkpoint_tensor_bytes": 2818572288,
+    "host_rss_anon_before_load": 759152640,
+    "host_rss_anon_after_load": 9413300224,
+    "host_rss_anon_peak_during_load": 9875742720,
+    "host_rss_anon_peak_minus_after": 462442496,
+    "one_tensor_bound_bytes": 2818572288,
+    "host_peak_within_weights_plus_one_tensor": true,
+    "nvfp4_activation_projections": 41
+   },
+   "dtype_casts": [],
+   "host_peak_rss_bytes": 15683813376,
+   "activation_self_test": {
+    "status": "passed",
+    "device": "cpu",
+    "cases": 32,
+    "inputs": 28256,
+    "goldens_sha256": "0db2477538514d63dd6ef6d30cd6d3a01aaacf0483f74571b33a2f37dba2da53",
+    "goldens_schema": "reax-nvfp4-static-goldens-v1",
+    "engine_revision": "2cccfee650459a3f49fdf33cef1080ac12ac55f6"
+   },
+   "max_batch_items": 8,
+   "max_batch_tokens": 32768,
+   "output_sha256": "a32ccf796156ca87d3df5b4a5da5dc9b0182f84b958da55b7b1af6279c5ddcad",
+   "requests": [
+    {
+     "id": "BANKING77:test:511",
+     "tokens": 1347,
+     "official_tokens": 1347,
+     "tokens_match_official": true,
+     "answers": {
+      "q1": {
+       "choice": "option_42",
+       "confidence": 0.9956076401606938
+      }
+     },
+     "max_abs_prob_diff_vs_w4a16": 0.0004160488024353981,
+     "trace": {
+      "files": {
+       "q1": {
+        "layers": "BANKING77_test_511-5fd347df/000.layers.npy",
+        "final": "BANKING77_test_511-5fd347df/000.final.npy",
+        "logits255": "BANKING77_test_511-5fd347df/000.logits255.npy",
+        "layers_shape": [
+         6,
+         5376
+        ]
+       }
+      },
+      "max_abs_prob_rederivation_error": 0.0
+     }
+    },
+    {
+     "id": "BANKING77:test:410",
+     "tokens": 1337,
+     "official_tokens": 1337,
+     "tokens_match_official": true,
+     "answers": {
+      "q1": {
+       "choice": "option_42",
+       "confidence": 0.9976819174630904
+      }
+     },
+     "max_abs_prob_diff_vs_w4a16": 0.0005958552937954664,
+     "trace": null
+    }
+   ],
+   "trace_layers_rel_l2_vs_w4a16": [
+    0.02,
+    0.01438,
+    0.01421,
+    0.01269,
+    0.01295,
+    0.01061
+   ]
+  }
+ },
+ "encode_only_pset": {
+  "requests": 44,
+  "with_official_karpo_tokens": 40,
+  "tokens_match_official": 40,
+  "without_official": [
+   "d3-appliance:code",
+   "d3-appliance:billing",
+   "d3-appliance:long-summary",
+   "future-reference-request"
+  ],
+  "tokens_min_median_max": [
+   142,
+   1291,
+   2583
+  ],
+  "output_sha256": "6722a8197c824c209be1bcc90e74173e2da264011b3255ad85cb22944e737534"
+ },
+ "note": "Six-layer truncated model: probabilities exercise the code path only and are not meaningful answers."
+}
