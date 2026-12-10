@@ -76,6 +76,15 @@ foreach(_vibevoice_probe IN ITEMS attention_modes dflash_runtime)
   )
   if(TARGET vibevoice_${_vibevoice_probe}_test)
     target_compile_definitions(vibevoice_${_vibevoice_probe}_test PRIVATE ENGINE_ENABLE_HIP=1)
+    if(_vibevoice_probe STREQUAL "attention_modes")
+      # Its analytical reference uses HIP's BF16 conversion operators, which
+      # are available under the HIP compiler rather than the host GNU facade.
+      set_source_files_properties(
+        "${GUFO_EXTENSION_BUILD_ROOT}/tests/vibevoice/attention_modes_test.cpp"
+        PROPERTIES LANGUAGE HIP)
+      set_target_properties(vibevoice_attention_modes_test PROPERTIES
+        HIP_STANDARD 20 HIP_STANDARD_REQUIRED YES)
+    endif()
     install(TARGETS vibevoice_${_vibevoice_probe}_test
       RUNTIME DESTINATION libexec/call-diarization)
   endif()
