@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""E1: Gemma pass memory from a capacity-growth run.
+"""E1: Gemma pass memory from a capacity-growth run (one process).
 
-usage: e1_memory.py --job OUTDIR --grow-id ID [--narrow 8192] [--wide 32768] [--out memory.json]
+usage: e1_memory.py --job OUTDIR --grow-id ID [--results R] [--stderr S]
+                    [--narrow 8192] [--wide 32768] [--out memory.json]
 
 OUTDIR is the kit job dir (mem.tsv: epoch gtt vram memavail_kib at 1 Hz;
 results.jsonl from e1_driver.py; gufo.stderr). The GTT counter is device-wide;
@@ -26,6 +27,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
     ap.add_argument("--grow-id", required=True)
+    ap.add_argument("--results", help="default OUTDIR/results.jsonl")
+    ap.add_argument("--stderr", help="default OUTDIR/gufo.stderr")
     ap.add_argument("--narrow", type=int, default=8192)
     ap.add_argument("--wide", type=int, default=32768)
     ap.add_argument("--pass-bytes", type=int, nargs=2, metavar=("NARROW", "WIDE"))
@@ -36,8 +39,8 @@ def main():
         f = line.split()
         if len(f) == 4:
             mem.append((float(f[0]), int(f[1]), int(f[2]), int(f[3])))
-    rows = [json.loads(l) for l in open(a.job + "/results.jsonl") if l.strip()]
-    log = open(a.job + "/gufo.stderr", errors="replace").read().splitlines()
+    rows = [json.loads(l) for l in open(a.results or a.job + "/results.jsonl") if l.strip()]
+    log = open(a.stderr or a.job + "/gufo.stderr", errors="replace").read().splitlines()
     uploads = [l for l in log if "gemma weights uploaded" in l]
     reserves = [l for l in log if "gemma pass workspace reserved" in l]
     weights = [int(m.group(1)) for l in uploads for m in [re.search(r"bytes=(\d+)", l)] if m]
