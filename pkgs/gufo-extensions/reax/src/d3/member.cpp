@@ -35,7 +35,14 @@ public:
                  ArtifactPrecision precision, bool resident)
       : reader_(std::move(reader)), tokenizer_(std::move(tokenizer)),
         codes_(std::move(codes)), maximum_(maximum), precision_(precision),
-        resident_(resident) {}
+        resident_(resident) {
+    // E3 test wiring (E5 resolves this file): a resident member uploads its
+    // weights once, here, and only ever re-reserves the pass workspace.
+    if (resident_) {
+      engine_=std::make_unique<Engine>(reader_,precision_);
+      ++engine_loads_;
+    }
+  }
   std::string Name() const override { return "d3u"; }
   std::unique_ptr<MemberPlan> Plan(const Value& request) override {
     const auto rows = Encode(request,*tokenizer_,codes_,maximum_);
@@ -79,12 +86,13 @@ public:
     std::unique_ptr<Engine> scoped;
     Engine* engine=nullptr;
     if (resident_) {
-      if (!engine_ || engine_capacity_<capacity) {
-        engine_.reset();  // release before any re-upload
-        const auto wanted=std::max(capacity,maximum_);
-        engine_=std::make_unique<Engine>(reader_,wanted,precision_);
-        engine_capacity_=wanted;
-        ++engine_loads_;
+      if (engine_->Capacity()<capacity) {
+        // Grow-only tiers: 8,192 rows, the ordinary pack cap (24,576), then
+        // the pack itself. Weights stay; only the workspace is re-reserved.
+        const std::size_t wanted=capacity<=8192 ? 8192
+            : capacity<=24576 ? 24576 : capacity;
+        engine_->Reserve(wanted);
+        ++workspace_reserves_;
       }
       engine=engine_.get();
     } else {
@@ -132,8 +140,11 @@ public:
   Value Residency() const override {
     if (!resident_) return {};
     Value out=Value::object();
-    out["capacity_tokens"]=engine_capacity_;
+    out["capacity_tokens"]=engine_->Capacity();
     out["engine_loads"]=engine_loads_;
+    out["workspace_reserves"]=workspace_reserves_;
+    out["pass_bytes"]=Engine::PassBytes(engine_->Capacity());
+    out["resident_bytes"]=engine_->ResidentBytes();
     return out;
   }
 private:
@@ -175,8 +186,8 @@ private:
   ArtifactPrecision precision_;
   bool resident_;
   std::unique_ptr<Engine> engine_;
-  std::size_t engine_capacity_=0;
   std::size_t engine_loads_=0;
+  std::size_t workspace_reserves_=0;
 };
 }  // namespace
 
