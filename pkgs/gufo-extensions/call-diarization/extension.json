@@ -6,23 +6,81 @@
   "entry": "call_diarization_register",
   "registration_target": "gufo_call_diarization",
   "depends": [],
-  "platforms": ["linux"],
-  "providers": [{
-    "id": "nemotron-transcribe",
-    "capability": "speech_recognition",
-    "keys": ["gguf:nemotron_h_moe"],
-    "model_ids": ["nemotron-3.5-transcribe"],
-    "target": "gufo_call_diarization",
-    "entry": "nemotron_transcribe_provider_register",
-    "serving": {"hip": false}
-  }],
+  "platforms": [
+    "linux"
+  ],
+  "providers": [
+    {
+      "id": "nemotron-transcribe",
+      "capability": "speech_recognition",
+      "keys": [
+        "gguf:nemotron_h_moe"
+      ],
+      "model_ids": [
+        "nemotron-3.5-transcribe"
+      ],
+      "target": "gufo_call_diarization",
+      "entry": "nemotron_transcribe_provider_register",
+      "serving": {
+        "hip": false
+      }
+    }
+  ],
   "targets": {
-    "gufo_call_diarization": {"requires": []},
-    "nemotron_transcribe_runner_test": {"requires": ["testing"], "role": "test"}
+    "gufo_call_diarization": {
+      "requires": []
+    },
+    "nemotron_transcribe_runner_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    }
   },
-  "packages": [{"nix": "nemo-speech-cpp"}],
+  "packages": [
+    {
+      "nix": "nemo-speech-cpp"
+    }
+  ],
   "options": [],
-  "licenses": ["LICENSE", "THIRD_PARTY_NOTICES.md"],
-  "tests": [{"target": "nemotron_transcribe_runner_test", "ctest": "nemotron_transcribe.runner", "check_pr": true}],
-  "test_labels": ["nemotron-transcribe"]
+  "licenses": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "tests": [
+    {
+      "target": "nemotron_transcribe_runner_test",
+      "ctest": "nemotron_transcribe.runner",
+      "check_pr": true
+    }
+  ],
+  "test_labels": [
+    "nemotron-transcribe"
+  ],
+  "models": [
+    {
+      "id": "nemotron-3.5-transcribe",
+      "provider": "nemotron-transcribe",
+      "license": "OpenMDW-1.1",
+      "description": "NVIDIA Nemotron 3.5 Transcribe 30B-A4B: IQ4_NL decoder and matching F16 encoder; word timestamps and overlapping speaker activity",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+          "source": {
+            "hf": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+            "revision": "6a0b4021f8a4d09d2cbc48ef27193564b0c21510"
+          },
+          "include": [
+            "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf",
+            "NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+            "LICENSE",
+            "README.md"
+          ]
+        }
+      ]
+    }
+  ]
 }

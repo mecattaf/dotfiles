@@ -199,7 +199,13 @@ assert
   map (provider: provider.id) speechPackage.extensionMetadata.providers == [ "nemotron-transcribe" ];
 # The model is supported by its provider below. No native downloadable profile
 # is declared: advertising one here would incorrectly allow gufo-model-sync.
-assert speechPackage.extensionMetadata.models == [ ];
+assert
+  speechPackage.extensionMetadata.models == [
+    {
+      id = "nemotron-3.5-transcribe";
+      extension = "call_diarization";
+    }
+  ];
 assert speechPackage.extensionMetadata.options == [ ];
 assert speechPackage.doInstallCheck;
 assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''
