@@ -266,9 +266,10 @@ LANE_FAMILIES = {
     "cloudflare": {
         "label": "Cloudflare Workers AI",
         "models": ["@cf/qwen/qwen3.8-27b", "@cf/deepseek-ai/deepseek-v4.1-flash-1017"],
-        "allowance": "10,000 neurons/day",
+        "allowance": "10,000 neurons/day free, then billed (Workers Paid, no cap)",
         "reset": "utc-midnight",
-        "exhaustion": "HTTP 429 once the day's neurons are spent",
+        "exhaustion": "none: past the free neurons Workers Paid bills instead of refusing",
+        "note": "metered: no key unless mySecrets.cloudflareWorkersAi.enable (Tom's consent)",
         "key": "cloudflare-workers-ai-token-{slot}",
         "account_id": "cloudflare-account-id",
         "probe": {"url": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/models/search"},

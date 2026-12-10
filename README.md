@@ -58,7 +58,7 @@ NAS brain tier, mode 400):
   Cohere (`cohere`; five trial keys, hand-declared on its OpenAI-compatible
   endpoint), NVIDIA NIM (`nvidia`, `nvidia-deepseek`; one key), Cloudflare
   Workers AI (`cloudflare`, `cloudflare-deepseek`; one token and its account
-  id), Hugging Face (`huggingface`; one token, 402 until credits), Cerebras
+  id; metered, off unless `mySecrets.cloudflareWorkersAi.enable`), Hugging Face (`huggingface`; one token, 402 until credits), Cerebras
   (`cerebras`, `cerebras-oss`; one key, the largest allowance) and Vercel AI
   Gateway (`vercel`; one key, 0 credits today). Eighteen more ciphertexts
   (`secrets/{groq,mistral,cohere}-api-key-N.age`, `nvidia-api-key-1`,
