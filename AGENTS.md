@@ -262,17 +262,17 @@ conflict with the proxy; they have no boot target. See `docs/gufo-demand.md`.
 Immich ML also runs on Strix; its socket starts it on demand with a 15-minute
 idle shutdown.
 
-**D3-Ultra (Tom, 2026-11-01).** D3 is a separate decision engine registered
-with the same llama-swap supervisor as Gufo, not a Gufo model. The BF16
-snapshot is pinned in `lib/decision-models.json`; acquire it on NAS and
-explicitly borrow it to strix-coordinator. `services.d3-decision` runs the
-native `vllm-srun` System One API under `/upstream/d3-ultra/v1/systemone`,
-sharing the default single-backend group and idle unloading. Builds and
-activation move no model bytes. See `docs/d3-decision-runtime.md` for the
-selected native runtime and retained comparison evidence. Stock vLLM and
-libstrix are retired experiments, not alternate deployment options. This gateway
-scope covers D3 and Gufo; the existing qualified speech, one-off diarization and
-Immich ML utilities remain separate (Tom, 2026-11-02).
+**D3-Ultra on vllm-srun is retired (Tom, 2026-12-10).** Tom: "let's
+completely remove the d3 on vllm route then. not only is it non-standard, but
+the model itself is inferior anyway to the one i m building custom for gufo
+extensions." `services.d3-decision`, `pkgs/vllm-srun` with its PyTorch/ROCm
+wheel bundle, and `tests/d3-decision` are gone. Tom wants inference
+streamlined into llama-swap plus Gufo, with bytes still acquired on the NAS
+and borrowed by the Strix. So a decision model returns only as a Gufo route:
+REAX 1.4, as a native Gufo extension. The D3-Ultra BF16 snapshot stays in
+`lib/decision-models.json`, in the NAS Library and in strix-coordinator's
+explicit loan, because it is REAX 1.4's D3 member. `docs/d3-decision-runtime.md`
+records the retired route and links its evidence.
 
 **DSH plugins (Tom, 2026-11-01).** Nix pins plugin packages and
 `programs.dsh.plugins` selects them by profile, following the existing nvim

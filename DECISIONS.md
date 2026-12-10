@@ -1,5 +1,22 @@
 # DECISIONS
 
+2026-12-10 D3-Ultra's vllm-srun route is retired. Tom, 2026-12-10: "let's
+completely remove the d3 on vllm route then. not only is it non-standard, but
+the model itself is inferior anyway to the one i m building custom for gufo
+extensions." Tom wants inference streamlined into llama-swap plus Gufo, with
+bytes still acquired on the NAS and borrowed by the Strix.
+- Removed: `modules/d3-decision.nix` and its supervisor script,
+  `pkgs/vllm-srun` with its ROCm 10.1 wheel bundle and the `d3-torch-rocm`
+  package, `tests/d3-decision`, and the `/upstream/d3-ultra/v1/systemone`
+  route.
+- Kept: the `d3-ultra-bf16` catalog row, its NAS Library copy and
+  strix-coordinator's explicit loan. REAX 1.4's D3 member is the same
+  checkpoint.
+- Also kept: llama-swap's `MemoryDenyWriteExecute = false`, now set in
+  `modules/gufo.nix`, because every Gufo route has only run with it.
+
+The next decision model is REAX 1.4 as a Gufo extension route.
+
 2026-12-08 OpenCode is held at 1.19.6 while the rest of `llm-agents` rolls.
 The hold is a second, fixed llm-agents input (`llm-agents-opencode`, revision
 d70dfebd) and one overlay line in `flake.nix`. OpenCode 2.x removed `--pure`,
