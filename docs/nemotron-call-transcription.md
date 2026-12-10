@@ -19,8 +19,9 @@ successful GPU execution do not substitute for diarization quality.
 | `vibevoice-asr` | Native HIP, original BF16 tensors | Native timestamped utterances, speaker labels and rich events | Five-minute overlap producer passes; whole and heldout decode valid output but require attribution review |
 | `vibevoice-asr-streaming` | Native HIP, original BF16 tensors | Live audio, incremental text and coarse chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
 
-No community release or system activation has happened. NVIDIA remains the
-post-call default. Optional Microsoft routes are being prepared separately;
+No community release or system activation has happened. NVIDIA is the new
+configured post-call default; the active system still uses the previous
+pipeline. Optional Microsoft routes are being prepared separately;
 a compiled provider is not evidence that a production route is enabled.
 
 The package reuses Gufo v0.41.0 at
@@ -123,6 +124,10 @@ the original control; these have different timing boundaries and token counts,
 so they do not establish an engine speedup. Evidence is named
 `gufo-vibevoice-aot-mean-overlap-r1` and
 `vibevoice-matched-http-mean-sdpa-r1`.
+That primary run used the native empty host with its matching SDK and a
+separately installed source-`1f96990c` module, SHA-256
+`4c329b46ab0db90103970d94887bd7a8343c1141fa0365e46ecb27a15971af59`.
+It is not a runtime qualification of the integrated binary below.
 
 The actual integrated Nix binary also completed both longer fixtures with
 valid JSON, genuine EOS, four known speaker labels and both HIP execution
@@ -157,12 +162,22 @@ whole ES2004a DER 28.32% / 18.06%, cpWER 19.07%; heldout IS1009a DER
 comparisons to the newer context/mean native configuration. Neither vendor
 wins every diarization metric under every measured protocol.
 
-An optional compatible VibeVoice DFlash2 drafter is being integrated using
-original BF16 weights and native HIP. Block projection kernels passed 42
-bitwise checks against ordinary single-row arithmetic. Full generated-token
-identity, EOS, cancellation and cache rollback must pass before exposing an
-accelerated Runner option or claiming an end-to-end speed improvement. A
-proposal-only speed measurement is insufficient.
+The optional compatible VibeVoice DFlash2 path now uses original BF16 weights
+and native HIP with exact full-vocabulary target verification. Block
+projections passed 42 bitwise checks; target B1/2/4/8 raw logits match ordinary
+M1. All generated IDs including actual EOS match on 3 s, 75 s and 300 s inputs.
+The five-minute plain output is also byte-identical to the qualified HTTP raw
+response despite the larger context allocation.
+
+On that five-minute mean-mode diagnostic, generation took 183.89 s plain and
+89.65 s drafted (2.05×). Fresh diagnostic processes took 194.35 s and 107.00 s;
+this is not a final HTTP speed claim. Separate GPU checks passed real
+single-file loading, budgets 1/2/7/8/9/15/64, exact committed cache frontiers,
+cancellation followed by clean reset, actual EOS and near-context ordinary
+fallback. Drafting stays optional and requires AOTriton. Gufo's native
+`model install vibevoice-asr --component draft` installs its pinned sidecar;
+the caller passes the printed absolute `--vibevoice-draft` path. No custom
+downloader is introduced. Final integrated HTTP qualification remains separate.
 
 ## Live audio
 

@@ -57,6 +57,43 @@ json` and the existing ASR live WebSocket path. Its chunk bounds are coarse;
 its four-speaker quality is unqualified. It is not a substitute for the
 offline model's native utterance timestamps.
 
+## Optional offline DFlash2
+
+The compatible original BF16 drafter can be installed with Gufo's native
+optional-component command:
+
+```sh
+gufo model install vibevoice-asr --component draft
+gufo model verify vibevoice-asr
+```
+
+Installation prints the absolute `--vibevoice-draft` sidecar path. Pass that
+path explicitly when serving or transcribing; this pinned Gufo resolves model
+IDs only for `--model`, so a bare model ID is not a draft path. The optional
+file is `model.safetensors`, which does not collide with the target's eight
+shards or replace its configuration. The loader validates all 82 draft
+tensors, vocabulary, shapes and original BF16/I32 types.
+
+```sh
+gufo serve asr --model vibevoice-asr --context 73728 \
+  --vibevoice-noise-mode mean \
+  --vibevoice-draft /absolute/path/printed/by/the/installer/model.safetensors
+```
+
+Drafting requires AOTriton attention, the offline default. Empty or `off`
+disables the draft. Every emitted token comes from full-vocabulary target
+verification, retaining ordinary single-query arithmetic and exact accepted
+cache frontiers. The draft's reduced vocabulary cannot suppress the target's
+actual EOS.
+
+On the frozen five-minute mean-mode input, all 2,596 generated IDs including
+EOS are identical to plain decoding. Generation took 183.89 s plain versus
+89.65 s drafted (2.05×); fresh diagnostic processes took 194.35 s and 107.00 s.
+Those process measurements include the diagnostic workload and are not an
+HTTP latency claim. Short and 75-second parity, B1/2/4/8 target-logit identity,
+token budgets, cancellation/reset, context fallback and cache frontiers also
+passed. The drafter remains optional; Streaming-7B uses no draft.
+
 ## NVIDIA execution contract
 
 This Gufo ASR extension runs NVIDIA Nemotron 3.5 Transcribe inside the Gufo
