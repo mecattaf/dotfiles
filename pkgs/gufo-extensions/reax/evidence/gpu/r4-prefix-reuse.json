@@ -899,6 +899,249 @@
   ]
  },
  "karpo": {
-  "status": "pending: r4-k1 (ext-r4on and ext-r4off on component-karpo-packed.json over P-set multi (10) + S-main ab-k (20)) queued behind lane jobs"
+  "run": {
+   "step": "r4-k1",
+   "builds": "ext-r4on then ext-r4off in one job",
+   "profile": "component-karpo-packed.json (/tmp/reax-release/REAX-1.4/part-karpo)",
+   "context": 32768,
+   "requests": "k1.jsonl: P-set multi-question (10) + S-main multi-question ab-k (20); reuse pass completed 27 unique rows, the per-question pass 20 (job time limit)",
+   "results_on": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/runs/r4k1-on/results.jsonl",
+   "results_off": "strix-coordinator:/tmp/reax-gpu-qualification/wp/R4/runs/r4k1-off/results.jsonl",
+   "per_question_refs": [
+    "r4k1-off (same job)",
+    "strix-coordinator:/tmp/reax-gpu-qualification/wp/E5/runs/a-karpo-packed/results.jsonl (ext-r1)",
+    "strix-coordinator:/tmp/reax-gpu-qualification/refs/q45-smain-karpo-packed/results.jsonl (Q45 lane, ext-r1)"
+   ]
+  },
+  "reuse_vs_per_question_all_multi_rows": {
+   "rows": 20,
+   "values": 302,
+   "mean_abs_dp": 6.943317406384785e-05,
+   "max_abs_dp": 0.001115329251902178,
+   "question_units": 140,
+   "argmax_flips": 0,
+   "flip_rate": 0.0,
+   "mixed_answers": 140,
+   "mixed_answers_agree": 140,
+   "mixed_agreement": 1.0,
+   "within_t3": true
+  },
+  "pset_multi_rows": {
+   "rows": 10,
+   "bitwise_rows": 5,
+   "values": 152,
+   "mean_abs_dp": 3.6607006974152725e-05,
+   "max_abs_dp": 0.000760360202210375,
+   "question_units": 65,
+   "argmax_flips": 0,
+   "mixed_answers_agree": "65/65"
+  },
+  "smain_multi_rows": {
+   "rows": 10,
+   "bitwise_rows": 1,
+   "values": 150,
+   "mean_abs_dp": 0.00010269702338140557,
+   "max_abs_dp": 0.001115329251902178,
+   "question_units": 75,
+   "argmax_flips": 0,
+   "mixed_answers_agree": "75/75"
+  },
+  "bitwise": {
+   "multi_rows": 20,
+   "multi_rows_bitwise": 6
+  },
+  "default_off_vs_ext_r1": {
+   "rows": 20,
+   "errors": 0,
+   "compared": 8,
+   "bitwise_equal": 8,
+   "multi_question_compared": 8,
+   "multi_question_bitwise": 8,
+   "values_compared": 104,
+   "max_abs_dp": 0.0,
+   "mean_abs_dp": 0.0,
+   "question_units": 47,
+   "argmax_flips": 0,
+   "mixed_answers": 47,
+   "mixed_answers_agree": 47
+  },
+  "speedup_rows_4plus_questions": {
+   "median": 4.444,
+   "min": 3.112,
+   "max": 11.938,
+   "rows_at_least_2x": 15,
+   "wall_s_sum_reuse": 51.35,
+   "wall_s_sum_per_question": 285.45
+  },
+  "time_over_one_pass": "not measured for Karpo (no single-question synthetic rows in r4-k1)",
+  "rows_4plus_detail": [
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:83",
+    "questions": 5,
+    "tokens": 1127,
+    "reuse_wall_s": 2.7171,
+    "per_question_wall_s": 8.7834,
+    "speedup": 3.233,
+    "bitwise": false,
+    "max_abs_dp": 0.001115329251902178
+   },
+   {
+    "id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:178",
+    "questions": 6,
+    "tokens": 551,
+    "reuse_wall_s": 1.5435,
+    "per_question_wall_s": 4.803,
+    "speedup": 3.112,
+    "bitwise": false,
+    "max_abs_dp": 0.000377039970686055
+   },
+   {
+    "id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:210",
+    "questions": 6,
+    "tokens": 557,
+    "reuse_wall_s": 1.4502,
+    "per_question_wall_s": 4.5829,
+    "speedup": 3.16,
+    "bitwise": false,
+    "max_abs_dp": 0.0007439966060607262
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:1236",
+    "questions": 6,
+    "tokens": 1520,
+    "reuse_wall_s": 3.6729,
+    "per_question_wall_s": 15.2792,
+    "speedup": 4.16,
+    "bitwise": false,
+    "max_abs_dp": 0.00042660286848783535
+   },
+   {
+    "id": "1:BFCL-tool-selection:BFCL-tool-selection:live_multiple:live_multiple_636-161-4",
+    "questions": 6,
+    "tokens": 2339,
+    "reuse_wall_s": 5.4441,
+    "per_question_wall_s": 27.1864,
+    "speedup": 4.994,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:441",
+    "questions": 8,
+    "tokens": 1291,
+    "reuse_wall_s": 3.1528,
+    "per_question_wall_s": 22.1919,
+    "speedup": 7.039,
+    "bitwise": false,
+    "max_abs_dp": 0.000760360202210375
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:397",
+    "questions": 8,
+    "tokens": 1299,
+    "reuse_wall_s": 3.149,
+    "per_question_wall_s": 14.5704,
+    "speedup": 4.627,
+    "bitwise": false,
+    "max_abs_dp": 0.0005267387125092171
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:571",
+    "questions": 8,
+    "tokens": 1311,
+    "reuse_wall_s": 3.178,
+    "per_question_wall_s": 14.1037,
+    "speedup": 4.438,
+    "bitwise": false,
+    "max_abs_dp": 0.0002932548522949219
+   },
+   {
+    "id": "calibration-v1:56:cross_domain_legit_0176",
+    "questions": 9,
+    "tokens": 1239,
+    "reuse_wall_s": 3.1057,
+    "per_question_wall_s": 13.8006,
+    "speedup": 4.444,
+    "bitwise": false,
+    "max_abs_dp": 0.0003934721814879971
+   },
+   {
+    "id": "calibration-v1:56:phish_0923",
+    "questions": 9,
+    "tokens": 1265,
+    "reuse_wall_s": 3.0453,
+    "per_question_wall_s": 13.4193,
+    "speedup": 4.407,
+    "bitwise": false,
+    "max_abs_dp": 0.0008374977878631285
+   },
+   {
+    "id": "calibration-v1:56:legit_1287",
+    "questions": 9,
+    "tokens": 1269,
+    "reuse_wall_s": 3.0019,
+    "per_question_wall_s": 14.3032,
+    "speedup": 4.765,
+    "bitwise": false,
+    "max_abs_dp": 2.2100415107383304e-05
+   },
+   {
+    "id": "calibration-v1:56:legit_1200",
+    "questions": 9,
+    "tokens": 1275,
+    "reuse_wall_s": 3.1711,
+    "per_question_wall_s": 14.0909,
+    "speedup": 4.444,
+    "bitwise": false,
+    "max_abs_dp": 1.9979923449905783e-06
+   },
+   {
+    "id": "calibration-v1:56:phish_0105",
+    "questions": 9,
+    "tokens": 1453,
+    "reuse_wall_s": 3.4955,
+    "per_question_wall_s": 17.5808,
+    "speedup": 5.03,
+    "bitwise": false,
+    "max_abs_dp": 0.0006439023326394455
+   },
+   {
+    "id": "39:FinEntity-entity-given:FinEntity:entity-given:0392",
+    "questions": 12,
+    "tokens": 2057,
+    "reuse_wall_s": 4.9561,
+    "per_question_wall_s": 25.9642,
+    "speedup": 5.239,
+    "bitwise": false,
+    "max_abs_dp": 0.0001356042854263606
+   },
+   {
+    "id": "33:SATA-Bench:SATA-Bench:test:340",
+    "questions": 16,
+    "tokens": 2583,
+    "reuse_wall_s": 6.2645,
+    "per_question_wall_s": 74.7886,
+    "speedup": 11.938,
+    "bitwise": true,
+    "max_abs_dp": 0.0
+   }
+  ]
+ },
+ "not_bitwise_cause": {
+  "status": "not identified (M9 asks bitwise, or max |dp| <= 1e-6 with the cause stated: missed)",
+  "facts": [
+   "The per-question path is deterministic: ext-r1 equals E1 as-built on all 12 P-set rows; ext-r4off equals the per-question references on 10/10 Utopia S-main and 8/8 Karpo P-set rows.",
+   "Reuse differs only on multi-question rows, and a non-bitwise row differs in every question, so the shared-prefix state differs, not one branch.",
+   "The non-bitwise set is layout-determined and member-independent: on the 20 rows both members ran, Utopia (Q8_0 GGUF, binary16 Q8 GEMMs) and Karpo (NVFP4 packed GEMMs) are non-bitwise on the same rows (iSarcasmEval 551/557, SATA-Bench 83/397/441/571/1236, calibration rows, FinEntity 12-question) and bitwise on the same rows (BFCL 2339, SATA-Bench 340). The member GEMM kernels are therefore not the cause.",
+   "No token-count or question-count threshold separates the sets (e.g. FinEntity 602 tokens bitwise, 640 not; ToolRet 10863-12735 bitwise, BRIGHT 8814-12748 not).",
+   "CPU replay (tests/gemma_prefix_test.cpp) shows every row's key range equals its virtual branch's; prefill weight copies are off (PrefillWeights::kOff); dense GEMMs keep K-ordered chains whatever the tile; WMMA attention treats fully masked tiles as exact no-ops."
+  ],
+  "next_step": "Tap per-layer marker and last-shared-row hidden states in the reuse pass (Engine trace currently forces the Expand path) on iSarcasmEval 551 (Utopia or Karpo) and compare with the Expand trace to find the first differing layer and kernel."
+ },
+ "decision": {
+  "kGemmaPrefixReuse": false,
+  "why": "The fast-track rule allows ON when reuse is bitwise, or within T3 on the P-set multi-question rows plus at least 20 S-main multi-question rows. Utopia meets it (10 P-set + 75 S-main rows, max |dp| 0.0068, mean 1.5e-4, 0 flips, all mixed decisions equal). Karpo is within T3 on all 20 rows compared, but only 10 are S-main (r4-k1's per-question pass stopped at its time limit), so the Karpo row set is short. The constant is shared by both members, so it stays off.",
+  "to_turn_on": "Compare ext-r4on reuse with Karpo per-question references on at least 10 more S-main multi-question rows (the Q45 lane's refs/q45-smain-karpo-packed on ext-r1 grow over S-main; r4_report.py --member karpo --ref <those>). If T3 holds, set kGemmaPrefixReuse = true in src/release_defaults.hpp; ext-r4on is exactly that source (src-on differs from the branch only in this constant). fc-rc then compares against the R4 build rather than ext-r1.",
+  "acceptance_reading": "PRIORITY RAISED note: within T3 but not bitwise is reported and the orchestrator decides with this evidence."
  }
 }
