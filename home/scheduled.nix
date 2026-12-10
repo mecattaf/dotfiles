@@ -17,11 +17,8 @@
 let
   cfg = config.services.scheduledHeartbeat;
   scheduled = lib.getExe pkgs.scheduled;
-  # The one shared value. The Master dsh profile was retired on
-  # 2026-11-26 with dshd; the inbox stays at the path it had
-  # (<the Master stateDir>/inbox/scheduled), now literal, so the records
-  # already there are where the new floor's scheduled Source can be
-  # pointed. tests/scheduled asserts the path.
+  # The one shared value: the inbox the floor's scheduled Source reads by
+  # default (its `inbox` setting). tests/scheduled asserts the path.
   inbox = "${config.home.homeDirectory}/.agency/state/master/inbox/scheduled";
   # The systemd user unit a tick starts when records wait (pkgs/scheduled,
   # SCHEDULED_FLOOR_UNIT), or null with the nudge off: the tick then links
@@ -71,7 +68,7 @@ in
         # A switch never kills a tick in flight; the next tick runs the
         # new generation (the paper-daemon-flush contract).
         X-RestartIfChanged = false;
-        # The timer, run now and the panel all start this unit. A start
+        # The timer and a start by hand both start this unit. A start
         # limit fails the timer itself (measured, home/paper.nix); a tick
         # is idempotent, so starts are unlimited.
         StartLimitIntervalSec = 0;
