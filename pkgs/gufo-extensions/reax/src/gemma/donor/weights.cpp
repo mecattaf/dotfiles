@@ -249,6 +249,11 @@ std::uint64_t VocabRows(const ::gufo::core::GgufReader& reader) {
 }  // namespace
 
 std::size_t TensorRef::RowBytes() const noexcept {
+  // Packed NVFP4 (Karpo): two E2M1 codes per byte; the E4M3FN block scales
+  // live beside the payload in nv_scales, outside these bytes.
+  if (nv_scales != nullptr) {
+    return static_cast<std::size_t>(cols / 2);
+  }
   const Format f = FormatOf(type);
   return f.block == 0 ? 0 : static_cast<std::size_t>(cols / f.block) * f.bytes;
 }
