@@ -16,11 +16,12 @@ waits for the reboot.
 
 | File | Change |
 |---|---|
-| `modules/strix-npu.nix` (new) | `myStrixCompute.npu.enable`: kernel parameter `iommu=pt`; a udev rule that keeps the NPU out of runtime suspend once `amdxdna` binds (`keepAwake`, default on); `strix-fabric-clock-hold.service` and the `strix-fabric-clock hold\|release\|status` command, not started at boot (`fabricClockHold.atBoot`, default off) |
+| `modules/strix-npu.nix` (new) | `myStrixCompute.npu.enable`: kernel parameter `iommu=pt`; a udev rule that keeps the NPU out of runtime suspend once `amdxdna` binds (`keepAwake`, default on); `strix-fabric-clock-hold.service` and the `strix-fabric-clock hold\|release\|status [sysfs root]` command, not started at boot (`fabricClockHold.atBoot`, default off); a hold that does not take within 30 s gives the clock back (`auto`), and the unit releases after a stop or a failed start (`ExecStopPost`) |
 | `modules/strix.nix` | `amd_iommu=off` and the `amdxdna` blacklist only apply when the opt-in is off |
 | `hosts/strix-coordinator/default.nix` | `myStrixCompute.npu.enable = true` |
-| `flake.nix` (`checks.fleet-connectivity`) | The decommission asserts now pin the new state: `iommu=pt` on the coordinator, no `amd_iommu=off`/`on`, `amdxdna` not blacklisted, llama-swap with unlimited memlock and no device policy, the clock hold not boot-wanted, the nix-amd-ai NPU plane off on both hosts, and the worker unchanged |
-| `AGENTS.md` | Dated paragraph "Gufo NPU enablement (Tom, 2026-12-10)"; the 2026-08-29 decommission is marked superseded in part |
+| `flake.nix` (`checks.fleet-connectivity`) | The decommission asserts now pin the new state: `iommu=pt` on the coordinator, no `amd_iommu=off`/`on`, `amdxdna` not blacklisted, llama-swap with unlimited memlock and no `PrivateDevices`, `DevicePolicy` or `DeviceAllow`, the clock hold not boot-wanted, the nix-amd-ai NPU plane off on both hosts, and the worker unchanged |
+| `flake.nix` (`checks.strix-fabric-clock`), `tests/strix-fabric-clock/test.sh` | The coordinator's exact clock command against a fake amdgpu sysfs tree: `status`, `hold`, `release`, a hold that never takes, no device; plus asserts on the unit's `ExecStart`/`ExecStopPost` |
+| `AGENTS.md` | Dated paragraph "Gufo NPU enablement (Tom, 2026-12-10)"; the 2026-08-29 decommission and the 2026-11-08 single-Strix correction's "keep the NPU disabled" are marked superseded in part |
 | `modules/strix-ai.nix`, `flake.nix` comments | XRT now comes from Gufo's package, not from nix-amd-ai |
 
 What stays the same: the held kernel (7.3.4, `nixpkgs-kernel`), every
@@ -32,13 +33,20 @@ passes `--npu`, so no existing model moves to the NPU.
 
 ### The IOMMU must be on
 
-- `amdxdna_drm_open` (Linux 7.3.4, `drivers/accel/amdxdna/amdxdna_pci_drv.c`)
-  binds the opening process with `iommu_sva_bind_device` and gets a PASID. If
-  that fails and no debugfs carveout is configured, the open fails with
-  `-EINVAL` ("PASID unavailable and carveout not configured"). The only other
-  mode, `force_iova`, also needs an IOMMU group (`amdxdna_iommu_init`).
-  With `amd_iommu=off` there is neither, so Gufo's `npu::Device::Open` cannot
-  succeed. **[read in code]**
+- First requirement, at probe: `aie2_init` (Linux 7.3.4,
+  `drivers/accel/amdxdna/aie2_pci.c`) fails with "Running without IOMMU not
+  supported" when the device has no IOMMU group (`xdna->group`, taken in
+  `amdxdna_iommu_init`). With `amd_iommu=off` the driver does not bind and no
+  `/dev/accel` node exists. **[read in code]**
+- Second requirement, at open: `amdxdna_drm_open`
+  (`drivers/accel/amdxdna/amdxdna_pci_drv.c`) binds the opening process with
+  `iommu_sva_bind_device` and gets a PASID. If that fails and no debugfs
+  carveout is configured, the open fails with `-EINVAL` ("PASID unavailable
+  and carveout not configured"). The only other mode, `force_iova`, also needs
+  an IOMMU group. So Gufo's `npu::Device::Open` cannot succeed with the IOMMU
+  off. **[read in code]**
+- The firmware exposes the IOMMU: the host has an ACPI IVRS table
+  (`/sys/firmware/acpi/tables/IVRS`). **[read on host]**
 - The AMD IOMMU driver gives PASID-capable PCI devices an identity domain by
   default when memory encryption and SNP are off
   (`amd_iommu_def_domain_type`, `drivers/iommu/amd/iommu.c`), and sets up the
@@ -127,6 +135,9 @@ passes `--npu`, so no existing model moves to the NPU.
   profile here. **[read on host]** **[assumed]** The benchmark measures it.
 - So the hold exists as a unit but is hand-started: only GPU+NPU runs need
   it, and its GPU cost is part of the benchmark below.
+- Credit: the mechanism is the one in ROCm/TheRock#8709. Halogen's
+  `deploy/host/halogen-fabric-clock` and its unit (halogen-flash-server
+  `cb44c51`, all rights reserved) were consulted and not copied.
 
 ### What enabling may cost the GPU
 
@@ -203,38 +214,92 @@ ssh strix-coordinator "cd /var/tmp/npu-enable/dotfiles && nix build \
 `/var/tmp` survives the reboot on this host (`hosts/strix-coordinator/impermanence.nix`);
 the out-link is the GC root until the system profile holds the closure.
 
-### 4.2 Benchmark arm A (before, current generation)
+### 4.2 Control reboot, then benchmark arm A (before, current generation)
 
-On strix, with the GPU lane free. Section 5 has the script; run it with
-`ARM=A`. Keep the results: `/var/tmp/npu-enable-bench/A/`.
+On 2026-12-10 the host had been up since 2026-11-25 on generation 20, while
+generation 23 was running (`/run/booted-system` and `/run/current-system`
+differ; same kernel, initrd and kernel parameters). **[read on host]** One
+plain supervised reboot on the current generation first does three things:
+arm A runs on a fresh boot like arms B and C (section 5), the booted entry
+becomes the running generation, and the headless reboot path is proven before
+anything changes.
+
+```sh
+ssh strix-coordinator 'test "$(readlink -f /run/current-system)" = "$(readlink -f /nix/var/nix/profiles/system)" && echo same'
+ssh strix-coordinator "sudo bootctl status | grep -E 'Default Entry|OneShot Entry'"   # expect nothing
+ssh strix-coordinator sudo systemctl reboot
+# after it answers:
+ssh strix-coordinator 'readlink -f /run/booted-system /run/current-system; cat /proc/cmdline'
+```
+
+The two paths must be equal and the command line must still hold
+`amd_iommu=off`. Then run section 5 with `ARM=A`. Keep the results:
+`/var/tmp/npu-enable-bench/A/`.
+
+Skipping the control reboot leaves section 4.3 correct (it finds the
+fallback entry from the running generation, not from the boot), but arm A
+then runs on a long-running system: if arm B falls outside A's spread, run
+arm A' before reading it as an IOMMU cost (section 5).
 
 ### 4.3 Stage the new generation, boot it once
 
-On strix:
+The fallback is the generation running now, found by its toplevel. Not
+`bootctl set-default @current`: that copies the entry the host booted from
+(`LoaderEntrySelected`), which can be an older generation than the one
+running, and the boot menu keeps only the newest three profile generations
+(`boot.loader.systemd-boot.configurationLimit = 3` **[evaluated]**; the
+nixpkgs boot builder removes every other `nixos-*.conf` **[read in code]**).
+After staging, an entry from before the last three generations is gone, and
+systemd-boot then falls back from the unmatched EFI default to
+`loader.conf`'s default, the new generation. **[read in code]** (Found in
+review, 2026-12-10: the host was booted from generation 20 with 23 running.)
+
+On strix, as tom. `/boot` is readable by root only, so the entry lookup
+expands its glob as root:
 
 ```sh
-sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # expect nothing yet
 TOP=$(readlink -f /var/tmp/npu-enable/out/strix-coordinator)
+RUN=$(readlink -f /run/current-system)
+test "$RUN" = "$(readlink -f /nix/var/nix/profiles/system)" && echo same   # else stop
+sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # expect nothing yet
 sudo nix-env -p /nix/var/nix/profiles/system --set "$TOP"
 sudo "$TOP/bin/switch-to-configuration" boot
-OLD=$(bootctl status 2>/dev/null | awk '/Current Entry:/ {print $3}')
-NEW=$(basename "$(sudo grep -l "init=$TOP/init" /boot/loader/entries/*.conf)")
-echo "old=$OLD new=$NEW"                          # both non-empty, different
-sudo bootctl set-default @current                 # any later boot: the running (old) generation
-sudo bootctl set-oneshot "$NEW"                   # the next boot only: the new one
+one_entry() {   # the ID of the one boot entry that starts toplevel $1
+  local f
+  f=$(sudo sh -c 'grep -lF "init=$1/init" /boot/loader/entries/*.conf' sh "$1") || return 1
+  [ -n "$f" ] && [ "$(printf '%s\n' "$f" | wc -l)" = 1 ] || return 1
+  basename "$f"
+}
+if OLD=$(one_entry "$RUN") && NEW=$(one_entry "$TOP") && [ "$OLD" != "$NEW" ]; then
+  echo "old=$OLD new=$NEW"
+  sudo bootctl set-default "$OLD"   # any later boot: the generation running now
+  sudo bootctl set-oneshot "$NEW"   # the next boot only: the new one
+else
+  echo "STOP: no single boot entry for the running or the new generation"
+fi
 sudo bootctl status | grep -E 'Current Entry|Default Entry|OneShot Entry'
+sudo bootctl list | awk '$1 == "id:" { print $2 }' | grep -Fx -e "$OLD" -e "$NEW"
 ```
 
-`bootctl status` must print `Default Entry: $OLD` and `OneShot Entry: $NEW`
-(systemd 261 prints both lines when the EFI variables are set); otherwise
-stop and do not reboot. The EFI default overrides the `default` that
-`switch-to-configuration boot` wrote to `loader.conf` (`man loader.conf`).
-`boot` changes nothing the running system uses.
+Go on only if all of these hold, else do not reboot (clear with
+`sudo bootctl set-default ""` and `sudo bootctl set-oneshot ""`):
+
+- `same` printed, and the lookup printed `old=… new=…`, not `STOP`;
+- `bootctl status` prints `Default Entry: $OLD` and `OneShot Entry: $NEW`
+  (systemd 261 prints both lines when the EFI variables are set);
+- the last command prints both IDs: both entries are on the ESP.
+
+The EFI default overrides the `default` that `switch-to-configuration boot`
+wrote to `loader.conf` (`man loader.conf`). `boot` changes nothing the
+running system uses. If two entries start the running toplevel (the same
+system staged twice), the lookup stops; either one boots the same system, so
+set `OLD` by hand to one of them and go on.
 
 The one-shot is the safety net: the host is headless, and if the new boot
 panics (`panic=30`), hangs under the armed watchdog (`sp5100_tco`, 2 min,
-`watchdog.stop_on_reboot=0`) or is power-cycled, systemd-boot starts the old
-generation.
+`watchdog.stop_on_reboot=0`) or is power-cycled, systemd-boot starts `$OLD`,
+the generation that was running before the window. It has the same kernel,
+initrd and kernel parameters as the boot it replaces. **[read on host]**
 
 ### 4.4 Reboot
 
@@ -244,7 +309,7 @@ ssh strix-coordinator sudo systemctl reboot
 
 Wait for SSH (Gufo models load on demand, so nothing big starts at boot). If
 the host does not answer within 10 minutes, power-cycle it: it comes back on
-the old generation.
+`$OLD`, the generation that was running before the window.
 
 ### 4.5 Verify (strix)
 
@@ -270,6 +335,40 @@ sudo systemd-run --wait --pipe --collect -p User=tom -p LimitMEMLOCK=infinity \
 whether XRT opens the device; that is the NPU smoke for this window
 (`ProbeDevices()`). Any `amdxdna` error, a missing node or a failed open is a
 stop: take the rollback.
+
+The smoke above runs as tom in a plain unit. llama-swap, which will start the
+NPU routes, runs sandboxed, so run the same command a second time with
+llama-swap's sandbox settings that bear on device access. They are taken from
+`nix eval --json .#nixosConfigurations.strix-coordinator.config.systemd.services.llama-swap.serviceConfig`
+on this branch (2026-12-10) **[evaluated]**; take them again if
+`modules/gufo.nix` changed. Left out: the Exec, restart and timeout settings,
+the memory limits, and `CacheDirectory=llama-swap` (a transient dynamic user
+would take over llama-swap's cache directory).
+
+```sh
+SANDBOX=(
+  -p DynamicUser=yes -p SupplementaryGroups=render -p SupplementaryGroups=video
+  -p PrivateDevices=no -p PrivateUsers=yes -p PrivateTmp=yes -p PrivateMounts=yes
+  -p ProtectSystem=strict -p ProtectHome=yes -p ProtectProc=invisible
+  -p ProtectKernelTunables=yes -p ProtectKernelModules=yes -p ProtectKernelLogs=yes
+  -p ProtectControlGroups=yes -p ProtectClock=yes -p ProtectHostname=yes
+  -p RestrictNamespaces=yes -p RestrictRealtime=yes -p RestrictSUIDSGID=yes
+  -p "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX"
+  -p LockPersonality=yes -p NoNewPrivileges=yes -p MemoryDenyWriteExecute=no
+  -p RemoveIPC=yes -p CapabilityBoundingSet=
+  -p SystemCallArchitectures=native -p SystemCallErrorNumber=EPERM
+  -p SystemCallFilter=@system-service -p SystemCallFilter=~@privileged
+  -p ReadOnlyPaths=/var/lib/local-models -p WorkingDirectory=/tmp
+  -p LimitMEMLOCK=infinity
+)
+sudo systemd-run --wait --pipe --collect "${SANDBOX[@]}" \
+  /run/current-system/sw/bin/gufo diagnose --section npu
+```
+
+It must report the same device and a successful open as the first smoke. A
+failure only here is a sandbox finding, not an NPU fault: record it and
+keep the window going (no route uses the NPU yet), but fix the unit before
+any `--npu` route is added.
 
 ### 4.6 Benchmark arms B and C (after)
 
@@ -324,9 +423,10 @@ Three arms, same binary, same weights, same commands:
 
 | Arm | Boot | Fabric clock |
 |---|---|---|
-| A | current generation, `amd_iommu=off` | auto |
+| A | current generation, `amd_iommu=off`, fresh boot (section 4.2) | auto |
 | B | new generation, `iommu=pt` | auto |
 | C | new generation, `iommu=pt` | held (`manual`, top FCLK) |
+| A' (only if needed, below) | `$OLD` again, fresh boot | auto |
 
 The workloads: Gufo's own `gufo bench` on the production Flash-Next artifact
 (the route `qwen3.8-flash-next` loads this file), prefill 512, 2,048 and
@@ -353,6 +453,7 @@ sudo systemctl stop llama-swap.service             # no route may load during th
   for d in 0000:c2:00.0 0000:c3:00.1; do
     echo "$d iommu: $(cat /sys/bus/pci/devices/$d/iommu_group/type 2>/dev/null || echo none)"
   done
+  uptime; echo "booted: $(readlink -f /run/booted-system)"; echo "running: $(readlink -f /run/current-system)"
   cat $GPU/power_dpm_force_performance_level $GPU/pp_dpm_fclk $GPU/fw_version/smc_fw_version
   echo "/dev/kfd users: $(sudo find /proc/[0-9]*/fd -lname /dev/kfd 2>/dev/null | cut -d/ -f3 | sort -u | tr '\n' ' ')"
 } > "$OUT/env.txt" 2>&1
@@ -376,10 +477,16 @@ llama-swap, such as speech or Immich ML) does not count: check the
 Reading it: the medians of pp512, pp2048 and pp8192 (Gufo) and pp512/pp2048
 (llama.cpp) per arm, plus tg128. Before looking at B, take the spread of A's
 nine Gufo runs per size. B is "no cost" when its median is within that
-spread (and within 3%); a larger drop is the real price of the IOMMU, and
-Tom decides whether the NPU placement (privacy filter and stream guard) is
-worth it or both stay on their CPU backends. C against B is the price of the
-hold, which only matters once a model runs on the NPU beside the GPU.
+spread (and within 3%). A larger drop is the price of the IOMMU only when A
+and B both ran on a fresh boot (`uptime` in each `env.txt`): an uptime effect
+on GPU memory (fragmentation, huge pages) is not controlled otherwise, and
+its size on this host is unmeasured. **[assumed]** If A ran on a
+long-running system (the control reboot of section 4.2 was skipped) and B is
+outside A's spread, run arm A' first: `sudo bootctl set-oneshot "$OLD"`,
+reboot, run this section with `ARM=A2`, reboot back. Then Tom decides whether
+the NPU placement (privacy filter and stream guard) is worth the cost or both
+stay on their CPU backends. C against B is the price of the hold, which only
+matters once a model runs on the NPU beside the GPU.
 
 The arm A results must be kept before the reboot: `/var/tmp` survives it on
 this host, and the receipt goes into the branch (section 4.7).
@@ -389,6 +496,15 @@ this host, and the receipt goes into the branch (section 4.7).
 - The NPU work queue (in the Gufo extension plans, not in this repository)
   starts here: the guard's NPU probe and parity, then the GPU+NPU soak with
   the clock held. Any hang is a stop.
+- Run every NPU qualification from a shell through the wrapper
+  `sudo systemd-run --wait --pipe --collect -p User=tom -p LimitMEMLOCK=infinity …`,
+  never in a plain login shell: tom's sessions on strix have an 8 MiB
+  locked-memory limit (`ulimit -l` over SSH: 8192 KiB, 2026-12-10)
+  **[measured]**. amdxdna charges buffers created from a user address against
+  `RLIMIT_MEMLOCK` unless the process holds `CAP_IPC_LOCK`
+  (`amdxdna_get_ubuf`, `drivers/accel/amdxdna/amdxdna_ubuf.c`)
+  **[read in code]**; whether Gufo's XRT path creates such buffers was not
+  checked. **[assumed]**
 - Only after that soak passes on this host: `myStrixCompute.npu.fabricClockHold.atBoot = true`
   (and the `wantedBy == [ ]` assert in `checks.fleet-connectivity` moves with it).
 - Routes that use the NPU are added in `modules/gufo-models.nix` with

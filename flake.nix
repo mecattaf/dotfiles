@@ -2964,9 +2964,9 @@
 
           # ── Gufo NPU enablement, 2026-12-10 (modules/strix-npu.nix) ─────
           # Tom's decision: the coordinator's NPU serves Gufo. amdxdna needs
-          # the IOMMU (SVA), so the IOMMU is on in passthrough mode and the
-          # in-tree driver is no longer blacklisted. The dormant worker keeps
-          # the decommissioned settings.
+          # the IOMMU (an IOMMU group to probe, SVA to open), so the IOMMU is
+          # on in passthrough mode and the in-tree driver is no longer
+          # blacklisted. The dormant worker keeps the decommissioned settings.
           assert strix.myStrixCompute.npu.enable;
           assert nixpkgs.lib.elem "iommu=pt" strix.boot.kernelParams;
           assert !(nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams);
@@ -2979,6 +2979,7 @@
           assert strix.systemd.services.llama-swap.serviceConfig.LimitMEMLOCK == "infinity";
           assert !(strix.systemd.services.llama-swap.serviceConfig.PrivateDevices or false);
           assert !(strix.systemd.services.llama-swap.serviceConfig ? DevicePolicy);
+          assert !(strix.systemd.services.llama-swap.serviceConfig ? DeviceAllow);
           # The fabric clock hold is hand-started until the GPU+NPU soak passes.
           assert strix.systemd.services.strix-fabric-clock-hold.wantedBy == [ ];
           assert !strixWorker.myStrixCompute.npu.enable;
@@ -3046,6 +3047,23 @@
             ${./flake.nix} ${./lib} ${./modules} ${./hosts} ${./overlays} ${./home} > $out 2>&1 \
             || (cat $out; exit 1)
         '';
+
+        # The coordinator's exact strix-fabric-clock (modules/strix-npu.nix)
+        # against a fake amdgpu sysfs tree: status, hold, release, a hold that
+        # never takes (back to auto, exit 1). The unit releases after a stop
+        # and after a failed start.
+        strix-fabric-clock =
+          let
+            unit = self.nixosConfigurations.strix-coordinator.config.systemd.services.strix-fabric-clock-hold.serviceConfig;
+            exe = nixpkgs.lib.removeSuffix " hold" unit.ExecStart;
+          in
+          assert nixpkgs.lib.hasSuffix " hold" unit.ExecStart;
+          assert unit.ExecStopPost == "${exe} release";
+          assert !(unit ? ExecStop);
+          pkgs.runCommand "strix-fabric-clock" { } ''
+            ${pkgs.bash}/bin/bash ${./tests/strix-fabric-clock/test.sh} ${exe}
+            touch "$out"
+          '';
 
         keyring-boot-runtime =
           let

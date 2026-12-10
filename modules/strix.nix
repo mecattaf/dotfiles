@@ -53,8 +53,9 @@
       };
     };
 
-    # Without the NPU opt-in the in-tree driver stays off the bus: it would
-    # bind with nothing able to open it while the IOMMU is off.
+    # Without the NPU opt-in the in-tree driver stays blacklisted, as
+    # decommissioned on 2026-08-29: with the IOMMU off its probe would fail
+    # anyway (no IOMMU group, aie2_init in Linux 7.3.4).
     boot.blacklistedKernelModules = lib.optionals (!config.myStrixCompute.npu.enable) [ "amdxdna" ];
     hardware.amd-npu = {
       enable = false;

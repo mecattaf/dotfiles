@@ -4,10 +4,11 @@ Qwen3Guard-Stream-0.6B are placed on it (each also ships a CPU backend as its
 oracle and baseline); every other new model stays on the GPU.
 `myStrixCompute.npu.enable` (`modules/strix-npu.nix`, coordinator only)
 replaces `amd_iommu=off` with `iommu=pt` and stops blacklisting the in-tree
-`amdxdna`: the driver binds each client through IOMMU SVA, so it cannot open
-with the IOMMU off. Gufo's own package supplies XRT with the amdxdna plugin and
-the NPU designs. No system XRT, FastFlowLM, `flm` unit or nix-amd-ai NPU plane
-comes back, and a Gufo model uses the NPU only when its route passes `--npu`.
+`amdxdna`: the driver refuses to probe without an IOMMU group and binds each
+client through IOMMU SVA, so it cannot work with the IOMMU off. Gufo's own
+package supplies XRT with the amdxdna plugin and the NPU designs. No system
+XRT, FastFlowLM, `flm` unit or nix-amd-ai NPU plane comes back, and a Gufo
+model uses the NPU only when its route passes `--npu`.
 GPU and NPU work at once can hang Strix Halo hosts (ROCm/TheRock#8709): start
 `strix-fabric-clock-hold.service` by hand for any such run until a GPU+NPU soak
 passes here; only then may it start at boot. The declaration is live only after
@@ -94,7 +95,8 @@ Earlier dual-host target/qualification instructions below are historical.
 The Donnerkeule repository and its former update mechanism are preserved
 under ~/notes/references/technical/donnerkeule-retired-2026-11-08; do not
 delete its GitHub repository on Tom's behalf. Kernel 7.4 is future work;
-keep the chosen stable series, never an RC, and keep the NPU disabled.
+keep the chosen stable series, never an RC, and keep the NPU disabled
+(superseded in part on 2026-12-10, see "Gufo NPU enablement" above).
 
 **Kernel hold (Tom, 2026-12-08).** NixOS release and kernel bumps wait while
 package leaves move. Every PC host selects its kernel from the flake input

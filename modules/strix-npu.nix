@@ -18,13 +18,17 @@
 # with `--npu`; no existing route passes it.
 #
 # What the host provides:
-#   * The IOMMU on. amdxdna binds every client's address space through IOMMU
-#     SVA (a PASID), so with `amd_iommu=off` each open of /dev/accel/accel0
-#     fails (Linux 7.3.4, drivers/accel/amdxdna/amdxdna_pci_drv.c,
-#     amdxdna_drm_open). `iommu=pt` makes identity mapping the default for
-#     every device, so DMA stays untranslated as it was with the IOMMU off;
-#     the AMD driver already gives PASID-capable devices (the GPU, the NPU)
-#     an identity domain. `amd_iommu=on` is no option of this kernel.
+#   * The IOMMU on, for two reasons in Linux 7.3.4. First, amdxdna refuses
+#     to probe a device without an IOMMU group ("Running without IOMMU not
+#     supported", aie2_init in drivers/accel/amdxdna/aie2_pci.c), so with
+#     `amd_iommu=off` the driver does not bind and /dev/accel/accel0 never
+#     appears. Second, each open binds the client's address space through
+#     IOMMU SVA, a PASID (amdxdna_drm_open in amdxdna_pci_drv.c). The firmware
+#     exposes the IOMMU (the host has an ACPI IVRS table). `iommu=pt` makes
+#     identity mapping the default for every device, so DMA stays
+#     untranslated as it was with the IOMMU off; the AMD driver already gives
+#     PASID-capable devices (the GPU, the NPU) an identity domain.
+#     `amd_iommu=on` is no option of this kernel.
 #   * The in-tree driver: not blacklisted, it loads at boot by its PCI alias
 #     (1022:17f0 rev 0x11) and reads amdnpu/17f0_11/npu_7.sbin from the
 #     linux-firmware the host already carries.
@@ -40,7 +44,13 @@ let
   # Strix Halo hosts while the fabric clock changes speed (ROCm/TheRock#8709;
   # Gufo docs/install.md warns of the same). Holding FCLK at its top level
   # through amdgpu's documented power interface prevented it in the reports.
-  # `manual` leaves the other clock domains free.
+  # `manual` leaves the other clock domains free. The mechanism is the one in
+  # ROCm/TheRock#8709. Halogen's deploy/host/halogen-fabric-clock
+  # (halogen-flash-server cb44c51, all rights reserved) was consulted and not
+  # copied.
+  #
+  # Usage: strix-fabric-clock hold|release|status [sysfs root, default /sys].
+  # The root argument lets checks.strix-fabric-clock drive it on a fake tree.
   fabricClock = pkgs.writeShellApplication {
     name = "strix-fabric-clock";
     runtimeInputs = [
@@ -48,8 +58,10 @@ let
       pkgs.gawk
     ];
     text = ''
+      sysfs=''${2:-/sys}
+
       devices() {
-        for d in /sys/bus/pci/drivers/amdgpu/0000:*; do
+        for d in "$sysfs"/bus/pci/drivers/amdgpu/0000:*; do
           if [ -e "$d/pp_dpm_fclk" ] && [ -e "$d/power_dpm_force_performance_level" ]; then
             echo "$d"
           fi
@@ -72,13 +84,22 @@ let
           hold)
             level=$(top_level "$d")
             echo manual > "$d/power_dpm_force_performance_level"
-            echo "$level" > "$d/pp_dpm_fclk"
-            for _ in $(seq 50); do
-              held "$d" "$level" && break
-              sleep 0.1
-            done
-            if ! held "$d" "$level"; then
-              echo "$d: fabric clock not held at level $level" >&2
+            # The kernel marks the level nearest a time-averaged FCLK reading
+            # (smu_v14_0_0_emit_clk_levels), so the mark can trail the forced
+            # level: wait up to 30 s. On failure give the clock back.
+            ok=0
+            if echo "$level" > "$d/pp_dpm_fclk"; then
+              for _ in $(seq 60); do
+                if held "$d" "$level"; then
+                  ok=1
+                  break
+                fi
+                sleep 0.5
+              done
+            fi
+            if [ "$ok" = 0 ]; then
+              echo auto > "$d/power_dpm_force_performance_level"
+              echo "$d: fabric clock not held at level $level within 30 s; released (auto)" >&2
               exit 1
             fi
             echo "$d: fabric clock held at level $level"
@@ -92,7 +113,7 @@ let
             cat "$d/pp_dpm_fclk"
             ;;
           *)
-            echo "usage: strix-fabric-clock hold|release|status" >&2
+            echo "usage: strix-fabric-clock hold|release|status [sysfs root]" >&2
             exit 2
             ;;
         esac
@@ -138,17 +159,19 @@ in
 
     environment.systemPackages = [ fabricClock ];
 
-    # Start holds the clock, stop gives it back to the driver. A GPU reset
-    # also gives it back; `strix-fabric-clock status` shows the state.
+    # Start holds the clock, stop gives it back to the driver. ExecStopPost
+    # runs on a stop and after a failed or killed start, so the GPU is never
+    # left in `manual` by this unit. A GPU reset also gives the clock back;
+    # `strix-fabric-clock status` shows the state.
     systemd.services.strix-fabric-clock-hold = {
-      description = "Hold the GPU fabric clock at its top level (GPU and NPU together)";
+      description = "Strix Halo FCLK pinned to its highest DPM level for concurrent GPU and NPU work";
       after = [ "systemd-modules-load.service" ];
       wantedBy = lib.optional cfg.fabricClockHold.atBoot "multi-user.target";
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
         ExecStart = "${lib.getExe fabricClock} hold";
-        ExecStop = "${lib.getExe fabricClock} release";
+        ExecStopPost = "${lib.getExe fabricClock} release";
       };
     };
   };
