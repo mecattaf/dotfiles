@@ -3,11 +3,12 @@
 
 Like decide_driver.py (always strips "id"), and also records each request's
 epoch start/end and the GTT counter before and after it, so pass memory can be
-read against the kit's 1 Hz mem.tsv. Resume skips ids already in --out.
+read against the kit's 1 Hz mem.tsv, and the host's 1-minute load average
+(CPU load slows the shared-power APU's GPU). Resume skips rows already in --out.
 usage: e1_driver.py --requests in.jsonl --out results.jsonl -- <gufo decide ... --jsonl>
 Stdlib only.
 """
-import argparse, json, subprocess, sys, time
+import argparse, json, os, subprocess, sys, time
 
 GTT = "/sys/class/drm/card1/device/mem_info_gtt_used"
 
@@ -55,6 +56,7 @@ def main():
         for seq, r in todo:
             body = r["request"]
             g0 = gtt()
+            load = os.getloadavg()[0]
             t0 = time.time()
             t = time.perf_counter()
             try:
@@ -77,7 +79,8 @@ def main():
                 resp = None
             out.write(json.dumps({"seq": seq, "id": r["id"], "wall_s": round(wall, 4),
                                   "t0": round(t0, 3), "t1": round(t1, 3),
-                                  "gtt_before": g0, "gtt_after": g1, "response": resp,
+                                  "gtt_before": g0, "gtt_after": g1, "loadavg1": round(load, 2),
+                                  "response": resp,
                                   "raw": None if resp is not None else raw},
                                  ensure_ascii=False) + "\n")
             out.flush()
