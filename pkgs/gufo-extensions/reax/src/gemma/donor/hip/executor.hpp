@@ -14,8 +14,13 @@
 #include <vector>
 
 #include "hip/candidates.hpp"
+#include "hip/decision_pass.hpp"
 #include "hip/device_model.hpp"
 #include "hip/kernels.hpp"
+
+namespace reax {
+struct PassAllocator;
+}  // namespace reax
 
 namespace reax::gemma::native_donor {
 struct MtpCandidateLogits;
@@ -75,6 +80,9 @@ struct KvCache {
   std::uint32_t written_to{UINT32_MAX};
   /// Called before every row Forward and MoveKey write (component cache).
   ContinuationHooks* hooks{nullptr};
+  /// REAX decision cache (Executor::CreateDecisionCache): every layer's k
+  /// (and v) is the same slab, so only ForwardDecision may use it.
+  bool decision_only{false};
 };
 
 /// Image soft-token rows of one forward: rows [row, row + count) take
@@ -94,6 +102,14 @@ public:
   /// how many rows of one forward may request logits.
   Executor(const DeviceModel& model, std::uint32_t max_rows,
            std::uint32_t max_logit_rows, std::uint32_t max_context);
+  /// REAX decision executor: ForwardDecision of whole virtual branches of up
+  /// to `max_rows` rows and ReadDecisionHidden of one row at a time, nothing
+  /// else. Its scratch is one take of PlanDecision's layout from `pass`
+  /// (valid until the owner resets it); it allocates no other device memory.
+  /// The dense MLP runs over DecisionMlpChunk row chunks. Needs a dense model
+  /// whose every projection has a binary16 prefill GEMM (half_prefill).
+  Executor(const DeviceModel& model, std::uint32_t max_rows,
+           ::reax::PassAllocator& pass);
   ~Executor();
   Executor(const Executor&) = delete;
   Executor& operator=(const Executor&) = delete;
@@ -114,6 +130,17 @@ public:
 
   [[nodiscard]] std::unique_ptr<KvCache> CreateCache(
       std::uint32_t max_context, std::string* error_msg = nullptr) const;
+  /// A decision executor's cache, one take from `pass`: every layer's K
+  /// aliases one slab and every layer's V another. A decision forward writes
+  /// a layer's keys and values at positions [0, rows) (QkvPost) and its
+  /// attention reads only those, in the same layer, before the next layer
+  /// overwrites them on the same stream; the ring (window + max_rows) never
+  /// wraps. Valid only for this executor's ForwardDecision.
+  [[nodiscard]] std::unique_ptr<KvCache> CreateDecisionCache(
+      ::reax::PassAllocator& pass) const;
+  /// The decision executor's pass layout (PlanDecision of this model).
+  [[nodiscard]] static DecisionLayout PlanDecisionPass(
+      const DeviceModel& model, std::uint32_t max_rows);
 
   /// Evaluates `tokens` at positions [first_position, +tokens.size()) and
   /// writes softcapped logits of `logit_rows` (indices into `tokens`, in
@@ -307,6 +334,10 @@ private:
   void DeriveKeys(AttentionArgs& att, std::uint32_t layer) const;
 
   const DeviceModel& model_;
+  /// A REAX decision executor (PassAllocator constructor).
+  bool decision_{false};
+  /// Whether the destructor frees scratch_ (not a PassAllocator's take).
+  bool owns_scratch_{true};
   std::uint32_t max_rows_;
   std::uint32_t max_logit_rows_;
   std::uint32_t last_forward_rows_{0};
@@ -352,6 +383,9 @@ private:
   /// the expert input, read after the dense MLP, in moe_x_half_.
   bool half_prefill_{false};
   void* x_half_{nullptr};
+  /// Decision executors: binary16 down-projection input of one MLP chunk
+  /// (x_half_ still holds the later chunks' MLP input rows).
+  void* mlp_half_{nullptr};
   void* moe_x_half_{nullptr};
   // Routed expert scratch (present on mixture-of-experts models).
   float* moe_h_{nullptr};  ///< Expert input rows

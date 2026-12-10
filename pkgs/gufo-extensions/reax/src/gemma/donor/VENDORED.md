@@ -41,3 +41,23 @@ applied). The REAX sink copies the marker row with `hipMemcpyAsync` on the
 executor stream and synchronizes before the next layer reuses `x_`. Executor
 arithmetic, kernels and launch order are unchanged; untraced forwards never
 set a sink. See `../../TRACES.md` for the boundary definitions.
+
+Decision pass memory (2026-12-10, E1) adds a REAX decision mode to
+`hip/executor.{hpp,cpp}` and the HIP-free `hip/decision_pass.hpp`; no kernel,
+operator or launch parameter changes. A decision executor (the constructor
+taking a `reax::PassAllocator`) takes one scratch block of `PlanDecision`'s
+layout and runs `ForwardDecision` only. Its buffers are the ones a
+whole-branch binary16-prefill forward writes (no Q8_1 staging, FP32 attention
+or GeGLU rows, split partials, WMMA decode packs or logits; it requires
+`DeviceModel::half_prefill`). `CreateDecisionCache` points every layer's K at
+one slab and every layer's V at another: QkvPost writes a layer's positions
+[0, n) and that layer's attention reads only keys below its bound, which is
+at most n, before the next layer overwrites the slab on the same stream. The
+global K=V layers read their unrotated key dims from their own V cache. The
+dense MLP of a decision forward runs over `DecisionMlpChunk` row chunks
+(whole when n <= 4096, else near-equal chunks on 128-row token tiles, each at
+least 1,921 rows, so `DenseF16GeGluGemm` and the planned `DenseF16Gemm` keep
+the whole launch's kernels). The unfused GeGLU routes then stage the down
+input in a chunk buffer instead of `x_half_`. Generic executors keep one
+chunk of all rows and their original buffers. `ForwardDecision` refuses
+branches of 16 rows or fewer, which would take the decode GEMVs.

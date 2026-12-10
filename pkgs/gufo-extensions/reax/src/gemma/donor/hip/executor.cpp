@@ -22,6 +22,7 @@
 #include "hip/moe.hpp"
 #include "hip/wmma_gemv.hpp"
 #include "mtp_sampling.hpp"
+#include "pass_allocator.hpp"
 
 namespace reax::gemma::native_donor::rocm {
 namespace {
@@ -224,6 +225,20 @@ std::size_t Executor::draft_table_bytes() const noexcept {
              : std::size_t{kDraftTableRows} * model_.draft_row_bytes();
 }
 
+DecisionLayout Executor::PlanDecisionPass(const DeviceModel& model,
+                                          std::uint32_t max_rows) {
+  const Config& c = model.config();
+  const std::vector<std::uint32_t> keys = KeyWidths(model);
+  const DecisionWidths widths{
+      c.hidden_size,
+      c.ffn_size,
+      MaxQDim(c),
+      MaxKvDim(c),
+      keys.empty() ? 0U : *std::max_element(keys.begin(), keys.end()),
+      MaxKvDim(c)};
+  return PlanDecision(widths, max_rows);
+}
+
 std::vector<std::uint32_t> Executor::KeyWidths(const DeviceModel& model) {
   const Config& c = model.config();
   std::vector<std::uint32_t> widths(c.num_layers);
@@ -362,6 +377,52 @@ Executor::Executor(const DeviceModel& model, std::uint32_t max_rows,
   }
 }
 
+Executor::Executor(const DeviceModel& model, std::uint32_t max_rows,
+                   ::reax::PassAllocator& pass)
+    : model_(model),
+      decision_(true),
+      owns_scratch_(false),
+      max_rows_(max_rows),
+      max_logit_rows_(1),
+      max_context_(max_rows),
+      ring_(RingSlots(model.config(), max_rows)),
+      key_widths_(KeyWidths(model)) {
+  const Config& c = model.config();
+  // Decision forwards have more than kSplitRows rows, so with binary16
+  // prefill every projection input is staged as binary16 and no Q8_1 rows,
+  // FP32 attention or GeGLU rows, split partials or WMMA packs are written.
+  if (max_rows == 0 || c.HasExperts() || model.has_draft() ||
+      !model.half_prefill()) {
+    throw std::invalid_argument(
+        "gemma4 decision executor needs a dense model whose projections all "
+        "have binary16 prefill GEMMs");
+  }
+  half_prefill_ = true;
+  const DecisionLayout l = PlanDecisionPass(model, max_rows);
+  // Take first: a refusal then leaves nothing to release.
+  scratch_ = pass.Take(l.scratch);
+  if (scratch_ == nullptr) {
+    throw std::runtime_error("gemma4 decision scratch take returned null");
+  }
+  HIP_CHECK(hipStreamCreateWithFlags(&stream_, hipStreamNonBlocking));
+  auto* base = static_cast<std::uint8_t*>(scratch_);
+  tokens_ = reinterpret_cast<std::int32_t*>(base + l.tokens);
+  logit_index_ = reinterpret_cast<std::uint32_t*>(base + l.logit_index);
+  key_ends_ = reinterpret_cast<std::uint32_t*>(base + l.key_ends);
+  x_ = reinterpret_cast<float*>(base + l.x);
+  h_ = reinterpret_cast<float*>(base + l.h);
+  q_ = reinterpret_cast<float*>(base + l.q);
+  k_ = reinterpret_cast<float*>(base + l.k);
+  v_ = reinterpret_cast<float*>(base + l.v);
+  o_ = reinterpret_cast<float*>(base + l.o);
+  x_half_ = base + l.x_half;
+  hsel_ = reinterpret_cast<float*>(base + l.hsel);
+  gate_ = reinterpret_cast<float*>(base + l.gate);
+  up_ = reinterpret_cast<float*>(base + l.up);
+  mlp_half_ = base + l.mlp_half;
+  // attn_, act_, logits_, partials_, q8_ and wmma_ stay null (see above).
+}
+
 Executor::~Executor() {
   if (!logits_host_.empty()) {
     ::gufo::hip::LogCleanupError(hipHostUnregister(logits_host_.data()));
@@ -382,7 +443,7 @@ Executor::~Executor() {
   if (draft_candidates_host_ != nullptr) {
     ::gufo::hip::LogCleanupError(hipHostFree(draft_candidates_host_));
   }
-  if (scratch_ != nullptr) {
+  if (scratch_ != nullptr && owns_scratch_) {
     ::gufo::hip::LogCleanupError(hipFree(scratch_));
   }
   if (blas_ != nullptr) {
@@ -446,6 +507,29 @@ std::unique_ptr<KvCache> Executor::CreateCache(std::uint32_t max_context,
   if (draft_table_bytes() != 0) {
     cache->draft_table = at;
   }
+  return cache;
+}
+
+std::unique_ptr<KvCache> Executor::CreateDecisionCache(
+    ::reax::PassAllocator& pass) const {
+  if (!decision_) {
+    throw std::logic_error("gemma4 decision cache needs a decision executor");
+  }
+  const DecisionLayout l = PlanDecisionPass(model_, max_rows_);
+  auto cache = std::make_unique<KvCache>();
+  cache->max_context = max_rows_;
+  cache->ring = ring_;
+  cache->bytes = l.cache;
+  cache->decision_only = true;
+  auto* base = static_cast<std::uint8_t*>(pass.Take(l.cache));
+  if (base == nullptr) {
+    throw std::runtime_error("gemma4 decision cache take returned null");
+  }
+  // `allocation` stays null: the pass owner frees the slabs.
+  const auto layers = model_.config().num_layers;
+  cache->k.assign(layers, reinterpret_cast<std::uint16_t*>(base));
+  cache->v.assign(layers,
+                  reinterpret_cast<std::uint16_t*>(base + l.value_slab));
   return cache;
 }
 
@@ -775,6 +859,14 @@ void Executor::ForwardDecision(KvCache& cache,
   if (tokens.empty() || tokens.size() > 32768 || shared_rows >= tokens.size()) {
     throw std::invalid_argument("karpo decision requires full untruncated virtual sequence");
   }
+  // Every projection of a decision forward takes the prefill GEMMs: a branch
+  // of kSplitRows rows or fewer would take the decode GEMVs, which round
+  // differently (and which the packed NVFP4 weights do not have). Real
+  // branches are far longer, so this asserts rather than reroutes.
+  if (tokens.size() <= kSplitRows) {
+    throw std::runtime_error(
+        "karpo decision branch of 16 rows or fewer would leave the prefill GEMMs");
+  }
   const Segment segment{&cache, 0, static_cast<std::uint32_t>(tokens.size()), 0};
   ForwardImpl(std::span<const Segment>(&segment, 1), tokens, {}, {}, shared_rows);
   last_forward_was_decision_ = true;
@@ -804,11 +896,17 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
   last_forward_was_decision_ = false;
   const Config& c = model_.config();
   const auto n = static_cast<std::uint32_t>(tokens.size());
+  if (decision_ && !decision_shared_rows) {
+    throw std::logic_error("gemma4 decision executor runs ForwardDecision only");
+  }
   std::uint64_t total = 0;
   for (const Segment& s : segments) {
     if (s.rows == 0 || s.cache->ring != ring_ ||
         s.first_position + std::uint64_t{s.rows} > s.cache->max_context) {
       throw std::invalid_argument("gemma4 forward segment exceeds its cache");
+    }
+    if (s.cache->decision_only && !decision_shared_rows) {
+      throw std::logic_error("gemma4 decision cache aliases its layers");
     }
     // Siblings stand beside drafts: at most one per draft.
     if (s.siblings != 0 &&
@@ -1090,60 +1188,89 @@ void Executor::ForwardImpl(std::span<const Segment> segments,
       Experts(L, n, expert_stream_);
       HIP_CHECK(hipEventRecord(expert_join_, expert_stream_));
     }
-    const void* gq = nullptr;
-    const float* down_in = gate_;
-    WmmaPackOut down_pack{};
     const auto gate_up_half = DenseHalfFormat(L.ffn_gate_up.type);
-    const bool gate_up_packed = PackedPrefill(L.ffn_gate_up, n);
     const bool gate_up_q8 = L.ffn_gate_up.type == ::gufo::core::GgmlType::kQ8_0;
     const bool gate_up_f16 = L.ffn_gate_up.type == ::gufo::core::GgmlType::kF16;
-    if (!L.ffn_gate_up.empty() && half &&
-        (gate_up_half || gate_up_packed || gate_up_q8 || gate_up_f16) &&
-        half_only({&L.ffn_down}) &&
-        ((gate_up_packed &&
-          LaunchPackedPrefillGemm(
-              L.ffn_gate_up.prefill_format, L.ffn_gate_up.prefill_layout,
-              L.ffn_gate_up.prefill, fq, nullptr, gate_, n, L.ffn_gate_up.rows,
-              L.ffn_gate_up.cols, stream_, true)) ||
-         (gate_up_half &&
-          LaunchDenseHalfGemm(*gate_up_half, L.ffn_gate_up.data, fq, nullptr,
-                              gate_, n, L.ffn_gate_up.rows, L.ffn_gate_up.cols,
-                              stream_, true, L.ffn_gate_up.grouped)) ||
-         // Q8_0 and binary16: GeGLU of the FP32 [gate | up] sums, as the
-         // separate pass.
-         ((gate_up_q8 || gate_up_f16) && !gate_up_packed &&
-          rocm::DenseF16GeGluGemm(
-              L.ffn_gate_up.data, static_cast<const __half*>(fq),
-              static_cast<__half*>(static_cast<void*>(gate_)), n,
-              L.ffn_gate_up.rows, L.ffn_gate_up.cols, stream_,
-              L.ffn_gate_up.grouped, gate_up_f16)))) {
-      // The GEMM writes GeGLU of each binary16 [gate | up] pair into the
-      // (free) gate rows as the down projection's binary16 input.
-      gq = gate_;
-    } else if (!L.ffn_gate_up.empty() && !prefill) {
-      // One projection writes [gate | up] rows; GeGLU packs its rows for a
-      // WMMA down projection.
-      Project(L.ffn_gate_up, h_, fq, n, gate_, ffn_packed);
-      const bool act_fp32 = !half_only({&L.ffn_down});
-      down_pack = act_fp32 ? PackFor(L.ffn_down, n) : WmmaPackOut{};
-      GeGluPacked(gate_, act_fp32 ? act_ : nullptr, n, c.ffn_size, stream_,
-                  half ? x_half_ : nullptr, down_pack);
-      down_in = act_;
-      gq = half ? x_half_ : Quantize(act_, n, c.ffn_size);
-    } else {
-      Project(L.ffn_gate, h_, fq, n, gate_, ffn_packed);
-      Project(L.ffn_up, h_, fq, n, up_,
-              ffn_packed || WmmaProjection(L.ffn_gate, n));
-      // A binary16 down projection narrows the FP32 GeGLU rows itself.
-      if (prefill && L.ffn_down.type != ::gufo::core::GgmlType::kF16) {
-        GeGluQuantize(gate_, up_, q8_, n, c.ffn_size, stream_);
-        gq = q8_;
-      } else {
-        GeGlu(gate_, up_, gate_, std::size_t{n} * c.ffn_size, stream_);
-        gq = Quantize(gate_, n, c.ffn_size);
-      }
+    // A decision executor runs the dense MLP over row chunks (its gate/up,
+    // GeGLU and binary16 down-input buffers hold kDecisionMlpRows rows); every
+    // other forward is one chunk of all n rows, the original launches. Each
+    // row's MLP reads only that row, the chunk boundaries fall on the GEMMs'
+    // token tiles and every chunk keeps the whole forward's kernels
+    // (DecisionMlpChunk), so chunking changes no result.
+    const std::uint32_t mlp_chunk = decision_ ? DecisionMlpChunk(n) : n;
+    if (mlp_chunk < n && !half) {
+      throw std::logic_error("gemma4 MLP row chunks need binary16 inputs");
     }
-    Project(L.ffn_down, down_in, gq, n, o_, down_pack.hi != nullptr);
+    // The unfused GeGLU routes' binary16 down-projection input: x_half_, or a
+    // decision executor's own chunk rows (x_half_ still holds the later
+    // chunks' MLP inputs).
+    void* const down_half = decision_ ? mlp_half_ : x_half_;
+    for (std::uint32_t r0 = 0; r0 < n; r0 += mlp_chunk) {
+      const std::uint32_t rows = std::min(mlp_chunk, n - r0);
+      const float* h_rows = h_ + std::size_t{r0} * d;
+      const void* f_rows =
+          r0 == 0 ? fq : static_cast<const __half*>(fq) + std::size_t{r0} * d;
+      float* const o_rows = o_ + std::size_t{r0} * d;
+      const void* gq = nullptr;
+      const float* down_in = gate_;
+      WmmaPackOut down_pack{};
+      const bool gate_up_packed = PackedPrefill(L.ffn_gate_up, rows);
+      if (!L.ffn_gate_up.empty() && half &&
+          (gate_up_half || gate_up_packed || gate_up_q8 || gate_up_f16) &&
+          half_only({&L.ffn_down}) &&
+          ((gate_up_packed &&
+            LaunchPackedPrefillGemm(
+                L.ffn_gate_up.prefill_format, L.ffn_gate_up.prefill_layout,
+                L.ffn_gate_up.prefill, f_rows, nullptr, gate_, rows,
+                L.ffn_gate_up.rows, L.ffn_gate_up.cols, stream_, true)) ||
+           (gate_up_half &&
+            LaunchDenseHalfGemm(*gate_up_half, L.ffn_gate_up.data, f_rows,
+                                nullptr, gate_, rows, L.ffn_gate_up.rows,
+                                L.ffn_gate_up.cols, stream_, true,
+                                L.ffn_gate_up.grouped)) ||
+           // Q8_0 and binary16: GeGLU of the FP32 [gate | up] sums, as the
+           // separate pass.
+           ((gate_up_q8 || gate_up_f16) && !gate_up_packed &&
+            rocm::DenseF16GeGluGemm(
+                L.ffn_gate_up.data, static_cast<const __half*>(f_rows),
+                static_cast<__half*>(static_cast<void*>(gate_)), rows,
+                L.ffn_gate_up.rows, L.ffn_gate_up.cols, stream_,
+                L.ffn_gate_up.grouped, gate_up_f16)))) {
+        // The GEMM writes GeGLU of each binary16 [gate | up] pair into the
+        // (free) gate rows as the down projection's binary16 input.
+        gq = gate_;
+      } else if (!L.ffn_gate_up.empty() && !prefill) {
+        // One projection writes [gate | up] rows; GeGLU packs its rows for a
+        // WMMA down projection.
+        Project(L.ffn_gate_up, h_rows, f_rows, rows, gate_, ffn_packed);
+        const bool act_fp32 = !half_only({&L.ffn_down});
+        down_pack = act_fp32 ? PackFor(L.ffn_down, rows) : WmmaPackOut{};
+        GeGluPacked(gate_, act_fp32 ? act_ : nullptr, rows, c.ffn_size, stream_,
+                    half ? down_half : nullptr, down_pack);
+        down_in = act_;
+        gq = half ? down_half : Quantize(act_, rows, c.ffn_size);
+      } else {
+        Project(L.ffn_gate, h_rows, f_rows, rows, gate_, ffn_packed);
+        Project(L.ffn_up, h_rows, f_rows, rows, up_,
+                ffn_packed || WmmaProjection(L.ffn_gate, rows));
+        // A binary16 down projection narrows the FP32 GeGLU rows itself.
+        if (prefill && L.ffn_down.type != ::gufo::core::GgmlType::kF16) {
+          GeGluQuantize(gate_, up_, q8_, rows, c.ffn_size, stream_);
+          gq = q8_;
+        } else {
+          GeGlu(gate_, up_, gate_, std::size_t{rows} * c.ffn_size, stream_);
+          if (decision_) {
+            // Quantize's binary16 staging, into the chunk's own rows.
+            rocm::NarrowActivations(gate_, down_half,
+                                    std::size_t{rows} * c.ffn_size, stream_);
+            gq = down_half;
+          } else {
+            gq = Quantize(gate_, rows, c.ffn_size);
+          }
+        }
+      }
+      Project(L.ffn_down, down_in, gq, rows, o_rows, down_pack.hi != nullptr);
+    }
     const bool last = l + 1 == c.num_layers;
     // At decode widths the layer's last norm packs the next layer's input for
     // its WMMA Q/K/V projections (the vocabulary head after the last layer
