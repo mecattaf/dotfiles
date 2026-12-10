@@ -52,6 +52,7 @@ gufo_extension_hip_sources(gufo_reax_gemma_hip
     src/gemma/donor/hip/kernels.hip.cpp
     src/gemma/donor/hip/moe_prefill.hip.cpp
     src/gemma/donor/hip/half_gemm.hip.cpp
+    src/gemma/donor/hip/nvfp4_gemm.hip.cpp
   OPTIONS ${_reax_gemma_hip_options})
 # Keep the donor's strict semantics for attention and projection boundaries.
 gufo_extension_hip_sources(gufo_reax_gemma_hip

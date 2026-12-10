@@ -41,3 +41,59 @@ applied). The REAX sink copies the marker row with `hipMemcpyAsync` on the
 executor stream and synchronizes before the next layer reuses `x_`. Executor
 arithmetic, kernels and launch order are unchanged; untraced forwards never
 set a sink. See `../../TRACES.md` for the boundary definitions.
+
+## Packed NVFP4 GEMM for Karpo (REAX E2, 2026-12-10)
+
+New files `hip/nvfp4_gemm.hpp` and `hip/nvfp4_gemm.hip.cpp` run Karpo's
+compressed-tensors NVFP4 projections from the release bytes, without a BF16
+or binary16 weight copy.
+
+- The kernel `Nvfp4F16GEMMKernel` is `half_gemm.hip.cpp`'s
+  `DenseF16GEMMKernel` (block, wave and stage tiling, LDS swizzle, the
+  `sched_barrier` prefetch, the transposing epilogue and the fused GeGLU
+  epilogue with `GemmaGeGluValue` and `GemmaHalfOf`) with its Q8_0 weight
+  stage replaced by an NVFP4 stage, an FP32 per-row scale in both epilogues,
+  and a template choice between one K16 chain (the Q8_0 path's order) and two
+  (the binary16 path's order).
+- The decode is ported from Gufo 0.41.0
+  (`06aea4c2a05a199eb053e10a14ec6ee4b858673f`)
+  `src/models/inkling2/hip/fast.hip`: `nib4_to_half` (L3503-3512: E2M1
+  magnitudes looked up as binary16 high bytes with `v_perm_b32`, sign from
+  nibble bit 3), `dq_nv16` (L3513-3529: one binary16 multiply by the block
+  scale) and `ue4m3` (L47-53: the scale built in FP32 without denormals).
+  MIT, `LICENSES/inkling2.txt`. Adaptations:
+  - compressed-tensors element order (byte i holds element 2i in its low
+    nibble and 2i + 1 in its high nibble) instead of ggml type 40's (byte j
+    holds elements j and j + 8 of a 16-value sub-block); two extra byte
+    permutes per packed word interleave the nibbles;
+  - scales from a separate `[rows][cols / 16]` E4M3FN array instead of four
+    scale bytes per 36-byte 64-value block;
+  - the lookup table holds E2M1 itself and the scale is the E4M3FN value
+    (bias 7, sign bit honoured), where Inkling stores 2 x E2M1 and decodes an
+    unsigned scale with bias 8 (scale / 2). Both products are exact in
+    binary16 (at most 6 significant bits, magnitudes 2^-10 to 2688);
+  - the FP32 global scale is applied per output row after the whole K
+    extent (`row_scale` = 1 / weight_global_scale, as nv4_ct.py's `wg0`),
+    where Inkling applies a per-expert `escale`.
+- Numerics: with two K16 chains every output equals `UnquantizedF16Gemm`
+  over the binary16 matrix E2M1 x E4M3FN followed by one FP32 multiply by
+  the row scale, bit for bit (tests/gpu/nvfp4_gemm_test.hip.cpp). This is
+  not bitwise equal to the earlier binary16 Karpo route, which rounded each
+  weight through BF16 (E2M1 x E4M3FN x wg0, then BF16, then binary16) before
+  the GEMM.
+- Donor changes outside the new files:
+  - `weights.hpp`: the three `nv_` fields of `TensorRef` (shared contract
+    text).
+  - `hip/device_model.{hpp,cpp}`: `DeviceTensor` gains `nv_scales`,
+    `nv_row_scale`, `nv_input_global_scale` and `nvfp4()`; `kNvfp4Type`
+    (ggml's id 40, used only as a tag; the layout is compressed-tensors') is a
+    `HalfPrefillFormat`. The uploader stores an NVFP4 tensor, or a fused
+    q|k|v, q|k or gate|up group, verbatim in one allocation (packed rows,
+    scale rows, one FP32 row scale per row), refuses widths that are not a
+    multiple of 32, non-positive or non-finite global scales and NaN scale
+    bytes (0x7F, 0xFF, counted on the device after upload), and copies any
+    tensor whose bytes lie outside the mapped files straight from host
+    memory (tensors inside them are staged by shard and offset as before).
+  - `hip/executor.cpp` `Project()`: an NVFP4 tensor takes `Nvfp4F16Gemm` at
+    every width, narrowing FP32 inputs to binary16 where no producer staged
+    them (decode widths, a W8A8 prefill).

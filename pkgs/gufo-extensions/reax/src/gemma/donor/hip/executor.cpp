@@ -20,6 +20,7 @@
 #include "hip/half_gemm.hpp"
 #include "hip/kernels.hpp"
 #include "hip/moe.hpp"
+#include "hip/nvfp4_gemm.hpp"
 #include "hip/wmma_gemv.hpp"
 #include "mtp_sampling.hpp"
 
@@ -557,6 +558,23 @@ WmmaPackOut Executor::PackFor(const DeviceTensor& w, std::uint32_t rows) const {
 
 void Executor::Project(const DeviceTensor& w, const float* x, const void* xq,
                        std::uint32_t rows, float* y, bool packed) {
+  if (w.nvfp4()) {
+    // REAX: compressed-tensors NVFP4 (Karpo) takes its binary16 WMMA GEMM at
+    // every width (it has no GEMV). Prefill inputs arrive as binary16 rows
+    // from their producers; decode widths and a W8A8 prefill have only FP32
+    // rows, narrowed here as ProjectHalf does.
+    const void* xh = xq;
+    if (rows <= kSplitRows || !half_prefill_) {
+      rocm::NarrowActivations(x, x_half_, std::size_t{rows} * w.cols, stream_);
+      xh = x_half_;
+    }
+    if (!rocm::Nvfp4F16Gemm(w.data, w.nv_scales, w.nv_row_scale,
+                            static_cast<const __half*>(xh), y, rows, w.rows,
+                            w.cols, stream_)) {
+      throw std::runtime_error("gemma4 NVFP4 projection shape unsupported");
+    }
+    return;
+  }
   if (w.type == ::gufo::core::GgmlType::kF16) {
     ProjectHalf(w, x, xq, rows, y);
     return;
