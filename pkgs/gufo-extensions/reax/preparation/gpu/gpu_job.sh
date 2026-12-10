@@ -29,7 +29,13 @@ json.dump({"step":step,"rc":int(rc),"started":started,"ended":__import__("time")
  "peak_gtt":int(peak or 0),"min_avail_kib":int(minav or 0),"contention":cont=="1","note":note},open(out+"/status.json","w"),indent=1)
 PY
 }
-refuse(){ echo "PREFLIGHT REFUSED: $*"; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "preflight: $*"; exit 75; }
+# Lane priority: lane steps (g2b-*, q<N>-*, or LANE=1) that cannot start leave flags/lane-wants;
+# other (development) steps refuse while that flag is younger than 20 minutes, so the lane gets the
+# next free window. A lane step that acquires the lock removes the flag.
+WANT=$Q/flags/lane-wants
+case "$STEP" in g2b-*|[qQ][0-9]-*|[qQ][0-9][0-9]-*) LANE=1;; *) LANE=${LANE:-0};; esac
+want_lane(){ [ "$LANE" = 1 ] && { mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$WANT"; }; return 0; }
+refuse(){ echo "PREFLIGHT REFUSED: $*"; want_lane; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "preflight: $*"; exit 75; }
 echo "job $STEP start $STARTED payload=$PAYLOAD max=$MAX need=${NEED}GiB"
 
 # 1. PREFLIGHT (no lock held)
@@ -38,6 +44,9 @@ for t in "$CURL" "$JQ" "$FLOCK" "$PYTHON3"; do [ -x "$t" ] || refuse "missing to
 [ -c /dev/kfd ] || refuse "/dev/kfd is not a char device"
 [ -c /dev/dri/renderD128 ] || refuse "/dev/dri/renderD128 is not a char device"
 [ -f "$PAYLOAD" ] || refuse "payload $PAYLOAD missing"
+if [ "$LANE" != 1 ] && [ -e "$WANT" ] && [ $(( $(date +%s) - $(stat -c %Y "$WANT") )) -lt 1200 ]; then
+  refuse "lane priority: a lane job is waiting ($(cat "$WANT" 2>/dev/null))"
+fi
 n=$(swapn) || refuse "cannot query llama-swap /running"
 [ "$n" = 0 ] || refuse "llama-swap has $n model(s) loaded"
 a=$(avail); [ "$a" -ge "$NEED" ] || refuse "MemAvailable ${a} GiB < need $NEED GiB"
@@ -48,11 +57,12 @@ g=$(cat "$GTT" 2>/dev/null) || refuse "cannot read GTT counter"
 # 2. LOCK inside isolation; busy means stop
 exec 9<>"$LOCK"
 if ! "$FLOCK" --exclusive --nonblock 9; then
-  echo "LOCK BUSY"; lslocks 2>&1 | head -20
+  echo "LOCK BUSY"; lslocks 2>&1 | head -20; want_lane
   status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "lock busy"; exit 75
 fi
 n=$(swapn) || n=err
 if [ "$n" != 0 ]; then echo "llama-swap loaded after lock ($n)"; exec 9>&-; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "swap loaded after lock"; exit 75; fi
+[ "$LANE" = 1 ] && rm -f "$WANT"
 
 # 3. SAMPLER (1 Hz, fd 9 closed)
 ( while :; do echo "$(date +%s.%3N) $(cat $GTT) $(cat $VRAM) $(awk '/^MemAvailable:/{print $2}' /proc/meminfo)"; sleep 1; done ) >"$OUT/mem.tsv" 9>&- &
