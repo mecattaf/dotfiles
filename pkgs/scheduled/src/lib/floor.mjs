@@ -1,6 +1,6 @@
 // floor.mjs — read the floor unit's state and wake it when records wait (docs/scheduled.md, A tick, step 6).
 //
-// The floor is a systemd user unit named by SCHEDULED_FLOOR_UNIT (`factory-floor.service`). The heartbeat
+// The floor is a systemd user unit named by SCHEDULED_FLOOR_UNIT (`agency-floor-nudge.service`). The heartbeat
 // calls only `systemctl --user show` and `systemctl --user start --no-block` on it. It never stops,
 // restarts, masks or reloads the unit, never waits for the start job and never calls the floor's HTTP API.
 

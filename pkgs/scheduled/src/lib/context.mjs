@@ -33,7 +33,7 @@ export function makeContext(argv) {
     home,
     stateDir: stateDirOf(env, home),
     inbox: env.SCHEDULED_INBOX || null,
-    // The floor's systemd user unit (`factory-floor.service`); empty or unset: no floor is woken.
+    // The floor's systemd user unit (`agency-floor-nudge.service`); empty or unset: no floor is woken.
     floorUnit: env.SCHEDULED_FLOOR_UNIT || null,
     env,
     now: () => new Date(),
