@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Read-only access to the safetensors shards of an official REAX part
 // directory. The mapping, the header parse through Gufo's checked reader and
-// the extent checks follow the pattern of mecattaf/unlimited-svg-gufo-extension
-// (model_files.cpp). Nothing here reads the environment, starts a process or
+// the extent checks follow the pattern of the unlimited_svg Gufo extension's
+// model_files.cpp. Nothing here reads the environment, starts a process or
 // touches the network; payload pages are only touched by the caller.
 #pragma once
 

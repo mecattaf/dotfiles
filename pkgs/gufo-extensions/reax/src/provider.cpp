@@ -17,7 +17,7 @@
 #include "release_defaults.hpp"
 #include "release_layout.hpp"
 #if defined(REAX_DEV)
-#include "dev/routes.hpp"  // development routes: dotfiles tree, REAX_DEV=ON
+#include "dev/routes.hpp"  // development routes (REAX_DEV=ON); not in the release tree
 #endif
 
 namespace reax {
