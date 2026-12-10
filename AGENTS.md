@@ -1,3 +1,23 @@
+**Gufo NPU enablement (Tom, 2026-12-10).** Tom approved bringing
+strix-coordinator's XDNA2 NPU back as a Gufo device: openai/privacy-filter and
+Qwen3Guard-Stream-0.6B are placed on it (each also ships a CPU backend as its
+oracle and baseline); every other new model stays on the GPU.
+`myStrixCompute.npu.enable` (`modules/strix-npu.nix`, coordinator only)
+replaces `amd_iommu=off` with `iommu=pt` and stops blacklisting the in-tree
+`amdxdna`: the driver binds each client through IOMMU SVA, so it cannot open
+with the IOMMU off. Gufo's own package supplies XRT with the amdxdna plugin and
+the NPU designs. No system XRT, FastFlowLM, `flm` unit or nix-amd-ai NPU plane
+comes back, and a Gufo model uses the NPU only when its route passes `--npu`.
+GPU and NPU work at once can hang Strix Halo hosts (ROCm/TheRock#8709): start
+`strix-fabric-clock-hold.service` by hand for any such run until a GPU+NPU soak
+passes here; only then may it start at boot. The declaration is live only after
+Tom's supervised reboot, taken once the REAX session has released the GPU,
+with the before/after GPU prefill benchmark and the rollback in
+`docs/npu-enable.md`; a declaration does not prove the NPU works. strix-worker
+stays dormant with the IOMMU off. This supersedes, for this purpose only, the
+2026-08-29 decommission below and the single-Strix correction's "keep the NPU
+disabled"; the ban on an NPU-backed `utility` deployment stands.
+
 **Call diarization bundle (Tom, 2026-12-10, expanded directive).** Tom authorized
 one native Gufo `call-diarization` extension offering NVIDIA Nemotron 3.5
 Transcribe and Microsoft VibeVoice-ASR for English calls, with whole-call
@@ -312,7 +332,9 @@ OpenCode CLI is installed as a headless client for that lane only, behind
 the `zen` wrapper (Tom: "i m open to installing opencode just for the free
 compute anyway"); nobody sits in `opencode`. See `docs/free-lanes.md`.
 
-**The NPU path is decommissioned — permanently, 2026-08-29.** FastFlowLM (`flm`)
+**The NPU path is decommissioned — permanently, 2026-08-29.** (Superseded in
+part on 2026-12-10 by "Gufo NPU enablement" above: the NPU returns for Gufo
+only; everything about FastFlowLM below still holds.) FastFlowLM (`flm`)
 is no longer installed on any host, and the XDNA2 NPU is not an inference target
 on Strix. Strix boots with `amd_iommu=off`, which is by
 itself enough to make the old NPU path unbootable; this is a decommission, not a

@@ -14,11 +14,10 @@
 #     artifacts with by hand, amdtop, and the MES firmware. The big model is
 #     served separately by the native Gufo engine (modules/gufo.nix).
 #
-# XRT is intentionally absent here. hardware.amd-npu already composes and exports
-# nix-amd-ai's XRT + amdxdna plugin on strix. Hellas currently pins the exact
-# same upstream commits, and putting both implementations in the system profile
-# would collide. They are not imported or re-exported: all NPU components have one
-# source of truth, the already-live nix-amd-ai module.
+# XRT is intentionally absent here. The NPU runtime is the XRT + amdxdna plugin
+# that Gufo's own package links (modules/strix-npu.nix); nix-amd-ai's and
+# hellas' XRT builds are neither imported nor re-exported, so the system
+# profile carries no second, different XRT.
 let
   system = pkgs.stdenv.hostPlatform.system;
   amdAi = inputs.nix-amd-ai.packages.${system};

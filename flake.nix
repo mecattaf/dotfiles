@@ -216,11 +216,11 @@
       flake = false;
     };
 
-    # nix-amd-ai — the proven strix NPU plane (hardware.amd-npu: amdxdna,
+    # nix-amd-ai — the former strix NPU plane (hardware.amd-npu: amdxdna,
     # XRT plugin discovery, udev/memlock, FastFlowLM) plus the one accelerator
     # package nix-strix-halo does not expose: stable-diffusion-cpp-rocm.
-    # The strix consumes the NPU module and runs IOMMU in translated mode.
-    # Deliberately
+    # Its NPU plane stays disabled; Gufo's NPU path brings its own XRT
+    # (modules/strix-npu.nix). Deliberately
     # NO inputs.nixpkgs.follows — the overlay is built against its OWN pinned
     # nixpkgs so its Cachix (nix-amd-ai.cachix.org, substituter added in
     # modules/common.nix) serves prebuilt XRT/FastFlowLM instead of source builds.
@@ -2957,11 +2957,33 @@
           # These used to assert the NPU stack was PRESENT. The house style for
           # a removal is to flip them negative rather than delete them, so the
           # absence is locked in and a silent re-enable is a build failure.
+          # The nix-amd-ai NPU plane (its XRT, FastFlowLM) stays off on both.
           assert !strix.hardware.amd-npu.enable;
           assert !strix.hardware.amd-npu.enableNPU;
+          assert !strixWorker.hardware.amd-npu.enable;
 
-          assert nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams;
+          # ── Gufo NPU enablement, 2026-12-10 (modules/strix-npu.nix) ─────
+          # Tom's decision: the coordinator's NPU serves Gufo. amdxdna needs
+          # the IOMMU (SVA), so the IOMMU is on in passthrough mode and the
+          # in-tree driver is no longer blacklisted. The dormant worker keeps
+          # the decommissioned settings.
+          assert strix.myStrixCompute.npu.enable;
+          assert nixpkgs.lib.elem "iommu=pt" strix.boot.kernelParams;
+          assert !(nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams);
+          # `amd_iommu=on` is no option of Linux 7.3 (an "Unknown option" notice).
           assert !(nixpkgs.lib.elem "amd_iommu=on" strix.boot.kernelParams);
+          assert !(nixpkgs.lib.elem "amdxdna" strix.boot.blacklistedKernelModules);
+          # Gufo pins its GPU-visible host buffers against RLIMIT_MEMLOCK, so
+          # the supervisor that starts it keeps unlimited locked memory, and
+          # the accel node must stay reachable (no device policy on llama-swap).
+          assert strix.systemd.services.llama-swap.serviceConfig.LimitMEMLOCK == "infinity";
+          assert !(strix.systemd.services.llama-swap.serviceConfig.PrivateDevices or false);
+          assert !(strix.systemd.services.llama-swap.serviceConfig ? DevicePolicy);
+          # The fabric clock hold is hand-started until the GPU+NPU soak passes.
+          assert strix.systemd.services.strix-fabric-clock-hold.wantedBy == [ ];
+          assert !strixWorker.myStrixCompute.npu.enable;
+          assert nixpkgs.lib.elem "amd_iommu=off" strixWorker.boot.kernelParams;
+          assert nixpkgs.lib.elem "amdxdna" strixWorker.boot.blacklistedKernelModules;
 
           # #244 checklist: sp5100_tco must stay armed through the reboot
           # transition, which is exactly when a wedged box needs it.

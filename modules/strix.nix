@@ -9,8 +9,11 @@
   imports = [
     # Framework Desktop / Ryzen AI Max 300 series (gfx1151). Pulls amd cpu+gpu+ssd tuning.
     inputs.nixos-hardware.nixosModules.framework-desktop-amd-ai-max-300-series
-    # Hardware definitions only; the NPU remains disabled below.
+    # Hardware definitions only; its NPU plane (a second XRT, FastFlowLM)
+    # stays disabled below. Gufo's NPU path is ./strix-npu.nix.
     inputs.nix-amd-ai.nixosModules.default
+    # The XDNA2 NPU for Gufo, opted into by strix-coordinator only.
+    ./strix-npu.nix
     # Accelerated inference/tooling packages from nix-strix-halo plus the one
     # noamsto-only GPU backend.
     ./strix-ai.nix
@@ -50,7 +53,9 @@
       };
     };
 
-    boot.blacklistedKernelModules = [ "amdxdna" ];
+    # Without the NPU opt-in the in-tree driver stays off the bus: it would
+    # bind with nothing able to open it while the IOMMU is off.
+    boot.blacklistedKernelModules = lib.optionals (!config.myStrixCompute.npu.enable) [ "amdxdna" ];
     hardware.amd-npu = {
       enable = false;
       enableNPU = false;
@@ -76,9 +81,9 @@
     # undeclared option fails eval) + uncomment the roster below + flip the
     # enables in hardware.amd-npu above + restore the catalog rows to canonical
     # (their backend value "npu" is retired-only in lib/local-model-backends.nix
-    # and must be re-promoted) + `flm pull`. AGENTS.md rules the NPU must never come back as part of the
-    # CURRENT design; this block is the record of what a reversal would restore,
-    # not an invitation.
+    # and must be re-promoted) + `flm pull`. AGENTS.md rules FastFlowLM must never come back as part of the
+    # CURRENT design (Gufo's own NPU path, ./strix-npu.nix, is separate); this
+    # block is the record of what a reversal would restore, not an invitation.
     # services.npu-llm = {
     #   enable = true;
     #   models =
@@ -115,9 +120,13 @@
         config.allowUnfree = true;
       }).linuxPackages_7_3;
 
+    # The NPU opt-in (./strix-npu.nix) replaces `amd_iommu=off` with
+    # `iommu=pt`: amdxdna needs the IOMMU, the GPU keeps an identity mapping.
     boot.kernelParams = [
       "amdgpu.gttsize=126976"
-      "amd_iommu=off"
+    ]
+    ++ lib.optional (!config.myStrixCompute.npu.enable) "amd_iommu=off"
+    ++ [
       "ttm.pages_limit=33554432"
       "watchdog.stop_on_reboot=0"
     ];

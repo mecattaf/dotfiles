@@ -31,6 +31,11 @@
   # Agent services stay independent of any compositor.
   myDisplay.enable = false;
   myStrixCompute.immichMl.enable = true;
+  # The XDNA2 NPU for Gufo (Tom, 2026-12-10): IOMMU on in passthrough mode and
+  # the in-tree amdxdna driver, live only after Tom's supervised reboot
+  # (docs/npu-enable.md). The fabric clock hold stays hand-started until the
+  # GPU+NPU soak passes here.
+  myStrixCompute.npu.enable = true;
 
   # The NAS hosts Immich, Navidrome and every .internal front door (Caddy,
   # hosts/nas/front-door.nix). This host keeps its own enrolled Tailscale
