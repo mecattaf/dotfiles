@@ -21,7 +21,6 @@
     ./gufo-embedding.nix
     # Disabled until the native post-call speech route is qualified.
     ./gufo-nemotron-speech.nix
-    ./d3-decision.nix
     # The utility-model seam (/print), independent of the engine.
     ./utility-model.nix
   ];

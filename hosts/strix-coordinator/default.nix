@@ -60,15 +60,13 @@
   # Tom revived the original BF16 Hy-Memory checkpoint on 2026-12-04 for its
   # native Gufo extension. Keep its explicit loan without adding a route or
   # changing the production Qwen selection; borrowing remains an operator step.
-  services.local-models.artifacts = [ "hy-memory-30b-a3b-bf16" ];
-  # The one selected D3 runtime is native vllm-srun, alongside Gufo behind
-  # llama-swap. The BF16 snapshot uses the same NAS Library/explicit loan path.
-  # Declaring its loan set starts no worker and moves no model bytes.
-  services.d3-decision = {
-    enable = true;
-    wanted = true;
-    demand.enable = true;
-  };
+  # The D3-Ultra BF16 snapshot keeps its loan with no route: the vllm-srun
+  # route was retired on 2026-12-10 (Tom), and the same checkpoint is the D3
+  # member of the REAX 1.4 decision ensemble being ported to a Gufo extension.
+  services.local-models.artifacts = [
+    "hy-memory-30b-a3b-bf16"
+    "d3-ultra-bf16"
+  ];
   # Compute holds no operator credentials. Existing state is retired separately
   # after NAS session continuity and the sealed backup have been verified.
   mySecrets.enable = false;

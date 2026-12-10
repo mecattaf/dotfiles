@@ -193,8 +193,8 @@ let
           # per-host allowlists, so catalog candidates never download merely by
           # existing here.
           # gufo-models.json pins Gufo's collection and its Q8 options.
-          # Separately approved appliances, including D3-Ultra, have their
-          # own catalog files and runtime modules beside Gufo. The text
+          # decision-models.json keeps the D3-Ultra BF16 snapshot, REAX 1.4's
+          # D3 member; no module serves it on its own since 2026-12-10. The text
           # embedder (embedding-models.json) is served by its own Gufo
           # embedding route (modules/gufo-embedding.nix). Bytes
           # and sha256 come from the Hugging Face API at the pinned revisions.

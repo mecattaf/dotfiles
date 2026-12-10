@@ -506,6 +506,12 @@ in
           MemoryHigh = "96G";
           MemoryMax = "104G";
           MemorySwapMax = 0;
+          # nixpkgs sets MemoryDenyWriteExecute = true. The retired D3 route
+          # (2026-11-01 to 2026-12-10) forced it off for PyTorch/Triton JIT,
+          # so every Gufo, embedding and call-speech route has only ever run
+          # under llama-swap with it off. Restore the default only after one
+          # cold load of each route on the GPU.
+          MemoryDenyWriteExecute = lib.mkForce false;
         };
       };
       gufo-llm = mkLlmUnit "flash" cfg.llm;
