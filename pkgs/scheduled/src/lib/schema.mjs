@@ -44,11 +44,11 @@ const REMOVED = {
 
 /** Keys that are not item keys on purpose, with the reason (code unknown-key). */
 const REFUSED = {
-  workflow: '"workflow" is not a scheduled-item key: a workflow script starts on a request to the superagent that names the script and the agency, never from a scheduled item.',
+  workflow: '"workflow" is not a scheduled-item key: to start a workflow, write "agency floor.workflow.start <file> --agency <id> --scheduled" into job.prompt (docs/scheduled.md, Starting a workflow from an item).',
 };
 const COMPUTE = ['model', 'profile', 'priority', 'pair', 'env', 'secrets'];
 for (const key of COMPUTE) {
-  REFUSED[key] = `"${key}" is not a scheduled-item key: scheduled work runs on the floor's default pair, and priority is the superagent's judgement.`;
+  REFUSED[key] = `"${key}" is not a scheduled-item key: scheduled work runs in the floor's scheduled Category (its scheduled Source's scheduledCategory setting), ranked by its agency's place in the floor's agency index.`;
 }
 
 // ─── Did-you-mean ────────────────────────────────────────────────────────────

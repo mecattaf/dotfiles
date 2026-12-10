@@ -58,11 +58,11 @@ test('S2 an item without enabled is an error enabled-required', () => {
   assert.deepEqual(errors(base({ enabled: 'yes' })).map((e) => e.code), ['type']);
 });
 
-test('S3 a workflow key is an unknown-key error whose message says workflow scripts start on a request to the superagent', () => {
+test('S3 a workflow key is an unknown-key error whose message points at agency floor.workflow.start in job.prompt', () => {
   const errs = errors(base({ workflow: 'nightly.js' }));
   assert.equal(errs.length, 1);
   assert.equal(errs[0].code, 'unknown-key');
-  assert.equal(errs[0].message, '"workflow" is not a scheduled-item key: a workflow script starts on a request to the superagent that names the script and the agency, never from a scheduled item.');
+  assert.equal(errs[0].message, '"workflow" is not a scheduled-item key: to start a workflow, write "agency floor.workflow.start <file> --agency <id> --scheduled" into job.prompt (docs/scheduled.md, Starting a workflow from an item).');
 });
 
 test('S4 each removed key (if, window, concurrency, permissions, hold, outcome, context, on.workflow_dispatch, job.cwd, job.timeout) is a removed-key error naming where its intent goes', () => {
@@ -86,11 +86,11 @@ test('S4 each removed key (if, window, concurrency, permissions, hold, outcome, 
   }
 });
 
-test('S5 model, profile, priority, pair, env and secrets are unknown-key errors that say work runs on the default pair', () => {
+test('S5 model, profile, priority, pair, env and secrets are unknown-key errors that say work runs in the floor\'s scheduled Category', () => {
   for (const key of ['model', 'profile', 'priority', 'pair', 'env', 'secrets']) {
     const errs = errors(base({ [key]: 'x' }));
     assert.deepEqual(errs.map((e) => [e.code, e.message]), [['unknown-key',
-      `"${key}" is not a scheduled-item key: scheduled work runs on the floor's default pair, and priority is the superagent's judgement.`]]);
+      `"${key}" is not a scheduled-item key: scheduled work runs in the floor's scheduled Category (its scheduled Source's scheduledCategory setting), ranked by its agency's place in the floor's agency index.`]]);
   }
   // Any other unknown key gets a did-you-mean.
   assert.match(errors(base({ enable: true }))[0].message, /did you mean "enabled"\?/);
