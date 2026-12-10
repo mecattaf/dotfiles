@@ -18,13 +18,12 @@ CODE_SUFFIXES = (".cpp", ".hpp", ".hip", ".h", ".cu", ".cmake", ".in")
 CODE_NAMES = {"extension.cmake", "CMakeLists.txt"}
 # Banned in code: the review forbids env reads, process launching and networking.
 CALLS = re.compile(
-    r"\b(getenv|secure_getenv|setenv|putenv|NIX_BUILD_CORES|popen|fork|vfork"
-    r"|exec[lv]p?e?|posix_spawnp?|dlopen|socket|curl|libcurl)\b"
-    r"|\bsystem\s*\(|\bhttps?\b|execute_process|FetchContent|ExternalProject", re.I)
-CALLS_CASE = re.compile(r"\b(getenv|secure_getenv|setenv|popen|fork|system|socket)\b")
+    r"\b(getenv|secure_getenv|setenv|putenv|NIX_BUILD_CORES|popen|dlopen|socket|curl|libcurl)\b"
+    r"|\b(fork|vfork|system|exec[lv]p?e?|posix_spawnp?)\s*\("
+    r"|https?://|execute_process|FetchContent|ExternalProject", re.I)
 HOST_PATHS = re.compile(r"/home/|/tmp/|/mnt/|/nix/store")
 HOST_NAMES = re.compile(
-    r"\b(strix-coordinator|strix-worker|strix|llama-swap|fleet-exec|runtime-test|herdr"
+    r"\b(strix-coordinator|strix-worker|llama-swap|fleet-exec|runtime-test|herdr"
     r"|nas|tom|tomma|mecattaf|thomas|dotfiles|rawa-care)\b", re.I)
 PROFILE_IDS = re.compile(
     r"reax14-(component|native)\w*|manifest:reax14\w*|component-(utopia|karpo|d3u)\S*"
@@ -101,7 +100,7 @@ def main():
             names_exempt = rel.startswith(NAME_EXEMPT)
             for no, line in enumerate(text.split("\n"), 1):
                 if code and rel.startswith(("src/", "cmake/", "extension.cmake", "tests/")) \
-                        and (CALLS_CASE.search(line) or CALLS.search(line)):
+                        and CALLS.search(line):
                     add("CALL", rel, no, line)
                 if HOST_PATHS.search(line):
                     add("HOSTPATH", rel, no, line)

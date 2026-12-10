@@ -18,11 +18,11 @@ import sys
 PKG = "pkgs/gufo-extensions/reax"
 
 # Tracked paths (relative to PKG) that are copied as they are.
-COPY_PREFIXES = ("src/", "cmake/", "tests/", "LICENSES/")
+COPY_PREFIXES = ("src/", "cmake/", "tests/", "LICENSES/", "docs/")
 COPY_FILES = {"extension.cmake", "NOTICE", "models.lock.json"}
 # Never shipped: development material, preparation, raw evidence, the release tooling itself.
 OMIT_PREFIXES = ("src/dev/", "tests/__pycache__/", "release/", "preparation/", "evidence/", "tools/")
-OMIT_FILES = {"cmake/dev.cmake", "tests/cpu_unit_checks.sh"}
+OMIT_FILES = {"cmake/dev.cmake", "tests/cpu_unit_checks.sh", "docs/FLEET.md"}
 # Release overlay: file under release/ -> path in the export.
 OVERLAY = {
     "README.md": "README.md",
@@ -30,11 +30,12 @@ OVERLAY = {
     "extension.json": "extension.json",
     "docs/QUALITY.md": "docs/QUALITY.md",
     "docs/MODEL-CONTRACTS.md": "docs/MODEL-CONTRACTS.md",
+    "docs/QUANTIZATION.md": "docs/QUANTIZATION.md",
     "docs/RELEASING.md": "docs/RELEASING.md",
     "LICENSES/README.txt": "LICENSES/README.txt",
 }
-# Tracked file elsewhere in the package -> export path.
-RELOCATE = {"QUANTIZATION.md": "docs/QUANTIZATION.md"}
+# Tracked file elsewhere in the package -> export path (none today).
+RELOCATE = {}  # nothing is relocated; the release writes its own docs under release/docs/
 LICENSE_TEMPLATE = "release/LICENSE.in"
 EXTENSION_CMAKE_TAIL = "release/extension-tail.cmake"
 
@@ -85,9 +86,9 @@ def main():
             files[RELOCATE[rel]] = blob(rel)
         elif rel in COPY_FILES or rel.startswith(COPY_PREFIXES):
             files[rel] = blob(rel)
-    for src, dst in OVERLAY.items():
+    for src, dst in OVERLAY.items():  # a tracked docs/ file of the package wins over the skeleton
         key = "release/" + src
-        if key in entries:
+        if key in entries and dst not in files:
             files[dst] = blob(key)
 
     if "extension.cmake" in files and EXTENSION_CMAKE_TAIL in entries:
