@@ -52,6 +52,7 @@ DEFAULT_CONTEXT = (
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         prog="call-diarize",
+        allow_abbrev=False,
         description=(
             "Turn near.wav, far.wav, and mix.wav in one call directory into a "
             "GPU-backed transcript. VibeVoice uses physical near/far identity; "

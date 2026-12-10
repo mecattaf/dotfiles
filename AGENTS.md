@@ -1,3 +1,24 @@
+**Post-call NVIDIA diarization (Tom, 2026-12-10).** Tom authorized completing
+the NVIDIA Gufo integration for finished English recordings, with whole-call
+speaker activity, timestamps and transcription. Live streaming is outside
+this delivery. Only strix-coordinator opts into
+`services.gufo-nemotron-speech.enable` and `useForCalls`; the module defaults
+remain off and strix-worker remains dormant. The route
+`nemotron-3.5-transcribe` uses the native NeMo-Speech.cpp SDK inside Gufo,
+through the existing single-backend llama-swap supervisor. Deployment follows
+successful packaged runtime/GPU qualification; a Nix declaration does not
+prove activation or actual GPU execution. Preserve the client and publisher's
+complete-output, source-hash and verified encoder/decoder GPU guards.
+Keep anonymous native speakers, overlaps, aligned words and complete raw text;
+do not infer participant names, rewrite lexical output or invent a join to a
+separate diarizer. The existing VibeVoice-Streaming-7B loan stays as the legacy
+comparison. The pinned Microsoft `VibeVoice-ASR-HF` offline reference is also
+authorized for this bounded comparison, not a new production route. This
+supersedes the historical one-diarizer, no-Gufo-diarization and non-streaming
+VibeVoice retirement statements below. It changes no text, TTS, kernel, NPU,
+timer or worker policy. See `docs/nemotron-call-transcription.md` for evidence
+and qualification boundaries; measured diarization results have tradeoffs.
+
 **Hy-Memory BF16 revival (Tom, 2026-12-04).** Tom explicitly revived the
 original `tencent/Hy-Memory-30B-A3B` BF16 checkpoint for the native Gufo
 community extension. Keep `hy-memory-30b-a3b-bf16` in the NAS Library and
@@ -206,7 +227,8 @@ model collection is catalogued in
 Gufo answers 404 to a request naming any other model id, so callers send the
 exact served id. Its text server has no `/v1/embeddings` (501); embeddings are
 the separate on-demand route `qwen3-embedding-8b` on the same endpoint (never
-resident beside Flash-Next). There is no reranking and no diarization.
+resident beside Flash-Next). There is no reranking. Post-call diarization is
+the separately pinned native NVIDIA route authorized on 2026-12-10 above.
 
 **Halogen is fully retired (Tom, 2026-10-23).** Tom: "just read in previous output of yours also: halogen is OUT fullly as inference provider (moving to gufo-rdma) and as models (we use the gufo-specific ones)"
 llama-swap owns port 8731 and starts Gufo on demand with one execution session, 102400 tokens of context,
@@ -332,9 +354,10 @@ The strix's other model rows are task-specific. Qwen3-TTS 1.7B Base Q8
 with the `qwen-k2so-midway-b` voice is the one TTS model (`modules/qwen-tts.nix`;
 the voice has a second verified copy at
 `/mnt/nas/documents/voice-references/qwen-k2so-midway-b/`, because it cannot be
-re-downloaded). VibeVoice-ASR-Streaming-7B is the one diarization model, loaded
-per run by `call-diarize` (Tom, 2026-09-16); Gufo has no diarization, so it
-stays. The one embedder is `qwen3-embedding-8b-q8-gguf`
+re-downloaded). VibeVoice-ASR-Streaming-7B remains the legacy per-run
+`call-diarize` comparison (Tom, 2026-09-16); the 2026-12-10 NVIDIA directive
+above selects the coordinator's new post-call Gufo path after qualification.
+The one embedder is `qwen3-embedding-8b-q8-gguf`
 (`lib/embedding-models.json`), served on demand by the Gufo embedding route
 `qwen3-embedding-8b` (`modules/gufo-embedding.nix`).
 

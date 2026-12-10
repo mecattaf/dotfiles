@@ -5,14 +5,27 @@
 }:
 let
   coordinator = self.nixosConfigurations.strix-coordinator;
-  c = coordinator.config;
+  production = coordinator.config;
+  # The host opts in explicitly. Also exercise the imported module with both
+  # opt-ins forced off, independently of that production choice.
+  baseline = coordinator.extendModules {
+    modules = [
+      {
+        services.gufo-nemotron-speech = {
+          enable = pkgs.lib.mkForce false;
+          useForCalls = pkgs.lib.mkForce false;
+        };
+      }
+    ];
+  };
+  c = baseline.config;
   worker = self.nixosConfigurations.strix-worker.config;
   emb = models."qwen3-embedding-8b";
   embCfg = c.services.gufo-embedding;
   proxy = c.services.llama-swap;
   models = proxy.settings.models;
   extended =
-    (self.nixosConfigurations.strix-coordinator.extendModules {
+    (baseline.extendModules {
       modules = [
         {
           services.gufo.models."flash-short" = {
@@ -31,7 +44,9 @@ let
   speechArtifact = "nemotron-3.5-transcribe-iq4-nl-reference";
   speechModel = "nemotron-3.5-transcribe";
   speechOnly = coordinator.extendModules {
-    modules = [ { services.gufo-nemotron-speech.enable = true; } ];
+    modules = [
+      { services.gufo-nemotron-speech.useForCalls = pkgs.lib.mkForce false; }
+    ];
   };
   speech = speechOnly.config;
   speechCfg = speech.services.gufo-nemotron-speech;
@@ -41,9 +56,7 @@ let
     provider: provider.id == "nemotron-transcribe"
   ) speechPackage.extensionMetadata.providers;
   speechProvider = builtins.head speechProviders;
-  speechCalls = speechOnly.extendModules {
-    modules = [ { services.gufo-nemotron-speech.useForCalls = true; } ];
-  };
+  speechCalls = coordinator;
   speechCallPackage = speechCalls.pkgs.call-diarize;
   speechSource = self.lib.localModelCatalog.artifacts.${speechArtifact}.source;
   speechRevision = "${speechPackage}|${speechSource.hfUrl}@${speechSource.revision}";
@@ -121,17 +134,29 @@ assert builtins.all (id: builtins.hasAttr id extended.services.llama-swap.settin
 assert extra.ttl == 180 && extra.capabilities.context == 32768;
 assert extra.useModelName == "flash-short";
 assert builtins.elem "qwen38-flash-next-gguf" extended.services.local-models.artifacts;
-# The unqualified offline speech route is opt-in. Importing its options cannot
-# load a model, borrow its 22 GB bundle, or replace either production package.
+# Both imported options still default off; the coordinator opts in explicitly.
+assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
+assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
+assert production.services.gufo-nemotron-speech.enable;
+assert production.services.gufo-nemotron-speech.useForCalls;
+assert production.services.llama-swap.settings.models.${speechModel} == speechRoute;
+assert
+  builtins.attrNames production.services.llama-swap.settings.models
+  == builtins.sort builtins.lessThan (builtins.attrNames models ++ [ speechModel ]);
+assert !(production.services.llama-swap.settings ? hooks);
+assert !(production.services.llama-swap.settings ? groups);
+# Disabling both opt-ins removes the route and loan and retains legacy calls.
 assert !c.services.gufo-nemotron-speech.enable;
 assert !c.services.gufo-nemotron-speech.useForCalls;
 assert !(models ? ${speechModel});
 assert !(c.services.local-models.requirements ? gufo-nemotron-speech);
 assert !(builtins.elem speechArtifact c.services.local-models.artifacts);
 assert !worker.services.gufo-nemotron-speech.enable;
+assert !worker.services.gufo-nemotron-speech.useForCalls;
 assert !(worker.services.llama-swap.settings.models ? ${speechModel});
+assert !(builtins.elem speechArtifact worker.services.local-models.artifacts);
 assert speech.services.gufo.package.drvPath == c.services.gufo.package.drvPath;
-assert speechOnly.pkgs.call-diarize.drvPath == coordinator.pkgs.call-diarize.drvPath;
+assert speechOnly.pkgs.call-diarize.drvPath == baseline.pkgs.call-diarize.drvPath;
 assert builtins.removeAttrs speech.services.llama-swap.settings.models [ speechModel ] == models;
 assert !(builtins.elem speechPackage speech.environment.systemPackages);
 assert speech.services.local-models.requirements.gufo-nemotron-speech == [ speechArtifact ];
@@ -182,7 +207,7 @@ assert speechProvider.capability == "speech_recognition";
 assert speechProvider.model_ids == [ speechModel ] && !speechProvider.serving.hip;
 # The calls opt-in must take effect after the normal call-diarize overlay. Check
 # the resulting wrapper configuration, so a hidden/overwritten overlay fails.
-assert speechCallPackage.drvPath != coordinator.pkgs.call-diarize.drvPath;
+assert speechCallPackage.drvPath != baseline.pkgs.call-diarize.drvPath;
 assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_ASR_BACKEND gufo"
   speechCallPackage.installPhase;
 assert pkgs.lib.hasInfix "--set-default CALL_DIARIZE_ASR_URL http://127.0.0.1:8731"

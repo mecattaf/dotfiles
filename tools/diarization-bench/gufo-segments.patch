@@ -35,10 +35,10 @@ index bf0c0dd8..620003a7 100644
    component_text_cache_test text_model_runner_test
    bench_cli_test prompt_cli_test text_cli_dispatch_test
 diff --git a/docs/internal/server.md b/docs/internal/server.md
-index e87ea6cf..d73ae3a5 100644
+index e87ea6cf..806e109d 100644
 --- a/docs/internal/server.md
 +++ b/docs/internal/server.md
-@@ -642,8 +642,29 @@ Qwen3-ASR serving uses its own model process:
+@@ -642,8 +642,33 @@ Qwen3-ASR serving uses its own model process:
  
  `POST /v1/audio/transcriptions` accepts OpenAI-compatible multipart fields
  `file`, `model`, `language`, `prompt`, `response_format`, `temperature`, and
@@ -61,6 +61,10 @@ index e87ea6cf..d73ae3a5 100644
 +does not establish which components ran on the GPU.
 +`gufo transcribe --format json` includes the same validated typed fields and
 +provider backend label alongside its existing scalar timings and benchmark data.
++When a provider supplies non-empty `TranscriptionResult::decoded`, both CLI JSON
++and HTTP `verbose_json` retain it unchanged as `raw_model_text`. This optional
++field preserves decoder markup independently of plain `text` and speaker/timing
++structures; empty values are omitted. Text responses and SSE are unchanged.
 +Providers may supply an exact generated-token count without exposing token IDs;
 +CLI usage prefers that count and otherwise uses the ID-vector length.
 +HTTP input duration is bounded by the provider's `MaximumAudioSeconds()`;
@@ -340,10 +344,10 @@ index c383bd2d..46326003 100644
                       std::max(1U, result.sample_rate)) +
 diff --git a/src/serving/api/audio_asr_result.hpp b/src/serving/api/audio_asr_result.hpp
 new file mode 100644
-index 00000000..81689367
+index 00000000..8fcbd6bd
 --- /dev/null
 +++ b/src/serving/api/audio_asr_result.hpp
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,109 @@
 +#pragma once
 +
 +#include <cmath>
@@ -411,6 +415,8 @@ index 00000000..81689367
 +  (*body)["duration"] = duration;
 +  if (result.generated_token_count)
 +    (*body)["generated_tokens"] = *result.generated_token_count;
++  if (!result.decoded.empty())
++    (*body)["raw_model_text"] = result.decoded;
 +  (*body)["segments"] = std::move(segments);
 +  if (!result.segments.empty())
 +    (*body)["segment_timestamp_source"] =
@@ -570,10 +576,10 @@ index d63d7ec1..54fd48b1 100644
  [[nodiscard]] std::vector<float> ResampleMono(const AudioBuffer& audio,
                                                std::uint32_t output_sample_rate);
 diff --git a/tests/cli/transcribe/transcribe_test.cpp b/tests/cli/transcribe/transcribe_test.cpp
-index aebd4439..e0378bab 100644
+index aebd4439..eebb65f9 100644
 --- a/tests/cli/transcribe/transcribe_test.cpp
 +++ b/tests/cli/transcribe/transcribe_test.cpp
-@@ -7,10 +7,14 @@
+@@ -7,10 +7,16 @@
  #include <sstream>
  #include <string>
  
@@ -585,10 +591,12 @@ index aebd4439..e0378bab 100644
  bool transcribed = false;
 +enum class Mode { kLegacy, kTimed, kInvalid };
 +Mode mode = Mode::kLegacy;
++const std::string raw_model_text =
++    "<spk0>Héllo \"quoted\"\n<spk1>ASR transcript<end>";
  
  class FakeAsr final : public gufo::ext::AsrRunner {
  public:
-@@ -19,9 +23,41 @@ public:
+@@ -19,9 +25,42 @@ public:
                    gufo::ext::TranscriptionResult* result,
                    std::string*) override {
      transcribed = !request.wav.empty();
@@ -596,6 +604,7 @@ index aebd4439..e0378bab 100644
      result->text = "registered ASR transcript";
 +    result->generated_ids = {11, 12, 13};
 +    if (mode != Mode::kLegacy) {
++      result->decoded = raw_model_text;
 +      using Source = gufo::ext::TranscriptionTimestampSource;
 +      result->audio_samples = 32000;
 +      result->generated_ids.clear();
@@ -630,7 +639,7 @@ index aebd4439..e0378bab 100644
  };
  
  }  // namespace
-@@ -59,5 +95,46 @@ int main(int argc, char** argv) {
+@@ -59,5 +98,55 @@ int main(int argc, char** argv) {
          << "FAIL: transcribe must discover and run its built ASR provider\n";
      return 1;
    }
@@ -651,7 +660,7 @@ index aebd4439..e0378bab 100644
 +      legacy.member_str("backend") != "native-hip" ||
 +      legacy.member_size("generated_tokens") != 3 ||
 +      !legacy.find("segments")->empty() || legacy.contains("words") ||
-+      legacy.contains("incomplete"))
++      legacy.contains("incomplete") || legacy.contains("raw_model_text"))
 +    return 1;
 +  if (json_run(Mode::kTimed) != 0)
 +    return 1;
@@ -659,6 +668,7 @@ index aebd4439..e0378bab 100644
 +  if (timed.member_str("backend") != "test-native" ||
 +      timed.member_size("generated_tokens") != 37 ||
 +      timed.member_str("text") != "registered ASR transcript" ||
++      timed.member_str("raw_model_text") != raw_model_text ||
 +      timed.find("segments")->items().size() != 2 ||
 +      timed.find("segments")->items()[1].member_double("start") != 0.5 ||
 +      timed.find("words")->items()[0].member_str("word") != "registered" ||
@@ -670,6 +680,14 @@ index aebd4439..e0378bab 100644
 +      timed.find("inference_provenance")->member_str("source") !=
 +          "mock-scheduled-ops-v1")
 +    return 1;
++  output.str("");
++  output.clear();
++  auto* saved = std::cout.rdbuf(output.rdbuf());
++  const int text_status = gufo::cli::RunTranscribe(
++      registry, {.model = "test-model", .audio = argv[1]});
++  std::cout.rdbuf(saved);
++  if (text_status != 0 || output.str() != "registered ASR transcript\n")
++    return 1;
 +  if (json_run(Mode::kInvalid) != 1 || !output.str().empty()) {
 +    std::cerr
 +        << "FAIL: CLI must reject invalid typed results without partial JSON\n";
@@ -679,10 +697,10 @@ index aebd4439..e0378bab 100644
  }
 diff --git a/tests/serving/api/audio_asr_result_test.cpp b/tests/serving/api/audio_asr_result_test.cpp
 new file mode 100644
-index 00000000..d56c28a7
+index 00000000..675d5b76
 --- /dev/null
 +++ b/tests/serving/api/audio_asr_result_test.cpp
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,219 @@
 +#include "src/serving/api/audio_asr_result.hpp"
 +
 +#include <cassert>
@@ -741,12 +759,40 @@ index 00000000..d56c28a7
 +  assert(!body.contains("segment_timestamp_source"));
 +  assert(!body.contains("inference_provenance"));
 +  assert(!body.contains("generated_tokens"));
++  assert(!body.contains("raw_model_text"));
 +  auto timed = TimedResult();
 +  timed.segments[0].speaker.reset();
 +  timed.word_timestamp_source = Source::kChunkBounds;
 +  assert(AppendTranscriptionTimestamps(timed, &body, nullptr));
 +  assert(!body.find("segments")->items()[0].contains("speaker"));
 +  assert(body.member_str("word_timestamp_source") == "chunk_bounds");
++}
++
++void TestRawModelText() {
++  auto result = TimedResult();
++  result.segments.push_back({1.0, 1.0, "point", "speaker-0"});
++  result.words.push_back({1.0, 1.0, "point", "speaker-0"});
++  auto expected = Value::object();
++  expected["text"] = "Hello Yes";
++  assert(AppendTranscriptionTimestamps(result, &expected, nullptr));
++  assert(!expected.contains("raw_model_text"));
++  const std::string raw = "<spk0>Héllo \"quoted\"\n<spk1>Yes<end>";
++  result.decoded = raw;
++  auto actual = Value::object();
++  actual["text"] = "Hello Yes";
++  assert(AppendTranscriptionTimestamps(result, &actual, nullptr));
++  assert(actual.member_str("raw_model_text") == raw);
++  // Raw decoder text must not rewrite plain text, overlaps, point events,
++  // speaker identities or any other structured result field.
++  assert(actual.size() == expected.size() + 1);
++  for (const auto& [key, value] : expected.members()) {
++    const auto* emitted = actual.find(key);
++    assert(emitted != nullptr && emitted->dump() == value.dump());
++  }
++  const auto& segments = actual.find("segments")->items();
++  assert(segments.size() == 3);
++  assert(segments[2].member_double("start") == 1.0);
++  assert(segments[2].member_double("end") == 1.0);
 +}
 +
 +void Reject(const TranscriptionResult& result) {
@@ -868,6 +914,7 @@ index 00000000..d56c28a7
 +int main() {
 +  TestTimedResult();
 +  TestTextOnlyAndOptionalSpeakers();
++  TestRawModelText();
 +  TestInvalidProviderResults();
 +  TestIncompleteAlignment();
 +  TestProviderCapabilities();

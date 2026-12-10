@@ -110,8 +110,9 @@ class TranscriptPublicationTests(unittest.TestCase):
         (source / 'transcript.md').write_text('# Gufo transcript\n\nAcoustic slot:0: hello.\n')
         (source / 'review-queue.md').write_text('# Review\n\nNone.\n')
         manifest = {
-            'schema': 1, 'backend': 'gufo', 'qualified': True,
+            'schema': 2, 'backend': 'gufo', 'qualified': True,
             'all_inference_gpu_backed': True, 'asr_model': 'nemotron-3.5-transcribe',
+            'raw_decoder_text_available': True, 'lexical_output_empty': False,
             'source': {'path': 'mix.wav', 'size': len(audio), 'sha256': hashlib.sha256(audio).hexdigest()},
             'artifacts': {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
                           for name in ('transcript.md', 'review-queue.md')},
@@ -121,6 +122,7 @@ class TranscriptPublicationTests(unittest.TestCase):
         payload = {
             'text': 'hello.', 'words': [{'word': 'hello.', 'start': 0, 'end': 1, 'speaker': 'slot:0'}],
             'segments': [{'text': '', 'start': 0, 'end': 1, 'speaker': 'slot:0'}],
+            'raw_model_text': '<spk:0> hello.',
         }
         manifest['structured_payload_sha256'] = hashlib.sha256(json.dumps(
             payload, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False
@@ -180,12 +182,12 @@ class TranscriptPublicationTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_gufo_payload_tampering_is_rejected_even_with_unchanged_embedded_manifest(self):
-        for field in ('text', 'words', 'segments'):
+        for field in ('text', 'words', 'segments', 'raw_model_text'):
             with self.subTest(field=field):
                 self.gufo_fixture()
                 path = self.source / 'transcript.json'
                 structured = json.loads(path.read_text())
-                if field == 'text':
+                if field in ('text', 'raw_model_text'):
                     structured[field] = 'different lexical output'
                 else:
                     structured[field][0]['speaker'] = 'different speaker'
@@ -194,6 +196,48 @@ class TranscriptPublicationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'completion digest'):
                     publisher.publish(self.source, self.output)
                 self.assertFalse(self.output.exists())
+
+    def test_gufo_requires_schema_two_and_genuine_raw_output_for_nonempty_transcript(self):
+        for invalid in ('old-schema', 'missing-raw', 'empty-raw', 'raw-metadata'):
+            with self.subTest(invalid=invalid):
+                self.gufo_fixture()
+                manifest_path = self.source / 'asr-raw-gufo/manifest.json'
+                path = self.source / 'transcript.json'
+                structured = json.loads(path.read_text())
+                manifest = structured['manifest']
+                if invalid == 'old-schema':
+                    manifest['schema'] = 1
+                elif invalid == 'missing-raw':
+                    del structured['raw_model_text']
+                elif invalid == 'empty-raw':
+                    structured['raw_model_text'] = ''
+                else:
+                    manifest['raw_decoder_text_available'] = False
+                manifest_path.write_text(json.dumps(manifest))
+                path.write_text(json.dumps(structured))
+                with self.assertRaises(ValueError):
+                    publisher.publish(self.source, self.output)
+                self.assertFalse(self.output.exists())
+
+    def test_gufo_silent_complete_payload_can_publish_with_explicit_unavailable_raw_text(self):
+        self.gufo_fixture()
+        path = self.source / 'transcript.json'
+        structured = json.loads(path.read_text())
+        manifest = structured['manifest']
+        structured.update(text='', words=[], segments=[], raw_model_text=None)
+        manifest.update(raw_decoder_text_available=False, lexical_output_empty=True)
+        (self.source / 'transcript.md').write_text('# Call transcript\n\nThe model returned no lexical text.\n')
+        (self.source / 'review-queue.md').write_text('# Review\n\nNo model-reported failures.\n')
+        manifest['artifacts'] = {name: hashlib.sha256((self.source / name).read_bytes()).hexdigest()
+                                 for name in ('transcript.md', 'review-queue.md')}
+        payload = {key: structured[key] for key in ('text', 'words', 'segments', 'raw_model_text')}
+        manifest['structured_payload_sha256'] = hashlib.sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False
+        ).encode('utf-8')).hexdigest()
+        (self.source / 'asr-raw-gufo/manifest.json').write_text(json.dumps(manifest))
+        path.write_text(json.dumps(structured))
+        result = publisher.publish(self.source, self.output)
+        self.assertIsNone(json.loads((result / 'transcript.json').read_text())['raw_model_text'])
 
     @unittest.skipUnless(os.environ.get('RECORDING_STAGE_BIN'), 'built package CLI not supplied')
     def test_packaged_cli_resolves_local_storage_and_reuses_exact_receipt(self):

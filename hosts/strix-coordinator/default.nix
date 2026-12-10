@@ -42,6 +42,13 @@
   # The one embedding route behind llama-swap, loaded on demand and swapped
   # like every other route (Tom, 2026-11-10). Coordinator only.
   services.gufo-embedding.enable = true;
+  # Finished English calls use the native NVIDIA speaker/timestamp provider
+  # through the existing demand-loaded Gufo supervisor (Tom, 2026-12-10).
+  # Runtime qualification and deployment are separate from this declaration.
+  services.gufo-nemotron-speech = {
+    enable = true;
+    useForCalls = true;
+  };
   # Models outside Tom's keep set are retired (Tom, 2026-11-25: "qwen flash
   # next remains ... all the rest including qwen38-27b are OUT"): no SuperROC
   # abliterated route, no Hy-Memory route, no 27B ARA route.

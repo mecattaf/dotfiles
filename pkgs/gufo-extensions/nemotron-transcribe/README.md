@@ -49,7 +49,8 @@ until the native request is released.
 Segments are the parallel speaker encoder's native 10 ms activity, including
 simultaneous speakers. Words are its overlap-retimed CTC alignments. Both
 use the native `speaker_slot` as `slot:N`, stable within a recording; inline
-LLM speaker labels remain in `decoded`. Unknown word identities remain
+LLM speaker labels remain in `decoded`, exported in JSON as `raw_model_text`.
+The plain transcript and acoustic slots remain separate. Unknown word identities remain
 absent. Native segment times and forced-alignment word times carry separate
 provenance. Alignment failure or unaligned words is explicit and marks the
 result incomplete. Millisecond rounding at the final audio boundary is
@@ -70,4 +71,6 @@ slots, output-budget completion, partial alignment, unknown identity,
 invalid audio/bounds, failed GPU evidence and callback cancellation. A real
 GPU qualification is required before the provider is used to publish call
 transcripts. Build/load timings are separate from transcription timings;
-zero component timings are not measurements.
+zero component timings are not measurements. See
+`docs/nemotron-call-transcription.md` for the separately retained real GPU
+and packaged call-workflow qualification; this CPU test is not its substitute.

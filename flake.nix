@@ -2833,6 +2833,7 @@
             == nixpkgs.lib.sort builtins.lessThan [
               "d3-ultra-bf16"
               "hy-memory-30b-a3b-bf16"
+              "nemotron-3.5-transcribe-iq4-nl-reference"
               "qwen38-flash-next-gguf"
               "qwen3-asr-1.7b"
               "qwen3-tts-12hz-1.7b-base"
@@ -2849,6 +2850,7 @@
               nixpkgs.lib.subtractLists [
                 "d3-ultra-bf16"
                 "hy-memory-30b-a3b-bf16"
+                "nemotron-3.5-transcribe-iq4-nl-reference"
                 "qwen3-embedding-8b-q8-gguf"
               ] strix.services.local-models.artifacts
             );
@@ -2866,6 +2868,7 @@
               "d3-ultra-bf16"
               "hy-memory-30b-a3b-bf16"
               "minimax-h3-fl2va"
+              "nemotron-3.5-transcribe-iq4-nl-reference"
               "qwen-image-2.1"
               "qwen-k2so-midway-b"
               "qwen3-asr-1.7b"

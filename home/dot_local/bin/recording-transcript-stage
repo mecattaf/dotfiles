@@ -74,8 +74,12 @@ def publish(source, root=None):
     contents["transcript.md"].decode("utf-8")
     contents["review-queue.md"].decode("utf-8")
     manifest = json.loads(contents[manifest_name])
-    if not isinstance(manifest, dict) or manifest.get("schema") != 1:
+    if not isinstance(manifest, dict):
         raise ValueError("unsupported or missing ASR completion manifest")
+    if not gufo and manifest.get("backend") == "gufo":
+        raise ValueError("Gufo candidate artifacts are not canonical call completion")
+    if manifest.get("schema") != (2 if gufo else 1):
+        raise ValueError("unsupported or missing ASR completion manifest schema")
     if manifest.get("all_inference_gpu_backed") is not True:
         raise ValueError("ASR manifest does not establish completed GPU-backed inference")
     capture = None
@@ -97,15 +101,22 @@ def publish(source, root=None):
         structured = json.loads(contents["transcript.json"])
         if not isinstance(structured, dict) or structured.get("manifest") != manifest:
             raise ValueError("Gufo structured transcript and completion manifest disagree")
-        if any(key not in structured for key in ("text", "segments", "words")):
+        if any(key not in structured for key in ("text", "segments", "words", "raw_model_text")):
             raise ValueError("Gufo structured transcript lacks its complete payload")
-        payload = json.dumps({key: structured[key] for key in ("text", "segments", "words")},
+        raw_text = structured["raw_model_text"]
+        if not isinstance(structured["text"], str) or (raw_text is not None and not isinstance(raw_text, str)):
+            raise ValueError("Gufo completion has invalid native raw decoder text")
+        raw_available = isinstance(raw_text, str) and bool(raw_text.strip())
+        lexical_empty = not structured["text"].strip() and not structured["words"]
+        if (manifest.get("raw_decoder_text_available") is not raw_available
+                or manifest.get("lexical_output_empty") is not lexical_empty
+                or (not lexical_empty and not raw_available)):
+            raise ValueError("Gufo completion lacks native raw decoder text")
+        payload = json.dumps({key: structured[key] for key in ("text", "segments", "words", "raw_model_text")},
                              ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                              allow_nan=False).encode("utf-8")
         if hashlib.sha256(payload).hexdigest() != manifest.get("structured_payload_sha256"):
             raise ValueError("Gufo structured payload does not match its completion digest")
-    elif manifest.get("backend") == "gufo":
-        raise ValueError("Gufo candidate artifacts are not canonical call completion")
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
     identity = {"source_directory": str(source), "sha256": hashes}
     record_id = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()

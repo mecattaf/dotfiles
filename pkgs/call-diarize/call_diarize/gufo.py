@@ -111,6 +111,8 @@ def _number(value: Any, label: str) -> float:
 def validate_response(value: Any, duration: float) -> dict[str, Any]:
     if not isinstance(value, dict) or not isinstance(value.get("text"), str):
         raise ValueError("Gufo ASR response must contain the complete text string")
+    if "raw_model_text" in value and not isinstance(value["raw_model_text"], str):
+        raise ValueError("Gufo raw_model_text must be a string when supplied")
     reported_duration = _number(value.get("duration"), "duration")
     if abs(reported_duration - duration) > max(0.02, 1 / 16000):
         raise ValueError("Gufo ASR response duration does not match the whole recording")
@@ -186,8 +188,15 @@ def readable_word_turns(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return turns
 
 
+def raw_decoder_text_available(value: dict[str, Any]) -> bool:
+    raw = value.get("raw_model_text")
+    return isinstance(raw, str) and bool(raw.strip())
+
+
 def review_reasons(value: dict[str, Any]) -> list[str]:
     reasons = []
+    if (value["text"].strip() or value.get("words")) and not raw_decoder_text_available(value):
+        reasons.append("Native raw decoder text is unavailable; only API transcript text is retained.")
     if value.get("incomplete"):
         reasons.append("The model reported an incomplete transcription.")
     if value.get("unaligned_words", 0):
@@ -217,7 +226,8 @@ def _write_once(path: Path, value: Any) -> None:
 
 def structured_payload_sha256(payload: dict[str, Any]) -> str:
     """Bind only transcript data; the embedded manifest contains this digest."""
-    encoded = json.dumps({key: payload[key] for key in ("text", "segments", "words")},
+    fields = {key: payload[key] for key in ("text", "segments", "words", "raw_model_text")}
+    encoded = json.dumps(fields,
                          ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                          allow_nan=False).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
@@ -297,9 +307,11 @@ def execute(args, hotwords: str) -> int:
         reasons.append("The service-observed revision differs from the configured revision identity.")
     qualified = gpu_backed and not reasons
     payload = {"text": value["text"], "segments": value.get("segments", []),
-               "words": value.get("words", [])}
+               "words": value.get("words", []), "raw_model_text": value.get("raw_model_text")}
     point_words = sum(word["start"] == word["end"] for word in payload["words"])
-    manifest = {"schema": 1, "pipeline_version": __version__, "backend": "gufo",
+    raw_available = raw_decoder_text_available(value)
+    lexical_empty = not value["text"].strip() and not payload["words"]
+    manifest = {"schema": 2, "pipeline_version": __version__, "backend": "gufo",
                 "asr_model": args.asr_model, "inference_endpoint": endpoint,
                 "configured_revision": args.asr_revision, "observed_revision": observed_revision,
                 "source": source, "audio_seconds": duration, "qualified": qualified,
@@ -309,6 +321,8 @@ def execute(args, hotwords: str) -> int:
                 "word_timestamp_source": value.get("word_timestamp_source"),
                 "review_reasons": reasons, "http": cached["http"],
                 "point_timestamp_words": point_words,
+                "raw_decoder_text_available": raw_available,
+                "lexical_output_empty": lexical_empty,
                 "structured_payload_sha256": structured_payload_sha256(payload)}
     transcript = ["# Call transcript", "", f"Gufo model: `{args.asr_model}`. "
                   + ("Verified GPU execution." if gpu_backed else "Candidate: GPU execution remains unverified."), "",
@@ -323,11 +337,20 @@ def execute(args, hotwords: str) -> int:
         transcript.extend([f"**[{format_time(row['start'])}–{format_time(row['end'])}] "
                            f"{label}:** {' '.join(row['words'])}", ""])
     if not value.get("words"):
-        transcript.extend(["_Word-aligned text is unavailable. The complete model text is retained below._", ""])
-    raw_fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", value["text"])), default=0))
-    transcript.extend(["## Raw model text (independent decoder speaker tags)", "",
-                       "Any `<spk:N>` tags below are decoder text labels. Their mapping to the acoustic labels above "
-                       "has not been established.", "", raw_fence + "text", value["text"], raw_fence, ""])
+        transcript.extend(["_The model returned no lexical text._" if lexical_empty else
+                           "_Word-aligned text is unavailable. The complete model text is retained below._", ""])
+    if raw_available:
+        appendix_text = value["raw_model_text"]
+        transcript.extend(["## Raw model text (native decoder output)", "",
+                           "Any `<spk:N>` tags below are decoder text labels. Their mapping to the acoustic labels above "
+                           "has not been established.", ""])
+    else:
+        appendix_text = value["text"]
+        transcript.extend(["## API transcript text", "",
+                           "The model returned no lexical text; native raw decoder text is empty or unavailable." if lexical_empty else
+                           "Native raw decoder text was not supplied. The API transcript text is retained below.", ""])
+    raw_fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", appendix_text)), default=0))
+    transcript.extend([raw_fence + "text", appendix_text, raw_fence, ""])
     review = ["# Call transcript review queue", "", "Source recordings and raw responses are unchanged.", ""]
     review.extend(["- " + reason for reason in reasons] or ["No model-reported completeness, alignment or GPU-provenance failures."])
     if point_words:
@@ -340,7 +363,7 @@ def execute(args, hotwords: str) -> int:
     manifest["artifacts"] = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in rendered.items()}
     _write_once(raw_root / "manifest.json", manifest)
     if output == call_dir and not qualified:
-        raise RuntimeError("Gufo result lacks complete alignment or verified GPU execution; use --gufo-output-dir for candidate review")
+        raise RuntimeError("Gufo publication requires complete alignment, native raw decoder text and verified GPU execution; use --gufo-output-dir for candidate review")
     # Check every existing final before publishing any lexical output. The
     # manifest hashes also let the NAS publisher reject an interrupted pair.
     for name, text in rendered.items():

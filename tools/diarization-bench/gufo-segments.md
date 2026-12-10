@@ -27,6 +27,11 @@ existing scalar fields/schema, and includes the timed fields, alignment status
 and execution provenance. Its backend label comes from the provider. Invalid
 typed results return exit 1 before any JSON is printed; text mode is unchanged.
 CLI help describes native speech recognition without assuming HIP.
+HTTP verbose JSON and CLI JSON also preserve the provider's existing non-empty
+`decoded` string as optional `raw_model_text`, including decoder speaker markup.
+The host neither derives it from plain `text` nor rewrites the structured speaker
+or timestamp fields. Empty values are omitted; text and SSE remain unchanged.
+This adds no result member or extension API version.
 Providers with exact completion usage but no token IDs may set optional
 `generated_token_count`. CLI JSON and HTTP logs prefer it over the token-ID
 vector length; HTTP verbose JSON emits it when present. Unknown usage keeps
@@ -74,6 +79,12 @@ CPU validation on strix-coordinator, 2026-12-10, through `runtime-test`:
   error text, zero-limit rejection and cancellation. This validates decoding
   capacity, not hour-long model inference. API inventory, source-layout and
   docs checks passed after the duration change.
+- After adding `raw_model_text`, `transcribe_cli_test` and
+  `audio_asr_result_test` rebuilt and passed (0.01s) in the native package's
+  Nix environment with the final ABI3 SDK CMake prefix. They cover exact
+  tagged/quoted UTF-8 raw content through CLI JSON, omission when empty,
+  unchanged plain text, overlapping segments and zero-length point events.
+  API inventory remains 0.3.77; docs and changed-file format checks passed.
 
 Model HTTP/CLI inference remains pending integration qualification. No GPU
 execution, model download, dispatch proof or quality/speed improvement is

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
@@ -75,6 +77,16 @@ class LauncherRuntimeTests(unittest.TestCase):
                 self.assertFalse(result["state_created"])
                 self.assertEqual(result["pythonpath"], result["project"])
                 self.assertEqual(result["argv"], argv)
+                self.assertEqual(parser().parse_args(argv).asr_backend, "gufo")
+
+    def test_abbreviated_backend_options_are_rejected_before_selecting_a_different_runtime(self):
+        for default, abbreviated in (("gufo", ["--asr-b=vibevoice"]),
+                                     ("vibevoice", ["--asr-back", "gufo"])):
+            with self.subTest(default=default, argv=abbreviated):
+                with mock.patch.dict(os.environ, {"CALL_DIARIZE_ASR_BACKEND": default}):
+                    with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+                        parser().parse_args(["call", *abbreviated])
+                self.assertEqual(raised.exception.code, 2)
 
     def test_legacy_default_still_materializes_and_sources_its_runtime(self):
         result = self.launch(["call"])

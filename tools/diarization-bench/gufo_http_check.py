@@ -7,7 +7,9 @@ terminates only its child server; no installed service is changed.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import shlex
 import shutil
 import socket
 import subprocess
@@ -32,6 +34,8 @@ def main():
     parser.add_argument("--call-package", type=Path, required=True)
     parser.add_argument("--client-program", type=Path,
                         help="Exercise the actual packaged call-diarize launcher instead of the source function")
+    parser.add_argument("--proxy-program", type=Path,
+                        help="Exercise the real demand-loaded llama-swap route on a private test port")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--prompt", default="")
     args = parser.parse_args()
@@ -52,19 +56,47 @@ def main():
     receipt = {"argv": argv, "binary_sha256": sha256(args.binary),
                "audio_sha256": sha256(args.audio), "prompt": args.prompt,
                "configured_revision": revision, "duration": duration}
+    server_env = None
+    ready_url = f"http://127.0.0.1:{port}/ready"
+    if args.proxy_program:
+        with socket.socket() as available:
+            available.bind(("127.0.0.1", 0))
+            backend_port = available.getsockname()[1]
+        backend_argv = argv.copy()
+        backend_argv[backend_argv.index("--port") + 1] = "${PORT}"
+        # Quote fixed argv safely, while leaving only the native allocated port
+        # placeholder unquoted for llama-swap's own command substitution.
+        command = " ".join("${PORT}" if part == "${PORT}" else shlex.quote(part)
+                           for part in backend_argv)
+        config = {"healthCheckTimeout": 180, "logToStdout": "both", "captureBuffer": 0,
+                  "startPort": backend_port,
+                  "performance": {"disabled": True}, "models": {
+                      "nemotron-3.5-transcribe": {"cmd": command, "checkEndpoint": "/ready",
+                          "ttl": 120, "timeouts": {"responseHeader": 3600}}}}
+        config_path = args.output_dir / "proxy.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        proxy_tmp = args.output_dir / "proxy-tmp"
+        proxy_tmp.mkdir()
+        server_env = {**os.environ, "TMPDIR": str(proxy_tmp)}
+        argv = [str(args.proxy_program), "-config", str(config_path),
+                "-listen", f"127.0.0.1:{port}"]
+        receipt.update(proxy_argv=argv, proxy_sha256=sha256(args.proxy_program.resolve()),
+                       transport="native llama-swap demand route; no model rewrite",
+                       ready_scope="proxy HTTP health; model load is included in http_seconds")
+        ready_url = f"http://127.0.0.1:{port}/health"
     sys.path.insert(0, str(args.call_package))
     from call_diarize.gufo import execute
     started = time.monotonic()
     with (args.output_dir / "server.stdout.log").open("xb") as out, (
             args.output_dir / "server.stderr.log").open("xb") as err:
-        server = subprocess.Popen(argv, stdout=out, stderr=err)
+        server = subprocess.Popen(argv, stdout=out, stderr=err, env=server_env)
         try:
             deadline = started + 180
             while True:
                 if server.poll() is not None:
                     raise RuntimeError(f"owned Gufo server exited {server.returncode}")
                 try:
-                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/ready", timeout=1) as response:
+                    with urllib.request.urlopen(ready_url, timeout=1) as response:
                         if response.status == 200:
                             break
                 except (OSError, urllib.error.HTTPError):
@@ -78,9 +110,10 @@ def main():
                 asr_endpoint=f"http://127.0.0.1:{port}",
                 asr_model="nemotron-3.5-transcribe", asr_revision=revision, force=False)
             if args.client_program:
-                client_argv = [str(args.client_program), str(call), "--asr-backend", "gufo",
-                    "--asr-endpoint", options.asr_endpoint, "--asr-model", options.asr_model,
-                    "--asr-revision", revision, "--gufo-output-dir", str(call)]
+                # The packaged defaults must choose Gufo, its pinned revision
+                # and canonical publication. Override only this test endpoint.
+                client_argv = [str(args.client_program), str(call),
+                               "--asr-endpoint", options.asr_endpoint]
                 if args.prompt:
                     client_argv += ["--hotwords", args.prompt]
                 receipt["client_argv"] = client_argv
@@ -96,6 +129,10 @@ def main():
             receipt["qualified"] = manifest["qualified"]
             receipt["http_seconds"] = cached["http"]["wall_seconds"]
             receipt["prompt"] = cached["http"]["prompt"]
+            receipt["configured_revision"] = cached["request"]["configured_revision"]
+            if args.proxy_program:
+                receipt["proxy_temp_files_after_request"] = [str(p.relative_to(proxy_tmp))
+                    for p in proxy_tmp.rglob("*") if p.is_file()]
             result = {"schema_version": 1, "fixture_id": args.fixture_id,
                 "model": "gufo-http:nemotron-3.5-transcribe:IQ4_NL/F16",
                 "timing_kind": value["segment_timestamp_source"],

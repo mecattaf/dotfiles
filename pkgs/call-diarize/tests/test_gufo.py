@@ -21,7 +21,8 @@ from call_diarize.pipeline import load_json
 def response():
     component = {"device_type": "gpu", "device_name": "test GPU", "backend": "vulkan",
                  "execution_verified": True, "cpu_fallback": False}
-    return {"text": "Yes. Yes. Preserve the final word.", "duration": 2.0,
+    return {"text": "Yes. Yes. Preserve the final word.",
+            "raw_model_text": "<spk:0> Yes. <spk:1> Yes. Preserve the final word.", "duration": 2.0,
             "segments": [{"start": 0.1, "end": 1.0, "speaker": "0", "text": "Yes."},
                          {"start": 0.5, "end": 1.8, "speaker": "1", "text": "Yes. Preserve the final word."}],
             "words": [{"start": 0.1, "end": 0.5, "speaker": "0", "word": "Yes."},
@@ -97,6 +98,9 @@ class GufoTests(unittest.TestCase):
         output = self.call_dir / "gufo-candidate"
         artifact = load_json(output / "transcript.json")
         self.assertEqual(artifact["text"], response()["text"])
+        self.assertEqual(artifact["raw_model_text"], response()["raw_model_text"])
+        self.assertEqual(artifact["manifest"]["schema"], 2)
+        self.assertTrue(artifact["manifest"]["raw_decoder_text_available"])
         self.assertEqual(artifact["segments"], response()["segments"])
         self.assertEqual(artifact["words"], response()["words"])
         text = (output / "transcript.md").read_text()
@@ -171,6 +175,58 @@ class GufoTests(unittest.TestCase):
                 self.execute(args)
             self.assertEqual(len(received), 1)
 
+    def test_raw_decoder_text_is_digest_bound_and_never_reconstructed_from_api_text(self):
+        value = response()
+        value["raw_model_text"] = "<spk:9> café ``` exact raw tags\n"
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["raw_model_text"], value["raw_model_text"])
+        self.assertEqual(artifact["text"], value["text"])
+        self.assertIn(value["raw_model_text"], (output / "transcript.md").read_text())
+        original_digest = artifact["manifest"]["structured_payload_sha256"]
+        artifact["raw_model_text"] = artifact["text"]
+        self.assertNotEqual(original_digest, structured_payload_sha256(artifact))
+
+    def test_missing_raw_decoder_text_stays_candidate_and_cannot_publish(self):
+        value = response()
+        del value["raw_model_text"]
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+            with self.assertRaisesRegex(RuntimeError, "native raw decoder text"):
+                self.execute(self.args(endpoint, "--gufo-output-dir", str(self.call_dir), "--force"))
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertIsNone(artifact["raw_model_text"])
+        self.assertFalse(artifact["manifest"]["raw_decoder_text_available"])
+        self.assertFalse(artifact["manifest"]["qualified"])
+        markdown = (output / "transcript.md").read_text()
+        self.assertIn("## API transcript text", markdown)
+        self.assertNotIn("## Raw model text", markdown)
+        self.assertNotIn("decoder text labels", markdown)
+        self.assertIn(value["text"], markdown)
+        self.assertFalse((self.call_dir / "transcript.md").exists())
+        for invalid in (None, 42):
+            value["raw_model_text"] = invalid
+            with self.assertRaisesRegex(ValueError, "raw_model_text"):
+                validate_response(value, 2)
+
+    def test_complete_silence_can_qualify_without_raw_decoder_text(self):
+        value = response()
+        value.update(text="", words=[], segments=[])
+        del value["raw_model_text"]
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertIsNone(artifact["raw_model_text"])
+        self.assertTrue(artifact["manifest"]["qualified"])
+        self.assertTrue(artifact["manifest"]["lexical_output_empty"])
+        self.assertFalse(artifact["manifest"]["raw_decoder_text_available"])
+        self.assertEqual(artifact["manifest"]["review_reasons"], [])
+        self.assertIn("model returned no lexical text", (output / "transcript.md").read_text())
+
     def test_config_and_same_size_same_mtime_input_mutation_cannot_reuse_evidence(self):
         with server(response()) as (endpoint, received, _):
             args = self.args(endpoint)
@@ -240,7 +296,8 @@ class GufoTests(unittest.TestCase):
 
     def test_readable_word_runs_preserve_overlap_and_every_word_without_empty_activity_rows(self):
         value = response()
-        value["text"] = "<spk:9> one two three four"
+        value["text"] = "one two three four"
+        value["raw_model_text"] = "<spk:9> one two three four"
         value["segments"] = [{"start": 0.0, "end": 1.4, "speaker": "slot:0", "text": ""},
                              {"start": 0.3, "end": 1.0, "speaker": "slot:1", "text": ""}]
         value["words"] = [{"start": 0.0, "end": 0.6, "speaker": "slot:0", "word": "one"},
@@ -330,7 +387,7 @@ class GufoTests(unittest.TestCase):
                 (self.call_dir / "mix.wav").write_bytes(self.source_bytes)
             with mock.patch.dict(os.environ, {"CALL_DIARIZE_GUFO_PUBLISH": "true"}):
                 with server(value) as (endpoint, _, _):
-                    with self.assertRaisesRegex(RuntimeError, "complete alignment or verified GPU"):
+                    with self.assertRaisesRegex(RuntimeError, "complete alignment.*verified GPU"):
                         self.execute(self.args(endpoint))
             self.assertFalse((self.call_dir / "transcript.md").exists())
             self.assertFalse((self.call_dir / "transcript.json").exists())
