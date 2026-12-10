@@ -2,11 +2,14 @@
 # GPU payload (E3, dev qualification): D3 weights/workspace split.
 #   MODE=pset8k  as-built module vs E3 module, the 44 P-set rows at --context 8192:
 #                bitwise outputs, request time, PassBytes(8192) against GTT.
-#   MODE=growth  as-built at --context 24576 (44 rows), then one E3 process at
-#                --context 24576: the rows whose official D3 count is at most
-#                8,192 tokens (workspace 8,192 rows), one 11,165-token S-main row
-#                (workspace grows to 24,576 without a weight upload), then all
-#                44 rows again; PassBytes(24576) against GTT.
+#   MODE=growth  both processes at --context 32768, which packs exactly as
+#                24576 does (ordinary cap min(context, 24576)). As-built: the 44
+#                rows, then the synthetic long row. E3, one process: the rows
+#                whose official D3 count is at most 8,192 tokens (workspace
+#                8,192 rows), one 11,165-token S-main row (workspace grows to
+#                24,576 without a weight upload), all 44 rows again, then the
+#                long row (workspace grows past 24,576; chunked feed-forward).
+#                PassBytes against GTT at each capacity.
 #   MODE=chunk   as-built vs E3 at --context 32768 on one synthetic row of about
 #                27.6k tokens: the E3 feed-forward runs in 24,576-row chunks.
 # Env: MODE, PROFILE (absolute D3 Q8 component profile), SKIP_ASBUILT=1 (optional).
@@ -56,9 +59,10 @@ case "$MODE" in
     [ "${SKIP_ASBUILT:-0}" = 1 ] || run asbuilt "$Q/ext" 8192 --phase pset="$R/pset.jsonl" || RC=1
     run e3 "$W/ext" 8192 --wait-load --phase pset="$R/pset.jsonl" || RC=1 ;;
   growth)
-    [ "${SKIP_ASBUILT:-0}" = 1 ] || run asbuilt "$Q/ext" 24576 --phase pset="$R/pset.jsonl" || RC=1
-    run e3 "$W/ext" 24576 --wait-load --phase small="$R/small.jsonl" \
-      --phase grow="$R/grow.jsonl" --phase pset="$R/pset.jsonl" || RC=1 ;;
+    [ "${SKIP_ASBUILT:-0}" = 1 ] || run asbuilt "$Q/ext" 32768 --phase pset="$R/pset.jsonl" \
+      --phase long="$R/long.jsonl" || RC=1
+    run e3 "$W/ext" 32768 --wait-load --phase small="$R/small.jsonl" \
+      --phase grow="$R/grow.jsonl" --phase pset="$R/pset.jsonl" --phase long="$R/long.jsonl" || RC=1 ;;
   chunk)
     [ "${SKIP_ASBUILT:-0}" = 1 ] || run asbuilt "$Q/ext" 32768 --phase long="$R/long.jsonl" || RC=1
     run e3 "$W/ext" 32768 --wait-load --phase long="$R/long.jsonl" || RC=1 ;;
