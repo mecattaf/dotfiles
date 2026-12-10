@@ -22,6 +22,6 @@
       "url": "https://huggingface.co/Ar4ikov/VibeVoice-ASR-DFlash2-Drafter/resolve/795e2a5df698ecf54b99bd629aca50758d062be9/model.safetensors"
     }
   ],
-  "purpose": "optional native HIP DFlash2 port; no inference/acceptance/speed qualification yet",
+  "purpose": "exact original BF16 drafter for native HIP DFlash2; execution qualification receipts are tracked separately in native-reuse-map.md",
   "runtime_donor_revision": "998aafe6cfb4b6960ef1ae66af347eae54d946d4"
 }
