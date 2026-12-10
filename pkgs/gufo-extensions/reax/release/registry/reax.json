@@ -11,13 +11,13 @@
   "releases": [
     {
       "version": "0.1.0",
-      "revision": "0000000000000000000000000000000000000000",
-      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "revision": "ca57f0234a06433d8f9029a5e4dfdf949860f450",
+      "digest": "sha256:aee5e421eb95475229bfe9f0fcc5b75ce823bc289cfb6ea0109a1161c8eb5d91",
       "api_version": ">= 0.3.76",
       "platforms": [
         "linux"
       ],
-      "notes": "First release. One provider (reax14, capability decision) and one model (reax-1.4) read from the official decisionmodels/REAX-1.4 files: Utopia and D3-Ultra quantized to Q8_0 at load, Karpo's NVFP4 used verbatim. All three members stay resident in one process. Qualified on gfx1151 against Gufo 0.41.0 (API 0.3.76); docs/QUALITY.md says what was and was not measured."
+      "notes": "First release. One provider (reax14, capability decision) and one model (reax-1.4) read from the official decisionmodels/REAX-1.4 files: Utopia and D3-Ultra quantized to Q8_0 at load, Karpo's NVFP4 used verbatim (W4A16). All three members stay resident in one process; Gemma shared-prefix reuse is on. Qualified on gfx1151 against Gufo 0.41.0 (API 0.3.76); docs/QUALITY.md says what was and was not measured."
     }
   ]
 }

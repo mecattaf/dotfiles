@@ -138,7 +138,7 @@ if [ "$INSTALL_OK" = 1 ]; then
   isolated env HOME="$WORK/home" GUFO_EXTENSIONS_DIR="$WORK/store" "$GUFO" diagnose --section extensions \
     >"$WORK/logs/diagnose.log" 2>&1
   if grep -Eq 'reax14.*available|available.*reax14' "$WORK/logs/diagnose.log"; then
-    inst=$(grep -rhoE 'sha256:[0-9a-f]{64}|"digest": *"[0-9a-f]{64}"' "$WORK/store" 2>/dev/null | head -1 | grep -oE '[0-9a-f]{64}')
+    inst=$(python3 -I -c 'import json,sys; print(next((e.get("digest","") for e in json.load(open(sys.argv[1]))["extensions"] if e["name"]=="reax"),""))' "$WORK/store/installed.json" 2>/dev/null | sed 's/^sha256://')
     if [ -n "$inst" ] && [ "sha256:$inst" = "$REG_DIGEST" ]; then
       record S5-diagnose PASS "provider reax14 available; installed digest equals registry.py digest"
     else

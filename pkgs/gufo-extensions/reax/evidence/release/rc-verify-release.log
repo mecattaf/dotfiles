@@ -1,0 +1,23 @@
+S1-lint    PASS         lint_release.py clean
+S2-bare    PASS         bare remote /tmp/reax-release/verify-v0.1.0-rc-final3/reax-gufo-extension.git, v0.1.0 at 9164adaee34e598cc197af76214a3fb8f478395c
+S3-digest  PASS         registry.py digest of the clean clone: sha256:766efc6815b4864635388ebabdf62737b8c926abe95ca098414de07546cfd173
+S4-install PASS         rc 0 in 92s, 26 compiler warnings, last line: Installed reax 0.1.0 (https://github.com/mecattaf/reax-gufo-extension@9164adaee34e598cc197af76214a3fb8f478395c)
+S5-diagnose PASS         provider reax14 available; installed digest equals registry.py digest
+S6-offline PASS         unshare -rn install from the clean clone rc 0 in 85s, clone_changed_files 0
+S7-ctest-cpu PASS         100% tests passed out of 12 (rc 0)
+S8-model   PASS         offline model install rc 0, files hard-linked (link count 5)
+S9-registry-check PASS         PASS: 27 extension entries and index.json
+S9-registry-verify PASS         PASS: reax 0.1.0 at 9164adaee34e598cc197af76214a3fb8f478395c
+S10-gpu    PENDING-RC   ctest -L gpu and one decide request go through the GPU kit (gpu_job.sh), not from this script; run them on the final module
+
+summary: 10 pass, 0 fail, 1 pending-rc, 0 skipped -> /tmp/reax-release/verify-v0.1.0-rc-final3/verify-result.json
+
+# S10 (GPU, run through the kit on the module installed from the same tree): see evidence/gpu/rc-gpu-check.json
+#   fc-rc-bitwise: 12 P-set rows (ctx 8192) and 8 S-main rows (ctx 32768) bitwise equal to the qualified build
+#   fc-rc-smoke:   reax.gpu.smoke passed (55.27 s), exit 77 without a model root
+#   fc-rc-serve:   gufo serve decision ready in 46.1 s, 4/4 answers bitwise equal to gufo decide
+# Receipt commit f9626b9f56b2897d10ec3f408e68278bc13f0bcf; tagged commit ca57f0234a06433d8f9029a5e4dfdf949860f450 adds only the receipt file.
+# Registry steps repeated on the tagged commit (local bare remote, registry clone c9fd7c5 plus the entry):
+#   registry.py digest sha256:aee5e421eb95475229bfe9f0fcc5b75ce823bc289cfb6ea0109a1161c8eb5d91
+#   registry.py check: PASS 27 extension entries and index.json
+#   registry.py verify reax: PASS reax 0.1.0 at ca57f0234a06433d8f9029a5e4dfdf949860f450

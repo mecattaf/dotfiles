@@ -1,7 +1,6 @@
-<!-- Registry pull request for gufo-org/gufo-extension, modelled on the merged entries for
-     unlimited_svg (#66), granite (#48) and hymemory (#45).
-     Placeholders filled by release/HANDOFF.md step 9: @@COMMIT@@, @@DIGEST@@, @@TAG@@, @@RC_COMMIT@@
-     and the measured values listed under "Quality numbers" at the end of this file. -->
+<!-- Registry pull request for gufo-org/gufo-extension. The filled body is registry/pr-body.md (commit, digest and tag
+     are final: release/HANDOFF.md step 5 uses that file unchanged). Title:
+     Add reax 0.1.0 (REAX-1.4 decision ensemble, three members resident, official weights, gfx1151) -->
 
 TITLE: Add reax 0.1.0 (REAX-1.4 decision ensemble, three members resident, official weights, gfx1151)
 
@@ -15,16 +14,16 @@ with the release's own weighting. It is an independent port and is not affiliate
 ## Release
 
 - Extension and version: `reax` 0.1.0
-- Commit: [`@@COMMIT@@`](https://github.com/mecattaf/reax-gufo-extension/tree/@@COMMIT@@)
-- Source digest: `@@DIGEST@@`
-- Changes since the previous release: new extension ([release @@TAG@@](https://github.com/mecattaf/reax-gufo-extension/releases/tag/@@TAG@@))
+- Commit: [`ca57f0234a06433d8f9029a5e4dfdf949860f450`](https://github.com/mecattaf/reax-gufo-extension/tree/ca57f0234a06433d8f9029a5e4dfdf949860f450)
+- Source digest: `sha256:aee5e421eb95475229bfe9f0fcc5b75ce823bc289cfb6ea0109a1161c8eb5d91`
+- Changes since the previous release: new extension ([release v0.1.0](https://github.com/mecattaf/reax-gufo-extension/releases/tag/v0.1.0))
 
 ## Checklist
 
 - [x] Source license (SPDX): `MIT AND Apache-2.0`.
   - The extension's own code is MIT. Files ported from Apache-2.0 sources keep their SPDX line.
   - Donors, their licence texts and the files each one contributed are in `LICENSES/` and
-    [THIRD_PARTY_NOTICES.md](https://github.com/mecattaf/reax-gufo-extension/blob/@@COMMIT@@/THIRD_PARTY_NOTICES.md).
+    [THIRD_PARTY_NOTICES.md](https://github.com/mecattaf/reax-gufo-extension/blob/ca57f0234a06433d8f9029a5e4dfdf949860f450/THIRD_PARTY_NOTICES.md).
   - The Gemma donor and the D3 engine derive from registry-listed or public MIT extensions; the record
     is `src/gemma/donor/VENDORED.md`.
 - [x] Model weight licenses and how users obtain the weights: Apache-2.0 for the release and each member,
@@ -39,12 +38,14 @@ with the release's own weighting. It is an independent port and is not affiliate
     off (`unshare -rn`); Gufo recorded the digest that `registry.py digest` gives on a clean clone.
   - The model installed offline from a pre-seeded cache, every file verified against the lock and linked
     rather than copied.
-  - `ctest -L reax -LE gpu` and the GPU label passed; one decide request was served from the installed module.
-  - [install-verification-0.1.0.json](https://github.com/mecattaf/reax-gufo-extension/blob/@@COMMIT@@/docs/artifacts/install-verification-0.1.0.json)
-    records the steps for the preceding commit `@@RC_COMMIT@@`, because a file cannot name the commit that
-    contains it. The release notes record the run on the tag, which differs from it only in documentation.
-- [x] Evidence: [docs/QUALITY.md](https://github.com/mecattaf/reax-gufo-extension/blob/@@COMMIT@@/docs/QUALITY.md)
-      with [docs/artifacts/](https://github.com/mecattaf/reax-gufo-extension/tree/@@COMMIT@@/docs/artifacts).
+  - `ctest -L reax -LE gpu` (12 tests) and the GPU smoke test passed; `gufo serve decision` answered four requests from the
+    installed module, bitwise equal to `gufo decide`; the release module answers 12 P-set and 8 S-main rows bitwise equal to
+    the module that the S-main measurement used.
+  - [install-verification-0.1.0.json](https://github.com/mecattaf/reax-gufo-extension/blob/ca57f0234a06433d8f9029a5e4dfdf949860f450/docs/artifacts/install-verification-0.1.0.json)
+    records the steps for the preceding commit `f9626b9f56b2897d10ec3f408e68278bc13f0bcf`, because a file cannot name the commit that
+    contains it. The tagged commit differs from it only in documentation and this receipt.
+- [x] Evidence: [docs/QUALITY.md](https://github.com/mecattaf/reax-gufo-extension/blob/ca57f0234a06433d8f9029a5e4dfdf949860f450/docs/QUALITY.md)
+      with [docs/artifacts/](https://github.com/mecattaf/reax-gufo-extension/tree/ca57f0234a06433d8f9029a5e4dfdf949860f450/docs/artifacts).
       Comparisons are against the published official outputs and against the official Torch code on the same GPU:
   - token parity and an official-mix replay over all 140,620 published rows;
   - per-member and mixed agreement on the P-set and on S-main;
@@ -63,10 +64,11 @@ fidelity to the official outputs.
   for D3 (three rows one token apart).
 - The native mixer reproduces the official mix on all 140,620 published rows with 0 mismatches, 403 partial-coverage
   rows included (max error 1.1e-16).
-- Per member on S-main (first 344 rows, 1,538 units), Q8_0, against the published per-part probabilities:
-  D3 mean abs dp 0.00336 and 9 flips (0.59%), Utopia 0.00282 and 6 flips (0.39%); every flip is at a published
-  margin below 0.08.
-- Mixed agreement, Karpo and speed: @@QUALITY_SUMMARY@@
+- The shipped configuration (three members resident in one process, Utopia and D3 at Q8_0, Karpo packed NVFP4 with
+  16-bit activations, Gemma shared-prefix reuse on) was run on S-main, the first 344 rows (1,538 question units), and
+  compared with the published per-part probabilities: Utopia mean abs dp 0.00282 and 6 flips (0.39%), D3-Ultra 0.00336
+  and 9 flips (0.59%), Karpo 0.00440 and 14 flips (0.91%); every bound of the plan is met.
+- Mixed agreement, Karpo and speed: mixed agreement on those 1,538 units is 99.48% (Wilson 95%: 98.98-99.74%; bound 99.0%), mixed mean abs dp 0.00249; all 8 mixed flips are at published margins below 0.07. The ensemble answers a request in 12.2 s on average (median 4.3 s) with prefix reuse on.
 - Utopia and D3 are quantized to Q8_0 at load from the official files; Karpo's NVFP4 is used verbatim.
 
 ## For the review checklist
@@ -84,20 +86,19 @@ fidelity to the official outputs.
 
 ## Limits
 
-- gfx1151 only; all three members are resident, which uses most of the 128 GB of unified memory (@@MEMORY_SUMMARY@@).
+- gfx1151 only; all three members are resident, which uses most of the 128 GB of unified memory (78.7 GiB of GPU-visible memory after load, 88.0 GiB at the peak of a 32,768-token Gemma pass).
 - Karpo runs W4A16 (packed NVFP4 weights, 16-bit activations), not the release's W4A4; the one P-set flip that follows
   from this is documented in `docs/QUALITY.md`.
+- Gemma shared-prefix reuse is on and is not bitwise to the per-question path; it is within the plan's T3 bound on the
+  multi-question rows measured (0 flips in 1,639 question units).
 - Utopia T1 against Torch was not measured; see `docs/QUALITY.md` section 6 for the full list.
 
 ## Not run on the tagged commit
 
-- @@NOT_RUN@@
+- S-main rows 345-860 and the M and L strata were not run on the shipped build (`docs/QUALITY.md` section 6).
+- Karpo as W4A4 is not built, and T3 against a BF16 reference was not run on S-main.
+- D3 at 100,000 tokens, a cold-cache start and a real GPU out-of-memory refusal were not tested.
+- The GPU checks ran on the release module built from `f9626b9f56b2897d10ec3f408e68278bc13f0bcf`; the tagged commit differs from it only in
+  documentation and the receipt file.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-## Quality numbers to substitute (from docs/QUALITY.md after Q45/Q7)
-
-- `@@QUALITY_SUMMARY@@`: one sentence with S-main mixed agreement (with Wilson interval), Karpo flips, ensemble latency.
-- `@@MEMORY_SUMMARY@@`: idle and peak resident memory.
-- `@@NOT_RUN@@`: what section 6 of QUALITY.md lists as unverified, as bullets; "nothing beyond section 6" only if true.
-- `@@RC_COMMIT@@`: the commit the receipt was taken on (HANDOFF step 7).
