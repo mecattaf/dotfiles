@@ -13,6 +13,7 @@ import math
 import re
 import secrets
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -193,6 +194,31 @@ def raw_decoder_text_available(value: dict[str, Any]) -> bool:
     return isinstance(raw, str) and bool(raw.strip())
 
 
+def transcript_granularity(value: dict[str, Any]) -> str:
+    """Use native evidence, without deriving word times from utterances."""
+    if value.get("words"):
+        return "word"
+    segments = value.get("segments", [])
+    if (value.get("segment_timestamp_source") == "native" and segments
+            and all(row.get("text", "").strip() for row in segments)):
+        return "utterance"
+    return "none"
+
+
+def timed_text_conserved(value: dict[str, Any]) -> bool:
+    """Check every lexical token, including repeats, without reordering audio.
+
+    Overlapping speakers can put native aligned words in a different order
+    from the decoder's speaker streams. Compare whitespace tokens as a multiset;
+    do not change punctuation, case, spelling or repetition to force a match.
+    """
+    granularity = transcript_granularity(value)
+    rows = value.get("words", []) if granularity == "word" else value.get("segments", [])
+    key = "word" if granularity == "word" else "text"
+    return Counter(value["text"].split()) == Counter(
+        token for row in rows for token in row.get(key, "").split())
+
+
 def review_reasons(value: dict[str, Any]) -> list[str]:
     reasons = []
     if (value["text"].strip() or value.get("words")) and not raw_decoder_text_available(value):
@@ -209,8 +235,10 @@ def review_reasons(value: dict[str, Any]) -> list[str]:
         reasons.append("Native speaker/timestamp segments are unavailable for the transcript.")
     if any(known_speaker(item.get("speaker")) is None for item in value.get("segments", [])):
         reasons.append("Some native segments have no speaker attribution.")
-    if value["text"].strip() and not value.get("words"):
+    if value["text"].strip() and transcript_granularity(value) == "none":
         reasons.append("Word-aligned transcription is unavailable; the complete model text is retained.")
+    if not timed_text_conserved(value):
+        reasons.append("The timed transcript does not conserve every decoded lexical token and repetition.")
     if any(known_speaker(item.get("speaker")) is None for item in value.get("words", [])):
         reasons.append("Some words have missing or unknown acoustic speaker attribution; no identity was inferred.")
     return reasons
@@ -319,15 +347,20 @@ def execute(args, hotwords: str) -> int:
                 "inference_provenance": value.get("inference_provenance"),
                 "segment_timestamp_source": value.get("segment_timestamp_source"),
                 "word_timestamp_source": value.get("word_timestamp_source"),
+                "transcript_granularity": transcript_granularity(value),
                 "review_reasons": reasons, "http": cached["http"],
                 "point_timestamp_words": point_words,
                 "raw_decoder_text_available": raw_available,
                 "lexical_output_empty": lexical_empty,
                 "structured_payload_sha256": structured_payload_sha256(payload)}
+    granularity = transcript_granularity(value)
     transcript = ["# Call transcript", "", f"Gufo model: `{args.asr_model}`. "
                   + ("Verified GPU execution." if gpu_backed else "Candidate: GPU execution remains unverified."), "",
-                  "The timed transcript uses anonymous acoustic speaker labels. Consecutive words with the same label "
-                  "are grouped for readability; their exact times and overlapping acoustic activity remain in `transcript.json`.", "",
+                  ("The timed transcript uses anonymous model speaker labels and native utterance timestamps. "
+                   "Word timestamps are unavailable; no word times are inferred."
+                   if granularity == "utterance" else
+                   "The timed transcript uses anonymous acoustic speaker labels. Consecutive words with the same label "
+                   "are grouped for readability; their exact times and overlapping acoustic activity remain in `transcript.json`."), "",
                   "## Timed transcript", ""]
     for row in readable_word_turns(value.get("words", [])):
         speaker = row["speaker"]
@@ -336,7 +369,13 @@ def execute(args, hotwords: str) -> int:
         )
         transcript.extend([f"**[{format_time(row['start'])}–{format_time(row['end'])}] "
                            f"{label}:** {' '.join(row['words'])}", ""])
-    if not value.get("words"):
+    if granularity == "utterance":
+        for row in value["segments"]:
+            speaker = known_speaker(row.get("speaker"))
+            label = "Speaker unavailable" if speaker is None else "Model speaker " + speaker
+            transcript.extend([f"**[{format_time(row['start'])}–{format_time(row['end'])}] "
+                               f"{label}:** {row['text']}", ""])
+    elif not value.get("words"):
         transcript.extend(["_The model returned no lexical text._" if lexical_empty else
                            "_Word-aligned text is unavailable. The complete model text is retained below._", ""])
     if raw_available:

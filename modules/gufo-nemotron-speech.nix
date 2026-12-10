@@ -39,8 +39,8 @@ in
     enable = lib.mkEnableOption "the on-demand native Gufo Nemotron speech route (pending qualification)";
     package = lib.mkOption {
       type = lib.types.package;
-      default = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-nemotron-speech;
-      defaultText = lib.literalExpression "inputs.self.packages.\${system}.gufo-nemotron-speech";
+      default = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-call-diarization;
+      defaultText = lib.literalExpression "inputs.self.packages.\${system}.gufo-call-diarization";
     };
     useForCalls = lib.mkEnableOption "Gufo whole-recording transcription and qualified publication after calls";
     command = lib.mkOption {

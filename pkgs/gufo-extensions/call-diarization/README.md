@@ -1,3 +1,5 @@
+# Call diarization
+
 This Gufo ASR extension runs NVIDIA Nemotron 3.5 Transcribe inside the Gufo
 process through the pinned NeMo-Speech.cpp 0.3.1 C SDK. It launches no Python,
 HTTP server or child inference process. Its backend is Vulkan; the provider

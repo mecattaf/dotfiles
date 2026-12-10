@@ -1,7 +1,7 @@
 find_package(NeMoSpeech 0.3.1 EXACT CONFIG REQUIRED COMPONENTS ASR)
 
 gufo_extension_target(
-  NAME gufo_nemotron_transcribe
+  NAME gufo_call_diarization
   SOURCES src/runner.cpp src/provider.cpp
   LINK_LIBRARIES gufo_ext_runtime gufo_ext_core NeMoSpeech::ASR Threads::Threads
 )

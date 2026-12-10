@@ -1,9 +1,15 @@
 # NVIDIA post-call transcription through Gufo
 
+The extension bundle is named `call-diarization`. It is being extended with
+separate NVIDIA and Microsoft providers, following the multi-provider Granite
+extension structure. The NVIDIA path described below has run end to end;
+the native Microsoft provider is still being implemented and is not qualified
+or advertised as available. No community release has been published.
+
 This implementation processes a finished English recording as a whole. It
 keeps anonymous speaker activity, overlapping speech, aligned words and the
 complete model text. It does not derive participant identities from microphone
-channels. Live call transcription is outside this delivery.
+channels. Incremental output and live audio capabilities are qualified separately for each model.
 
 The provider runs NVIDIA's native C SDK **inside Gufo**, using Vulkan on Strix
 Halo. It does not launch a Python worker or proxy inference to another server.
@@ -95,6 +101,10 @@ failures remain preserved. The whole-meeting result repeats the tradeoff:
 NVIDIA is faster and makes fewer attributed word errors, while Microsoft
 scores better with boundary tolerance. Neither wins every diarization metric.
 
+This compares NVIDIA IQ4_NL/F16 against Microsoft BF16. It does not measure
+Nemotron's quantization loss. Matched BF16 and Q8 controls are being prepared
+from the exact official source checkpoint, keeping the F16 encoder fixed.
+
 The first reference CLI process took 82.55 seconds before Gufo's later runs.
 Shader and file caches differ, so 82.55 versus 32.05 seconds is not an engine
 optimization speedup claim. Likewise, these are single-run task latencies,
@@ -102,15 +112,15 @@ not repeated warm-model distributions. The HTTP excerpt used about 22.29 GB
 peak GTT and 0.49 GB VRAM; these are sampled whole-device counters under the
 shared lock, not process-attributed allocations.
 
-This is one public meeting. Its crops overlap and must not be pooled as
+The comparison above is one public meeting. Its crops overlap and must not be pooled as
 independent samples. Published model-maker benchmarks use other protocols
 and hardware; they do not replace these local measurements.
 
 The separate Nemotron 3 diarizer scored 33.28% DER on the overlap excerpt and
 26.90% on the full meeting, versus 33.33% and 27.24% for the integrated branch.
 The dedicated model needed about 1.04 GB peak device GTT and 7.39 seconds for
-the whole meeting, including startup; it produces no transcript. Its small
-accuracy difference does not justify an unsupported two-model join. The
+the whole meeting, including startup; it produces no transcript. These
+activity scores alone do not qualify a combined speaker-attributed transcript. The
 overlap diagnostic used the exact recorded adapter without a controlled seed;
 the whole diagnostic records seed 42. Neither has a speaker-count oracle.
 
@@ -134,10 +144,14 @@ rewriting and remove its temporary files when the complete handler returns.
 Upstream Go checks and eleven real-proxy lifecycle tests pass, including
 large-upload byte preservation, rewriting, errors and cancellation. The
 patch does not alter model inference or introduce a cleanup service.
+The patched-proxy rerun, `gufo-nix-proxy-whole-r3/receipt.json`, qualified
+the same complete recording in 86.68 seconds including demand loading
+(87.02 seconds for the whole test), with no multipart temporary files left
+after the request. The Gufo, SDK and client packages were unchanged.
 
 ## Integration and qualification
 
-[The native extension](../pkgs/gufo-extensions/nemotron-transcribe) is compiled
+[The native extension](../pkgs/gufo-extensions/call-diarization) is compiled
 into a separate Gufo package. The existing pinned Gufo input is reused, with
 typed speaker/timestamp API additions. The speech package disables both HIP
 and the unused NPU runtime; the SDK supplies the actual Vulkan GPU execution.
@@ -165,6 +179,8 @@ provider-specific one-hour audio limit. Existing providers retain their
 30-minute limit. One hour of mono 48 kHz PCM16 fits the HTTP cap; compressed
 inputs can also be decoded. The CLI's existing 256 MiB input-file limit is
 unchanged. Calls longer than one hour are rejected rather than silently cut.
+The one-hour limit is a configured capacity; the longest completed inference
+measurement so far is 17.5 minutes.
 The call client sends a duration-derived output budget of
 `ceil(6 * seconds) + 24`, capped at 65,536 tokens, and requests English.
 

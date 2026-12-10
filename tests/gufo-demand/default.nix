@@ -185,7 +185,7 @@ assert pkgs.lib.hasInfix
 # are insufficient: the patched CMake NPU switch must also be explicitly off.
 assert speechPackage.checked && speechPackage.doCheck;
 assert speechPackage.xrt == null && speechPackage.iron == null;
-assert builtins.elem "-DGUFO_EXTENSIONS=nemotron_transcribe" speechPackage.cmakeFlags;
+assert builtins.elem "-DGUFO_EXTENSIONS=call_diarization" speechPackage.cmakeFlags;
 assert builtins.elem "-DENGINE_ENABLE_HIP=OFF" speechPackage.cmakeFlags;
 assert builtins.elem "-DENGINE_ENABLE_NPU=OFF" speechPackage.cmakeFlags;
 assert builtins.elem "-DBUILD_TESTING=ON" speechPackage.cmakeFlags;
@@ -194,7 +194,7 @@ assert speechPackage.speechBackend == "vulkan";
 assert speechPackage.nativeSpeechSdk.backend == "vulkan";
 assert speechPackage.nativeSpeechSdk.drvPath == self.packages.x86_64-linux.nemo-speech-cpp.drvPath;
 assert speechPackage.extensionMetadata.selectionMode == "explicit";
-assert speechPackage.extensionMetadata.extensions == [ "nemotron_transcribe" ];
+assert speechPackage.extensionMetadata.extensions == [ "call_diarization" ];
 assert
   map (provider: provider.id) speechPackage.extensionMetadata.providers == [ "nemotron-transcribe" ];
 # The model is supported by its provider below. No native downloadable profile

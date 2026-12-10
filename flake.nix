@@ -676,7 +676,7 @@
           nemo-speech-cpp =
             inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage ./pkgs/nemo-speech-cpp
               { };
-          gufo-nemotron-speech = pkgs.callPackage ./pkgs/gufo-nemotron-speech.nix {
+          gufo-call-diarization = pkgs.callPackage ./pkgs/gufo-call-diarization.nix {
             gufo = inputs.gufo.packages.${system}.default;
             nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
             # Identify the actual extension tree. Updating a benchmark report
@@ -685,13 +685,15 @@
               builtins.baseNameOf (
                 toString (
                   builtins.path {
-                    path = ./pkgs/gufo-extensions/nemotron-transcribe;
-                    name = "nemotron-transcribe";
+                    path = ./pkgs/gufo-extensions/call-diarization;
+                    name = "call-diarization";
                   }
                 )
               )
             }";
           };
+          # Compatibility name for the existing NVIDIA route module.
+          gufo-nemotron-speech = self.packages.${system}.gufo-call-diarization;
           d3-torch-rocm = strixAi.torch-rocm.override {
             wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
           };

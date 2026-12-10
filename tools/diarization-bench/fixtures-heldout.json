@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "recording": "IS1009a",
+  "language": "en",
+  "audio_license": "CC-BY-4.0",
+  "reference_protocol": "AMI manual annotations 1.6.2; pyannote words-only RTTM; whole-audio UEM",
+  "reference_revision": "67c2d539286e89f68952d5dcf83912bd9f01dfae",
+  "sources": [
+    {
+      "name": "IS1009a.rttm",
+      "url": "https://raw.githubusercontent.com/pyannote/AMI-diarization-setup/67c2d539286e89f68952d5dcf83912bd9f01dfae/only_words/rttms/test/IS1009a.rttm",
+      "sha256": "ba38d35ca567f3f1e061d90fdc33579ce60d2060fc8664eaeb77d2e0fcd88b01"
+    },
+    {
+      "name": "IS1009a.uem",
+      "url": "https://raw.githubusercontent.com/pyannote/AMI-diarization-setup/67c2d539286e89f68952d5dcf83912bd9f01dfae/uems/test/IS1009a.uem",
+      "sha256": "afdc9548c0178876108b7ac88b0464ace094fab910c5e8661c135837b81514c6"
+    },
+    {
+      "name": "IS1009a.Mix-Headset.wav",
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/IS1009a/audio/IS1009a.Mix-Headset.wav",
+      "sha256": "6eb5a0ede0d9e72794f976ce7bea5b78133eae969f99b4c5418b43c2468d25b1"
+    },
+    {
+      "name": "ami_public_manual_1.6.2.zip",
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+      "sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "ami-is1009a-heldout",
+      "start": 0,
+      "end": 600,
+      "purpose": "independent English four-speaker meeting; frozen before model outputs; first ten minutes"
+    }
+  ]
+}

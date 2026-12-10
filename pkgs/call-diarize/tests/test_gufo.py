@@ -26,7 +26,11 @@ def response():
             "segments": [{"start": 0.1, "end": 1.0, "speaker": "0", "text": "Yes."},
                          {"start": 0.5, "end": 1.8, "speaker": "1", "text": "Yes. Preserve the final word."}],
             "words": [{"start": 0.1, "end": 0.5, "speaker": "0", "word": "Yes."},
-                      {"start": 0.5, "end": 0.8, "speaker": "1", "word": "Yes."}],
+                      {"start": 0.5, "end": 0.8, "speaker": "1", "word": "Yes."},
+                      {"start": 0.8, "end": 1.0, "speaker": "1", "word": "Preserve"},
+                      {"start": 1.0, "end": 1.2, "speaker": "1", "word": "the"},
+                      {"start": 1.2, "end": 1.5, "speaker": "1", "word": "final"},
+                      {"start": 1.5, "end": 1.8, "speaker": "1", "word": "word."}],
             "segment_timestamp_source": "native", "word_timestamp_source": "forced_alignment",
             "alignment_status": "aligned", "unaligned_words": 0, "incomplete": False,
             "inference_provenance": {"source": "test graph placement verification",
@@ -336,11 +340,51 @@ class GufoTests(unittest.TestCase):
             self.assertEqual(load_json(output / "transcript.json")["words"], value["words"])
         value = response()
         value["words"] = []
+        for row in value["segments"]:
+            row["text"] = ""
         with server(value) as (endpoint, _, _):
             self.assertEqual(self.execute(self.args(endpoint)), 2)
         output = self.call_dir / "gufo-candidate"
         self.assertIn("Word-aligned transcription is unavailable", (output / "review-queue.md").read_text())
         self.assertEqual(load_json(output / "transcript.json")["text"], value["text"])
+
+    def test_native_utterance_timestamps_qualify_without_invented_word_times(self):
+        value = response()
+        value["words"] = []
+        del value["word_timestamp_source"]
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertTrue(artifact["manifest"]["qualified"])
+        self.assertEqual(artifact["manifest"]["transcript_granularity"], "utterance")
+        self.assertEqual(artifact["words"], [])
+        self.assertEqual(artifact["segments"], value["segments"])
+        text = (output / "transcript.md").read_text()
+        self.assertIn("Model speaker 1:** Yes. Preserve the final word.", text)
+        self.assertIn("no word times are inferred", text)
+
+    def test_coarse_utterance_bounds_do_not_qualify_as_native_timestamps(self):
+        value = response()
+        value.update(words=[], segment_timestamp_source="chunk_bounds")
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+
+    def test_missing_or_duplicated_timed_lexical_output_requires_review(self):
+        for index, words in enumerate((response()["words"][:-1], response()["words"] * 2)):
+            value = response()
+            value["words"] = words
+            output = self.call_dir / f"lexical-{index}"
+            with server(value) as (endpoint, _, _):
+                self.assertEqual(self.execute(self.args(endpoint, "--gufo-output-dir", str(output))), 2)
+            self.assertIn("conserve every decoded lexical token", (output / "review-queue.md").read_text())
+
+    def test_overlap_can_reorder_words_without_losing_lexical_evidence(self):
+        value = response()
+        value["words"] = list(reversed(value["words"]))
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 0)
+        self.assertEqual(load_json(self.call_dir / "gufo-candidate/transcript.json")["words"], value["words"])
 
     def test_revision_mismatch_is_unqualified_and_unpinned_results_are_not_reused(self):
         value = response()
