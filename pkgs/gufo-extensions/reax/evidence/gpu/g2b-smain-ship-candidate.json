@@ -1,0 +1,1023 @@
+{
+ "members": {
+  "d3u": {
+   "profile_tag": "d3u-q8",
+   "split_by_question_count": {
+    "single_question": {
+     "rows": 264,
+     "wall_s": 531.4102,
+     "mean_s_per_request": 2.012917424242424,
+     "official_tokens": 281639,
+     "official_tokens_per_s": 529.984181711228
+    },
+    "multi_question": {
+     "rows": 79,
+     "wall_s": 656.335,
+     "mean_s_per_request": 8.308037974683545,
+     "official_tokens": 4513339,
+     "official_tokens_per_s": 6876.578271766704
+    }
+   },
+   "context": 12288,
+   "rows_requested": 344,
+   "rows_run": 344,
+   "answered": 344,
+   "errors": [],
+   "exclusions": [],
+   "engine_loads": [
+    1
+   ],
+   "wall_total_s": 1406.2728,
+   "first_request_s": 218.5276,
+   "steady_s_per_request_mean": 3.462813994169096,
+   "steady_s_per_request_median": 1.2324,
+   "steady_wall_s": 1187.7452,
+   "steady_rows": 343,
+   "tokens_total_official": 4795381,
+   "steady_official_tokens_per_s": 4037.042624967038,
+   "slowest": [
+    [
+     218.5276,
+     403,
+     "1:BFCL-tool-selection:BFCL-tool-selection:simple:simple_365"
+    ],
+    [
+     32.8222,
+     197298,
+     "2:ToolRet-retrieval:ToolRet-retrieval:craft-math-algebra:cra"
+    ],
+    [
+     32.3105,
+     193950,
+     "36:BRIGHT-retrieval:BRIGHT-retrieval:robotics:63:chunk0"
+    ],
+    [
+     21.4227,
+     184433,
+     "2:ToolRet-retrieval:ToolRet-retrieval:toolink:toolink_query_"
+    ],
+    [
+     21.3438,
+     11772,
+     "22:POP909-chord-pitch-class:POP909:836:beat-230"
+    ]
+   ],
+   "chunks": [
+    {
+     "dir": "g2b-smain-d3u-20261210T131158Z",
+     "step": "g2b-smain-d3u",
+     "rc": 0,
+     "started": "2026-12-10T13:11:58Z",
+     "ended": "2026-12-10T13:35:25Z",
+     "peak_gtt": 34530025472,
+     "min_avail_kib": 88415372,
+     "contention": false,
+     "note": "payload finished"
+    }
+   ],
+   "peak_gtt_gib": 32.158592224121094,
+   "min_mem_available_gib": 84.3194694519043,
+   "chunk_start_rows": [
+    0
+   ],
+   "load_row_walls_s": [
+    218.5276
+   ],
+   "tokens_vs_official": {
+    "checked": 344,
+    "mismatches": []
+   },
+   "T2": {
+    "exit": 1,
+    "result": {
+     "preset": {
+      "checks": [
+       {
+        "check": "utopia: all",
+        "limit": null,
+        "rule": "part absent from both runs",
+        "status": "not_evaluated",
+        "value": null
+       },
+       {
+        "check": "karpo: all",
+        "limit": null,
+        "rule": "part absent from both runs",
+        "status": "not_evaluated",
+        "value": null
+       },
+       {
+        "check": "d3u: mean |dp|",
+        "limit": 0.005,
+        "rule": "<=",
+        "status": "pass",
+        "value": 0.00336098947261795
+       },
+       {
+        "check": "d3u: flip rate",
+        "limit": 0.015,
+        "rule": "<=",
+        "status": "pass",
+        "value": 0.005851755526657998
+       },
+       {
+        "check": "mixed: argmax agreement",
+        "limit": 0.99,
+        "rule": ">=",
+        "status": "fail",
+        "value": 0.9427828348504551
+       },
+       {
+        "check": "mixed: mean |dp|",
+        "limit": 0.004,
+        "rule": "<=",
+        "status": "fail",
+        "value": 0.02268749475749763
+       },
+       {
+        "check": "d3u: token counts equal",
+        "limit": 1.0,
+        "rule": "==",
+        "status": "pass",
+        "value": 1.0
+       }
+      ],
+      "doc": "native vs published release arithmetic",
+      "name": "T2"
+     },
+     "rows_compared": 344,
+     "rows_native_only": 0,
+     "rows_reference_only": 516,
+     "scopes": {
+      "d3u": {
+       "abs_dp": {
+        "max": 0.3660870313162503,
+        "mean": 0.00336098947261795,
+        "p99": 0.06032736426893104
+       },
+       "argmax_agreement": 0.994148244473342,
+       "argmax_agreement_wilson95": [
+        0.9889158451116612,
+        0.9969183282427122
+       ],
+       "flip_examples": [
+        {
+         "id": "33:SATA-Bench:SATA-Bench:test:571",
+         "question": "option_7",
+         "reference_margin": 0.015808701515197754
+        },
+        {
+         "id": "41:VAST:VAST:test:12137",
+         "question": "q1",
+         "reference_margin": 0.013510704443177701
+        },
+        {
+         "id": "candidates-v3:64:85bc7606be3cc71a53e601eef9fc9f7c",
+         "question": "q",
+         "reference_margin": 0.025560112092873177
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:54:chunk0",
+         "question": "doc_16",
+         "reference_margin": 0.017428994178771973
+        },
+        {
+         "id": "37:Amazon-ESCI:Amazon-ESCI:test:623119",
+         "question": "answer",
+         "reference_margin": 0.053303507567785346
+        },
+        {
+         "id": "candidates-v3:58:disambiguation_qa:173",
+         "question": "q",
+         "reference_margin": 0.0066676139117427535
+        },
+        {
+         "id": "25:GPQA-Diamond:GPQA-Diamond:test:108",
+         "question": "answer",
+         "reference_margin": 0.037994712591171265
+        },
+        {
+         "id": "candidates-v3:57:4256",
+         "question": "q",
+         "reference_margin": 0.0073147714683023946
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_query_171:chunk0",
+         "question": "doc_0",
+         "reference_margin": 0.033783912658691406
+        }
+       ],
+       "flip_rate": 0.005851755526657998,
+       "flip_rate_wilson95": [
+        0.003081671757287863,
+        0.011084154888338832
+       ],
+       "flips": 9,
+       "flips_by_reference_margin": {
+        "<0.05": 8,
+        "<0.10": 1,
+        "<0.20": 0,
+        ">=0.20": 0
+       },
+       "max_flip_reference_margin": 0.053303507567785346,
+       "mean_kl_ref_to_native": 0.001389124002241844,
+       "mean_unit_max_dp": 0.007643605810036207,
+       "per_benchmark": {
+        "all": {
+         "agreement": 0.994148244473342,
+         "flips": 9,
+         "mean_abs_dp": 0.003360989472617947,
+         "units": 1538
+        }
+       },
+       "score_expectation_delta": {
+        "max": null,
+        "mean": null,
+        "n": 0
+       },
+       "units": 1538,
+       "units_by_reference_margin": {
+        "<0.05": 21,
+        "<0.10": 22,
+        "<0.20": 18,
+        ">=0.20": 1477
+       }
+      },
+      "mixed": {
+       "abs_dp": {
+        "max": 0.6426396810120016,
+        "mean": 0.02268749475749763,
+        "p99": 0.37209095097058076
+       },
+       "argmax_agreement": 0.9427828348504551,
+       "argmax_agreement_wilson95": [
+        0.9300342447864818,
+        0.9533250605481605
+       ],
+       "flip_examples": [
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:chunk0",
+         "question": "doc_26",
+         "reference_margin": 0.3189414435649041
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:chunk0",
+         "question": "doc_27",
+         "reference_margin": 0.034710592190529965
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:chunk0",
+         "question": "doc_29",
+         "reference_margin": 0.40445015609494744
+        },
+        {
+         "id": "11:ContractNLI:ContractNLI:test:465",
+         "question": "nda-1",
+         "reference_margin": 0.1811689009299825
+        },
+        {
+         "id": "11:ContractNLI:ContractNLI:test:465",
+         "question": "nda-20",
+         "reference_margin": 0.05629198530652951
+        },
+        {
+         "id": "31:ChessBench-legal-move:ChessBench:test:54e281933353fbbd1580fe0bc1a01e1bdc4100db7f337cd48da7c35e11ee05d8",
+         "question": "move",
+         "reference_margin": 0.041464726203433
+        },
+        {
+         "id": "33:SATA-Bench:SATA-Bench:test:441",
+         "question": "option_3",
+         "reference_margin": 0.06903689445267719
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:96:chunk0",
+         "question": "doc_1",
+         "reference_margin": 0.08382667389513693
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:96:chunk0",
+         "question": "doc_15",
+         "reference_margin": 0.1137667131397036
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:96:chunk0",
+         "question": "doc_29",
+         "reference_margin": 0.08958756444825938
+        },
+        {
+         "id": "45:HLE-text-MC:HLE-text-MC:test:671f33cb75523fe63c0a8b60",
+         "question": "q1",
+         "reference_margin": 0.07065787210555635
+        },
+        {
+         "id": "candidates-v3:64:70f45ea2b467ddda65d5d1603d079f4f",
+         "question": "q",
+         "reference_margin": 0.06653607813626278
+        },
+        {
+         "id": "25:GPQA-Diamond:GPQA-Diamond:test:1",
+         "question": "answer",
+         "reference_margin": 0.30742422943369585
+        },
+        {
+         "id": "33:SATA-Bench:SATA-Bench:test:571",
+         "question": "option_7",
+         "reference_margin": 0.3303542303020054
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:1:chunk0",
+         "question": "doc_2",
+         "reference_margin": 0.4392851090580663
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:1:chunk0",
+         "question": "doc_3",
+         "reference_margin": 0.4392851090580663
+        },
+        {
+         "id": "50:Habermas-consensus:Habermas-consensus:84b0cce0b34d15f72e054a66ac59d0c2",
+         "question": "consensus",
+         "reference_margin": 0.06093263755345718
+        },
+        {
+         "id": "candidates-v3:61:582691e8-4797-486a-87fb-567415912294",
+         "question": "q",
+         "reference_margin": 0.2350204553349653
+        },
+        {
+         "id": "candidates-v3:64:85bc7606be3cc71a53e601eef9fc9f7c",
+         "question": "q",
+         "reference_margin": 0.5027195716352729
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:metatool:metatool_which_query_191:chunk0",
+         "question": "doc_0",
+         "reference_margin": 0.06318026665164267
+        }
+       ],
+       "flip_rate": 0.05721716514954486,
+       "flip_rate_wilson95": [
+        0.04667493945183948,
+        0.06996575521351812
+       ],
+       "flips": 88,
+       "flips_by_reference_margin": {
+        "<0.05": 7,
+        "<0.10": 17,
+        "<0.20": 19,
+        ">=0.20": 45
+       },
+       "max_flip_reference_margin": 0.6226272772979168,
+       "mean_kl_ref_to_native": 0.07180168537337797,
+       "mean_unit_max_dp": 0.051433186783418454,
+       "per_benchmark": {
+        "all": {
+         "agreement": 0.9427828348504551,
+         "flips": 88,
+         "mean_abs_dp": 0.022687494757497633,
+         "units": 1538
+        }
+       },
+       "score_expectation_delta": {
+        "max": null,
+        "mean": null,
+        "n": 0
+       },
+       "units": 1538,
+       "units_by_reference_margin": {
+        "<0.05": 16,
+        "<0.10": 23,
+        "<0.20": 38,
+        ">=0.20": 1461
+       }
+      }
+     },
+     "skipped_rows": {
+      "native": 0,
+      "reference": 0
+     },
+     "structural_problem_count": 0,
+     "structural_problems": [],
+     "token_counts": {
+      "d3u": {
+       "equal": 344,
+       "equal_fraction": 1.0,
+       "mismatch_examples": [],
+       "rows": 344
+      }
+     }
+    }
+   }
+  },
+  "utopia": {
+   "profile_tag": "utopia-q8",
+   "split_by_question_count": {
+    "single_question": {
+     "rows": 264,
+     "wall_s": 504.1671,
+     "mean_s_per_request": 1.9097238636363636,
+     "official_tokens": 218058,
+     "official_tokens_per_s": 432.5113637918857
+    },
+    "multi_question": {
+     "rows": 78,
+     "wall_s": 7135.5397,
+     "mean_s_per_request": 91.4812782051282,
+     "official_tokens": 325899,
+     "official_tokens_per_s": 45.67264897986623
+    }
+   },
+   "context": 32768,
+   "rows_requested": 344,
+   "rows_run": 344,
+   "answered": 344,
+   "errors": [],
+   "exclusions": [],
+   "engine_loads": [
+    1
+   ],
+   "wall_total_s": 8381.6377,
+   "first_request_s": 266.6859,
+   "steady_s_per_request_mean": 22.338323976608187,
+   "steady_s_per_request_median": 1.26215,
+   "steady_wall_s": 7639.7068,
+   "steady_rows": 342,
+   "tokens_total_official": 552430,
+   "steady_official_tokens_per_s": 71.20129269882452,
+   "slowest": [
+    [
+     475.245,
+     8061,
+     "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-AC"
+    ],
+    [
+     397.9691,
+     12748,
+     "36:BRIGHT-retrieval:BRIGHT-retrieval:robotics:63:chunk0"
+    ],
+    [
+     370.0421,
+     12735,
+     "2:ToolRet-retrieval:ToolRet-retrieval:craft-math-algebra:cra"
+    ],
+    [
+     367.5467,
+     12045,
+     "2:ToolRet-retrieval:ToolRet-retrieval:toolink:toolink_query_"
+    ],
+    [
+     310.8634,
+     10753,
+     "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:1:chunk0"
+    ]
+   ],
+   "chunks": [
+    {
+     "dir": "g2b-smain-utopia-20261210T133927Z",
+     "step": "g2b-smain-utopia",
+     "rc": 124,
+     "started": "2026-12-10T13:39:27Z",
+     "ended": "2026-12-10T15:09:29Z",
+     "peak_gtt": 83592421376,
+     "min_avail_kib": 34308896,
+     "contention": false,
+     "note": "payload finished"
+    },
+    {
+     "dir": "g2b-smain-utopia-20261210T153728Z",
+     "step": "g2b-smain-utopia",
+     "rc": 0,
+     "started": "2026-12-10T15:37:28Z",
+     "ended": "2026-12-10T16:30:31Z",
+     "peak_gtt": 83592421376,
+     "min_avail_kib": 29861960,
+     "contention": false,
+     "note": "payload finished"
+    }
+   ],
+   "peak_gtt_gib": 77.85150909423828,
+   "min_mem_available_gib": 28.47858428955078,
+   "chunk_start_rows": [
+    0,
+    194
+   ],
+   "load_row_walls_s": [
+    266.6859,
+    475.245
+   ],
+   "tokens_vs_official": {
+    "checked": 344,
+    "mismatches": []
+   },
+   "T2": {
+    "exit": 1,
+    "result": {
+     "preset": {
+      "checks": [
+       {
+        "check": "utopia: mean |dp|",
+        "limit": 0.005,
+        "rule": "<=",
+        "status": "pass",
+        "value": 0.0028210234519054347
+       },
+       {
+        "check": "utopia: flip rate",
+        "limit": 0.015,
+        "rule": "<=",
+        "status": "pass",
+        "value": 0.0039011703511053317
+       },
+       {
+        "check": "karpo: all",
+        "limit": null,
+        "rule": "part absent from both runs",
+        "status": "not_evaluated",
+        "value": null
+       },
+       {
+        "check": "d3u: all",
+        "limit": null,
+        "rule": "part absent from both runs",
+        "status": "not_evaluated",
+        "value": null
+       },
+       {
+        "check": "mixed: argmax agreement",
+        "limit": 0.99,
+        "rule": ">=",
+        "status": "fail",
+        "value": 0.982444733420026
+       },
+       {
+        "check": "mixed: mean |dp|",
+        "limit": 0.004,
+        "rule": "<=",
+        "status": "fail",
+        "value": 0.016182845457958523
+       },
+       {
+        "check": "utopia: token counts equal",
+        "limit": 1.0,
+        "rule": "==",
+        "status": "pass",
+        "value": 1.0
+       }
+      ],
+      "doc": "native vs published release arithmetic",
+      "name": "T2"
+     },
+     "rows_compared": 344,
+     "rows_native_only": 0,
+     "rows_reference_only": 516,
+     "scopes": {
+      "mixed": {
+       "abs_dp": {
+        "max": 0.4741670476423122,
+        "mean": 0.016182845457958523,
+        "p99": 0.2289608002871159
+       },
+       "argmax_agreement": 0.982444733420026,
+       "argmax_agreement_wilson95": [
+        0.9745782420915596,
+        0.9879072271570521
+       ],
+       "flip_examples": [
+        {
+         "id": "11:ContractNLI:ContractNLI:test:465",
+         "question": "nda-1",
+         "reference_margin": 0.1811689009299825
+        },
+        {
+         "id": "11:ContractNLI:ContractNLI:test:465",
+         "question": "nda-7",
+         "reference_margin": 0.22092072678130364
+        },
+        {
+         "id": "12:ANLI:ANLI:test_r3:14d59b0e-9bf4-41ef-b936-85e0b18b031c",
+         "question": "q1",
+         "reference_margin": 0.3398119614727187
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:96:chunk0",
+         "question": "doc_25",
+         "reference_margin": 0.008214384072590342
+        },
+        {
+         "id": "6:RouterBench-0shot:RouterBench-0shot:36038",
+         "question": "cost_aware",
+         "reference_margin": 0.21582836867773092
+        },
+        {
+         "id": "34:SimpleBench:SimpleBench:public:9",
+         "question": "q1",
+         "reference_margin": 0.4154371250883523
+        },
+        {
+         "id": "24:MMLU:MMLU:test:2585",
+         "question": "q1",
+         "reference_margin": 0.028200437925715416
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:54:chunk0",
+         "question": "doc_10",
+         "reference_margin": 0.11238678409887842
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:54:chunk0",
+         "question": "doc_29",
+         "reference_margin": 0.200007168718135
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_query_234:chunk0",
+         "question": "doc_0",
+         "reference_margin": 0.05216789179901876
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_query_234:chunk0",
+         "question": "doc_30",
+         "reference_margin": 0.14877823756943848
+        },
+        {
+         "id": "31:ChessBench-legal-move:ChessBench:test:af92f307cadc14e0e0c9de49833806a7b8f485fb83cb86f10350a820b170f71e",
+         "question": "move",
+         "reference_margin": 0.04824185362352107
+        },
+        {
+         "id": "33:SATA-Bench:SATA-Bench:test:397",
+         "question": "option_4",
+         "reference_margin": 0.04468923255206575
+        },
+        {
+         "id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:178",
+         "question": "rhetorical_question",
+         "reference_margin": 0.1975467125911622
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:69:chunk0",
+         "question": "doc_16",
+         "reference_margin": 0.005543709469810032
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:sustainable_living:69:chunk0",
+         "question": "doc_25",
+         "reference_margin": 0.05395022495429824
+        },
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:toolink:toolink_query_325:chunk0",
+         "question": "doc_7",
+         "reference_margin": 0.04007679652304891
+        },
+        {
+         "id": "11:ContractNLI:ContractNLI:test:4",
+         "question": "nda-3",
+         "reference_margin": 0.46359952732498616
+        },
+        {
+         "id": "25:GPQA-Diamond:GPQA-Diamond:test:81",
+         "question": "answer",
+         "reference_margin": 0.19710668994374658
+        },
+        {
+         "id": "candidates-v3:57:4256",
+         "question": "q",
+         "reference_margin": 0.00030243115317918345
+        }
+       ],
+       "flip_rate": 0.017555266579973992,
+       "flip_rate_wilson95": [
+        0.012092772842947859,
+        0.025421757908440312
+       ],
+       "flips": 27,
+       "flips_by_reference_margin": {
+        "<0.05": 7,
+        "<0.10": 5,
+        "<0.20": 8,
+        ">=0.20": 7
+       },
+       "max_flip_reference_margin": 0.46359952732498616,
+       "mean_kl_ref_to_native": 0.021592231938528113,
+       "mean_unit_max_dp": 0.03652140139599803,
+       "per_benchmark": {
+        "all": {
+         "agreement": 0.982444733420026,
+         "flips": 27,
+         "mean_abs_dp": 0.01618284545795852,
+         "units": 1538
+        }
+       },
+       "score_expectation_delta": {
+        "max": null,
+        "mean": null,
+        "n": 0
+       },
+       "units": 1538,
+       "units_by_reference_margin": {
+        "<0.05": 16,
+        "<0.10": 23,
+        "<0.20": 38,
+        ">=0.20": 1461
+       }
+      },
+      "utopia": {
+       "abs_dp": {
+        "max": 0.23690765757139254,
+        "mean": 0.0028210234519054347,
+        "p99": 0.041745437106477296
+       },
+       "argmax_agreement": 0.9960988296488946,
+       "argmax_agreement_wilson95": [
+        0.9915147546249103,
+        0.9982108694137564
+       ],
+       "flip_examples": [
+        {
+         "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:chunk0",
+         "question": "doc_28",
+         "reference_margin": 0.02856239931843274
+        },
+        {
+         "id": "11:ContractNLI:ContractNLI:test:465",
+         "question": "nda-1",
+         "reference_margin": 0.07942548571732977
+        },
+        {
+         "id": "37:Amazon-ESCI:Amazon-ESCI:test:2233095",
+         "question": "answer",
+         "reference_margin": 0.016719013514813086
+        },
+        {
+         "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:54:chunk0",
+         "question": "doc_29",
+         "reference_margin": 0.015717179051553565
+        },
+        {
+         "id": "11:ContractNLI:ContractNLI:test:51",
+         "question": "nda-2",
+         "reference_margin": 0.020686715417441215
+        },
+        {
+         "id": "45:HLE-text-MC:HLE-text-MC:test:67255df04c0e045943574e41",
+         "question": "q1",
+         "reference_margin": 0.022170930976955605
+        }
+       ],
+       "flip_rate": 0.0039011703511053317,
+       "flip_rate_wilson95": [
+        0.001789130586243594,
+        0.008485245375089524
+       ],
+       "flips": 6,
+       "flips_by_reference_margin": {
+        "<0.05": 5,
+        "<0.10": 1,
+        "<0.20": 0,
+        ">=0.20": 0
+       },
+       "max_flip_reference_margin": 0.07942548571732977,
+       "mean_kl_ref_to_native": 0.0008851621238564532,
+       "mean_unit_max_dp": 0.006329099810115802,
+       "per_benchmark": {
+        "all": {
+         "agreement": 0.9960988296488946,
+         "flips": 6,
+         "mean_abs_dp": 0.0028210234519054312,
+         "units": 1538
+        }
+       },
+       "score_expectation_delta": {
+        "max": null,
+        "mean": null,
+        "n": 0
+       },
+       "units": 1538,
+       "units_by_reference_margin": {
+        "<0.05": 21,
+        "<0.10": 12,
+        "<0.20": 21,
+        ">=0.20": 1484
+       }
+      }
+     },
+     "skipped_rows": {
+      "native": 0,
+      "reference": 0
+     },
+     "structural_problem_count": 0,
+     "structural_problems": [],
+     "token_counts": {
+      "utopia": {
+       "equal": 344,
+       "equal_fraction": 1.0,
+       "mismatch_examples": [],
+       "rows": 344
+      }
+     }
+    }
+   },
+   "attribution": {
+    "rows": 342,
+    "wall_s": 7639.7068,
+    "by_question_count": {
+     "1": {
+      "rows": 264,
+      "wall_s": 504.1671,
+      "share_of_wall": 0.06599299072576974,
+      "tokens": 218058,
+      "s_per_question": 1.9097238636363636,
+      "ms_per_token": 2.312077979253226
+     },
+     "2-8": {
+      "rows": 31,
+      "wall_s": 289.5372,
+      "share_of_wall": 0.03789899371530855,
+      "tokens": 51175,
+      "s_per_question": 2.262009375,
+      "ms_per_token": 5.657786028334148
+     },
+     "9-19": {
+      "rows": 27,
+      "wall_s": 1521.9306,
+      "share_of_wall": 0.19921322111471607,
+      "tokens": 90305,
+      "s_per_question": 3.833578337531486,
+      "ms_per_token": 16.853226288688333
+     },
+     "32-43": {
+      "rows": 20,
+      "wall_s": 5324.0719,
+      "share_of_wall": 0.6968947944442057,
+      "tokens": 184419,
+      "s_per_question": 7.551875035460993,
+      "ms_per_token": 28.869432650648797
+     }
+    },
+    "top_benchmarks_by_wall": [
+     {
+      "benchmark": "ToolRet-retrieval",
+      "rows": 9,
+      "wall_s": 2324.4602999999997,
+      "questions": 265,
+      "tokens": 89603,
+      "share_of_wall": 0.304260406956979
+     },
+     {
+      "benchmark": "ACOS-category-sentiment",
+      "rows": 7,
+      "wall_s": 1659.6362,
+      "questions": 289,
+      "tokens": 54371,
+      "share_of_wall": 0.2172382060526197
+     },
+     {
+      "benchmark": "BRIGHT-retrieval",
+      "rows": 5,
+      "wall_s": 1451.2078000000001,
+      "questions": 160,
+      "tokens": 51621,
+      "share_of_wall": 0.18995595485418368
+     },
+     {
+      "benchmark": "ContractNLI",
+      "rows": 9,
+      "wall_s": 802.3310999999999,
+      "questions": 153,
+      "tokens": 38064,
+      "share_of_wall": 0.10502119008022662
+     },
+     {
+      "benchmark": "Home-Appliance",
+      "rows": 9,
+      "wall_s": 517.5779,
+      "questions": 163,
+      "tokens": 30677,
+      "share_of_wall": 0.06774839840712212
+     },
+     {
+      "benchmark": "POP909-chord-pitch-class",
+      "rows": 8,
+      "wall_s": 129.6565,
+      "questions": 8,
+      "tokens": 55420,
+      "share_of_wall": 0.016971397383993846
+     },
+     {
+      "benchmark": "56",
+      "rows": 8,
+      "wall_s": 90.78920000000001,
+      "questions": 72,
+      "tokens": 10388,
+      "share_of_wall": 0.011883859207790542
+     },
+     {
+      "benchmark": "BFCL-tool-selection",
+      "rows": 8,
+      "wall_s": 83.7949,
+      "questions": 27,
+      "tokens": 11332,
+      "share_of_wall": 0.010968339779741286
+     }
+    ],
+    "ols_wall_vs_tokens_questions": {
+     "s_per_token": 0.01073082055665113,
+     "s_per_question": 4.498772783146306,
+     "intercept_s": -14.381768115657474,
+     "r2": 0.9054590012573123
+    },
+    "r2_tokens_only": 0.7807347883412397,
+    "r2_questions_only": 0.8506333569038889,
+    "r2_tokens_x_questions": 0.9752779952699966,
+    "slope_s_per_token_x_question": 0.0008415424480025383,
+    "top_rows": [
+     {
+      "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:robotics:63:chunk0",
+      "questions": 32,
+      "tokens": 12748,
+      "wall_s": 397.9691
+     },
+     {
+      "id": "2:ToolRet-retrieval:ToolRet-retrieval:craft-math-algebra:craft_Math_al",
+      "questions": 32,
+      "tokens": 12735,
+      "wall_s": 370.0421
+     },
+     {
+      "id": "2:ToolRet-retrieval:ToolRet-retrieval:toolink:toolink_query_325:chunk0",
+      "questions": 32,
+      "tokens": 12045,
+      "wall_s": 367.5467
+     },
+     {
+      "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:1:chunk0",
+      "questions": 32,
+      "tokens": 10753,
+      "wall_s": 310.8634
+     },
+     {
+      "id": "2:ToolRet-retrieval:ToolRet-retrieval:t-eval-step:t_eval_step_query_12",
+      "questions": 32,
+      "tokens": 11269,
+      "wall_s": 307.3743
+     },
+     {
+      "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_",
+      "questions": 43,
+      "tokens": 8061,
+      "wall_s": 300.174
+     },
+     {
+      "id": "2:ToolRet-retrieval:ToolRet-retrieval:tool-be-honest:tool_be_honest_qu",
+      "questions": 32,
+      "tokens": 9513,
+      "wall_s": 295.6287
+     },
+     {
+      "id": "2:ToolRet-retrieval:ToolRet-retrieval:ultratool:ultraTool_query_448:ch",
+      "questions": 32,
+      "tokens": 10863,
+      "wall_s": 292.0635
+     },
+     {
+      "id": "38:ACOS-category-sentiment:ACOS:category-sentiment:Laptop-ACOS:laptop_",
+      "questions": 43,
+      "tokens": 8058,
+      "wall_s": 280.7076
+     },
+     {
+      "id": "36:BRIGHT-retrieval:BRIGHT-retrieval:biology:54:chunk0",
+      "questions": 32,
+      "tokens": 9925,
+      "wall_s": 264.8255
+     }
+    ],
+    "top10_share_of_wall": 0.41718811774294795
+   }
+  }
+ },
+ "mixed": null,
+ "flips": [],
+ "scope": {
+  "status": "partial: d3u and utopia only",
+  "karpo": "not run; skipped by orchestrator instruction (re-plan measures packed Karpo on the same 344 rows in Q4)",
+  "mixed": "deferred to Q4 (needs Karpo packed); no offline mix computed",
+  "prefix": "first 344 rows of smain.requests.jsonl; order confirmed equal to smain.manifest.json run_id order and to smain.official.jsonl",
+  "exclusions": "none: published run marks all three members used on all 344 rows; max per-row D3 ids 11,772 (<12,288); Gemma max official tokens 12,748 (<32,768)",
+  "d3_capacity": "context 12288 = smallest 4096-multiple covering the largest per-row need (11,772 from d3_token_count_probe --dump); packing cap is min(context,24576), so multi-question rows pack in <=12288-token packs (affects D3 speed only)",
+  "tolerances_T2": {
+   "utopia_mean_dp": 0.005,
+   "d3u_mean_dp": 0.005,
+   "karpo_mean_dp": 0.01,
+   "flip_rate": 0.015,
+   "mixed_agreement": 0.99
+  },
+  "verdicts": {
+   "d3u": "PASS mean 0.003361 <= 0.005; flip rate 0.585% (9/1538) <= 1.5%; tokens equal 344/344",
+   "utopia": "PASS mean 0.002821 <= 0.005; flip rate 0.390% (6/1538) <= 1.5%; tokens equal 344/344",
+   "karpo": "NOT RUN",
+   "mixed": "DEFERRED to Q4"
+  }
+ },
+ "projection_note": "Steady mean s/request D3 3.46 + Utopia 22.34 = 25.8 s for two members; Karpo (Gemma, BF16-dequantized) not measured here; assuming it costs about the same as Utopia the three-member sequential total would be about 48 s per request on this prefix (assumption, not measured)."
+}
