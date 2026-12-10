@@ -37,7 +37,7 @@ WANT=$Q/flags/lane-wants
 case "$STEP" in [eElLcCvV][0-9]-*|[aArR][0-9]-*|wp-*) LANE=${LANE:-0};; *) LANE=${LANE:-1};; esac
 # Critical-path priority (fast-track): e5-* and fc-* steps outrank both lane and development steps.
 PRIOW=$Q/flags/prio-wants
-case "$STEP" in e5-*|fc-*|r4-*) PRIO=1;; *) PRIO=0;; esac
+case "$STEP" in e5-*|fc-*|r4-*|v1-*|c5-*) PRIO=1;; *) PRIO=0;; esac
 want_lane(){ if [ "$PRIO" = 1 ]; then mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$PRIOW"
   elif [ "$LANE" = 1 ]; then mkdir -p "$Q/flags"; echo "$STEP $(date -u +%FT%TZ)" > "$WANT"; fi; return 0; }
 refuse(){ echo "PREFLIGHT REFUSED: $*"; want_lane; status "$STEP" "$OUT" "$STARTED" 75 0 0 0 "preflight: $*"; exit 75; }
