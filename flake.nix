@@ -367,10 +367,19 @@
           # Whole llm-agents catalog under `pkgs.llm-agents.*` (prebuilt from its
           # own nixpkgs — no second eval of ours). home/home.nix pulls an
           # allowlisted set out of this namespace. See the input comment above.
-          llm-agents = inputs.llm-agents.packages.${system} // {
-            # Held at 1.19.6: see the llm-agents-opencode input.
-            inherit (inputs.llm-agents-opencode.packages.${system}) opencode;
-          };
+          llm-agents =
+            let
+              agents = inputs.llm-agents.packages.${system};
+            in
+            agents
+            // (import ./pkgs/agent-cli-updates.nix {
+              inherit (final) lib fetchurl;
+              inherit agents;
+            })
+            // {
+              # Held at 1.19.6: see the llm-agents-opencode input.
+              inherit (inputs.llm-agents-opencode.packages.${system}) opencode;
+            };
           # Native terminal consolidation: advance only Kitty, preserving the
           # host nixpkgs/Mesa/kernel pins. The recipe uses the prior package as
           # its build definition, avoiding an overlay self-reference.
