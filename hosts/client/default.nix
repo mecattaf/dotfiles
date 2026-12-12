@@ -245,9 +245,10 @@
     })
   ];
 
-  # Linux 7.3 like the rest of the fleet (Tom, 2026-10-23), sourced exactly as
-  # modules/strix.nix and hosts/nas/kernel.nix do: from the held nixpkgs-kernel
-  # input (7.3.4 since 2026-12-08), never from nixpkgs-fresh, whose leaves move.
+  # Linux 7.3 like the NAS and strix-worker (Tom, 2026-10-23), sourced exactly
+  # as modules/strix.nix and hosts/nas/kernel.nix do: from the held
+  # nixpkgs-kernel input (7.3.4 since 2026-12-08), never from nixpkgs-fresh,
+  # whose leaves move. strix-coordinator alone runs 7.4-rc6 (2026-12-12).
   boot.kernelPackages =
     (import inputs.nixpkgs-kernel {
       inherit (pkgs.stdenv.hostPlatform) system;

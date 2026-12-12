@@ -1,3 +1,20 @@
+**strix-coordinator on Linux 7.4-rc6 with its NPU (Tom, 2026-12-12).** Tom:
+"npu enablement can be realized by bumping on the strix halo (and only the
+strix halo) to linux 7.4 rc6". strix-coordinator alone selects
+`linuxPackages_testing` (7.4-rc6) from its own held input
+`nixpkgs-kernel-coordinator`, pinned by revision like `nixpkgs-kernel`; the
+NAS, the client and the dormant strix-worker stay on 7.3.4 from
+`nixpkgs-kernel`. `myStrixCompute.npu.enable` (`modules/strix-npu.nix`,
+coordinator only) replaces `amd_iommu=off` with `iommu=pt` and stops
+blacklisting the in-tree `amdxdna`, which refuses to probe without an IOMMU
+group. The nix-amd-ai NPU plane (its XRT, FastFlowLM), `flm` units and NPU
+backend rows stay off; a user-space NPU runtime is separate work. Both changes
+are boot-time state and are live only after a supervised reboot of
+strix-coordinator; a build does not prove the NPU binds. This supersedes, for
+strix-coordinator only, the single-Strix correction's "never an RC, and keep
+the NPU disabled" and the 2026-08-29 decommission below; the ban on an
+NPU-backed `utility` deployment stands.
+
 **Call diarization bundle (Tom, 2026-12-10, expanded directive).** Tom authorized
 one native Gufo `call-diarization` extension offering NVIDIA Nemotron 3.5
 Transcribe and Microsoft VibeVoice-ASR for English calls, with whole-call
@@ -74,19 +91,26 @@ Earlier dual-host target/qualification instructions below are historical.
 The Donnerkeule repository and its former update mechanism are preserved
 under ~/notes/references/technical/donnerkeule-retired-2026-11-08; do not
 delete its GitHub repository on Tom's behalf. Kernel 7.4 is future work;
-keep the chosen stable series, never an RC, and keep the NPU disabled.
+keep the chosen stable series, never an RC, and keep the NPU disabled
+(superseded for strix-coordinator only on 2026-12-12: 7.4-rc6 and the NPU,
+see the first paragraph).
 
-**Kernel hold (Tom, 2026-12-08).** NixOS release and kernel bumps wait while
-package leaves move. Every PC host selects its kernel from the flake input
-`nixpkgs-kernel`, pinned by revision at Linux 7.3.4 (`hosts/client/default.nix`,
-`modules/strix.nix`, `hosts/nas/kernel.nix`). `nixpkgs-fresh` carries package
-leaves only and may be refreshed without changing a kernel, initrd or module
-tree. Never add `nixpkgs-kernel` to `rollingInputOverrides`, and never point a
-kernel selection at another input. Moving it is a kernel change: it needs Tom
-and a supervised reboot. `checks.flake-lock` fails when the lock leaves the
-held revision; `checks.fleet-connectivity` fails when any PC host's kernel is
-not that input's kernel. `ps4-dummy` is the one exception: it sets
-`boot.kernel.enable = false` and boots its own pinned PS4 kernel.
+**Kernel hold (Tom, 2026-12-08; coordinator exception 2026-12-12).** NixOS
+release and kernel bumps wait while package leaves move. The NAS, the client
+and strix-worker select their kernel from the flake input `nixpkgs-kernel`,
+pinned by revision at Linux 7.3.4 (`hosts/client/default.nix`,
+`modules/strix.nix`, `hosts/nas/kernel.nix`). strix-coordinator alone selects
+Linux 7.4-rc6 (`linuxPackages_testing`) from `nixpkgs-kernel-coordinator`,
+pinned by revision the same way (`hosts/strix-coordinator/default.nix`).
+`nixpkgs-fresh` carries package leaves only and may be refreshed without
+changing a kernel, initrd or module tree. Never add either kernel input to
+`rollingInputOverrides`, and never point a kernel selection at another input.
+Moving either is a kernel change: it needs Tom and a supervised reboot of the
+hosts it serves. `checks.flake-lock` fails when the lock leaves a held
+revision; `checks.fleet-connectivity` fails when a PC host's kernel is not its
+input's kernel (7.3.4, or 7.4-rc6 for strix-coordinator). `ps4-dummy` is the
+one host outside both: it sets `boot.kernel.enable = false` and boots its own
+pinned PS4 kernel.
 
 **Claude seats (2026-09-22; fleet target updated 2026-10-23).** Two Claude Code
 logins belong on the NAS agent host: `cc` is `~/.claude` (the personal Claude Max login, config file
@@ -312,7 +336,10 @@ OpenCode CLI is installed as a headless client for that lane only, behind
 the `zen` wrapper (Tom: "i m open to installing opencode just for the free
 compute anyway"); nobody sits in `opencode`. See `docs/free-lanes.md`.
 
-**The NPU path is decommissioned — permanently, 2026-08-29.** FastFlowLM (`flm`)
+**The NPU path is decommissioned — permanently, 2026-08-29.** (Superseded in
+part on 2026-12-12 by the first paragraph: strix-coordinator's NPU returns
+through the in-tree driver with the IOMMU on; everything about FastFlowLM
+below still holds, and strix-worker keeps `amd_iommu=off`.) FastFlowLM (`flm`)
 is no longer installed on any host, and the XDNA2 NPU is not an inference target
 on Strix. Strix boots with `amd_iommu=off`, which is by
 itself enough to make the old NPU path unbootable; this is a decommission, not a
