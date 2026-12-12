@@ -98,12 +98,28 @@ requirement. Whether the NPU binds is **[to measure]** at the reboot.
 ## 3. Scope: the other hosts do not change
 
 Every closure records `self.rev` (`modules/fleet-revision.nix`), so a raw
-`toplevel.drvPath` differs between any two commits. `tests/fleet-roles/compare.nix`
-pins the revision stamp; its results against `origin/main` (`1a22b152`) are
-in the pull request. The client's closure differs on every commit, because
-`dsh-domicile-client-payload` interpolates a path inside the flake, so it
-copies the whole source; the pull request shows that this is its only
-difference.
+`toplevel.drvPath` differs between any two commits, for every host.
+`tests/fleet-roles/compare.nix` pins the revision stamp. Against `origin/main`
+(`1a22b152`), at this branch's first commit (`be8fafad`) **[evaluated]**:
+
+| Host | Pinned toplevel derivation | Equal |
+|---|---|---|
+| nas | `fays9ha7…-nixos-system-nas-26.05.20260731.5b4f72e.drv` on both | yes |
+| strix-worker | `cf3dx93d…-nixos-system-strix-worker-…drv` on both | yes |
+| ps4-dummy | `3xqnsfry…-nixos-system-ps4-dummy-…drv` on both | yes |
+| client | `d979aw53…` → `2rn3c44b…` | no, see below |
+| strix-coordinator | `xsgvzlik…` → `rj3kb99v…` | no, intended |
+
+The client's derivation differs on every commit to this repository, `main`
+included. Its `dsh-domicile-client-payload` takes `inputs.dsh-domicile`, a
+relative `path:` input, so its input is the whole flake source tree. Of the
+16,150 derivations in the client closure, 19 differ, and the only one whose
+inputs are otherwise unchanged is that payload. Its one changed input is the
+source tree (`7pk4ixxx…-source` → `x2irlha5…-source`). The two files it
+copies, `client_helper.py` and `protocol.py`, are byte-identical in both
+trees. The other 18 are its dependents (`dsh-domicile-client`,
+`system-path`, `etc`, units, the toplevel). No kernel, initrd or package of
+the client changes. The pull request repeats this comparison at its head.
 
 ## 4. Activation (supervisor, later)
 
@@ -161,7 +177,7 @@ test "$RUN" = "$(readlink -f /nix/var/nix/profiles/system)" && echo same      # 
 grep -qF "\"rev\":\"$REV\"" "$TOP/fleet-revision.json" && echo rev-ok          # else stop
 grep -qw iommu=pt "$TOP/kernel-params" && readlink -f "$TOP/kernel" | grep -q linux-7.4-rc6 && echo top-ok
 OLDGEN=$(for l in /nix/var/nix/profiles/system-*-link; do [ "$(readlink -f "$l")" = "$RUN" ] && basename "$l"; done | sed 's/system-\(.*\)-link/\1/' | tail -1)
-sudo bootctl status | grep -E 'Default Entry|OneShot Entry'                     # expect nothing
+sudo cat /sys/firmware/efi/efivars/LoaderEntry{Default,OneShot}-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f 2>/dev/null | wc -c   # 0: neither is set
 printf '%s=%q\n' REV "$REV" TOP "$TOP" RUN "$RUN" OLDGEN "$OLDGEN" > /var/tmp/strix-linux-7.4-rc6/window.env
 ```
 
@@ -172,13 +188,25 @@ Then stage the generation and set the two EFI variables:
 sudo nix-env -p /nix/var/nix/profiles/system --set "$TOP"
 sudo "$TOP/bin/switch-to-configuration" boot
 entry() { sudo sh -c 'grep -lF "init=$1/init" /boot/loader/entries/*.conf' sh "$1" | xargs -rn1 basename; }
-OLD=$(entry "$RUN"); NEW=$(entry "$TOP"); echo "old=$OLD new=$NEW"   # one ID each, different
-sudo bootctl set-default "$OLD"     # every later boot: the generation running now (7.3.4)
-sudo bootctl set-oneshot "$NEW"     # the next boot only: 7.4-rc6
-printf '%s=%q\n' OLD "$OLD" NEW "$NEW" >> /var/tmp/strix-linux-7.4-rc6/window.env
-sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # Default Entry: $OLD, OneShot Entry: $NEW
+OLD=$(entry "$RUN"); NEW=$(entry "$TOP"); echo "old=$OLD new=$NEW"
+if [ -n "$OLD" ] && [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] \
+   && [ "$(printf '%s\n' "$OLD" | wc -l)" = 1 ] && [ "$(printf '%s\n' "$NEW" | wc -l)" = 1 ]; then
+  sudo bootctl set-default "$OLD"   # every later boot: the generation running now (7.3.4)
+  sudo bootctl set-oneshot "$NEW"   # the next boot only: 7.4-rc6
+  printf '%s=%q\n' OLD "$OLD" NEW "$NEW" >> /var/tmp/strix-linux-7.4-rc6/window.env
+else
+  echo "STOP: not exactly one entry each for the running and the new generation"
+fi
+efivar() { sudo cat "/sys/firmware/efi/efivars/$1-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f" 2>/dev/null | tail -c +5 | tr -d '\0'; echo; }
+efivar LoaderEntryDefault                                      # must print $OLD
+efivar LoaderEntryOneShot                                      # must print $NEW
 sudo bootctl list | grep -E "id: ($OLD|$NEW)"                  # both entries are on the ESP
 ```
+
+The variables are read directly because `bootctl status`'s labels for them
+were not checked on this host. On 2026-12-12 both were absent, and
+`LoaderEntrySelected` named generation 20's entry, which is no longer on the
+ESP. **[read on host]**
 
 `switch-to-configuration boot` changes nothing the running system uses. It
 writes the new generation as `loader.conf`'s default; the EFI variable
@@ -195,7 +223,7 @@ fallback's neighbours.
 sudo nix-env -p /nix/var/nix/profiles/system --switch-generation "$OLDGEN"
 sudo "$RUN/bin/switch-to-configuration" boot
 sudo bootctl set-default ""; sudo bootctl set-oneshot ""
-sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # expect nothing
+sudo cat /sys/firmware/efi/efivars/LoaderEntry{Default,OneShot}-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f 2>/dev/null | wc -c   # 0
 ```
 
 ### 4.3 Reboot
@@ -248,7 +276,7 @@ Keep it (after the checks pass, and a soak if Tom wants one):
 
 ```sh
 sudo bootctl set-default ""     # loader.conf's default, the 7.4-rc6 generation, governs
-sudo bootctl status | grep -E 'Default Entry|OneShot Entry'   # expect nothing
+sudo cat /sys/firmware/efi/efivars/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f 2>/dev/null | wc -c   # 0
 ```
 
 Then merge the pull request with a merge commit, not squash or rebase. That
@@ -286,9 +314,10 @@ boot with `journalctl -b -1` (the journal is persistent).
   (`strix-halo-mes-firmware`), `r8169` (the only wired link), NVMe/ext4,
   the NFS client, USB4/Thunderbolt power delivery
   (`docs/usb4-pd-wedge-2026-08-21.md`), or KVM for microVMs.
-- `iommu=pt` puts the IOMMU in the path of every device. Halogen credits
-  `amd_iommu=off` with 13–16% more GPU prefill; that figure is declared, not
-  measured here. Benchmark before and after if prefill speed matters.
+- `iommu=pt` turns the IOMMU on for every device. The `npu/strix-xdna`
+  branch's notes (`docs/npu-enable.md` there) cite Halogen crediting
+  `amd_iommu=off` with 13–16% more GPU prefill. Nobody has measured that
+  figure here. Benchmark before and after if prefill speed matters.
 - An early hang before systemd runs is caught only if the TCO keeps counting
   through the firmware reset (`watchdog.stop_on_reboot=0`). That is
   unverified on this INSYDE firmware. Otherwise the box needs a manual power
