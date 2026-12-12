@@ -7,8 +7,9 @@ halo) to linux 7.4 rc6". The kernel is `linuxPackages_testing` from a new held
 input, `nixpkgs-kernel-coordinator` (nixpkgs 9aa2ed1c, the
 nixos-unstable-small revision `nixpkgs-fresh` was locked at; cache.nixos.org
 serves its 7.4-rc6 out, modules and dev outputs). `nixpkgs-kernel` keeps the
-NAS, the client and strix-worker on 7.3.4, and their system derivations do
-not change. `myStrixCompute.npu.enable` (`modules/strix-npu.nix`, coordinator
+NAS, the client and strix-worker on 7.3.4. The NAS's and strix-worker's system
+derivations do not change; the client's changes only through the payload that
+copies the whole flake source, as on any commit. `myStrixCompute.npu.enable` (`modules/strix-npu.nix`, coordinator
 only) replaces `amd_iommu=off` with `iommu=pt` and drops the `amdxdna`
 blacklist, because the driver refuses to probe without an IOMMU group. This
 reverses the 2026-08-29 decommission for the kernel driver on this host only,
