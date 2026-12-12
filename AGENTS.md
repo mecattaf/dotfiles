@@ -1,4 +1,4 @@
-**strix-coordinator on Linux 7.4-rc6 with its NPU (Tom, 2026-12-12).** Tom:
+**strix-coordinator on Linux 7.4-rc6 with its NPU (Tom, 2026-12-12, #865).** Tom:
 "npu enablement can be realized by bumping on the strix halo (and only the
 strix halo) to linux 7.4 rc6". strix-coordinator alone selects
 `linuxPackages_testing` (7.4-rc6) from its own held input

@@ -17,7 +17,7 @@ plane, FastFlowLM and `flm` stay off, and no user-space NPU runtime is added.
 Linux 7.3.4 already carries the driver and this device's ID, so 7.4-rc6 is
 Tom's choice of driver, not a measured requirement; whether the NPU binds is
 measured at the supervised reboot that makes this live
-(`docs/strix-coordinator-linux-7.4-rc6.md`).
+(`docs/strix-coordinator-linux-7.4-rc6.md`) (#865).
 
 2026-12-08 OpenCode is held at 1.19.6 while the rest of `llm-agents` rolls.
 The hold is a second, fixed llm-agents input (`llm-agents-opencode`, revision
