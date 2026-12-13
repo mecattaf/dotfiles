@@ -1,0 +1,41 @@
+# Imagine Music PoC routes. {args[0]} is the static player directory.
+# The Caddy process needs NAVIDROME_USER and NAVIDROME_PASSWORD in its environment.
+route /imagine* {
+	@imagine_api {
+		method GET HEAD
+		path /imagine/rest/ping /imagine/rest/getPlaylists /imagine/rest/getPlaylist /imagine/rest/getCoverArt /imagine/rest/stream
+		# Unauthenticated read access: LAN and loopback only.
+		remote_ip 10.42.0.0/24 127.0.0.1/32 ::1/128
+	}
+	handle @imagine_api {
+		# Keep API requests out of every access log.
+		log_skip
+		uri strip_prefix /imagine
+		# No -u/-p deletes: Caddy applies deletes after sets and would drop the injected values.
+		uri query {
+			-t
+			-s
+			-apiKey
+			-jwt
+			# Runtime {env.*}, not parse-time {$..}: the secret never enters the adapted config.
+			u {env.NAVIDROME_USER}
+			p {env.NAVIDROME_PASSWORD}
+			v 1.16.1
+			c imagine-music
+			f json
+		}
+		reverse_proxy 127.0.0.1:4533 {
+			header_down -Set-Cookie
+		}
+	}
+	handle /imagine/rest/* {
+		respond 404
+	}
+	handle {
+		redir /imagine /imagine/ 308
+		uri strip_prefix /imagine
+		root * {args[0]}
+		header Cache-Control no-cache
+		file_server
+	}
+}

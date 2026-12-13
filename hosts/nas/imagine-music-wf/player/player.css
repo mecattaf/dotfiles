@@ -1,0 +1,70 @@
+/* Tokens copied from the Nov 22 visual study (journal/2026/11/22/design-pass-today/
+   pages/music/index.html :root). Sharing them with the Imagine shell
+   (shells/imagine-kit/src/styles.ts) is deferred. */
+:root {
+  --bg: #141312; --panel: #1c1b19; --fg: #ebe8e2; --soft: #aaa59c; --faint: #7d786f;
+  --line: #33312d; --mark: #c9b38a; --ok: #9db89a; --warn: #d99a6c;
+  --body: "Inter", system-ui, sans-serif;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --mono: ui-monospace, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --fg: #1d1b18; --soft: #5a564e; --faint: #8a857b;
+    --line: #d9d5cb; --mark: #7a6230; --ok: #3f6b3b; --warn: #a85a24;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template-rows: auto 1fr auto;
+  background: var(--bg); color: var(--fg);
+  font: 14px/1.4 var(--body); overflow: hidden;
+}
+.soft { color: var(--soft); }
+button { font: inherit; color: var(--fg); background: none; border: 1px solid var(--line);
+  border-radius: 999px; min-width: 36px; height: 36px; cursor: pointer; }
+button:hover { border-color: var(--mark); }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
+
+#head { display: flex; gap: 20px; align-items: flex-end; padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--line); }
+#head-cover { width: 96px; height: 96px; border-radius: 8px; object-fit: cover; background: var(--panel); }
+#head-cover:not([src]) { visibility: hidden; }
+#head-name { margin: 0; font: 600 32px/1.1 var(--display); letter-spacing: -0.02em; }
+#head-count { margin: 6px 0 0; }
+
+main { min-height: 0; overflow: auto; }
+.status { margin: 24px; color: var(--soft); }
+.status:empty { display: none; }
+.status button { margin-left: 12px; padding: 0 16px; border-radius: 8px; }
+
+#list { list-style: none; margin: 0; padding: 4px 12px; outline: none; }
+.row { display: grid; grid-template-columns: 14px 32px minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr) 52px;
+  gap: 12px; align-items: center; padding: 5px 8px; border-bottom: 1px solid var(--line);
+  border-radius: 6px; cursor: default; }
+.row img { width: 32px; height: 32px; border-radius: 4px; object-fit: cover; background: var(--panel); }
+.row .t { font-weight: 500; }
+.row .t, .row .a, .row .b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .a, .row .b { color: var(--soft); }
+.row .d, .time { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--soft); text-align: right; }
+.row .mk { color: var(--mark); font-size: 10px; visibility: hidden; }
+.row[aria-current="true"] .mk { visibility: visible; }
+.row[aria-current="true"] .t { color: var(--mark); }
+.row[aria-selected="true"] { background: var(--panel); }
+#list:focus-visible .row[aria-selected="true"] { outline: 2px solid var(--mark); outline-offset: -2px; }
+.row.cant { opacity: .5; }
+.row.cant .t { text-decoration: line-through; color: var(--faint); }
+.row.cant .d::before { content: "can't play  "; color: var(--warn); font-family: var(--body); }
+
+#foot { display: grid; grid-template-columns: 48px minmax(120px, 1fr) auto auto minmax(120px, 2fr) auto;
+  gap: 12px; align-items: center; padding: 10px 24px; background: var(--panel);
+  border-top: 1px solid var(--line); }
+#np-cover { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--bg); }
+#np-cover:not([src]) { visibility: hidden; }
+.np-text { min-width: 0; }
+.np-title { font: 500 15px var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transport { display: flex; gap: 8px; }
+#seek { width: 100%; accent-color: var(--mark); }

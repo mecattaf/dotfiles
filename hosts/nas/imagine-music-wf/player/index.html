@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imagine Music</title>
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<header id="head">
+  <img id="head-cover" alt="" width="96" height="96">
+  <div class="head-text">
+    <h1 id="head-name">Loading…</h1>
+    <p id="head-count" class="soft"></p>
+  </div>
+</header>
+<main>
+  <p id="status" class="status" role="status"></p>
+  <ol id="list" tabindex="0" role="listbox" aria-label="Tracks" hidden></ol>
+</main>
+<footer id="foot">
+  <img id="np-cover" alt="" width="48" height="48">
+  <div class="np-text">
+    <div id="np-title" class="np-title">Nothing playing</div>
+    <div id="np-artist" class="soft"></div>
+  </div>
+  <div class="transport">
+    <button id="prev" type="button" aria-label="Previous">&#9198;&#xFE0E;</button>
+    <button id="play" type="button" aria-label="Play">&#9654;&#xFE0E;</button>
+    <button id="next" type="button" aria-label="Next">&#9197;&#xFE0E;</button>
+  </div>
+  <span id="elapsed" class="time">0:00</span>
+  <input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Seek">
+  <span id="total" class="time">0:00</span>
+</footer>
+<audio id="audio" preload="metadata"></audio>
+<script src="player.js"></script>
+</body>
+</html>

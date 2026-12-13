@@ -1,0 +1,16 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	log default {
+		exclude http.handlers.reverse_proxy
+	}
+}
+http://127.0.0.1:{$IMAGINE_MUSIC_WF_PORT:8751} {
+	bind 127.0.0.1
+	log {
+		output file {$IMAGINE_MUSIC_WF_LOG:/tmp/imagine-music-wf/run/access.log}
+	}
+	import routes.caddy {$IMAGINE_MUSIC_WF_ROOT}
+	respond 404
+}

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Usage: stage start|stop|status|url   (env: IMAGINE_MUSIC_WF_UNIT, IMAGINE_MUSIC_WF_PORT)
+# Transient user-level Caddy serving the Imagine Music PoC on 127.0.0.1:<port> (default 8751).
+# Reach it from a client: ssh -N -L 127.0.0.1:8751:127.0.0.1:8751 nas
+set -euo pipefail
+dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+unit=${IMAGINE_MUSIC_WF_UNIT:-imagine-music-wf}
+port=${IMAGINE_MUSIC_WF_PORT:-8751}
+run=/tmp/imagine-music-wf/run
+[ "$port" != 8740 ] || { echo "port 8740 belongs to another session" >&2; exit 2; }
+case "${1:-}" in
+start)
+  if systemctl --user is-active --quiet "$unit"; then echo "$unit already active"; exit 0; fi
+  caddy=$(systemctl show caddy.service -p ExecStart --value | grep -o '/nix/store/[^ ;]*/bin/caddy' | head -n1)
+  [ -x "$caddy" ] || { echo "caddy binary not found" >&2; exit 1; }
+  mkdir -p "$run"
+  systemd-run --user --unit="$unit" --collect \
+    -p EnvironmentFile=/run/agenix/navidrome-credentials \
+    -E IMAGINE_MUSIC_WF_ROOT="$dir/player" \
+    -E IMAGINE_MUSIC_WF_PORT="$port" \
+    -E IMAGINE_MUSIC_WF_LOG="$run/access.log" \
+    -E XDG_DATA_HOME="$run/data" \
+    -E XDG_CONFIG_HOME="$run/config" \
+    "$caddy" run --config "$dir/staging.Caddyfile" --adapter caddyfile
+  ;;
+stop) systemctl --user stop "$unit" ;;
+status) systemctl --user status "$unit" --no-pager ;;
+url) echo "http://127.0.0.1:$port/imagine/" ;;
+*) echo "usage: stage start|stop|status|url" >&2; exit 2 ;;
+esac
