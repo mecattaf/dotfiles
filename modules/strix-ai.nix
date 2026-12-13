@@ -7,18 +7,19 @@
 #
 # Source split (deliberate, after inspecting both upstreams at their 2026-07-21
 # heads):
-#   * nix-amd-ai supplies the uniform hardware.amd-npu/FastFlowLM plane and
-#     stable-diffusion-cpp-rocm, which hellas does not package.
+#   * nix-amd-ai supplies the hardware.amd-npu/FastFlowLM plane (off since
+#     2026-08-29) and stable-diffusion-cpp-rocm, which hellas does not package.
 #   * nix-strix-halo supplies every other GPU/runtime package below: the
 #     llama.cpp ROCm and Vulkan builds an operator serves the small GGUF
 #     artifacts with by hand, amdtop, and the MES firmware. The big model is
 #     served separately by the native Gufo engine (modules/gufo.nix).
 #
-# XRT is intentionally absent here. hardware.amd-npu already composes and exports
-# nix-amd-ai's XRT + amdxdna plugin on strix. Hellas currently pins the exact
-# same upstream commits, and putting both implementations in the system profile
-# would collide. They are not imported or re-exported: all NPU components have one
-# source of truth, the already-live nix-amd-ai module.
+# XRT is intentionally absent here, and no system XRT is installed. The
+# nix-amd-ai plane that would export its XRT + amdxdna plugin stays off
+# (modules/strix.nix); strix-coordinator's NPU (modules/strix-npu.nix) is the
+# kernel driver, and Gufo's own package links XRT with the amdxdna plugin
+# (lib/gufo/libgufo_npu_xrt.so). Hellas pins the same upstream commits as
+# nix-amd-ai; putting two implementations in the system profile would collide.
 let
   system = pkgs.stdenv.hostPlatform.system;
   amdAi = inputs.nix-amd-ai.packages.${system};
@@ -46,8 +47,8 @@ let
   stableDiffusionRocmCommands = commandsOnly "strix-stable-diffusion-cpp-rocm-commands" amdAi.stable-diffusion-cpp-rocm;
 in
 {
-  # User-facing engines and launchers. FLM is not repeated here: the
-  # hardware.amd-npu module already provides it.
+  # User-facing engines and launchers. FLM is not installed: the
+  # hardware.amd-npu plane that carried it stays off (modules/strix.nix).
   environment.systemPackages = [
     llamaRocmCommands
     llamaVulkanCommands

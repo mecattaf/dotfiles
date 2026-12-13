@@ -41,9 +41,12 @@ assert
   ];
 assert c.users.users.tom.linger;
 assert c.zramSwap.memoryMax == 10 * 1024 * 1024 * 1024;
+# The NAS runs the held fleet kernel (nixpkgs-kernel, 7.3.4) with the client;
+# since 2026-12-12 strix-coordinator alone runs 7.4-rc6 from its own input.
 assert
   c.boot.kernelPackages.kernel.version
-  == self.nixosConfigurations.strix-coordinator.config.boot.kernelPackages.kernel.version;
+  == self.nixosConfigurations.client.config.boot.kernelPackages.kernel.version;
+assert c.boot.kernelPackages.kernel.version != compute.boot.kernelPackages.kernel.version;
 assert h.home.enableNixpkgsReleaseCheck;
 assert h.home.version.release == "26.05";
 assert !h.rawDotfiles.inStore;

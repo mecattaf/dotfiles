@@ -1,5 +1,25 @@
 # DECISIONS
 
+2026-12-12 strix-coordinator, and only it, moves to Linux 7.4-rc6, and its
+XDNA2 NPU comes back through the in-tree driver. Tom, 2026-12-12: "npu
+enablement can be realized by bumping on the strix halo (and only the strix
+halo) to linux 7.4 rc6". The kernel is `linuxPackages_testing` from a new held
+input, `nixpkgs-kernel-coordinator` (nixpkgs 9aa2ed1c, the
+nixos-unstable-small revision `nixpkgs-fresh` was locked at; cache.nixos.org
+serves its 7.4-rc6 out, modules and dev outputs). `nixpkgs-kernel` keeps the
+NAS, the client and strix-worker on 7.3.4. The NAS's and strix-worker's system
+derivations do not change; the client's changes only through the payload that
+copies the whole flake source, as on any commit. `myStrixCompute.npu.enable` (`modules/strix-npu.nix`, coordinator
+only) replaces `amd_iommu=off` with `iommu=pt` and drops the `amdxdna`
+blacklist, because the driver refuses to probe without an IOMMU group. This
+reverses the 2026-08-29 decommission for the kernel driver on this host only,
+and the 2026-11-08 "never an RC" rule for this host only. The nix-amd-ai NPU
+plane, FastFlowLM and `flm` stay off, and no user-space NPU runtime is added.
+Linux 7.3.4 already carries the driver and this device's ID, so 7.4-rc6 is
+Tom's choice of driver, not a measured requirement; whether the NPU binds is
+measured at the supervised reboot that makes this live
+(`docs/strix-coordinator-linux-7.4-rc6.md`) (#865).
+
 2026-12-08 OpenCode is held at 1.19.6 while the rest of `llm-agents` rolls.
 The hold is a second, fixed llm-agents input (`llm-agents-opencode`, revision
 d70dfebd) and one overlay line in `flake.nix`. OpenCode 2.x removed `--pure`,

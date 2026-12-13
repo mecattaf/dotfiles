@@ -12,9 +12,9 @@
     # deploy keeps it as the only door Mesa/ROCm churn enters through, bumped
     # manually. Leaf point releases shouldn't have to wait on it.
     #
-    # It carried the kernel until 2026-12-08. The kernel now comes from
-    # nixpkgs-kernel below, so moving this input cannot move a kernel, an
-    # initrd or a module tree.
+    # It carried the kernel until 2026-12-08. The kernels now come from
+    # nixpkgs-kernel and nixpkgs-kernel-coordinator below, so moving this input
+    # cannot move a kernel, an initrd or a module tree.
     #
     # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
     # gated by the same core Hydra jobs, minus the big-channel test set that
@@ -27,16 +27,33 @@
     # rollingInputOverrides remains available to explicit fleet candidates.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
-    # nixpkgs-kernel — the kernel package set of every host, held (Tom,
-    # 2026-12-08: release and kernel bumps wait while package leaves move).
-    # It is the nixpkgs-fresh revision all three hosts booted linuxPackages_7_3
-    # 7.3.4 from. hosts/client/default.nix, modules/strix.nix and
-    # hosts/nas/kernel.nix select the kernel from it and from nowhere else.
+    # nixpkgs-kernel — the kernel package set of every PC host except
+    # strix-coordinator, held (Tom, 2026-12-08: release and kernel bumps wait
+    # while package leaves move). It is the nixpkgs-fresh revision all three
+    # hosts booted linuxPackages_7_3 7.3.4 from. hosts/client/default.nix,
+    # modules/strix.nix and hosts/nas/kernel.nix select the kernel from it and
+    # from nowhere else; strix-coordinator alone overrides modules/strix.nix
+    # with nixpkgs-kernel-coordinator below.
     # The URL names a revision, so `nix flake update` cannot move it. Never add
     # it to rollingInputOverrides. Moving it is a kernel change: edit this
     # revision, the lock and the held revision in checks.flake-lock together,
     # and take the result through a supervised reboot.
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/b8ce2154aa91238463c676b59f95d29c74c1f95d";
+
+    # nixpkgs-kernel-coordinator — strix-coordinator's kernel and no other
+    # host's: Linux 7.4-rc6 (linuxPackages_testing) for its XDNA2 NPU (Tom,
+    # 2026-12-12: "npu enablement can be realized by bumping on the strix
+    # halo (and only the strix halo) to linux 7.4 rc6"). It is the
+    # nixos-unstable-small revision nixpkgs-fresh was locked at that day;
+    # cache.nixos.org serves that kernel's out, modules and dev outputs.
+    # hosts/strix-coordinator/default.nix selects it. Held like
+    # nixpkgs-kernel: the URL names a revision, it is never in
+    # rollingInputOverrides, and moving it (an rc7, 7.4 final) is a kernel
+    # change of strix-coordinator: edit this revision, the lock and the held
+    # revision in checks.flake-lock together, update the version asserted in
+    # checks.fleet-connectivity, and take the result through a supervised
+    # reboot.
+    nixpkgs-kernel-coordinator.url = "github:NixOS/nixpkgs/9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea";
 
     # nixpkgs-stable — the NAS userspace base (issue #135 ruling).
     # Its kernel follows the fleet's current series from nixpkgs-kernel
@@ -216,11 +233,11 @@
       flake = false;
     };
 
-    # nix-amd-ai — the proven strix NPU plane (hardware.amd-npu: amdxdna,
+    # nix-amd-ai — the former strix NPU plane (hardware.amd-npu: amdxdna,
     # XRT plugin discovery, udev/memlock, FastFlowLM) plus the one accelerator
     # package nix-strix-halo does not expose: stable-diffusion-cpp-rocm.
-    # The strix consumes the NPU module and runs IOMMU in translated mode.
-    # Deliberately
+    # Its NPU plane stays disabled; strix-coordinator's NPU is the in-tree
+    # amdxdna driver with the IOMMU on (modules/strix-npu.nix). Deliberately
     # NO inputs.nixpkgs.follows — the overlay is built against its OWN pinned
     # nixpkgs so its Cachix (nix-amd-ai.cachix.org, substituter added in
     # modules/common.nix) serves prebuilt XRT/FastFlowLM instead of source builds.
@@ -231,11 +248,10 @@
     # (its ds4/vLLM/MLX outputs exist upstream but nothing here consumes them:
     # the resident model is served by Gufo). Consume its package
     # outputs directly rather than applying its global overlay: that preserves its
-    # own TheRock/Python provider graph and avoids replacing the already-live
-    # nix-amd-ai XRT/FastFlowLM pair. The two flakes currently pin identical XRT +
+    # own TheRock/Python provider graph. The two flakes pin identical XRT +
     # amdxdna revisions, so a second XRT in /run/current-system/sw would only create
-    # colliding binaries. All NPU components remain exclusively sourced from
-    # nix-amd-ai. No nixpkgs.follows: upstream's Hydra artifacts are keyed to its
+    # colliding binaries; neither is installed (the nix-amd-ai NPU plane is off,
+    # and Gufo links its own XRT). No nixpkgs.follows: upstream's Hydra artifacts are keyed to its
     # own nixpkgs and provider pins (cache configured in common.nix).
     nix-strix-halo.url = "github:hellas-ai/nix-strix-halo";
 
@@ -291,8 +307,8 @@
       # This is intentionally NOT the main nixpkgs input: kernel/Mesa remain behind
       # an explicit lock-file review. These inputs are isolated package catalogs or
       # accelerator flakes that carry their own nixpkgs/provider pins and caches.
-      # nixpkgs-kernel is never listed here: it is the held kernel
-      # (checks.fleet-connectivity asserts that).
+      # nixpkgs-kernel and nixpkgs-kernel-coordinator are never listed here:
+      # they are the held kernels (checks.fleet-connectivity asserts that).
       rollingInputOverrides = [
         {
           name = "nixpkgs-fresh";
@@ -799,11 +815,12 @@
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
         # A merge can produce duplicate keys that ordinary JSON readers hide.
-        # --held: the kernel input stays locked at the revision named here until
-        # a deliberate kernel change moves this line with the input URL.
+        # --held: each kernel input stays locked at the revision named here
+        # until a deliberate kernel change moves this line with the input URL.
         flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           python3 ${./tests/flake-lock/check.py} ${./flake.lock} \
-            --held nixpkgs-kernel=b8ce2154aa91238463c676b59f95d29c74c1f95d
+            --held nixpkgs-kernel=b8ce2154aa91238463c676b59f95d29c74c1f95d \
+            --held nixpkgs-kernel-coordinator=9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea
           touch "$out"
         '';
         ps4-installer = import ./tests/ps4-installer { inherit pkgs; };
@@ -2615,6 +2632,14 @@
 
             client = self.nixosConfigurations.client.config;
             heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_3.kernel;
+            coordinatorKernel =
+              inputs.nixpkgs-kernel-coordinator.legacyPackages.${system}.linuxPackages_testing.kernel;
+            kernelOf = name: self.nixosConfigurations.${name}.config.boot.kernelPackages.kernel;
+            # PC hosts boot a NixOS kernel; ps4-dummy boots its own psX kernel.
+            pcHosts = builtins.filter (name: self.nixosConfigurations.${name}.config.boot.kernel.enable) (
+              builtins.attrNames self.nixosConfigurations
+            );
+            heldKernelHosts = builtins.filter (name: name != "strix-coordinator") pcHosts;
             meshRegistry = import ./modules/mesh-registry.nix;
             # `worker` is spelled by concatenation throughout this check for one
             # narrow reason that SURVIVES its reinstatement: the ripgrep sweep at
@@ -2966,43 +2991,84 @@
           # These used to assert the NPU stack was PRESENT. The house style for
           # a removal is to flip them negative rather than delete them, so the
           # absence is locked in and a silent re-enable is a build failure.
+          # Since 2026-12-12 they guard the nix-amd-ai NPU plane (its XRT,
+          # FastFlowLM, memlock and udev policy) only: it stays off on both
+          # hosts. The NPU itself comes back below, by other means.
           assert !strix.hardware.amd-npu.enable;
           assert !strix.hardware.amd-npu.enableNPU;
+          assert !strixWorker.hardware.amd-npu.enable;
 
-          assert nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams;
+          # ── NPU enablement, 2026-12-12 (modules/strix-npu.nix) ───────────
+          # Tom moved strix-coordinator, and only it, to Linux 7.4-rc6 to
+          # enable its XDNA2 NPU. amdxdna refuses to probe without an IOMMU
+          # group ("Running without IOMMU not supported", aie2_init in
+          # 7.4-rc6) and binds each client through IOMMU SVA, so the
+          # coordinator boots with the IOMMU on in passthrough mode and the
+          # in-tree driver unblacklisted. `amd_iommu=on` is no option of 7.3
+          # or 7.4 (parse_amd_iommu_options prints "Unknown option").
+          assert strix.myStrixCompute.npu.enable;
+          assert nixpkgs.lib.elem "iommu=pt" strix.boot.kernelParams;
+          assert !(nixpkgs.lib.elem "amd_iommu=off" strix.boot.kernelParams);
           assert !(nixpkgs.lib.elem "amd_iommu=on" strix.boot.kernelParams);
+          assert !(nixpkgs.lib.elem "amdxdna" strix.boot.blacklistedKernelModules);
+          # Device access: systemd's own udev rule makes /dev/accel/accel*
+          # group render, mode 0666. Gufo reaches the NPU from llama-swap's
+          # dynamic user, which must keep the render group, unlimited locked
+          # memory and no device policy.
+          assert builtins.elem "render" strix.systemd.services.llama-swap.serviceConfig.SupplementaryGroups;
+          assert strix.systemd.services.llama-swap.serviceConfig.LimitMEMLOCK == "infinity";
+          assert !(strix.systemd.services.llama-swap.serviceConfig.PrivateDevices or false);
+          assert !(strix.systemd.services.llama-swap.serviceConfig ? DevicePolicy);
+          assert !(strix.systemd.services.llama-swap.serviceConfig ? DeviceAllow);
+          # The dormant worker keeps the decommissioned settings.
+          assert !strixWorker.myStrixCompute.npu.enable;
+          assert nixpkgs.lib.elem "amd_iommu=off" strixWorker.boot.kernelParams;
+          assert !(nixpkgs.lib.elem "iommu=pt" strixWorker.boot.kernelParams);
+          assert nixpkgs.lib.elem "amdxdna" strixWorker.boot.blacklistedKernelModules;
 
           # #244 checklist: sp5100_tco must stay armed through the reboot
           # transition, which is exactly when a wedged box needs it.
           assert nixpkgs.lib.elem "watchdog.stop_on_reboot=0" strix.boot.kernelParams;
 
-          # PC fleet hosts follow Linux 7.3, including the NAS's stable userspace.
-          # PS4 externally boots its pinned psX kernel, never this PC kernel.
-          # Compare major.minor so point releases pass but 7.30 cannot match.
-          assert builtins.all
-            (host: nixpkgs.lib.versions.majorMinor host.config.boot.kernelPackages.kernel.version == "7.3")
-            (
-              builtins.filter (host: host.config.boot.kernel.enable) (
-                builtins.attrValues self.nixosConfigurations
-              )
-            );
-          # Only the PS4 host is outside the hold. A PC host that turned
-          # boot.kernel.enable off would otherwise skip both kernel checks.
+          # PC fleet hosts other than strix-coordinator follow Linux 7.3,
+          # including the NAS's stable userspace; strix-coordinator alone runs
+          # Linux 7.4-rc6 (Tom, 2026-12-12). PS4 externally boots its pinned
+          # psX kernel, never a PC kernel. Compare major.minor so point
+          # releases pass but 7.30 cannot match.
+          assert
+            heldKernelHosts == [
+              "client"
+              "nas"
+              "strix-worker"
+            ];
+          assert builtins.all (
+            name: nixpkgs.lib.versions.majorMinor (kernelOf name).version == "7.3"
+          ) heldKernelHosts;
+          # Only the PS4 host is outside both holds. A PC host that turned
+          # boot.kernel.enable off would otherwise skip every kernel check.
           assert
             builtins.filter (name: !self.nixosConfigurations.${name}.config.boot.kernel.enable) (
               builtins.attrNames self.nixosConfigurations
             ) == [ "ps4-dummy" ];
-          # The kernel is held (Tom, 2026-12-08): every PC host builds exactly
-          # the kernel derivation of the nixpkgs-kernel input, Linux 7.3.4, and
-          # no fleet candidate may re-resolve that input. A kernel that reaches
-          # a host from nixpkgs-fresh or a base set fails here.
-          assert builtins.all (host: host.config.boot.kernelPackages.kernel.drvPath == heldKernel.drvPath) (
-            builtins.filter (host: host.config.boot.kernel.enable) (
-              builtins.attrValues self.nixosConfigurations
-            )
-          );
+          # The kernels are held (Tom, 2026-12-08; coordinator exception
+          # 2026-12-12). The NAS, the client and strix-worker build exactly the
+          # kernel derivation of the nixpkgs-kernel input, Linux 7.3.4;
+          # strix-coordinator builds exactly the linuxPackages_testing kernel
+          # of the nixpkgs-kernel-coordinator input, Linux 7.4-rc6. No fleet
+          # candidate may re-resolve either input. A kernel that reaches a host
+          # from nixpkgs-fresh, a base set or the other held input fails here.
+          assert builtins.all (name: (kernelOf name).drvPath == heldKernel.drvPath) heldKernelHosts;
           assert heldKernel.version == "7.3.4";
-          assert !(builtins.any (override: override.name == "nixpkgs-kernel") rollingInputOverrides);
+          assert (kernelOf "strix-coordinator").drvPath == coordinatorKernel.drvPath;
+          assert coordinatorKernel.version == "7.4-rc6";
+          assert
+            !(builtins.any (
+              override:
+              builtins.elem override.name [
+                "nixpkgs-kernel"
+                "nixpkgs-kernel-coordinator"
+              ]
+            ) rollingInputOverrides);
 
           # `assert !{strix,worker}.services.npu-llm.enable` stood here
           # until 2026-08-31 (#270): with modules/npu-llm.nix deleted the
