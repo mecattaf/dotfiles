@@ -89,6 +89,8 @@ in
   ++ lib.optionals isSeat [
     ./client-apps.nix
     ./theme.nix
+    # Draft: declares services.pods-linux, off by default (docs/pods-linux.md).
+    ./pods-linux.nix
   ];
 
   home.username = "tom";
