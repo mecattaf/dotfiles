@@ -21,6 +21,18 @@ in
 {
   options.mySecrets.enable = lib.mkEnableOption "agenix secret delivery on this host";
 
+  # Tom's consent to metered Cloudflare Workers AI calls (2026-12-10). The
+  # account is on Workers Paid, which bills every neuron past the free 10,000 a
+  # day, and Cloudflare offers no Workers AI cap or off switch there: one
+  # evening of dsh lane packets (26 Nov) became the account's first bill. Off,
+  # the token is not decrypted on any host, so `DSH_ROUTE=cloudflare` fails
+  # MISSING_CREDENTIAL before any request and `seats` shows "no key on this
+  # host"; the route, its models and the account id stay. On is a reviewed
+  # change to the host config, never a per-run flag an agent could pass.
+  options.mySecrets.cloudflareWorkersAi.enable = lib.mkEnableOption ''
+    delivery of the metered Cloudflare Workers AI token to the dsh wrapper
+    (Tom's consent to Workers AI charges past 10,000 neurons a day)'';
+
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       # (claude-credentials — the Claude Code OAuth token seeded into
@@ -178,9 +190,10 @@ in
 
       # dsh free-lane provider keys (docs/free-lanes.md): 3 Gemini AI Studio
       # keys (3 Google accounts), 4 OpenCode Zen console keys (4 orgs), and
-      # since issue 687: 3 Groq, 3 Mistral, 5 Cohere, 1 NVIDIA, 1 Cloudflare
-      # Workers AI token with the account id it belongs to (an identifier,
-      # kept at the same tier), 1 Hugging Face inference token (distinct from
+      # since issue 687: 3 Groq, 3 Mistral, 5 Cohere, 1 NVIDIA, the Cloudflare
+      # account id (an identifier, kept at the same tier; its Workers AI token
+      # is metered and declared below only with consent), 1 Hugging Face
+      # inference token (distinct from
       # huggingface-token above, which library-fetch reads), 1 Cerebras,
       # 1 Vercel AI Gateway, and 1 Grok key that is stored only (xAI rejects
       # it as an API key; Tom keeps it; nothing reads it). Delivered
@@ -209,7 +222,6 @@ in
               ++ map (n: "cohere-api-key-${toString n}") (lib.range 1 5)
               ++ [
                 "nvidia-api-key-1"
-                "cloudflare-workers-ai-token-1"
                 "cloudflare-account-id"
                 "huggingface-inference-token-1"
                 "cerebras-api-key-1"
@@ -218,6 +230,17 @@ in
               ]
             )
         );
+      })
+
+      # Cloudflare Workers AI token: metered, delivered only with Tom's consent
+      # (mySecrets.cloudflareWorkersAi.enable above). Read like the lanes above.
+      (lib.mkIf (config.myFleet.has "brain" && cfg.cloudflareWorkersAi.enable) {
+        age.secrets.cloudflare-workers-ai-token-1 = {
+          file = ../secrets/cloudflare-workers-ai-token-1.age;
+          owner = "tom";
+          group = "users";
+          mode = "400";
+        };
       })
 
       # SubQ (paid API, four accounts; read like the dsh lanes above). Each
