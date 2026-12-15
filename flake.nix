@@ -216,14 +216,14 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Head of upstream's `stable` branch (2026-12-08): the newest main whose
+    # Head of upstream's `stable` branch (2026-12-15): the newest main whose
     # engine-pin.nix picks the official (optimised) engine build, because
     # engine-official.nix and engine-release.nix carry the same identity.
     # A main revision where they differ would select the DCHECK build. The
     # upstream flake selects the matching SDK and prebuilt engine together.
     # Moving this pin changes the engine: it takes effect only in a fresh
     # physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/a9f73782d233597f85e4e3958b944eb0c50773d2";
+    domicile.url = "github:cprussin/domicile/6158698c1501b93c6d9d0dedb0e840b6018c49c2";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
