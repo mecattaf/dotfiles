@@ -18,7 +18,10 @@ USER=$(id -un)
 export HOME="$root/home" USER
 export XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data" XDG_CACHE_HOME="$root/cache"
 unset __HM_SESS_VARS_SOURCED SCHEDULED_INBOX HM_FIXTURE_HOME HM_FIXTURE_SHELL XDG_RUNTIME_DIR
-mkdir -p "$HOME" "$XDG_CONFIG_HOME/fish/conf.d" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+mkdir -p "$HOME/.local/bin" "$XDG_CONFIG_HOME/fish/conf.d" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+# Model a helper delivered by home.file.".local/bin", outside the inherited
+# systemd PATH. Only command lookup is exercised; no editor or live core runs.
+ln -s "$(type -P true)" "$HOME/.local/bin/nvim-remote"
 
 per_user="$root/profiles/per-user/$USER/etc/profile.d/hm-session-vars.sh"
 fallback="$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
@@ -60,6 +63,8 @@ expect "bash -l, per-user first" "/per-user/inbox|$HOME/inbox|/run/x|path" "$(ba
 # fish skips PATH and the value it cannot expand.
 expect "fish -c, per-user first" "/per-user/inbox|$HOME/inbox||" "$(fish -c "$fish_probe")"
 expect "fish -c is silent" "" "$(fish -c true 2>&1)"
+expect "non-login fish finds declared helpers" "$HOME/.local/bin/nvim-remote" "$(fish -c 'command -s nvim-remote')"
+expect "inherited session guard still exposes helpers" "$HOME/.local/bin/nvim-remote" "$(__HM_SESS_VARS_SOURCED=1 fish -c 'command -s nvim-remote')"
 
 rm "$per_user"
 expect "bash -l, fallback" "/fallback/inbox|$HOME/inbox|/run/x|path" "$(bash -lc "$probe")"
