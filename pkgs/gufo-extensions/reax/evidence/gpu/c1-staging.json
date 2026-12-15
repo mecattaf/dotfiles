@@ -1,0 +1,86 @@
+{
+ "schema": "reax-c1-staging/1",
+ "host": "strix-coordinator",
+ "gpu_used": false,
+ "deleted_local_files": [
+  {
+   "path": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf",
+   "bytes": 61418677184,
+   "sha256_local": "aed55492dbcf11a88170ee16f5efbe4e716a41168c2346c48ab73f8a1b7ab964",
+   "sha256_library": "aed55492dbcf11a88170ee16f5efbe4e716a41168c2346c48ab73f8a1b7ab964",
+   "library_path": "/mnt/library/weights/reax-utopia-native-reference/utopia-BF16-f32readout.gguf",
+   "match": true
+  },
+  {
+   "path": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf",
+   "bytes": 51270712160,
+   "sha256_local": "2e4dff2a601f5925f55fde9d43b2bcc58b70e51abe6073ed22dc1df5aa64de97",
+   "sha256_library": "2e4dff2a601f5925f55fde9d43b2bcc58b70e51abe6073ed22dc1df5aa64de97",
+   "library_path": "/mnt/library/weights/reax-d3u-native-reference/d3-ultra-BF16-f32readout.gguf",
+   "match": true
+  }
+ ],
+ "deletion_precheck": "no open fds in /proc/*/fd for either file; running G2b job used component-utopia-q8.json (NFS Q8)",
+ "kept": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf (sha256 2041fc82... per karpo-archive.json, not recomputed)",
+ "note_profiles_now_dangling": [
+  "component-utopia-reference.json",
+  "component-d3u-reference.json",
+  "local-reference.json",
+  "local-d3-q8.json (utopia BF16)"
+ ],
+ "staged_q8": [
+  {
+   "path": "/tmp/reax-model-prep/utopia-Q8_0-f32readout.gguf",
+   "bytes": 33962369984,
+   "sha256": "1de8c2aced2b69669c227ff8288d37ba4bce0a95da71c76571204aec122a12de",
+   "matches": "preparation/utopia-q8-archive.json"
+  },
+  {
+   "path": "/tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf",
+   "bytes": 29879761760,
+   "sha256": "26fddf36dc00aba8396e6db7e74997cb5da4fcd2d23b95cbbd03756f9e204b6b",
+   "matches": "preparation/d3-q8-archive.json"
+  }
+ ],
+ "profiles": [
+  "/tmp/reax-gpu-qualification/profiles/component-utopia-q8-local.json",
+  "/tmp/reax-gpu-qualification/profiles/component-d3u-q8-local.json",
+  "/tmp/reax-gpu-qualification/profiles/local-ud-q8-local.json"
+ ],
+ "release_dir": "/tmp/reax-release/REAX-1.4",
+ "part_karpo": {
+  "files": 15,
+  "two_shards_plus_small_files": true,
+  "verified_sha256_against": "preparation/library-fetch-manifest.json",
+  "all_match": true,
+  "bytes_total": 20484816720
+ },
+ "root_files_verified": [
+  "LICENSE",
+  "NOTICE",
+  "ATTRIBUTION.md",
+  "UPSTREAMS.json"
+ ],
+ "free_space": {
+  "start_bytes": 46096650240,
+  "start_gib": 42.9,
+  "min_seen_bytes": 46096650240,
+  "min_seen_note": "minimum was the start; deleting the BF16 files raised it to 158786125824, copies brought it down to 68.1 GiB at the lowest after that",
+  "end_bytes": 73077805056,
+  "end_gib": 68.06,
+  "requirement_70GB_decimal_met": true,
+  "requirement_70GiB_met": false
+ },
+ "manifests": {
+  "utopia-q8": {
+   "tensors": 834
+  },
+  "d3u-q8": {
+   "tensors": 851
+  },
+  "karpo-dequant": {
+   "tensors": 834
+  },
+  "header_counts_match": true
+ }
+}

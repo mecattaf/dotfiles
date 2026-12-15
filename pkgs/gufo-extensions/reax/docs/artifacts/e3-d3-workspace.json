@@ -1,0 +1,146 @@
+{
+ "step": "e3-d3-workspace",
+ "package": "E3",
+ "kind": "dev bitwise/microbench check, not a measurement of record",
+ "gpu_used": true,
+ "qualified": false,
+ "branch": "reax/e3-d3-workspace",
+ "base": "93d054e5 (origin/prep/reax-native-gufo)",
+ "engine_commits": [
+  "527aea04",
+  "44b6be33",
+  "da2e4277"
+ ],
+ "module_asbuilt": {
+  "dir": "<host-path>",
+  "so_sha256": "97f51b772197ea3122c5fc98c82d553967230da6e478e5e8f1f8114faff8d49f"
+ },
+ "module_e3": {
+  "dir": "<host-path>",
+  "so_sha256_pset8k_job": "2df8f9f5b3d75e595937fad347b6e8f5c31fba04286080e188f92f75eb00bb7c (527aea04+44b6be33)",
+  "so_sha256_growth_job": "51c29559f4efade517535fff3104488c7fafa881f0ffea88e3e64ff6c98145b1 (+da2e4277)",
+  "member": "evidence/gpu/e3-member-test.patch applied, not committed"
+ },
+ "profile": {
+  "path": "<host-path>",
+  "precision": "sequential-d3-q8_0-candidate",
+  "weights": "<host-path>",
+  "weights_sha256": "26fddf36dc00aba8396e6db7e74997cb5da4fcd2d23b95cbbd03756f9e204b6b"
+ },
+ "gufo": "<store>/gufo-0.41.0/bin/gufo",
+ "payloads": "preparation/gpu/payloads/wp/{e3_d3_workspace.sh,e3_driver.py,e3_analyze.py,e3_synth.py}",
+ "transient_gtt_definition": "GTT (mem_info_gtt_used) after a phase minus GTT after the weights load and before the first request; the E3 member loads weights eagerly and the driver waits until GTT is stable.",
+ "timing_note": "2.37 s is G2's D3 BF16 reference steady mean at context 8192. The local BF16 D3 file is gone (C1), so both modules ran the Q8 component profile in the same job; the E3 module is also compared with the as-built module directly.",
+ "cpu_test": [
+  "PassBytes: 8192 -> 2540175360 (2.3657 GiB), 24576 -> 7613710336 (7.0908 GiB), 32768 -> 9294708736 (8.6564 GiB), 100000 -> 23111794688 (21.5245 GiB; one-piece feed-forward would be 28.8703 GiB)",
+  "slope 309664 B/row up to 24576, 205216 B/row beyond",
+  "d3_pass_test: all checks passed"
+ ],
+ "acceptance": [
+  {
+   "criterion": "All 44 P-set rows through <profile-id> bitwise equal to the as-built outputs",
+   "met": "yes",
+   "evidence": "pset8k: 44/44 equal (answers and part probabilities), different [], errors []"
+  },
+  {
+   "criterion": "Request time at context 8192 within 5% of 2.37 s",
+   "met": "yes",
+   "evidence": "E3 steady mean 2.2011 s (44 rows, first excluded, D3 Q8 local); as-built same job 2.2653 s; ratio to 2.37 s 0.9287; to as-built 0.9717"
+  },
+  {
+   "criterion": "(extra) PassBytes(8192) against the measured transient GTT",
+   "met": "yes",
+   "evidence": "PassBytes(8192) 2540175360 B; transient GTT 2554339328 B (after:pset minus weights-loaded); deviation 0.555%"
+  }
+ ],
+ "jobs": {
+  "pset8k": {
+   "dir": "<host-path>",
+   "mode": "pset8k",
+   "baseline": "<host-path>",
+   "bitwise": {
+    "pset": {
+     "compared": 44,
+     "equal": 44,
+     "different": [],
+     "missing": [],
+     "errors": []
+    }
+   },
+   "resident": {
+    "engine_loads": [
+     1
+    ],
+    "workspace_reserves_final": 1,
+    "capacity_by_phase": {
+     "pset": [
+      8192
+     ]
+    },
+    "resident_bytes": 29863520256
+   },
+   "timing": {
+    "asbuilt": {
+     "requests": 44,
+     "first_wall_s": 8.8286,
+     "steady_mean_wall_s": 2.2653,
+     "steady_mean_decision_s": 2.2649,
+     "all_mean_decision_s": 2.4096
+    },
+    "e3:pset": {
+     "requests": 44,
+     "first_wall_s": 3.303,
+     "steady_mean_wall_s": 2.2011,
+     "steady_mean_decision_s": null,
+     "all_mean_decision_s": null
+    },
+    "e3_process_decision": {
+     "requests": 44,
+     "first_wall_s": 3.303,
+     "steady_mean_wall_s": 2.2011,
+     "steady_mean_decision_s": 2.2007,
+     "all_mean_decision_s": 2.2257
+    }
+   },
+   "memory": {
+    "events_gib": {
+     "start": 0.0161,
+     "weights-loaded": 28.5961,
+     "before:pset": 28.5961,
+     "after:pset": 30.975,
+     "exit": 0.0161
+    },
+    "weights_gtt_bytes": 30704812032,
+    "resident_bytes": 29863520256,
+    "pass_vs_gtt": [
+     {
+      "phase": "pset",
+      "capacity_tokens": 8192,
+      "pass_bytes": 2540175360,
+      "pass_gib": 2.3657,
+      "transient_gtt_bytes": 2554339328,
+      "transient_gib": 2.3789,
+      "peak_transient_gib": 2.3789,
+      "pass_over_transient": 0.99445
+     }
+    ]
+   },
+   "memory_asbuilt_events_gib": {
+    "start": 0.0161,
+    "before:pset": 0.0161,
+    "after:pset": 30.973,
+    "exit": 0.0161
+   },
+   "status": {
+    "step": "e3-pset8k",
+    "rc": 0,
+    "started": "2026-12-10T15:19:32Z",
+    "ended": "2026-12-10T15:23:24Z",
+    "peak_gtt": 33259151360,
+    "min_avail_kib": 89929632,
+    "contention": false,
+    "note": "payload finished"
+   }
+  }
+ }
+}

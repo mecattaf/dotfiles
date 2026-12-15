@@ -1,0 +1,134 @@
+[
+{
+"catalog_id": 33,
+"coverage": "all",
+"n_questions": 16,
+"order": 0,
+"payload_sha256": "04c42f2e3dfb4a962cd2c39964076cdd47a597fcf3f8e9a9fafab39b4557e8fe",
+"proxy_tokens": 1783,
+"run_id": "33:SATA-Bench:SATA-Bench:test:340",
+"stratum": "m",
+"trace": true
+},
+{
+"catalog_id": 39,
+"coverage": "all",
+"n_questions": 12,
+"order": 1,
+"payload_sha256": "30402873d18033ae196c81bb0f0aa3efebcea86939b80abfc15d9fae319725ec",
+"proxy_tokens": 1091,
+"run_id": "39:FinEntity-entity-given:FinEntity:entity-given:0392",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 1,
+"coverage": "all",
+"n_questions": 10,
+"order": 2,
+"payload_sha256": "943bdca02373d0b6a358c6caa069c1ab79a4e7a9fc9e3b7756918543c72eb986",
+"proxy_tokens": 2693,
+"run_id": "1:BFCL-tool-selection:BFCL-tool-selection:live_multiple:live_multiple_102-43-0",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 56,
+"coverage": "all",
+"n_questions": 9,
+"order": 3,
+"payload_sha256": "8d6314807b2a52ba9875021a7fdd5b2df5b97ce1b89f3bc44171e414f1d526f5",
+"proxy_tokens": 690,
+"run_id": "calibration-v1:56:legit_1287",
+"stratum": "m",
+"trace": true
+},
+{
+"catalog_id": 40,
+"coverage": "all",
+"n_questions": 6,
+"order": 4,
+"payload_sha256": "ea4500ca22e409d8d30acdea994b1f3f532fe094281ead89c181a15720a53ad8",
+"proxy_tokens": 266,
+"run_id": "40:iSarcasmEval-B-En:iSarcasmEval-B-En:test:210",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 2,
+"coverage": "all",
+"n_questions": 6,
+"order": 5,
+"payload_sha256": "f3556137cd9cf36152c1fde8a5be89d4ec5628e73a18f3bf8d2676951413cb77",
+"proxy_tokens": 3324,
+"run_id": "2:ToolRet-retrieval:ToolRet-retrieval:toolace:toolACE_query_52:chunk1",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 6,
+"coverage": "all",
+"n_questions": 2,
+"order": 6,
+"payload_sha256": "844a99c8bc3411b9fe8d75443f8a8ff214baf4849afd26d6c1589455ca3f1536",
+"proxy_tokens": 1748,
+"run_id": "6:RouterBench-5shot:RouterBench-5shot:20126",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 23,
+"coverage": "all",
+"n_questions": 1,
+"order": 7,
+"payload_sha256": "abcdf8c9ea030b69ab6fec39af7ef8455936b5542372a8e3b714c64933913969",
+"proxy_tokens": 243,
+"run_id": "23:CFColor-preference:cfcolor:268:8068:9252",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 26,
+"coverage": "all",
+"n_questions": 1,
+"order": 8,
+"payload_sha256": "029442cdc07f0f1295edb5cd1182fe3843125fc8aeef673f7a3f2c9b8c8433a9",
+"proxy_tokens": 60,
+"run_id": "26:ARC-Easy:ARC-Easy:test:Mercury_7103320",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 20,
+"coverage": "all",
+"n_questions": 1,
+"order": 9,
+"payload_sha256": "f4594c816a1c2d6b7169102d50fd67ef604e63381f8dac86299a60ee64882d63",
+"proxy_tokens": 171,
+"run_id": "20:BPoMP-original-limerick:BPoMP:original-limerick:BPoMP_p2:delete any 3 words:9962",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 37,
+"coverage": "all",
+"n_questions": 1,
+"order": 10,
+"payload_sha256": "935d8a75aede7a822741af79f17200c3233b7a3b38f1cb12619f39683cc09cf6",
+"proxy_tokens": 208,
+"run_id": "37:Amazon-ESCI:Amazon-ESCI:test:113326",
+"stratum": "m",
+"trace": false
+},
+{
+"catalog_id": 31,
+"coverage": "all",
+"n_questions": 1,
+"order": 11,
+"payload_sha256": "73a6f536ed963b4ee65b5770cea9221313ffa76093e4ebcf4826ca0352e41442",
+"proxy_tokens": 549,
+"run_id": "31:ChessBench-legal-move:ChessBench:test:54e281933353fbbd1580fe0bc1a01e1bdc4100db7f337cd48da7c35e11ee05d8",
+"stratum": "m",
+"trace": false
+}
+]

@@ -1,0 +1,9 @@
+lo               DOWN           00:00:00:00:00:00 <LOOPBACK> 
+    lo
+Models (installed in /tmp/reax-gpu-qualification/wp/C3/trial/models):
+  reax-1.4              reax               20.5 GB   available  REAX-1.4 decision ensemble (Utopia, Karpo, D3-Ultra) from the original release files
+Warning: extension reax is not built for this gufo; run 'gufo extension update reax'
+Installing reax-1.4 from reax 0.1.0, license apache-2.0: weights (20.5 GB)
+Reusing 19 files (20.48 GB) from /tmp/reax-gpu-qualification/wp/C3/trial/hub
+Installed reax-1.4 in /tmp/reax-gpu-qualification/wp/C3/trial/models/reax-1.4
+Use it with --model reax-1.4

@@ -1,0 +1,52 @@
+{
+  "gpu_used": false,
+  "model_inference_performed": false,
+  "all_passed": true,
+  "cases": [
+    {
+      "case": "pinned",
+      "expected_accepted": true,
+      "gpu_used": false,
+      "accepted": true
+    },
+    {
+      "case": "permuted-codes-and-ids",
+      "expected_accepted": false,
+      "gpu_used": false,
+      "accepted": false,
+      "error": "Gemma sidecar code order differs from trained head row order"
+    },
+    {
+      "case": "permuted-ids-only",
+      "expected_accepted": false,
+      "gpu_used": false,
+      "accepted": false,
+      "error": "Gemma sidecar code order differs from trained head row order"
+    },
+    {
+      "case": "different-marker",
+      "expected_accepted": false,
+      "gpu_used": false,
+      "accepted": false,
+      "error": "Gemma decision sidecar is not bound to the trained readout"
+    },
+    {
+      "case": "missing-marker",
+      "expected_accepted": false,
+      "gpu_used": false,
+      "accepted": false,
+      "error": "Gemma decision sidecar is not bound to the trained readout"
+    },
+    {
+      "case": "missing-code",
+      "expected_accepted": false,
+      "gpu_used": false,
+      "accepted": false,
+      "error": "Gemma decision sidecar is not bound to the trained readout"
+    }
+  ],
+  "probe": "/tmp/reax-native-review/build-sidecar-ninja/gemma_sidecar_probe",
+  "model": "/tmp/reax-model-prep/karpo-vocab-only.gguf",
+  "model_bytes": 15787683,
+  "decision_config_sha256": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af"
+}

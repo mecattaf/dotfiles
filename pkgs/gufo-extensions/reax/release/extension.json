@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "name": "reax",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.76",
+  "entry": "reax_register",
+  "registration_target": "gufo_reax",
+  "depends": [],
+  "platforms": ["linux"],
+  "providers": [
+    {
+      "id": "reax14",
+      "capability": "decision",
+      "keys": ["manifest:reax-1.4"],
+      "model_ids": ["reax-1.4"],
+      "target": "gufo_reax_hip",
+      "entry": "reax_provider_register",
+      "serving": {"hip": true}
+    }
+  ],
+  "models": [
+    {
+      "id": "reax-1.4",
+      "provider": "reax14",
+      "license": "apache-2.0",
+      "description": "REAX-1.4 decision ensemble (Utopia, Karpo, D3-Ultra) from the original release files",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {"hf": "decisionmodels/REAX-1.4", "revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564"},
+          "include": ["part-utopia/*", "part-karpo/*", "part-d3u/*", "LICENSE", "NOTICE", "ATTRIBUTION.md", "UPSTREAMS.json"],
+          "exclude": ["*.py", "engine/*"]
+        }
+      ]
+    }
+  ],
+  "targets": {
+    "gufo_reax": {"requires": []},
+    "gufo_reax_d3": {"requires": []},
+    "gufo_reax_d3_hip": {"requires": ["hip"]},
+    "gufo_reax_gemma": {"requires": []},
+    "gufo_reax_gemma_hip": {"requires": ["hip"]},
+    "gufo_reax_hip": {"requires": ["hip"]},
+    "reax_core_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_profile_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_gemma_contract_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_gemma_pass_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_gemma_prefix_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_d3_pass_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_nvfp4_decode_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_loader_gemma_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_loader_d3_test": {"requires": ["linux", "testing"], "role": "test"},
+    "reax_gpu_smoke_test": {"requires": ["hip", "linux", "testing"], "role": "test"}
+  },
+  "tests": [
+    {"target": "reax_core_test", "ctest": "reax\\.core"},
+    {"target": "reax_core_test", "ctest": "reax\\.admission"},
+    {"target": "reax_profile_test", "ctest": "reax\\.profile"},
+    {"target": "reax_gemma_contract_test", "ctest": "reax\\.gemma_contract"},
+    {"target": "reax_gemma_pass_test", "ctest": "reax\\.gemma_pass"},
+    {"target": "reax_gemma_prefix_test", "ctest": "reax\\.gemma_prefix"},
+    {"target": "reax_d3_pass_test", "ctest": "reax\\.d3_pass"},
+    {"target": "reax_nvfp4_decode_test", "ctest": "reax\\.nvfp4_decode"},
+    {"target": "reax_loader_gemma_test", "ctest": "reax\\.loader_gemma"},
+    {"target": "reax_loader_gemma_test", "ctest": "reax\\.loader_gemma_release"},
+    {"target": "reax_loader_d3_test", "ctest": "reax\\.loader_d3"},
+    {"target": "reax_loader_d3_test", "ctest": "reax\\.loader_d3_release"},
+    {"target": "reax_gpu_smoke_test", "ctest": "reax\\.gpu\\.smoke"}
+  ],
+  "test_labels": ["reax"],
+  "licenses": [
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSES/Apache-2.0.txt",
+    "LICENSES/reax-engine.txt",
+    "LICENSES/pplx-decider.txt",
+    "LICENSES/pplx-decider-NOTICE.txt",
+    "LICENSES/gemma4.txt",
+    "LICENSES/gufo-gemma4.txt"
+  ],
+  "production_paths": {
+    "include": ["src/", "extension.*", "models.lock.json"],
+    "exclude": ["tests/", "docs/", "cmake/reax_tests.cmake"]
+  },
+  "docs": {
+    "title": "REAX 1.4",
+    "inputs": "The official REAX-1.4 release files (BF16 and NVFP4 safetensors, three members); decision requests in the Choice, Noul and Score forms",
+    "guide": "docs/MODEL-CONTRACTS.md"
+  }
+}

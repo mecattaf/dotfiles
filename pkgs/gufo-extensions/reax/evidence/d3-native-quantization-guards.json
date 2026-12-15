@@ -1,0 +1,36 @@
+{
+  "gpu_used": false,
+  "runtime_isolation": "target runtime-test without GPU devices",
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "case": "reference-reference",
+      "expected_accept": true,
+      "exit_code": 0,
+      "stdout": "D3 native CPU artifact guard passed: 851 tensors; no HIP calls\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate-candidate",
+      "expected_accept": true,
+      "exit_code": 0,
+      "stdout": "D3 native CPU artifact guard passed: 851 tensors; no HIP calls\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate-as-reference",
+      "expected_accept": false,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "invalid D3 reference tensor shape or precision: blk.0.ffn_gate.weight\n"
+    },
+    {
+      "case": "reference-as-candidate",
+      "expected_accept": false,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "invalid D3 reference tensor shape or precision: blk.0.ffn_gate.weight\n"
+    }
+  ]
+}

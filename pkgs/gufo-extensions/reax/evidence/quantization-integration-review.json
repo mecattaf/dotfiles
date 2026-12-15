@@ -1,0 +1,44 @@
+{
+  "schema": "reax-quantization-integration-review-v1",
+  "recorded_utc": "2026-12-10T04:47:26.162113+00:00",
+  "reviewer_lane": "native_review",
+  "compared_against": "9116c79d9091cca6be9346531af60903ce2353a5",
+  "scope": "Independent source review of explicit quantization modes, preserved reference guards, dispatch and provenance; no GPU or inference",
+  "high_confidence_new_blocker_found": false,
+  "reference_contract_unchanged": true,
+  "mode_dispatch": {
+    "sequential-16bit-reference": [
+      "U reference",
+      "K reference",
+      "D reference"
+    ],
+    "sequential-d3-q8_0-candidate": [
+      "U reference",
+      "K reference",
+      "D protected Q8"
+    ],
+    "sequential-ud-q8_0-candidate": [
+      "U protected Q8",
+      "K reference",
+      "D protected Q8"
+    ]
+  },
+  "qualified": false,
+  "reviewed_source_sha256": {
+    "src/core.cpp": "97fdff1c8cc95baff38e7588dde291e35bb1c701e0f09832b23f5a728e73514c",
+    "src/profile.cpp": "9d5cddfeb9368b7a696e0589cd7393e61cd84ba5fed04f16b8f89077765df9db",
+    "src/provider.cpp": "c0a6ef1e35c71bf00b3e7c0d04e2db19247398aee4ffef6bb26b873d763f3367",
+    "src/d3/artifact.cpp": "86d5dda5c015b61510f7b823e631961d81c17ba1116287d636fc5b514410a78e",
+    "src/d3/engine.hip": "82e8722a17809cfa0bb79ce84a7f2c88a9868197bd1d3978f90d530134d6e860",
+    "src/d3/member.cpp": "add7322d24a8bbedf2a1a0d5c3f5d259415d0265e8410838cc7bc7df5c8ee9a6",
+    "src/gemma/decision_contract.cpp": "2430f55389be4b0dc3f2120dcd31edd58a7ac8d9573fcfa15c0825495901aa53",
+    "src/gemma/member.cpp": "c2bb7ea25101cd75a1337112563ea430ec4e0f4e18f6d19d348b9ec52d18897c"
+  },
+  "notes": [
+    "Unknown precision enum/labels reject",
+    "Exact selected projection types are required; protected types are retained",
+    "Same validated readers reach Run",
+    "No new SDK ABI or runtime kernel implementation",
+    "UD provenance correctly avoids universal W8A16 claim because donor dispatch varies with format and shape"
+  ]
+}

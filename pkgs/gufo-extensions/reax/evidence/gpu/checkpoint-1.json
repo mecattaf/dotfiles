@@ -1,0 +1,312 @@
+{
+ "schema": "reax-checkpoint-1-v1",
+ "date": "2026-12-10",
+ "branch": "prep/reax-native-gufo",
+ "base": "e6511a65",
+ "summary": "Native component parity on the 44-row P-set for D3, Utopia and Karpo, all runs exit 0 with no errors. T1 passes for D3 (vs per-row and state-once Torch) and Karpo (vs Torch W4A16). T1 for Utopia is not possible: the Torch Utopia reference is blocked on host memory (G1). T2 per member passes for all three. Offline mixed T2: mean |dp| passes, argmax agreement 98.86% (87/88 units) misses the 99.0% limit by one flip: the Karpo flip GPQA-Diamond:test:50 (margin 0.071), which the Torch W4A16 reference reproduces.",
+ "g2_jobs": {
+  "d3u": {
+   "step": "g2-native-d3u",
+   "out": "out/g2-native-d3u-20261210T124558Z",
+   "rc": 0,
+   "started_utc": "12:45:58",
+   "ended_utc": "12:48:13",
+   "peak_gtt_bytes": 54228574208,
+   "min_avail_kib": 68898264,
+   "contention": false,
+   "kernel_log": "no amdgpu/reset/oom lines, or journal not permitted"
+  },
+  "utopia": {
+   "step": "g2-native-utopia",
+   "out": "out/g2-native-utopia-20261210T124825Z",
+   "rc": 0,
+   "started_utc": "12:48:25",
+   "ended_utc": "12:52:31",
+   "peak_gtt_bytes": 74375897088,
+   "min_avail_kib": 53989780,
+   "contention": false,
+   "kernel_log": "no amdgpu/reset/oom lines, or journal not permitted"
+  },
+  "karpo": {
+   "step": "g2-native-karpo",
+   "out": "out/g2-native-karpo-20261210T125238Z",
+   "rc": 0,
+   "started_utc": "12:52:38",
+   "ended_utc": "12:56:45",
+   "peak_gtt_bytes": 74375897088,
+   "min_avail_kib": 51889596,
+   "contention": false,
+   "kernel_log": "no amdgpu/reset/oom lines, or journal not permitted"
+  }
+ },
+ "throughput": {
+  "d3u": {
+   "first_request_incl_load_s": 12.83,
+   "mean_s_per_request_steady": 2.368,
+   "official_tokens_per_s_steady": 955.8,
+   "pset_rows": 44,
+   "pset_official_tokens_total": 99263,
+   "est_load_s": 10.5
+  },
+  "utopia": {
+   "first_request_incl_load_s": 14.33,
+   "mean_s_per_request_steady": 3.803,
+   "official_tokens_per_s_steady": 248.2,
+   "pset_rows": 44,
+   "pset_official_tokens_total": 41928,
+   "est_load_s": 10.5
+  },
+  "karpo": {
+   "first_request_incl_load_s": 14.32,
+   "mean_s_per_request_steady": 3.782,
+   "official_tokens_per_s_steady": 249.6,
+   "pset_rows": 44,
+   "pset_official_tokens_total": 41928,
+   "est_load_s": 10.5
+  }
+ },
+ "projected_gpu_hours_member_resident_ensemble": {
+  "basis": "sum over the three members of steady-state seconds per request on the P-set (flat: 9.95 s/request) or scaled by S-main mean official tokens per part at the measured steady tokens/s (25.0 s/request, pessimistic for D3 because native D3 encodes shared state once while the official count sums full rows). Excludes load (about 12 s per member) and any context above 8192, which S-main long rows need.",
+  "by_requests": {
+   "172": {
+    "flat_p_set_mean_hours": 0.48,
+    "token_scaled_hours": 1.2,
+    "loads_hours_if_three_separate_jobs": 0.013
+   },
+   "344": {
+    "flat_p_set_mean_hours": 0.95,
+    "token_scaled_hours": 2.39,
+    "loads_hours_if_three_separate_jobs": 0.013
+   },
+   "860": {
+    "flat_p_set_mean_hours": 2.38,
+    "token_scaled_hours": 5.98,
+    "loads_hours_if_three_separate_jobs": 0.013
+   }
+  }
+ },
+ "parity": {
+  "file": "evidence/gpu/g2-component-parity.json",
+  "md": "evidence/gpu/g2-component-parity.md"
+ },
+ "inputs": {
+  "G0": {
+   "file": "evidence/gpu/g0-smoke.json",
+   "note": "as-built per-request reload ~35-40 s per request, rc 0, peak GTT 58.1 GiB"
+  },
+  "G1_noise_floor_d3": {
+   "rows": 44,
+   "units": 99,
+   "mean": 0.00024398564275032378,
+   "p99": 0.006027797939928359,
+   "max": 0.02308060151816005,
+   "flips": 0,
+   "flip_detail": []
+  },
+  "G1_d3_ref_vs_published": {
+   "row": {
+    "rows": 40,
+    "units": 88,
+    "mean": 0.0010700035137080164,
+    "p99": 0.03164448938318713,
+    "max": 0.11798912638393422,
+    "flips": 0,
+    "flip_detail": []
+   },
+   "state_once": {
+    "rows": 40,
+    "units": 88,
+    "mean": 0.0011162022568404473,
+    "p99": 0.028594104354326827,
+    "max": 0.10866105880323229,
+    "flips": 0,
+    "flip_detail": []
+   },
+   "note": "40 published rows (88 units) in the P-set; plan said 28. Expected mean<=0.01: met."
+  },
+  "G1_utopia": "blocked: Torch BF16 load aborts at the 10 GiB MemAvailable guard (exit 75 twice); no Utopia T1, no Utopia reference traces",
+  "G1k_karpo_w4a16": {
+   "file": "evidence/gpu/g1k-karpo-reference.json",
+   "t2_vs_published": "mean 0.0015960, flips 1/88 (GPQA-Diamond:test:50, margin 0.0705)"
+  },
+  "S2_token_parity": {
+   "file": "evidence/gpu/s2-token-parity.json",
+   "result": "2878 rows: Gemma 2878/2878; D3 2875/2878 (3 combining-mark rows, native one lower)"
+  },
+  "S3_replay": {
+   "file": "evidence/gpu/s3-official-mix-replay.json",
+   "result": "140,620 rows, 0 mismatches, max error 1.1e-16"
+  },
+  "O2_equivalence": {
+   "file": "evidence/gpu/o2-karpo-converter-equivalence.json",
+   "result": "passed: 410/410 projections (29,286,727,680 values) bit-identical to upstream NVFP4 dequant; 0 plain/f32/readout/rope mismatches; no GPU used"
+  }
+ },
+ "native_vs_published_T2": {
+  "utopia": {
+   "abs_dp": {
+    "max": 0.08877816178771292,
+    "mean": 0.001115644998956088,
+    "p99": 0.02120839388962692
+   },
+   "flip_examples": [],
+   "flip_rate": 0.0,
+   "flips": 0,
+   "flips_by_reference_margin": {
+    "<0.05": 0,
+    "<0.10": 0,
+    "<0.20": 0,
+    ">=0.20": 0
+   },
+   "units": 88
+  },
+  "karpo": {
+   "abs_dp": {
+    "max": 0.20075815007369696,
+    "mean": 0.0016547028694250579,
+    "p99": 0.03758363968992831
+   },
+   "flip_examples": [
+    {
+     "id": "25:GPQA-Diamond:GPQA-Diamond:test:50",
+     "question": "answer",
+     "reference_margin": 0.07054942560484628
+    }
+   ],
+   "flip_rate": 0.011363636363636364,
+   "flips": 1,
+   "flips_by_reference_margin": {
+    "<0.05": 0,
+    "<0.10": 1,
+    "<0.20": 0,
+    ">=0.20": 0
+   },
+   "units": 88
+  },
+  "d3u": {
+   "abs_dp": {
+    "max": 0.11814757505912571,
+    "mean": 0.0011040761022010005,
+    "p99": 0.033053422742248206
+   },
+   "flip_examples": [],
+   "flip_rate": 0.0,
+   "flips": 0,
+   "flips_by_reference_margin": {
+    "<0.05": 0,
+    "<0.10": 0,
+    "<0.20": 0,
+    ">=0.20": 0
+   },
+   "units": 88
+  }
+ },
+ "native_vs_torch_T1": {
+  "d3u_vs_row": {
+   "max": 0.013375300522406819,
+   "mean": 0.0001670192559006853,
+   "p99": 0.003976600520778806
+  },
+  "d3u_vs_state_once": {
+   "max": 0.0191040009973813,
+   "mean": 0.00020574449176784815,
+   "p99": 0.004820464110908862
+  },
+  "karpo_vs_w4a16": {
+   "max": 0.09224887724703423,
+   "mean": 0.00044310625879062263,
+   "p99": 0.009436207175297216
+  },
+  "utopia": "not evaluated (no Torch reference)",
+  "flips_all": 0
+ },
+ "mixed_offline_T2": [
+  {
+   "mixed: argmax agreement": [
+    "fail",
+    0.9886363636363636,
+    0.99
+   ]
+  },
+  {
+   "mixed: mean |dp|": [
+    "pass",
+    0.0010356484807188915,
+    0.004
+   ]
+  }
+ ],
+ "traces": {
+  "d3u": {
+   "traced_requests": 3,
+   "untraced": [
+    "33:SATA-Bench:SATA-Bench:test:340",
+    "calibration-v1:56:legit_1287"
+   ],
+   "untraced_reason": "more than 4 questions or part above 4096 official tokens (TRACES.md rule)",
+   "units_compared": 4
+  },
+  "karpo": {
+   "traced_requests": 3,
+   "untraced": [
+    "33:SATA-Bench:SATA-Bench:test:340",
+    "calibration-v1:56:legit_1287"
+   ],
+   "untraced_reason": "more than 4 questions or part above 4096 official tokens (TRACES.md rule)",
+   "units_compared": 4
+  }
+ },
+ "trace_note": "trace_compare reports first_jump_layer 0..1 for most units: its increment is rel_l2[0] minus nothing at layer 0 and layer 1 increments compare against a median of tiny positive increments, so the criterion fires on early noise; max rel_l2 stays at or below 0.013 (D3) and 0.032 (Karpo) and final-hidden cosine at or above 0.99994. Karpo timeliness has a jump at layer 9 (max rel_l2 0.0185). Treat the jump criterion as unreliable at this noise scale, not as evidence of a localised defect. Utopia has native traces but no Torch counterpart.",
+ "disk_memory": {
+  "compute_nix_free_before_after": "44G before and after (this package used no Nix build)",
+  "compute_tmp_refs_size": "129M refs, 1.7M out",
+  "host_MemAvailable_min_GiB": {
+   "d3u": 65.7,
+   "utopia": 51.5,
+   "karpo": 49.5
+  },
+  "peak_gtt_GiB": {
+   "d3u": 50.5,
+   "utopia": 69.3,
+   "karpo": 69.3
+  },
+  "gtt_after": "17 MB"
+ },
+ "contention_incidents": [],
+ "failures": [
+  {
+   "what": "G1 Utopia Torch reference",
+   "logs": "out/g1-utopia-20261210T121107Z and 121743Z",
+   "cause": "host MemAvailable guard 10 GiB"
+  },
+  {
+   "what": "G1k first two Karpo attempts",
+   "logs": "out/g1-karpo-w4a16-20261210T122504Z, 122648Z",
+   "cause": "fixed in karpo_reference.py"
+  }
+ ],
+ "commits_since_e6511a65": [
+  "69d5c24f",
+  "ea3075ec",
+  "00307db6",
+  "8cf3919c",
+  "8d27b8f2",
+  "4b581850",
+  "4b353876",
+  "ca11b80d",
+  "b180e588",
+  "77dcd16b",
+  "175f4c61",
+  "628a10c9",
+  "cb992d3d",
+  "124bc530"
+ ],
+ "unverified": [
+  "No Utopia Torch T1 or layer comparison.",
+  "Native Karpo is the BF16 dequantised NVFP4 (W4A16); the release runs W4A4.",
+  "Capacity invariance of the resident engine (context 8192) not compared with the integrated per-request path.",
+  "P-set is 44 rows (40 with published references); mixed agreement has resolution 1/88.",
+  "No labels; throughput is on the P-set mix, not S-main; native D3/Gemma timings include nothing but forward and decode.",
+  "Traced requests were run in a separate process and their probabilities were not compared with the untraced pass."
+ ]
+}

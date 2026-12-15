@@ -1,0 +1,27 @@
+{
+  "host": "strix-coordinator",
+  "gpu_used": false,
+  "gufo_revision": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+  "sdk": "/tmp/reax-gufo-sdk",
+  "remote_source": "/tmp/reax-gufo-native",
+  "build": "/tmp/reax-gufo-native/build-gcc15",
+  "compiler": "/nix/store/w88q44gqd1qg5wmkk7v0h97rpiqvam0l-gcc-wrapper-15.3.0/bin/c++",
+  "cmake": "/nix/store/rlpcs1h48m058z811xxkn5672v77p5qj-cmake-4.4.4/bin/cmake",
+  "make": "/nix/store/4210ig7xwzjjwsab8v2mahmd2hckx6k6-gnumake-4.4.1/bin/make",
+  "gufo_rust_library": "/var/tmp/gufo-unlimited-svg/build/intree/src/platform/ffi/rust_bundle/cargo/checked/libgufo_rust.a",
+  "checks": {
+    "core_test": "REAX core checks passed",
+    "ctest": "1/1 passed",
+    "differential": {
+      "cases": 160,
+      "max_absolute_error": 8.881784197001252e-16,
+      "reference": "REAX Engine 2cccfee650459a3f49fdf33cef1080ac12ac55f6 reax14/reax14_core.py"
+    }
+  },
+  "sha256": {
+    "src/core.cpp": "8e4b7703958da3782602e2458088404284a1c3ba6e6490eb22b9ec5a255089dd",
+    "src/core.hpp": "4e354bef66b6d2dff994a3b2ee29910569553808892d7ea14f12e0cf316d4649",
+    "tests/core_test.cpp": "054ee4179d724480d539cff523a3d83ab45687a6e3c41f28c0c1f0828f3d8379",
+    "tests/differential_core.py": "7cc42ccaccc72642db38b7d267583d75928a4c2655c4e08d652a4834bfcf0152"
+  }
+}

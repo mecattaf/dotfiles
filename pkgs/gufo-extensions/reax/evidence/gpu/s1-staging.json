@@ -1,0 +1,37 @@
+{
+ "schema": "reax-s1-staging-v1",
+ "step": "S1",
+ "branch_head_at_start": "e6511a65",
+ "kit_commit": "69d5c24f",
+ "compute_dirs": "/tmp/reax-gpu-qualification/{repo,run,profiles,data,out,ext,refs}",
+ "profiles": [
+  "local-reference.json",
+  "local-d3-q8.json",
+  "local-ud-q8.json"
+ ],
+ "decision_config_sha256": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af",
+ "library_q8_verified": {
+  "d3u": {
+   "bytes": 29879761760,
+   "sha256": "26fddf36dc00aba8396e6db7e74997cb5da4fcd2d23b95cbbd03756f9e204b6b"
+  },
+  "utopia": {
+   "bytes": 33962369984,
+   "sha256": "1de8c2aced2b69669c227ff8288d37ba4bce0a95da71c76571204aec122a12de"
+  }
+ },
+ "local_q8_duplicates_removed": true,
+ "d3_bf16_local": {
+  "path": "/tmp/reax-model-prep/d3-ultra-BF16-f32readout.gguf",
+  "sha256": "2e4dff2a601f5925f55fde9d43b2bcc58b70e51abe6073ed22dc1df5aa64de97",
+  "match": true,
+  "nfs_fallback": false
+ },
+ "df_nix_before": "30G avail",
+ "df_nix_after": "41G avail (92G after Q8 removal, 41G after D3 copy)",
+ "dry_run": {
+  "gpu_job_refusal": "exit 75 at /dev/kfd check under runtime-test without GPU flag; lock not taken (lslocks 0)",
+  "cpu_startup": "gufo decide --jsonl </dev/null exit 0 for local-reference, local-d3-q8, local-ud-q8"
+ },
+ "gpu_process_started": false
+}

@@ -1,0 +1,34 @@
+{
+  "tokenizer.json": {
+    "identical": true,
+    "utopia_blob": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+    "karpo_blob": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+  },
+  "tokenizer_config.json": {
+    "identical": false,
+    "utopia_blob": "b22e2c5c05597a7e8c0cb1cebdb7d45570772005",
+    "karpo_blob": "2cac95c90997e058498dfdf6566a878c376a4f73",
+    "only_semantic_difference": {
+      "local_files_only": {
+        "utopia": false,
+        "karpo": true
+      }
+    }
+  },
+  "chat_template.jinja": {
+    "identical": true,
+    "utopia_blob": "4741bf6e4132ba23a5537f9d6e74e9a6d613d7cd",
+    "karpo_blob": "4741bf6e4132ba23a5537f9d6e74e9a6d613d7cd"
+  },
+  "decision_config.json": {
+    "identical": true,
+    "utopia_blob": "b7be608489f6be014246390d0b7f1ca78973bc7d",
+    "karpo_blob": "b7be608489f6be014246390d0b7f1ca78973bc7d"
+  },
+  "readout.safetensors": {
+    "identical": true,
+    "utopia_blob": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a",
+    "karpo_blob": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a"
+  },
+  "note": "Tokenizer JSON, chat template, decision config and readout bytes identical. Tokenizer configs differ only local_files_only; no vocabulary/special-token differences."
+}

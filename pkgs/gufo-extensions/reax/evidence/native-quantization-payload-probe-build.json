@@ -1,0 +1,48 @@
+{
+  "schema": "reax-native-quantization-payload-probe-build-v1",
+  "compiler": "/nix/store/w88q44gqd1qg5wmkk7v0h97rpiqvam0l-gcc-wrapper-15.3.0/bin/c++",
+  "build_command": [
+    "fleet-exec",
+    "strix-coordinator",
+    "--cwd",
+    "/tmp/reax-quantization-package",
+    "--",
+    "/home/tom/.local/bin/runtime-test",
+    "--",
+    "/nix/store/rlpcs1h48m058z811xxkn5672v77p5qj-cmake-4.4.4/bin/cmake",
+    "--build",
+    "build-host",
+    "--target",
+    "reax_quantization_error_probe",
+    "--parallel",
+    "2"
+  ],
+  "binary_sha256": "25aa1916bef50c0b7eeb3ab4eb56362da9d272498d0369927b428135c5f73161",
+  "tool_source_sha256": "3243fd09aeaa0b7960737ad2b9510d3e59723c3cdca7eec48bba50538c0fc303",
+  "gufo_public_dequant_header_sha256": "ec057390bfc0000b3c7ca5d45b8357165e648f26ea23e1fa79b3dc496cf6747e",
+  "gufo_core_archive": {
+    "path": "/var/tmp/gufo-unlimited-svg/build/intree/libgufo_core.a",
+    "sha256": "173986904ac8aa9f8dca325813b6bcedff80c67cee6250fb84007e2673758798"
+  },
+  "decoder": "gufo::quant::DequantizeRow; linked existing Gufo core, no copied quantization/dequantization math",
+  "sampling": "Every Q8 projection at L0/3/5/31/59/63 that exists; first, middle and last matrix rows",
+  "byte_checks": "Every F32 source tensor, including complete trained readout, compared exactly against matching candidate payload",
+  "gpu_used": false,
+  "backbone_inference": false,
+  "nix_build_performed": false,
+  "native_module_inputs_changed": false,
+  "receipts": [
+    "d3-native-quantization-error.json",
+    "utopia-native-quantization-error.json"
+  ],
+  "artifact_identification_from_orchestrator": {
+    "utopia_Q8_0": {
+      "bytes": 33962369984,
+      "sha256": "1de8c2aced2b69669c227ff8288d37ba4bce0a95da71c76571204aec122a12de"
+    },
+    "utopia_BF16_source": {
+      "sha256": "aed55492dbcf11a88170ee16f5efbe4e716a41168c2346c48ab73f8a1b7ab964",
+      "local_copy_full_sha_verified_by_orchestrator": true
+    }
+  }
+}

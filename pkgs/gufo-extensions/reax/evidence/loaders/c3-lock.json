@@ -1,0 +1,56 @@
+{
+ "package": "C3",
+ "revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+ "lock_tool": "gufo tools/models/lock.py (anonymous, generic UA gufo-model-lock)",
+ "lock_check": "pass (exit 0)",
+ "components": 1,
+ "files": 107,
+ "total_bytes": 135291039716,
+ "per_part_files": {
+  "ATTRIBUTION.md": 1,
+  "LICENSE": 1,
+  "NOTICE": 1,
+  "UPSTREAMS.json": 1,
+  "part-d3u": 60,
+  "part-karpo": 18,
+  "part-utopia": 25
+ },
+ "per_part_bytes": {
+  "ATTRIBUTION.md": 2971,
+  "LICENSE": 11343,
+  "NOTICE": 3489,
+  "UPSTREAMS.json": 694,
+  "part-d3u": 52220799241,
+  "part-karpo": 20486073622,
+  "part-utopia": 62584148356
+ },
+ "safetensors_bytes": {
+  "part-d3u": 52176025120,
+  "part-karpo": 20452312048,
+  "part-utopia": 62551812872
+ },
+ "expected_safetensors": {
+  "part-utopia": 62551812872,
+  "part-karpo": 20452312048,
+  "part-d3u": 52176025120
+ },
+ "totals_match_expected": true,
+ "crosscheck_vs_library_fetch_manifest": {
+  "compared_files": 70,
+  "mismatches": 0,
+  "lock_files_not_in_manifest": 37,
+  "note": "the 37 not in the manifest are small non-weight files (.gitattributes, assets, eval yaml); hashed from HF by lock.py"
+ },
+ "offline_trial": {
+  "scope": "part-karpo + 4 root files (19 files, 20,484,835,217 B)",
+  "method": "gufo 0.41.0 model install reax-1.4 under runtime-test + unshare -rn (only lo, DOWN), HF_ENDPOINT=http://127.0.0.1:9, private GUFO_EXTENSIONS_DIR (fabricated installed.json, extension.json + trial lock restricted to staged files), private HF_HUB_CACHE and GUFO_MODELS_DIR on the same filesystem as the release tree",
+  "result": "Reusing 19 files (20.48 GB); Installed; gufo model verify reax-1.4: ok",
+  "free_bytes_before": 73051578368,
+  "free_bytes_after": 73051426816,
+  "free_delta_bytes": 151552,
+  "link_count_of_shard1_during_trial": 4,
+  "downloaded_bytes": 0,
+  "cleanup": "trial hub/models/ext removed; source link count back to 1"
+ },
+ "outbound_writes": "none (anonymous GETs to huggingface.co tree/resolve API only; no upload)"
+}

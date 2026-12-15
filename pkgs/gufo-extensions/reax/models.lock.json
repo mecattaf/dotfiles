@@ -1,0 +1,563 @@
+{
+  "schema": 1,
+  "models": {
+    "reax-1.4": {
+      "weights": {
+        "source": {
+          "hf": "decisionmodels/REAX-1.4",
+          "revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564"
+        },
+        "include": [
+          "part-utopia/*",
+          "part-karpo/*",
+          "part-d3u/*",
+          "LICENSE",
+          "NOTICE",
+          "ATTRIBUTION.md",
+          "UPSTREAMS.json"
+        ],
+        "exclude": [
+          "*.py",
+          "engine/*"
+        ],
+        "files": [
+          {
+            "path": "ATTRIBUTION.md",
+            "size": 2971,
+            "sha256": "3eec187c97a82f7782877705baa2376591ce7acd986172a5aa29271fdffa6d6b"
+          },
+          {
+            "path": "LICENSE",
+            "size": 11343,
+            "sha256": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+          },
+          {
+            "path": "NOTICE",
+            "size": 3489,
+            "sha256": "c68b614ed79f38ef3febc1b77e193476c118ad85645b40445df1611d128006ac"
+          },
+          {
+            "path": "UPSTREAMS.json",
+            "size": 694,
+            "sha256": "f899b44bdc486f6bb0aabfe94c5f5907499acc412fa8139c63520055334d62ed"
+          },
+          {
+            "path": "part-d3u/.eval_results/safeagents-judge-bench.yaml",
+            "size": 1191,
+            "sha256": "383ca62e77f7329bfe05502e6096a461ea26eb24ff9c7494daa355907212b4c7"
+          },
+          {
+            "path": "part-d3u/.gitattributes",
+            "size": 3843,
+            "sha256": "425282b0fda86b857c2f5a447314fe30de95d9905a6c24b3856a62722cd94021"
+          },
+          {
+            "path": "part-d3u/LICENSE",
+            "size": 11357,
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          },
+          {
+            "path": "part-d3u/MODEL_MANIFEST.json",
+            "size": 17521,
+            "sha256": "4c2e1ce1e18d70fb3b5955040c3039def791507b8bac032b7cfe38da6e429b95"
+          },
+          {
+            "path": "part-d3u/NOTICE",
+            "size": 65,
+            "sha256": "d7522881de6b8417b997953c9b82d54e1be61952571a163c2fcf77f1e199406d"
+          },
+          {
+            "path": "part-d3u/README.md",
+            "size": 19641,
+            "sha256": "c4c83c5d6ad9176da1a6c3d601c73abe9cde5f42765e9023c7d4c216deca9646"
+          },
+          {
+            "path": "part-d3u/assets/CREDITS.md",
+            "size": 5299,
+            "sha256": "43efdd9d3932e86a57839489cb0acd41cc03f41f5b0480bf58ef23ee8b78331c"
+          },
+          {
+            "path": "part-d3u/assets/ask-once.png",
+            "size": 211802,
+            "sha256": "de25de9c5a99aa1bf675d920839a98ffcc8f8183ed35b4d940bcb25c82793933"
+          },
+          {
+            "path": "part-d3u/assets/banner.png",
+            "size": 1011289,
+            "sha256": "f63c388fd3f59d10d2a7145a401c4335d39b52a2565c3d50a5579ef781c5db8d"
+          },
+          {
+            "path": "part-d3u/assets/banner@2x.png",
+            "size": 3993427,
+            "sha256": "6a0542c8e338304e74cf54e954d0757c4dcae925b744e3c20655340367f414d2"
+          },
+          {
+            "path": "part-d3u/assets/curiosity.jpg",
+            "size": 432573,
+            "sha256": "27a6e20127beabcc2663042d489aad0a913dc2a7abd9ee59f641532e61176cbd"
+          },
+          {
+            "path": "part-d3u/assets/eval-overall.png",
+            "size": 175426,
+            "sha256": "235ae9a4811f7b2186d8d790d86049876c5cec6f9e01652563a93908e15cdb7e"
+          },
+          {
+            "path": "part-d3u/assets/eval-sr-box.png",
+            "size": 244186,
+            "sha256": "88693fd4bfb9b72f847e9f182eff206b6f722c96f5db04c5ef6a398ae5371be1"
+          },
+          {
+            "path": "part-d3u/assets/eval-sr-text.png",
+            "size": 172806,
+            "sha256": "d626c41575ca329fb6723c700eb7c9094d5c2875fe158541db9c399d07c47a62"
+          },
+          {
+            "path": "part-d3u/assets/examples/curiosity.png",
+            "size": 990688,
+            "sha256": "969f3fbb6e026f41efdb724de6aaf69236558170431f1fc0a36c3eab27d8afaa"
+          },
+          {
+            "path": "part-d3u/assets/examples/five-a-side.png",
+            "size": 257133,
+            "sha256": "ffb80e27003b143f44ab5835294fb36c0ea069a386bd8b2fec8b6a5ad675bb92"
+          },
+          {
+            "path": "part-d3u/assets/examples/fur-traders.png",
+            "size": 2352746,
+            "sha256": "410770552eb04e888f22c991238b2a0596ae12ed67475c82aac3e084e3f1f77d"
+          },
+          {
+            "path": "part-d3u/assets/examples/grande-jatte.png",
+            "size": 1241581,
+            "sha256": "56e837d436a2d6f476f7989f9536d7f22811b217bec59d439d62db849fe5bf75"
+          },
+          {
+            "path": "part-d3u/assets/examples/lunar-rover.png",
+            "size": 1826809,
+            "sha256": "4fccf43c62428cf1dcb20024bc91f70c7f9932c3f28a1a67a381b169095f3f24"
+          },
+          {
+            "path": "part-d3u/assets/examples/pantheon.png",
+            "size": 1743061,
+            "sha256": "bcdd5da82f498fac6f1e90d9689a293a9831d40f3c136dc17ea72953683154e4"
+          },
+          {
+            "path": "part-d3u/assets/examples/saturn.png",
+            "size": 787448,
+            "sha256": "cadb1caf43bcadac463ea003caa254ad278b0930735f5498fd7985f2375e2e1f"
+          },
+          {
+            "path": "part-d3u/assets/examples/starship.png",
+            "size": 170778,
+            "sha256": "7f25cbcacc421147018a7bf4185e68c09e01cc38d607e178fce0d851af1ae9d7"
+          },
+          {
+            "path": "part-d3u/assets/examples/sudden-shower.png",
+            "size": 1788777,
+            "sha256": "5f745a3460eb5dfe72e83f8fd9353ac8784bcf23bfdd0d9e54e50911c8d98873"
+          },
+          {
+            "path": "part-d3u/assets/five-a-side.jpg",
+            "size": 59328,
+            "sha256": "f007ab640b77d510f1b94d1000866845d650395d9b781e3991b383f526b1b132"
+          },
+          {
+            "path": "part-d3u/assets/fur-traders.jpg",
+            "size": 393559,
+            "sha256": "af15bdb6e22bb1053e211403592312079009e2c701a52cf4c3711f8f659143d3"
+          },
+          {
+            "path": "part-d3u/assets/grande-jatte.jpg",
+            "size": 767223,
+            "sha256": "8160f53907b05832c9c1a6a1770cdefc04130016bc2155cea44649097d48322b"
+          },
+          {
+            "path": "part-d3u/assets/lunar-rover.jpg",
+            "size": 428863,
+            "sha256": "d1cb2dae1edb3d78d3a98d525dff2f11837f9b8901d8ebe83053de949f9e51a7"
+          },
+          {
+            "path": "part-d3u/assets/pantheon-a.jpg",
+            "size": 446685,
+            "sha256": "44974a69826270462e4933d54f64e257f334009bcfd707308ead6428a8cf6122"
+          },
+          {
+            "path": "part-d3u/assets/pantheon-b.jpg",
+            "size": 351139,
+            "sha256": "c70d5aa183c9a8fca17f14b4e3a632c4e37c7214497eba947c88a3c4d968226c"
+          },
+          {
+            "path": "part-d3u/assets/pantheon-c.jpg",
+            "size": 445035,
+            "sha256": "6de37a4c29abb0d00dd3a23dc8db7b98575e292aa61bff6c3fce92b074e2f827"
+          },
+          {
+            "path": "part-d3u/assets/pantheon-d.jpg",
+            "size": 292957,
+            "sha256": "6c8565abff626f46389f4eff5ca0e530179fea581013b5537288933b0a85a5a3"
+          },
+          {
+            "path": "part-d3u/assets/pantheon.jpg",
+            "size": 191445,
+            "sha256": "85d92b624d92e55a1b87eaf61f7dc5ba18bd8bd7cb748cddee334e42f6a0f844"
+          },
+          {
+            "path": "part-d3u/assets/saturn-a.jpg",
+            "size": 127261,
+            "sha256": "5df0843822c5e297b34ca80edb3df66ac49c3831aff46f17dc73ecd68f84e43c"
+          },
+          {
+            "path": "part-d3u/assets/saturn-b.jpg",
+            "size": 111661,
+            "sha256": "e00658f238e389f27559f6181aaab7b78a49bd9fba2f8811fbbf8c315f4c4138"
+          },
+          {
+            "path": "part-d3u/assets/saturn-c.jpg",
+            "size": 62767,
+            "sha256": "85934452d13c34e4d1706b490aaf67b3ff661a20fb591255e078ec284b5c6225"
+          },
+          {
+            "path": "part-d3u/assets/saturn.jpg",
+            "size": 49037,
+            "sha256": "352178d04dde0af56167c5bf616f0b7549cb22d76396cb8baa9342e162c42680"
+          },
+          {
+            "path": "part-d3u/assets/sudden-shower.jpg",
+            "size": 557002,
+            "sha256": "043b684ea0e39d1ad37a128cf0a5d56c05df7fa3a0387b5da32fe9aa1866169f"
+          },
+          {
+            "path": "part-d3u/chat_template.jinja",
+            "size": 8952,
+            "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+          },
+          {
+            "path": "part-d3u/config.json",
+            "size": 3949,
+            "sha256": "f57f7323226d242b0a960b15118ee8e73c87c28ba3556ec7e3dc59578293a523"
+          },
+          {
+            "path": "part-d3u/decision_config.json",
+            "size": 9093,
+            "sha256": "607d50a77332e19b45bb014f0ca3749b78f64a147d016bdec61f40167d08f784"
+          },
+          {
+            "path": "part-d3u/merges.txt",
+            "size": 3353259,
+            "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+          },
+          {
+            "path": "part-d3u/model-00001-of-00011.safetensors",
+            "size": 4997471976,
+            "sha256": "58a8a3345ff967d60bb07b6d7518ec00ad6c7576d1693fbbade4d9028b00e8a5"
+          },
+          {
+            "path": "part-d3u/model-00002-of-00011.safetensors",
+            "size": 4965144568,
+            "sha256": "ca4380db3fd1ca76580ed2a045006e94158b08eeb423741728b04c60ab2b06c0"
+          },
+          {
+            "path": "part-d3u/model-00003-of-00011.safetensors",
+            "size": 4933789248,
+            "sha256": "f76dd766ab3900856d7229f32770ef1f4095e866afdff7ed53ad1b0e17f6632e"
+          },
+          {
+            "path": "part-d3u/model-00004-of-00011.safetensors",
+            "size": 4965227496,
+            "sha256": "8badeb33c5c7f6d0cec03cf2a839964bf413a3a66148a70a873bf0668b99fcad"
+          },
+          {
+            "path": "part-d3u/model-00005-of-00011.safetensors",
+            "size": 4974750552,
+            "sha256": "9a3d5f1507ace3ad5ada1d3eb6bf83c04356205286cb78bd38f132a1ae7e2afb"
+          },
+          {
+            "path": "part-d3u/model-00006-of-00011.safetensors",
+            "size": 4924266240,
+            "sha256": "4f6c78980569c9809d9cfe78ba2ef099bc31d16526b69c8cbf7aa3f9a264cef3"
+          },
+          {
+            "path": "part-d3u/model-00007-of-00011.safetensors",
+            "size": 4974750560,
+            "sha256": "171b8cba586f78f76ec14f09cecffbc3bd612f732f351c5ae63569d9d913b5c2"
+          },
+          {
+            "path": "part-d3u/model-00008-of-00011.safetensors",
+            "size": 4902229944,
+            "sha256": "2b1b2f351cbcab8b8c40b1d6acb28b3a1aec9ff64157f8feca582f205a14e83a"
+          },
+          {
+            "path": "part-d3u/model-00009-of-00011.safetensors",
+            "size": 4996786840,
+            "sha256": "4562bf2ee02d4d98b11f5c702e349cd8fed4405d5207595ff74a6733db2485fc"
+          },
+          {
+            "path": "part-d3u/model-00010-of-00011.safetensors",
+            "size": 4902229960,
+            "sha256": "05011d5a27526fcbacd18a7c7c48ee219840fbc99a2c7681b05b93a3bb24bdb9"
+          },
+          {
+            "path": "part-d3u/model-00011-of-00011.safetensors",
+            "size": 2634155256,
+            "sha256": "4e873d792f70ec72b23fd75efaafc1941b496150284471b6e5b68ccbe2af048d"
+          },
+          {
+            "path": "part-d3u/model.safetensors.index.json",
+            "size": 103954,
+            "sha256": "dc39d771cb240f775399e1845b11d081d8e007f14eecae3b780bc6272b128a46"
+          },
+          {
+            "path": "part-d3u/preprocessor_config.json",
+            "size": 390,
+            "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+          },
+          {
+            "path": "part-d3u/readout.safetensors",
+            "size": 5222480,
+            "sha256": "a60b7a43b4d5698c426338695daf1ce02d6e8c536ce56a980664330246ee88d7"
+          },
+          {
+            "path": "part-d3u/requirements.txt",
+            "size": 723,
+            "sha256": "de9defd71ae4e559a7f5bdcc935b23716f9788e8755f2ba6db1ab6862bcda12e"
+          },
+          {
+            "path": "part-d3u/tokenizer.json",
+            "size": 12809320,
+            "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+          },
+          {
+            "path": "part-d3u/tokenizer_config.json",
+            "size": 17928,
+            "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+          },
+          {
+            "path": "part-d3u/video_preprocessor_config.json",
+            "size": 385,
+            "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13"
+          },
+          {
+            "path": "part-d3u/vocab.json",
+            "size": 6722759,
+            "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+          },
+          {
+            "path": "part-karpo/.gitattributes",
+            "size": 1717,
+            "sha256": "6ab571c261c83f5991d7363b9a243a9757743fa14ca9eb81f856c9a2dd3772ba"
+          },
+          {
+            "path": "part-karpo/LICENSE",
+            "size": 11353,
+            "sha256": "f55746ffa4558bbf92895636f8efcf5afa73b8e549313618ec32f406c489f4ff"
+          },
+          {
+            "path": "part-karpo/NOTICE",
+            "size": 841,
+            "sha256": "d2476be1b1c92c2609a86f393496e6f83e454eb1976bd0bd238641b07c719563"
+          },
+          {
+            "path": "part-karpo/README.md",
+            "size": 10406,
+            "sha256": "34c34d3a352cf21d76f7be521bb000f3ec71d8880f3adaa8ddf8e37a474db344"
+          },
+          {
+            "path": "part-karpo/assets/decision-index-full-2026-11-12.png",
+            "size": 686469,
+            "sha256": "46588e3f51438fb61ee650373d2de0b9c73602808fa7d021e84bb55f5f2dd5b1"
+          },
+          {
+            "path": "part-karpo/assets/karpo-decision-family.png",
+            "size": 568716,
+            "sha256": "17944ea3875597ec8d95e86dbc2d0348d6f542149349125e57afc84c79c2598e"
+          },
+          {
+            "path": "part-karpo/chat_template.jinja",
+            "size": 18683,
+            "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4"
+          },
+          {
+            "path": "part-karpo/config.json",
+            "size": 19405,
+            "sha256": "29a65a41444257394d5272c88acfa685ccbb3ccc47133e6c8c64aacb4283dd62"
+          },
+          {
+            "path": "part-karpo/decision_config.json",
+            "size": 4602,
+            "sha256": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af"
+          },
+          {
+            "path": "part-karpo/generation_config.json",
+            "size": 235,
+            "sha256": "e59f735d042f9c7a517a8d0f092cee8438166fe184301b79e90c032f55b920e6"
+          },
+          {
+            "path": "part-karpo/licenses/Gemma-4-LICENSE",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          {
+            "path": "part-karpo/model-00001-of-00002.safetensors",
+            "size": 19996688014,
+            "sha256": "8dfb3431f2b63cec14b61af99039546e20e6af2d2b319f9330db106d70ec2f6b"
+          },
+          {
+            "path": "part-karpo/model-00002-of-00002.safetensors",
+            "size": 450140434,
+            "sha256": "af977bbfbc20b758a3ee20f7d03fd3766fa3c868a0cab499dcdc24de4712a645"
+          },
+          {
+            "path": "part-karpo/model.safetensors.index.json",
+            "size": 254179,
+            "sha256": "05e732576f5ff5f94cc1c3fa4a674dc1dbfc4114bfb07fa57335d671f753e2e5"
+          },
+          {
+            "path": "part-karpo/readout.safetensors",
+            "size": 5483600,
+            "sha256": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a"
+          },
+          {
+            "path": "part-karpo/recipe.yaml",
+            "size": 257,
+            "sha256": "1d28b11366aea66d02978479b4016d81c27afbe185786edd07fe00322624e9f3"
+          },
+          {
+            "path": "part-karpo/tokenizer.json",
+            "size": 32169626,
+            "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+          },
+          {
+            "path": "part-karpo/tokenizer_config.json",
+            "size": 3727,
+            "sha256": "ae79d5349f543e549ca2721755b030dbba92614e25585f4c7e9aaa3734dfa6ae"
+          },
+          {
+            "path": "part-utopia/.gitattributes",
+            "size": 1570,
+            "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+          },
+          {
+            "path": "part-utopia/LICENSE",
+            "size": 11353,
+            "sha256": "f55746ffa4558bbf92895636f8efcf5afa73b8e549313618ec32f406c489f4ff"
+          },
+          {
+            "path": "part-utopia/NOTICE",
+            "size": 841,
+            "sha256": "d2476be1b1c92c2609a86f393496e6f83e454eb1976bd0bd238641b07c719563"
+          },
+          {
+            "path": "part-utopia/README.md",
+            "size": 92,
+            "sha256": "179e2044cbea4261100c7980285db318c431efd8c886fdebe94a3e8be3ef977e"
+          },
+          {
+            "path": "part-utopia/chat_template.jinja",
+            "size": 18683,
+            "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4"
+          },
+          {
+            "path": "part-utopia/config.json",
+            "size": 5058,
+            "sha256": "df331a6adf48a0c9af910d155be20a4143aeeb22e4a739da2d6b9190a6dc77fd"
+          },
+          {
+            "path": "part-utopia/decision_config.json",
+            "size": 4602,
+            "sha256": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af"
+          },
+          {
+            "path": "part-utopia/licenses/Gemma-4-LICENSE",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          {
+            "path": "part-utopia/model-00001-of-00012.safetensors",
+            "size": 5179883988,
+            "sha256": "cae0f640e21efed271a0b5753b70476760f7047a8fe63ccd3c67b83f2ff10e3c"
+          },
+          {
+            "path": "part-utopia/model-00002-of-00012.safetensors",
+            "size": 5362123354,
+            "sha256": "9e854000c89ccbcbc25260f089710bc0348d30f3b852824cb2e9e3eec71a6e3a"
+          },
+          {
+            "path": "part-utopia/model-00003-of-00012.safetensors",
+            "size": 5307118276,
+            "sha256": "d8336df27c42b9f6a11175f5c5a6b9a1887052260b961abd25a366f30d154626"
+          },
+          {
+            "path": "part-utopia/model-00004-of-00012.safetensors",
+            "size": 5218992802,
+            "sha256": "781243fcef73a5774ae9e62a098ad384f63632b27d0f0cbaf78013ca899f8377"
+          },
+          {
+            "path": "part-utopia/model-00005-of-00012.safetensors",
+            "size": 5252065676,
+            "sha256": "a2f331888b70a8c1ca9646d2f60ad1018b6fee1e2edf646d073e1b6bf8407806"
+          },
+          {
+            "path": "part-utopia/model-00006-of-00012.safetensors",
+            "size": 5163944082,
+            "sha256": "f44c4bb59084a539f36904afe4a68ace1257ca71009919e8aa8ee69f1123562d"
+          },
+          {
+            "path": "part-utopia/model-00007-of-00012.safetensors",
+            "size": 5362123426,
+            "sha256": "f5069d69294448f86258efbcf088546e722d25dc0de53cc2953915a70b60ed67"
+          },
+          {
+            "path": "part-utopia/model-00008-of-00012.safetensors",
+            "size": 5307118332,
+            "sha256": "dc2b08fc8ad92cec581eb75f6682a5a4cc55a209bc565b7bd0296f9aaffec783"
+          },
+          {
+            "path": "part-utopia/model-00009-of-00012.safetensors",
+            "size": 5218992802,
+            "sha256": "4e40ba16526caa05aaa95a6fb711b07ae5a35668ddb9d5fe091af87596777aea"
+          },
+          {
+            "path": "part-utopia/model-00010-of-00012.safetensors",
+            "size": 5362167060,
+            "sha256": "32b5d50bfd5a57fbe38d8d4afe71f9a2ed8ce460cb01b565c344a96ff9e1cabe"
+          },
+          {
+            "path": "part-utopia/model-00011-of-00012.safetensors",
+            "size": 5163944074,
+            "sha256": "6415f56883889d70d006cd6f84dbb11939e7590935d55c6a49297b4700fcc041"
+          },
+          {
+            "path": "part-utopia/model-00012-of-00012.safetensors",
+            "size": 4647855400,
+            "sha256": "0f277ed8d34c22f7fe9e3955477501f407257e0dcad3edd8f958fb13b11ae0ab"
+          },
+          {
+            "path": "part-utopia/model.safetensors.index.json",
+            "size": 108310,
+            "sha256": "333f56710f858b18770dbe4a8d65fbc0d47b315d560219cb41dba92c2ce15774"
+          },
+          {
+            "path": "part-utopia/readout.safetensors",
+            "size": 5483600,
+            "sha256": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a"
+          },
+          {
+            "path": "part-utopia/reax-lineage.json",
+            "size": 263,
+            "sha256": "cd0107ee35d3cd7d479180b6b977e861c82293c35276d828fbc6e65a9a3d897a"
+          },
+          {
+            "path": "part-utopia/tokenizer.json",
+            "size": 32169626,
+            "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+          },
+          {
+            "path": "part-utopia/tokenizer_config.json",
+            "size": 3728,
+            "sha256": "b8045a4576903e86903291d5cbdd4adfc8859e9ce3c98621bdbd957f73ed394b"
+          }
+        ]
+      }
+    }
+  }
+}

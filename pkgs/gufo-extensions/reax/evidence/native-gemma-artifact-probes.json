@@ -1,0 +1,55 @@
+{
+  "schema": "reax-native-gemma-artifact-probes-v1",
+  "probe": "reax_gemma_artifact_probe",
+  "target": "strix-coordinator",
+  "runtime_isolation": "/home/tom/.local/bin/runtime-test",
+  "checks": [
+    "actual native ModelWeights::Bind",
+    "ValidateSidecar ordering and marker",
+    "trained F32 255x5376 readout"
+  ],
+  "results": [
+    {
+      "gpu_used": false,
+      "accepted": true,
+      "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+      "tensors": 834,
+      "layers": 60,
+      "hidden": 5376,
+      "ffn": 21504,
+      "heads": 32,
+      "global_head_dim": 512,
+      "sliding_head_dim": 256,
+      "vocab": 262144,
+      "readout_f32": true,
+      "binding": "actual_native_ModelWeights_Bind",
+      "part": "karpo",
+      "artifact": "/tmp/reax-model-prep/karpo-NVFP4-dequant-BF16-f32readout.gguf"
+    },
+    {
+      "gpu_used": false,
+      "accepted": true,
+      "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+      "tensors": 834,
+      "layers": 60,
+      "hidden": 5376,
+      "ffn": 21504,
+      "heads": 32,
+      "global_head_dim": 512,
+      "sliding_head_dim": 256,
+      "vocab": 262144,
+      "readout_f32": true,
+      "binding": "actual_native_ModelWeights_Bind",
+      "part": "utopia",
+      "artifact": "/tmp/reax-model-prep/utopia-BF16-f32readout.gguf"
+    }
+  ],
+  "source_sha256": {
+    "tools/gemma_artifact_probe.cpp": "7ca6e14a4392a392b40dbfdac8c5b1c1af0e9229e3a043304431835e460d03e3",
+    "src/gemma/protocol.cpp": "ad29ed312d690b25ee78863873901c23682c3a7823ce72ffa5f62de291145503",
+    "src/gemma/donor/config.cpp": "fadad20282352c0e79626ef97d3de4317ecc98d1490caeafb32c23ecf19d3b87",
+    "src/gemma/donor/weights.cpp": "9ab26b1277dafd45f4bb0ded0b402839bfefc5faba64704104ec1062d22159ed",
+    "CMakeLists.txt": "f414686b3fc3e2d5bac1eca1d87087e4d8542c674d74d908990118c66079038d"
+  },
+  "scope": "CPU mapped artifact compatibility. No tensor GPU upload, HIP calls, inference or score qualification."
+}

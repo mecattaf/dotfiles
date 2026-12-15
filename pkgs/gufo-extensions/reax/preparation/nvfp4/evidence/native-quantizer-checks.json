@@ -1,0 +1,49 @@
+{
+  "schema": "reax-nvfp4-native-preparation-v1",
+  "gufo_revision": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+  "engine_revision": "2cccfee650459a3f49fdf33cef1080ac12ac55f6",
+  "target": "gfx1151",
+  "cpu_result": {
+    "cpu_cases": 32,
+    "bf16_elements": 28256,
+    "packed_scale_and_f32_bits_exact": true,
+    "gpu_used": false
+  },
+  "hip_compile": {
+    "exit_code": 0,
+    "offload_object_sha256": "aad5fe2b4a5868c7455d644785b3d8c598a9e5fc72870d74857f86a5f3c02f5e",
+    "compiler": "/nix/store/92bpbb2rmrkszhw83x63x7qzj9jsz324-rocm-toolchain/bin/clang",
+    "flags": [
+      "--rocm-path=/nix/store/al4qwi7jfyrdkyb25xsri8b00b1agj1r-clr-10.1",
+      "--rocm-device-lib-path=/nix/store/gyzwfffwdwj8dpkrasiqd5hkr2adx844-rocm-device-libs-24.0.0-rocm/amdgcn/bitcode",
+      "-D__HIP_PLATFORM_AMD__=1",
+      "-std=c++20",
+      "--offload-arch=gfx1151",
+      "-xhip",
+      "-c",
+      "src/activation.hip",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fdenormal-fp-math=ieee",
+      "-Isrc",
+      "-o",
+      "build-cpu/activation.hip.o"
+    ],
+    "device_llvm_plain_fdiv_count": 18,
+    "device_llvm_fpmath_metadata_present": false,
+    "device_llvm_fdiv_fast_present": false
+  },
+  "gpu_executed": false,
+  "registered_or_connected_to_reference_provider": false,
+  "qualification": "CPU bit exact against author Torch fixtures; HIP compile only. GPU quantizer, FP4 MMA, GEMM and model scores remain unqualified.",
+  "source_sha256": {
+    "src/activation.hpp": "7ca6953c1efa66529c5afa4c75c9ec3d3fee96842f2c2f947e190577dd79a0c7",
+    "src/activation.hip": "8f328ec77dc540bfb8c279c62f618ef146c05ee66909a6e052f0c7e7b730dbb2",
+    "src/quantize.hpp": "8f9a408ddf8760ae01036950e6e5c6e308243b3ac122f3b5cfd1282766cc644e",
+    "tools/cpu_probe.cpp": "07abc1b48aff2e4ee22b43b4153a455a20d2f572a76330d225f0895db55c0289",
+    "tools/generate_nvfp4_goldens.py": "f7a447abbc63abbcd6fbd9eb018fd9d67729668c21dd3d49630a12623810139d",
+    "CMakeLists.txt": "f73e0389702904b9b55d3cba595e9010774b1f7ce428fc234a41e595b42e1638",
+    "tests/static-goldens.json": "0db2477538514d63dd6ef6d30cd6d3a01aaacf0483f74571b33a2f37dba2da53"
+  }
+}

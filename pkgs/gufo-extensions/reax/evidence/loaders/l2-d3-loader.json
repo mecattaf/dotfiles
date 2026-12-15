@@ -1,0 +1,248 @@
+{
+ "schema": "reax-loader-evidence/1",
+ "wp": "L2",
+ "date": "2026-12-10",
+ "component": "d3u",
+ "summary": "The release route loads D3-Ultra from the official part-d3u directory and reproduces every tensor of the qualified conservative Q8_0 GGUF byte for byte (851 of 851 SHA-256 equal). The tokenizer built from tokenizer.json gives the same ids as the GGUF tokenizer on 2,878 of 2,878 rows.",
+ "code": {
+  "branch": "reax/l2",
+  "commit": "af2afcd74b71c6a302373ac478cd6c21d052fc76",
+  "base": "origin/prep/reax-native-gufo 93d054e5 plus L1's first commit 54d10970 (src/common: q8_quantize, safetensors_files), taken unchanged",
+  "files_sha256": {
+   "src/d3/source.hpp": "ebabb876dc99ce480dcbd87495fe3bb21ef6f6e4a131dc4872efbdc13659a459",
+   "src/d3/source.cpp": "a71a1e81b1e1e06ed32ae8c17da37ffeeb0fdd4fb6a70f6d0770bf4bc30ea92c",
+   "src/d3/source_safetensors.cpp": "c31a75d237045506ecb7b216dc95889527642225ec3bf80a8e01c57dc7a84a7f",
+   "tests/loader_d3_test.cpp": "7f00207ae4082a2a5ebbb946d4b7096993e32bd9d4c53eec60f7e0aa63bacc2d",
+   "src/common/q8_quantize.cpp": "c92450e628fab8813c65509932bdcd748af257c588907fefaf9cfbb74e58d133",
+   "src/common/safetensors_files.cpp": "ab02f214c1285832a3dc3a4afd134c00fe586819a3eba1a33d0b6de66e222122"
+  },
+  "tested_vs_committed": "Tests ran on sources identical to the commit except two doc comments in src/d3/source.hpp."
+ },
+ "inputs": {
+  "part_dir": "strix-coordinator:/mnt/library/weights/reax-1.4-release/part-d3u (decisionmodels/REAX-1.4@5fe7ccea; Library NFS mount, not staged locally)",
+  "part_metadata_sha256": {
+   "tokenizer.json": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+   "config.json": "f57f7323226d242b0a960b15118ee8e73c87c28ba3556ec7e3dc59578293a523",
+   "decision_config.json": "607d50a77332e19b45bb014f0ca3749b78f64a147d016bdec61f40167d08f784",
+   "model.safetensors.index.json": "dc39d771cb240f775399e1845b11d081d8e007f14eecae3b780bc6272b128a46",
+   "readout.safetensors": "a60b7a43b4d5698c426338695daf1ce02d6e8c536ce56a980664330246ee88d7 (pinned in source_safetensors.cpp)"
+  },
+  "manifest": "evidence/loaders/d3u-q8-tensor-sha256.json from C1 (branch reax/c1, commit 1e58bf887be5dd7709a54fe336bbc64af6de4bb2): d3-ultra-Q8_0-conservative-f32readout.gguf, sha256 26fddf36dc00aba8396e6db7e74997cb5da4fcd2d23b95cbbd03756f9e204b6b, 851 tensors",
+  "gguf_tokenizer": "strix-coordinator:/tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf (QwenTokenizer::CreateFromGguf through OpenGgufSource)",
+  "token_rows": "strix-coordinator:/tmp/reax-gpu-qualification/data/{smain(860),m(12),l(6),extra(2000)}.requests.jsonl = the S2 2,878-row parity set (payload text not recorded here)"
+ },
+ "transforms": {
+  "reference": "tools/convert_d3_gufo.py over llama.cpp conversion/qwen.py at 1579b02545274244eb159d204218d8dfab37baf0 (Qwen3_5TextModel, _SHARED_INPUT_MERGES disabled), then llama-quantize Q8_0 with the conservative map (preparation/d3-q8-conservative-plan.json)",
+  "order_of_operations": "base.py prepare_tensors widens BF16 to FP32 before modify_tensors, so +1 and -exp run in FP32; BF16 outputs are permutations of the released bits",
+  "value_head_regroup": "native head n = 16 j + k <- HF head 3 k + j (preparation/reference/native-layout.json native_head_to_hf_head): attn_qkv rows 4096.. in 128-row heads, attn_gate rows, ssm_alpha/ssm_beta rows, ssm_a/ssm_dt.bias elements, ssm_conv1d channels 4096.., ssm_out columns in 128-column groups",
+  "norms": "attn_norm, post_attention_norm, attn_q_norm, attn_k_norm, output_norm: FP32(x) + 1.0f; ssm_norm (GatedDeltaNet) unshifted",
+  "a_log": "ssm_a = -exp(FP32(A_log)) with torch 2.13's CPU exp = Sleef expf_u10 (AVX-512, OpenBLAS build, no MKL VML). Reproduced in C++ (NegatedTorchExp) on 2,304 of 2,304 released values; glibc expf differs on 223 of them (1 ulp). A build-time and open-time self-check guards the arithmetic.",
+  "q8": "reax::common::QuantizeQ8RowsFromBf16 (L1, ggml quantize_row_q8_0_ref) per 32-value block, rows mapped through the regroup; 352 tensors (attn_qkv, attn_gate, attn_q/k/v/output, ffn_gate/up/down)",
+  "kept": "token_embd BF16 verbatim; reax.readout.weight F32 verbatim; ssm_alpha, ssm_beta, ssm_out BF16; controls F32",
+  "dropped": "visual.* (333 tensors); no MTP or LM head in this release (both would be dropped too)"
+ },
+ "build": {
+  "host": "strix-coordinator, CPU only, under runtime-test",
+  "script": "strix-coordinator:/tmp/reax-gpu-qualification/wp/L2/build_test.sh (g++ 16.2.0 -std=c++20 -O2 -Wall -Wextra -Werror; Gufo 0.41.0 SDK sources /tmp/reax-gufo-sdk: json, gguf_reader, mapped_file, pages_posix, safetensors, sha256, qwen tokenizer + chat_template + qwen_config; ICU 78.3; libgufo_rust.a b0ccc326)",
+  "binary_sha256": "87531c6ac2c9c4981b0c504cb86995fc44529353e1c18b98643265872daa7356"
+ },
+ "results": {
+  "selftest": {
+   "value_heads_match_native_layout": true,
+   "converter_exp": true,
+   "glibc_exp_differs_on_known_values": true,
+   "good_file_opens": true,
+   "part_tensor_shape_names_tensor": true,
+   "refusals": {
+    "header_length_above_limit": "reax safetensors: /tmp/reax-gpu-qualification/wp/L2/scratch-selftest/length.safetensors: invalid safetensors header: length is above 32 MiB",
+    "header_length_past_end": "reax safetensors: /tmp/reax-gpu-qualification/wp/L2/scratch-selftest/short.safetensors: invalid safetensors header: runs past the end of the file",
+    "offsets_past_end": "reax safetensors: /tmp/reax-gpu-qualification/wp/L2/scratch-selftest/offsets.safetensors: invalid safetensors header: t: data_offsets end past the payload",
+    "byte_length_differs": "reax safetensors: /tmp/reax-gpu-qualification/wp/L2/scratch-selftest/bytes.safetensors: invalid safetensors header: t: shape holds more bytes than the payload",
+    "shape_overflow": "reax safetensors: /tmp/reax-gpu-qualification/wp/L2/scratch-selftest/overflow.safetensors: invalid safetensors header: t: shape holds a dimension that is not an integer from 0 to 2147483647",
+    "header_not_json": "reax safetensors: /tmp/reax-gpu-qualification/wp/L2/scratch-selftest/json.safetensors: invalid safetensors header: not JSON: expected object key string",
+    "index_traversal": "reax safetensors: invalid shard file name \"../good.safetensors\"",
+    "part_tensor_shape": "reax safetensors: tensor language_model.embed_tokens.weight is BF16[2, 2], expected BF16[248320, 5120]"
+   },
+   "ok": true
+  },
+  "tokens": {
+   "contract_codes_equal": true,
+   "contract_token_ids_equal": true,
+   "contract_temperatures_equal": true,
+   "vocab_size_equal": true,
+   "vocab_size": 248320,
+   "decode_differences": 0,
+   "special_flag_differences": 0,
+   "special_token_list_equal": true,
+   "special_tokens": 33,
+   "bos_eos_pad_equal": true,
+   "answer_codes_single_trained_token": 255,
+   "rows": 2878,
+   "rows_by_file": {
+    "smain.requests.jsonl": 860,
+    "m.requests.jsonl": 12,
+    "l.requests.jsonl": 6,
+    "extra.requests.jsonl": 2000
+   },
+   "identical": 2878,
+   "identical_errors": 0,
+   "tokens_identical_rows": 15150329,
+   "mismatch_ids": [],
+   "s2_mismatch_rows_native_counts": {
+    "candidates-v3:57:11778": {
+     "tokenizer_json": 408,
+     "gguf": 408
+    },
+    "40:iSarcasmEval-A-Ar:iSarcasmEval-A-Ar:test:126": {
+     "tokenizer_json": 142,
+     "gguf": 142
+    },
+    "40:iSarcasmEval-A-Ar:iSarcasmEval-A-Ar:test:1259": {
+     "tokenizer_json": 154,
+     "gguf": 154
+    }
+   },
+   "tokenizer_json_seconds": 1.361854714,
+   "gguf_tokenizer_seconds": 0.198411825,
+   "encode_seconds": 12.361356525,
+   "memory": {
+    "peak_rss_anon_mib": 153.24609375,
+    "peak_rss_file_mib": 19.046875,
+    "peak_rss_mib_sampled": 160.8359375,
+    "vm_hwm_mib": 160.05859375
+   },
+   "ok": true
+  },
+  "tensors_part_route": {
+   "route": "part",
+   "source": "part /mnt/library/weights/reax-1.4-release/part-d3u",
+   "manifest_tensors": 851,
+   "produced": 851,
+   "compared": 851,
+   "matched": 851,
+   "missing": 0,
+   "derived_tensors": 849,
+   "verbatim_tensors": 2,
+   "mismatches": [],
+   "threads": 16,
+   "open_seconds": 0.015880686,
+   "materialize_seconds": 456.5976384390001,
+   "materialize_seconds_by_output_type": {
+    "BF16": 27.054615849999998,
+    "F32": 0.4408932200000001,
+    "Q8_0": 429.1021293690003
+   },
+   "materialize_seconds_warm_repeat": 8.211873431000003,
+   "materialized_bytes": 27320743936,
+   "verbatim_hash_seconds": 18.772145319,
+   "hash_wait_seconds": 7.29187965400001,
+   "total_seconds": 491.429021242,
+   "rss_anon_mib_before": 0.4453125,
+   "rss_mib_after_open": 9.55859375,
+   "memory": {
+    "peak_rss_anon_mib": 210.03515625,
+    "peak_rss_file_mib": 282.19921875,
+    "peak_rss_mib_sampled": 469.953125,
+    "vm_hwm_mib": 472.83984375
+   },
+   "ok": true
+  },
+  "tensors_gguf_dev_route": {
+   "route": "gguf",
+   "source": "gguf /tmp/reax-model-prep/d3-ultra-Q8_0-conservative-f32readout.gguf",
+   "manifest_tensors": 851,
+   "produced": 851,
+   "compared": 851,
+   "matched": 851,
+   "missing": 0,
+   "derived_tensors": 0,
+   "verbatim_tensors": 851,
+   "mismatches": [],
+   "threads": 16,
+   "open_seconds": 0.007345875,
+   "materialize_seconds": 0,
+   "materialize_seconds_by_output_type": {},
+   "materialized_bytes": 0,
+   "verbatim_hash_seconds": 48.60733741100001,
+   "hash_wait_seconds": 0,
+   "total_seconds": 61.24850246,
+   "rss_anon_mib_before": 0.4453125,
+   "rss_mib_after_open": 28.5859375,
+   "memory": {
+    "peak_rss_anon_mib": 107.06640625,
+    "peak_rss_file_mib": 7424.1875,
+    "peak_rss_mib_sampled": 7509.90234375,
+    "vm_hwm_mib": 7506.4140625
+   },
+   "ok": true
+  }
+ },
+ "file_access": {
+  "method": "strace -f -e trace=openat,open,socket,connect,execve around the tensors and tokens runs",
+  "tensors_run_opened": "config.json, decision_config.json, model.safetensors.index.json, the 11 shards, readout.safetensors (map + pin hash), the manifest; plus /nix/store libraries",
+  "tokens_run_opened": "the same part files plus tokenizer.json, the GGUF and the 4 request files",
+  "python_files_opened": 0,
+  "socket_or_connect_calls": 0,
+  "execve_calls": "1 (the test binary itself)",
+  "source_grep": "no getenv, environ, system, popen, fork, exec*, posix_spawn, socket or network names in src/d3/source*.{hpp,cpp} or src/common/* (only comments that say so)"
+ },
+ "timing": {
+  "cold_from_library_nfs_seconds": 456.5976384390001,
+  "cold_note": "849 derived tensors read from the Library NFS mount: 456.6 s, IO-bound (about 106 MB/s for 48.5 GB of BF16). Embedding hash from the mapping 18.8 s more. Not a local-NVMe number: part-d3u is not staged on compute, and staging 51 GB would break the 30 GB disk floor.",
+  "warm_page_cache_seconds_16_threads": 8.211873431000003,
+  "warm_note": "--repeat: each derived tensor materialized a second time straight after the first, from the page cache, 16 workers (tensors under 16 MiB use 1). 27.32 GB of output (Q8_0, BF16, F32) in 8.21 s. token_embd (2.54 GB) is uploaded verbatim with CopyMapped and is not materialized.",
+  "open_seconds": 0.015880686
+ },
+ "memory": {
+  "tensors_part_route": {
+   "peak_rss_anon_mib": 210.03515625,
+   "peak_rss_file_mib": 282.19921875,
+   "peak_rss_mib_sampled": 469.953125,
+   "vm_hwm_mib": 472.83984375
+  },
+  "note": "Peak sampled RSS 470 MiB (anon 210 MiB, file 282 MiB), VmHWM 473 MiB. Materialize drops the mapped pages it reads (gufo::platform::VisitMappedChunks). The test double-buffers one tensor for hashing. The GGUF dev route's 7.4 GiB file RSS comes from the test copying mapped tensors under 64 MiB without dropping pages; the engine uses CopyMapped there."
+ },
+ "acceptance": [
+  {
+   "criterion": "Every D3 tensor hash equals the GGUF manifest (count N of N)",
+   "met": "yes",
+   "evidence": "851 of 851 (849 derived, 2 verbatim), 0 missing, 0 mismatches; the dev GGUF route also 851 of 851"
+  },
+  {
+   "criterion": "Token ids identical to the GGUF tokenizer on 2,878 of 2,878 rows",
+   "met": "yes",
+   "evidence": "2,878 of 2,878 identical (prompt, ids and state boundary of every question row; 15,150,329 tokens). The 3 S2 rows keep their native counts 408 / 142 / 154 under both tokenizers. Vocabulary 248,320 ids decode identically, 33 special tokens, bos/eos/pad, and 255 answer codes are single trained tokens"
+  },
+  {
+   "criterion": "Materialisation at most 40 s on 16 threads; peak RSS at most 4 GiB",
+   "met": "yes (warm), with the cold NFS number disclosed",
+   "evidence": "8.21 s from page cache on 16 threads for all 849 derived tensors; peak RSS 470 MiB. Cold from the Library NFS mount 456.6 s, IO-bound; no local-NVMe cold number"
+  },
+  {
+   "criterion": "No network, process, or environment access; untrusted header sizes and offsets are bounds-checked",
+   "met": "yes",
+   "evidence": "strace shows 0 socket or connect calls, 1 execve (the test itself) and no .py file opened. Source grep is clean. Selftest refusals: header length above the 32 MiB limit, header past the end of the file, data offsets past the end, byte length differing from shape, overflowing shape, non-JSON header, ../ traversal in the index, a wrong tensor shape in a part directory (names the tensor). JSON reads are size-bounded (4 MiB configs, 64 MiB tokenizer.json, 16 MiB index)"
+  }
+ ],
+ "engine_hook": {
+  "status": "described and compile/link/load-checked, not committed (src/d3/engine.* belongs to E3; E5 integrates)",
+  "summary": "Engine::Impl keeps std::shared_ptr<const WeightSource> instead of the GgufReader. Find() goes through source->Find(). Load() uses CopyMapped for `mapped` tensors as today; otherwise it calls Materialize into one reused host staging vector (at most 94.7 MB) and hipMemcpy to the same device allocation. LoadModel takes WeightUpload::Create(source->Regions()) and readout/output_norm from Readout()/OutputNorm(). The GGUF metadata checks live in OpenGgufSource, and the old GGUF constructors stay as wrappers.",
+  "patch_base": "origin/reax/e3-d3-workspace 44b6be3367a47472213b69f7a67d290513ee41f3 (src/d3/engine.hip, engine.hpp)",
+  "patch": "--- a/pkgs/gufo-extensions/reax/src/d3/engine.hpp\n+++ b/pkgs/gufo-extensions/reax/src/d3/engine.hpp\n@@ -13,6 +13,7 @@\n \n #include \"../pass_allocator.hpp\"\n #include \"artifact.hpp\"\n+#include \"source.hpp\"\n \n namespace reax::d3 {\n struct LayerTrace {\n@@ -120,7 +121,13 @@\n class Engine {\n public:\n   static constexpr std::size_t kMaximumTokens = pass::kMaximumTokens;\n-  // Uploads the weights only. Reserve before the first Scores/TraceScores.\n+  // Uploads the weights of `source` only (a converted GGUF through\n+  // OpenGgufSource, or the official part directory through OpenPartSource,\n+  // which derives tensors one at a time). Reserve before the first Scores.\n+  explicit Engine(std::shared_ptr<const WeightSource> source);\n+  // The weights, then Reserve(maximum_tokens) in memory the engine owns.\n+  Engine(std::shared_ptr<const WeightSource> source, std::size_t maximum_tokens);\n+  // The same over a converted GGUF: Engine(OpenGgufSource(reader, precision)).\n   explicit Engine(std::shared_ptr<const gufo::core::GgufReader> reader,\n                   ArtifactPrecision precision = ArtifactPrecision::kReference16);\n   // The weights, then Reserve(maximum_tokens) in memory the engine owns.\n--- a/pkgs/gufo-extensions/reax/src/d3/engine.hip\n+++ b/pkgs/gufo-extensions/reax/src/d3/engine.hip\n@@ -474,7 +474,10 @@\n \n struct Engine::Impl {\n   // Weights: uploaded once by the constructor; Reserve never touches them.\n-  std::shared_ptr<const gufo::core::GgufReader> reader;\n+  // The source is a converted GGUF (OpenGgufSource) or the official part\n+  // directory (OpenPartSource), which derives tensors at load.\n+  std::shared_ptr<const WeightSource> source;\n+  std::vector<std::uint8_t> staging;  // one derived tensor at a time\n   std::vector<void*> owned;  // weight allocations\n   std::uint64_t resident_bytes = 0;\n   std::unique_ptr<gufo::hip::WeightUpload> upload;\n@@ -592,12 +595,10 @@\n   // Every Reserve: one Take of exactly PassBytes(rows), after the device has\n   // finished whatever another member queued on that memory.\n   void Reserve(std::size_t rows, reax::PassAllocator& allocator);\n-  void LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,\n-                 ArtifactPrecision precision);\n+  void LoadModel(std::shared_ptr<const WeightSource> from);\n \n-  const gufo::core::GgufTensorInfo& Find(const std::string& name,\n-                                         std::size_t elements) {\n-    const auto* info = reader->FindTensor(name);\n+  const SourceTensor& Find(const std::string& name, std::size_t elements) {\n+    const auto* info = source->Find(name);\n     if (!info || info->ElementCount() != elements)\n       throw std::runtime_error(\"missing or misshapen tensor: \" + name);\n     return *info;\n@@ -617,8 +618,16 @@\n           \"; this extension reads Q4_K, Q5_K, Q6_K, Q8_0 and BF16 weights\");\n     Weight w{info.type, Allocate(info.size_bytes)};\n     std::string error;\n-    if (!upload->CopyMapped(info.data, info.size_bytes, w.data, &error))\n-      throw std::runtime_error(error);\n+    if (info.mapped) {\n+      if (!upload->CopyMapped(info.mapped, info.size_bytes, w.data, &error))\n+        throw std::runtime_error(error);\n+    } else {\n+      // Derived at load (release route): one tensor of host memory at a time.\n+      staging.resize(info.size_bytes);\n+      source->Materialize(info, staging);\n+      HIP_CHECK(hipMemcpy(w.data, staging.data(), info.size_bytes,\n+                          hipMemcpyHostToDevice));\n+    }\n     return w;\n   }\n \n@@ -901,40 +910,29 @@\n }  // namespace\n \n // Uploads every weight once. Allocates no activation memory.\n-void Engine::Impl::LoadModel(std::shared_ptr<const gufo::core::GgufReader> from,\n-                             ArtifactPrecision precision) {\n+void Engine::Impl::LoadModel(std::shared_ptr<const WeightSource> from) {\n   Impl& m = *this;\n-  m.reader = std::move(from);\n-  ValidateArtifact(*m.reader, precision);\n-  const auto width = m.reader->GetMetadataUint64(\"qwen35.embedding_length\");\n-  if (width != Shape27B::kHidden ||\n-      m.reader->GetMetadataString(\"reax.checkpoint\") != \"d3-ultra\" ||\n-      m.reader->GetMetadataString(\"reax.attention\") != \"prefix_bidir\" ||\n-      m.reader->GetMetadataUint64(\"reax.layer_executions\") != 64)\n-    throw std::runtime_error(\"not the pinned REAX D3-Ultra layout\");\n+  if (!from)\n+    throw std::invalid_argument(\"D3 engine needs a weight source\");\n+  // OpenGgufSource ran ValidateArtifact and the qwen35.* geometry checks;\n+  // OpenPartSource checked config.json, decision_config.json and every\n+  // tensor's name, dtype and shape.\n+  m.source = std::move(from);\n   m.s = SizesOf<Shape27B>();\n-  // The layer pattern the code assumes: attention every fourth layer.\n-  if (m.reader->GetMetadataUint64(\"qwen35.block_count\") != m.s.layers ||\n-      m.reader->GetMetadataUint64(\"qwen35.feed_forward_length\") != m.s.ffn ||\n-      m.reader->GetMetadataUint64(\"qwen35.attention.head_count\") != m.s.heads ||\n-      m.reader->GetMetadataUint64(\"qwen35.ssm.time_step_rank\") !=\n-          m.s.value_heads ||\n-      m.reader->GetMetadataUint64(\"qwen35.full_attention_interval\") != 4)\n-    throw std::runtime_error(\"the model's sizes do not match its width\");\n   m.layers.resize(m.s.layers);\n   std::string error;\n-  m.upload =\n-      gufo::hip::WeightUpload::Create(m.reader->GetMappedRegions(), &error);\n+  m.upload = gufo::hip::WeightUpload::Create(m.source->Regions(), &error);\n   if (!m.upload)\n     throw std::runtime_error(error);\n   const auto& readout = m.Find(\"reax.readout.weight\", 255 * m.s.hidden);\n   if (readout.type != gufo::core::GgmlType::kF32 ||\n       readout.dimensions != std::vector<std::uint64_t>{m.s.hidden, 255})\n     throw std::runtime_error(\"reax.readout.weight must be FP32 [255,5120]\");\n-  m.readout = static_cast<const float*>(readout.data);\n-  m.output_norm =\n-      static_cast<const float*>(m.Find(\"output_norm.weight\", m.s.hidden).data);\n-  const auto* embedding = m.reader->FindTensor(\"token_embd.weight\");\n+  m.readout = m.source->Readout().data();\n+  if (m.Find(\"output_norm.weight\", m.s.hidden).type != gufo::core::GgmlType::kF32)\n+    throw std::runtime_error(\"output_norm.weight must be FP32\");\n+  m.output_norm = m.source->OutputNorm().data();\n+  const auto* embedding = m.source->Find(\"token_embd.weight\");\n   if (!embedding || embedding->type != gufo::core::GgmlType::kBF16 ||\n       embedding->dimensions != std::vector<std::uint64_t>{m.s.hidden, 248320})\n     throw std::runtime_error(\"token_embd.weight must be BF16 [248320,5120]\");\n@@ -943,19 +941,30 @@\n     m.LoadLayer(i);\n   if (!m.upload->Finish(&error))\n     throw std::runtime_error(error);\n+  m.staging = {};\n }\n \n-Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,\n-               ArtifactPrecision precision)\n+Engine::Engine(std::shared_ptr<const WeightSource> source)\n+    : impl_(std::make_unique<Impl>()) {\n+  impl_->LoadModel(std::move(source));\n+}\n+\n+Engine::Engine(std::shared_ptr<const WeightSource> source, std::size_t max_tokens)\n     : impl_(std::make_unique<Impl>()) {\n-  impl_->LoadModel(std::move(reader), precision);\n+  CheckedTokens(max_tokens);  // before the weights, as a refusal is cheap\n+  impl_->LoadModel(std::move(source));\n+  Reserve(max_tokens);\n }\n \n Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,\n+               ArtifactPrecision precision)\n+    : Engine(std::shared_ptr<const WeightSource>(OpenGgufSource(std::move(reader), precision))) {}\n+\n+Engine::Engine(std::shared_ptr<const gufo::core::GgufReader> reader,\n                std::size_t max_tokens, ArtifactPrecision precision)\n     : impl_(std::make_unique<Impl>()) {\n   CheckedTokens(max_tokens);  // before the weights, as a refusal is cheap\n-  impl_->LoadModel(std::move(reader), precision);\n+  impl_->LoadModel(OpenGgufSource(std::move(reader), precision));\n   Reserve(max_tokens);\n }\n \n",
+  "compile_check": {
+   "what": "scratch tree = this branch + E3's engine.{hip,hpp} with the patch + E3's src/pass_allocator.hpp; extension.cmake adds src/d3/source.cpp, source_safetensors.cpp, src/common/q8_quantize.cpp and safetensors_files.cpp to gufo_reax_d3",
+   "route": "runtime-test -- env GUFO_EXTENSIONS_DIR=/tmp/reax-gpu-qualification/wp/L2/ext GUFO_SDK_DIR=.../gufo-0.41.0-sdk CMAKE_BUILD_PARALLEL_LEVEL=4 gufo extension install --yes (build slot held)",
+   "result": "47/47 build steps, installed; gufo diagnose --section extensions lists provider reax14 available",
+   "module_sha256": "d700a99948c9a06d785104a43eff8bfdc9392d6f390d2ff1f6a8e2a71ee0d106",
+   "not_done": "no GPU run (gpu_use none): the part route has not uploaded to the device; E5 checks P-set bitwise equality with the GGUF route"
+  },
+  "host_symbols": "The gufo 0.41.0 executable exports every SDK symbol the loader calls: VisitMappedChunks, CanVisitMappedChunks, SystemPageSize, Sha256FileHex, Sha256Hasher, safetensors::Parse, ReadOnlyMappedFile::Open, QwenTokenizer::CreateFromTokenizerJson and WeightUpload::CopyMapped."
+ },
+ "member_hook": "src/d3/member.cpp (E5): CreateMember takes a WeightSource (OpenPartSource(part-d3u) on the release route, OpenGgufSource(reader, precision) on the dev route). It uses tokenizer = source->CreateTokenizer(), codes = Contract().codes and trained ids = Contract().token_ids, keeps its check that each code encodes to its single trained id, and builds Engine(source, ...). The part route provides ArtifactPrecision::kQ8Candidate only.",
+ "unverified": [
+  "No GPU run of the part route (package gpu_use none); bitwise P-set equality through the engine is E5's check",
+  "Cold materialization from local NVMe not measured (part-d3u not staged; disk floor)",
+  "/tmp/reax-gufo-sdk is assumed to be the Gufo 0.41.0 source, as S2, L1 and E4 assumed; the SDK headers used are identical to the 0.41.0 SDK copy (tokenizer.hpp diff empty)",
+  "The torch-exp equivalence is proven on the 2,304 released A_log values, not on all FP32 inputs"
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "wp": "G1k",
+ "schema": "reax-g1k-karpo-reference-v1",
+ "label": "w4a16",
+ "precision": "W4A16: released NVFP4 weights decoded to BF16, BF16 activations",
+ "not_original_bf16_karpo": true,
+ "job": {
+  "step": "g1-karpo-w4a16",
+  "out": "out/g1-karpo-w4a16-20261210T123635Z",
+  "rc": 0,
+  "started": "2026-12-10T12:36:35Z",
+  "ended": "2026-12-10T12:41:18Z",
+  "seconds": 283,
+  "peak_gtt_bytes": 67931217920,
+  "min_avail_kib": 36712408,
+  "min_avail_gib": 35.0,
+  "contention": false,
+  "kernel_log": "no amdgpu/reset/oom lines",
+  "refs": "refs/torch-karpo-w4a16/ (also NAS fixtures gpu-qualification-20261210)"
+ },
+ "failed_attempts": [
+  {
+   "out": "out/g1-karpo-w4a16-20261210T122504Z",
+   "rc": 1,
+   "cause": "torch.cuda.reset_peak_memory_stats before CUDA init: Invalid device argument",
+   "fix": "torch.cuda.init() in karpo_reference.py _load_backbone"
+  },
+  {
+   "out": "out/g1-karpo-w4a16-20261210T122648Z",
+   "rc": 1,
+   "cause": "first forward, SDPA on 512-wide global-attention heads: hipErrorProfilerNotInitialized (default mem-efficient dispatch; flash has no kernel; reproduced standalone with q/k/v [1,32,T,512] bf16 for T=1347 and 2583)",
+   "fix": "run_gpu: SDPA with head width > 256 under sdpa_kernel(MATH) (max |err| 0.0156 = 1 BF16 ulp vs FP64 CPU reference); width-256 heads keep the default dispatch; recorded in meta as sdpa_head_dim_gt_256_backend"
+  }
+ ],
+ "diagnostics_not_evidence": "out/g1k-diag-* and out/g1-karpo-w4a16-dbg-* (small SDPA/import probes, one single-row debug load)",
+ "run": {
+  "requests": 44,
+  "order": "shortest request JSON first (data/g1k.requests.jsonl, sorted by line length)",
+  "answered": 44,
+  "run_seconds": 123.4,
+  "load_seconds": 154.9,
+  "decode_seconds": 142.23,
+  "cuda_peak_allocated_after_load": 61863702016,
+  "cuda_peak_allocated_total": 64528960512,
+  "host_peak_rss_bytes": 21037465600,
+  "tokens_match_official": "40/40 (4 rows have no official Karpo count)",
+  "traces": 5
+ },
+ "load_acceptance": {
+  "projections_decoded": 410,
+  "projections_sha256_verified": 410,
+  "cuda_peak_minus_after": 458491392,
+  "decode_chunk_transient_bound_bytes": 807862272,
+  "peak_within_weights_plus_one_chunk": true,
+  "host_peak_minus_after_within_one_tensor": true,
+  "parameter_bytes": 61394690560
+ },
+ "compare_t2_karpo_torch_w4a16_vs_published": {
+  "tool": "tests/reax-decision/compare.py --preset T2 (native=Torch records converted to compare layout; reference=published rows from pset.official.jsonl; karpo part only)",
+  "rows": 40,
+  "units": 88,
+  "abs_dp": {
+   "max": 0.20358335229330954,
+   "mean": 0.0015959811080982584,
+   "p99": 0.031943859949857156
+  },
+  "mean_kl": 0.003612282350898571,
+  "argmax_agreement": 0.9886363636363636,
+  "flips": 1,
+  "flip_rate": 0.011363636363636364,
+  "flip": [
+   {
+    "id": "25:GPQA-Diamond:GPQA-Diamond:test:50",
+    "question": "answer",
+    "reference_margin": 0.07054942560484628
+   }
+  ],
+  "flips_by_reference_margin": {
+   "<0.05": 0,
+   "<0.10": 1,
+   "<0.20": 0,
+   ">=0.20": 0
+  },
+  "tokens_equal": "40/40",
+  "checks": {
+   "karpo mean |dp| <= 0.010": "pass (0.001596)",
+   "karpo flip rate <= 0.015": "pass (0.011364, 1/88)",
+   "karpo token counts equal": "pass"
+  },
+  "not_meaningful": "compare.py's mixed scope here is Karpo alone versus the published three-part mix; ignore it. utopia/d3u not evaluated (part absent).",
+  "full_report": "evidence/gpu/g1k-karpo-vs-published-compare-t2.json"
+ },
+ "t1_native_vs_torch": "not run: no native Karpo component outputs exist (no out/g2-* on strix-coordinator at run time)",
+ "sha256": {
+  "results.jsonl": "5eac0ab743879f58a9eb641a649481268f7abe2dd4e90cd1b91b8eb4068fbe5b",
+  "results.meta.json": "2fa050da5a3e146e05148a02bd063e5d17439a4e6ec163f870ef548f9de9c362",
+  "karpo_reference.py": "743afc051cc5d5beffdeb6b594a931e10671c15aee76d14e48c2fb2cf7b076fa"
+ },
+ "unverified": [
+  "T1 native vs Torch Karpo (needs G2 native outputs)",
+  "W4A4-emulated (O6) runs not done",
+  "traces not analysed here",
+  "no 3-part mixed comparison (Utopia Torch absent)"
+ ]
+}

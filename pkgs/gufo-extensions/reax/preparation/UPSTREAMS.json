@@ -1,0 +1,7 @@
+[
+  {"repo": "utopia-lab/utopia-r2-v1", "revision": "ee021e6472e50e85412aa49f0a4f393f0533a470", "license": "apache-2.0", "copied_to": "part-utopia"},
+  {"repo": "machinez/karpo-decision-31B-NVFP4", "revision": "2ab6b034047b35834d8e8b586479062a72b5e9a1", "license": "apache-2.0", "copied_to": "part-karpo"},
+  {"repo": "MachinePulseAI/karpo-decision-31B", "revision": "b8e6fd7463cea8662c556d6257955d7ef9c10d19", "license": "apache-2.0"},
+  {"repo": "vllm-sr/d3-ultra", "revision": "3ac9ff15579ca9193a0d44f4fa9056f2ea62731d", "license": "apache-2.0", "copied_to": "part-d3u"},
+  {"repo": "google/gemma-4-31B-it", "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475", "license": "apache-2.0"}
+]

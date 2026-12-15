@@ -1,0 +1,97 @@
+{
+ "schema": "reax-token-parity/1",
+ "wp": "S2",
+ "date": "2026-12-10",
+ "source": {
+  "dataset": "decisionmodels/REAX-1.4-decision-index",
+  "revision": "2dcfac7b6778593807be40bcfb35b9778dc38d84",
+  "file": "runs/reax14-public-0.3-20261126/results.jsonl.gz",
+  "bytes": 206063520,
+  "sha256": "f16a7d8c8bbe143d9d1484047050c0fd2a992584ea0897ee62726b1f85b2834a"
+ },
+ "official_definition": {
+  "d3u": "qwen35.py _request_plan: one row per question, n_tokens = len(ids) of the header-v1 prompt; part tokens = sum over rows",
+  "karpo_utopia": "karpo_gemma.py encode (1 question: seq.length) / encode_block (several: sum(part.length) of layout.plan sequences); limit 32768 per sequence, else part unsupported"
+ },
+ "native": {
+  "d3": "probes/d3_token_count_probe.cpp (reax::d3::Encode, repo src)",
+  "gemma": "probes/gemma_token_count_probe.cpp (reax::gemma::Protocol::Encode, repo src), karpo and utopia vocab-only GGUFs from /tmp/reax-model-prep",
+  "host": "strix-coordinator, runtime-test without --allow-gpu, no GPU opened",
+  "tokenizers": "part-d3u/tokenizer.json; part-{karpo,utopia} decision_config.json"
+ },
+ "rows": {
+  "total": 2878,
+  "sets": {
+   "smain": 860,
+   "m": 12,
+   "l": 6,
+   "extra": 2000
+  }
+ },
+ "parts": {
+  "d3u": {
+   "rows": 2878,
+   "equal": 2875,
+   "mismatch": 3,
+   "mismatches": [
+    {
+     "id": "candidates-v3:57:11778",
+     "official": 409,
+     "native": 408
+    },
+    {
+     "id": "40:iSarcasmEval-A-Ar:iSarcasmEval-A-Ar:test:126",
+     "official": 143,
+     "native": 142
+    },
+    {
+     "id": "40:iSarcasmEval-A-Ar:iSarcasmEval-A-Ar:test:1259",
+     "official": 155,
+     "native": 154
+    }
+   ],
+   "mismatch_total": 3
+  },
+  "karpo": {
+   "rows": 2878,
+   "equal": 2876,
+   "unsupported_agree": 2,
+   "mismatches": [],
+   "mismatch_total": 0
+  },
+  "utopia": {
+   "rows": 2878,
+   "equal": 2876,
+   "unsupported_agree": 2,
+   "mismatches": [],
+   "mismatch_total": 0
+  }
+ },
+ "result": {
+  "d3u_equal": 2875,
+  "karpo_equal_or_unsupported_agree": 2878,
+  "utopia_equal_or_unsupported_agree": 2878,
+  "all_three_parts_equal_rows": 2875
+ },
+ "mismatch_class": {
+  "id": "D3-combining-mark-plus-one",
+  "count": 3,
+  "rows": [
+   "candidates-v3:57:11778",
+   "40:iSarcasmEval-A-Ar:iSarcasmEval-A-Ar:test:126",
+   "40:iSarcasmEval-A-Ar:iSarcasmEval-A-Ar:test:1259"
+  ],
+  "pattern": "official published count is exactly +1 versus native; the rows contain combining marks (Arabic harakat, U+0302)",
+  "diagnosis": "Native prompt text is byte-identical to the official d3u_render output, and the tokenizer.json encodes it to the native id count; re-running the official engine code (qwen_natives.D3UTemplate, tests/reax-decision/public/probes/official_recount_d3.py) with transformers 5.23.0 / tokenizers 0.23.1 on compute also gives the native count (408/142/154, not 409/143/155). The published run's tokenizer stack therefore tokenized combining marks one token differently; its versions are not recorded in environment.json. No native defect evidenced; handed to O3 only as an informational note (reproducer: the three ids above, prompt equality plus HF recount).",
+  "impact": "0.1% of rows; one extra token in the official state block, expected probability effect far below T2."
+ },
+ "timing_s": {
+  "d3": 25.3,
+  "karpo": 1.2,
+  "utopia": 1.2
+ },
+ "unverified": [
+  "rows above 6000 proxy tokens other than the 6 L rows are not covered",
+  "the D3 mismatch cause (published tokenizer version) is inferred, not proven"
+ ]
+}

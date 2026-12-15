@@ -1,0 +1,1106 @@
+{
+ "test": "e2-nvfp4-gemm",
+ "wp": "E2",
+ "branch": "reax/e2",
+ "what": "Karpo compressed-tensors NVFP4 (W4A16) binary16-WMMA GEMM: host decode against O2's 410 BF16 projection hashes; GPU decode and GEMM bitwise against UnquantizedF16Gemm on host-decoded binary16 weights (layers 0, 29, 59; batches 96, 1024, 4096); 4096-row microbenchmark against DenseF16Gemm on Q8_0 weights of the same shape.",
+ "gufo": "0.41.0 06aea4c2a05a199eb053e10a14ec6ee4b858673f (pinned SDK, rocm toolchain 92bpbb2r, clr-10.1)",
+ "device": "strix-coordinator gfx1151",
+ "inputs": {
+  "part_karpo": "/mnt/library/weights/reax-1.4-release/part-karpo (NFS mirror; /tmp/reax-release/REAX-1.4/part-karpo was not staged when the decode ran)",
+  "o2_receipt": "evidence/gpu/o2-karpo-converter-equivalence.json",
+  "extract": "strix-coordinator:/tmp/reax-gpu-qualification/wp/E2/extract: raw packed and scale bytes of layers 0, 29, 59 (19 projections, 449 MB, manifest.tsv sha256 b2f565a6f40b291f9d4f18e5ee041c485e5e971c8e27c1229c80d917bafe6bb3); model bytes, not in Git"
+ },
+ "commands": {
+  "build_tests": "bash preparation/gpu/payloads/wp/e2_build_tests.sh <pkgs/gufo-extensions/reax> <build-dir>   (CPU, strix-coordinator)",
+  "decode_test": "nvfp4_decode_test /mnt/library/weights/reax-1.4-release/part-karpo o2-karpo-converter-equivalence.json --threads 8 --json out/nvfp4_decode_test.json --extract extract 0,29,59",
+  "gpu_test": "fleet-exec strix-coordinator --cwd /tmp/reax-gpu-qualification -- /home/tom/.local/bin/runtime-test --allow-gpu /dev/dri/renderD128 -- env E2_DIR=/tmp/reax-gpu-qualification/wp/E2 bash --noprofile --norc run/gpu_job.sh e2-nvfp4-gemm[-rN] /tmp/reax-gpu-qualification/wp/E2/src/preparation/gpu/payloads/wp/e2_nvfp4_gemm.sh 600 10"
+ },
+ "numerics": {
+  "weight": "E2M1 x E4M3FN formed exactly in binary16 (<= 6 significant bits, 2^-10 .. 2688); Inkling nib4_to_half/dq_nv16/ue4m3 port, compressed-tensors nibble order",
+  "global_scale": "FP32 epilogue multiply per output row by row_scale = 1.0f / weight_global_scale (nv4_ct.py wg0), after the full K sum, before GeGLU; fused q|k|v and gate|up carry each segment's own row scale",
+  "two_chain_plans": "per 32-element K block, products 0-15 accumulate in one F32 WMMA chain and 16-31 in a second, added at the end (UnquantizedF16Gemm's order): bitwise equal to the reference",
+  "one_chain_plans": "DenseF16Gemm's Q8_0 order (one F32 chain): differ from the reference only by FP32 summation order; kept for measurement, not used by kAuto"
+ },
+ "kernel_resources_gfx1151": {
+  "source": "clang -Rpass-analysis=kernel-resource-usage at commit 7f317310",
+  "two_chain_256x64_waves8x1": {
+   "vgprs": 217,
+   "scratch_bytes": 0,
+   "occupancy_waves_per_simd": 6,
+   "lds_bytes": 40960
+  },
+  "two_chain_256x128_512threads_waves8x2": {
+   "vgprs": 210,
+   "scratch_bytes": 0,
+   "occupancy_waves_per_simd": 7,
+   "lds_bytes": 49152
+  },
+  "two_chain_128x128_waves2x4": {
+   "vgprs": 222,
+   "scratch_bytes": 0,
+   "occupancy_waves_per_simd": 6,
+   "lds_bytes": 32768
+  },
+  "two_chain_256x64_waves4x2": {
+   "vgprs": 256,
+   "scratch_bytes": 72,
+   "occupancy_waves_per_simd": 5,
+   "lds_bytes": 40960,
+   "note": "spills: why it is slow"
+  },
+  "one_chain_256x128_waves8x1": {
+   "vgprs": 217,
+   "scratch_bytes": 0,
+   "occupancy_waves_per_simd": 4,
+   "lds_bytes": 49152
+  }
+ },
+ "device_bytes_method": "Uploader formula (device_model.cpp: packed rows + scale rows + FP32 row scale at the next 256-byte boundary per fused/unfused projection; embedding BF16, norms widened to F32, rope factors) evaluated over the real part-karpo safetensors headers by nvfp4_decode_test. Not an on-device allocation count: a full Karpo upload needs L1's loader wired in by E5.",
+ "decode_test": {
+  "status": "passed",
+  "semantics": "engine/nv4_ct.py Nvfp4Linear.dequant in FP32 ((E2M1 * sign) * E4M3FN) * (1 / weight_global_scale), BF16 round-to-nearest-even, SHA-256 of row-major little-endian BF16",
+  "part": "/mnt/library/weights/reax-1.4-release/part-karpo",
+  "projections_total": 410,
+  "recorded_hashes": 410,
+  "matched": 410,
+  "mismatched": [],
+  "values_decoded": 29286727680,
+  "scale_bytes": {
+   "total": 1830420480,
+   "zero": 0,
+   "subnormal": 0,
+   "sign_bit": 0,
+   "nan": 0
+  },
+  "device_bytes": {
+   "projections": 16491683840,
+   "other": 2825385984,
+   "total": 19317069824,
+   "total_gib": 17.9904
+  },
+  "seconds": 233.477
+ },
+ "gpu_runs": [
+  {
+   "dir": "strix-coordinator:/tmp/reax-gpu-qualification/out/e2-nvfp4-gemm-20261210T152328Z",
+   "status": {
+    "step": "e2-nvfp4-gemm",
+    "rc": 0,
+    "started": "2026-12-10T15:23:28Z",
+    "ended": "2026-12-10T15:24:54Z",
+    "peak_gtt": 3172933632,
+    "min_avail_kib": 106385492,
+    "contention": false,
+    "note": "payload finished"
+   },
+   "gpu_test": {
+    "status": "passed",
+    "device": "gfx1151",
+    "cus": 20,
+    "reference": "UnquantizedF16Gemm over host-decoded binary16 E2M1 x E4M3FN, then FP32 row x (1 / weight_global_scale); GeGLU: kernels.hip.cpp GeGluValue + HalfOf",
+    "bitwise": {
+     "decode_mismatches": 0,
+     "two_chain_gemm_mismatches": 0,
+     "two_chain_geglu_mismatches": 0,
+     "two_chain_comparisons": 189,
+     "two_chain_plans": [
+      "rows128",
+      "rows256_tokens64",
+      "rows256_tokens64_walk7",
+      "rows256_tokens64_waves4x2",
+      "rows256_tokens64_waves4x2_walk7"
+     ],
+     "geglu_two_chain_plans": [
+      "rows128"
+     ]
+    },
+    "one_chain_vs_reference": {
+     "max_elementwise_rel": 1153.65,
+     "max_normwise_rel": 8.79584e-05,
+     "max_abs": 0.00236893,
+     "mismatching_elements": 2219231126,
+     "geglu_mismatching_halves": 8536714,
+     "geglu_max_rel": 88
+    },
+    "per_tensor": [
+     {
+      "tensor": "L0.qkv",
+      "m": 16384,
+      "k": 5376,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 1557586,
+        "one_chain_rows256_walk7": 1557586
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 16614663,
+        "one_chain_rows256_walk7": 16614663
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 66463317,
+        "one_chain_rows256_walk7": 66463317
+       }
+      }
+     },
+     {
+      "tensor": "L0.o",
+      "m": 5376,
+      "k": 8192,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 513510,
+        "one_chain_rows256_walk7": 513510
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 5476067,
+        "one_chain_rows256_walk7": 5476067
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 21903906,
+        "one_chain_rows256_walk7": 21903906
+       }
+      }
+     },
+     {
+      "tensor": "L0.gate_up",
+      "m": 43008,
+      "k": 5376,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 4088749,
+        "one_chain_rows256_walk7": 4088749,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 52840
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 43614723,
+        "one_chain_rows256_walk7": 43614723,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 557163
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 174468356,
+        "one_chain_rows256_walk7": 174468356,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 2229950
+       }
+      }
+     },
+     {
+      "tensor": "L0.down",
+      "m": 5376,
+      "k": 21504,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 515325,
+        "one_chain_rows256_walk7": 515325
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 5496748,
+        "one_chain_rows256_walk7": 5496748
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 21987281,
+        "one_chain_rows256_walk7": 21987281
+       }
+      }
+     },
+     {
+      "tensor": "L29.qk",
+      "m": 18432,
+      "k": 5376,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 1753205,
+        "one_chain_rows256_walk7": 1753205
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 18701320,
+        "one_chain_rows256_walk7": 18701320
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 74808319,
+        "one_chain_rows256_walk7": 74808319
+       }
+      }
+     },
+     {
+      "tensor": "L29.o",
+      "m": 5376,
+      "k": 16384,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 515111,
+        "one_chain_rows256_walk7": 515111
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 5494187,
+        "one_chain_rows256_walk7": 5494187
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 21976902,
+        "one_chain_rows256_walk7": 21976902
+       }
+      }
+     },
+     {
+      "tensor": "L29.gate_up",
+      "m": 43008,
+      "k": 5376,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 4091286,
+        "one_chain_rows256_walk7": 4091286,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 53060
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 43640080,
+        "one_chain_rows256_walk7": 43640080,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 557831
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 174564574,
+        "one_chain_rows256_walk7": 174564574,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 2233672
+       }
+      }
+     },
+     {
+      "tensor": "L29.down",
+      "m": 5376,
+      "k": 21504,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 515346,
+        "one_chain_rows256_walk7": 515346
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 5497305,
+        "one_chain_rows256_walk7": 5497305
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 21989393,
+        "one_chain_rows256_walk7": 21989393
+       }
+      }
+     },
+     {
+      "tensor": "L59.qk",
+      "m": 18432,
+      "k": 5376,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 1752542,
+        "one_chain_rows256_walk7": 1752542
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 18692518,
+        "one_chain_rows256_walk7": 18692518
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 74774269,
+        "one_chain_rows256_walk7": 74774269
+       }
+      }
+     },
+     {
+      "tensor": "L59.o",
+      "m": 5376,
+      "k": 16384,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 515091,
+        "one_chain_rows256_walk7": 515091
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 5494409,
+        "one_chain_rows256_walk7": 5494409
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 21977609,
+        "one_chain_rows256_walk7": 21977609
+       }
+      }
+     },
+     {
+      "tensor": "L59.gate_up",
+      "m": 43008,
+      "k": 5376,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 4088872,
+        "one_chain_rows256_walk7": 4088872,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 52375
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 43613507,
+        "one_chain_rows256_walk7": 43613507,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 561365
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 174461204,
+        "one_chain_rows256_walk7": 174461204,
+        "geglu_rows128": 0,
+        "geglu_one_chain_rows256": 2238458
+       }
+      }
+     },
+     {
+      "tensor": "L59.down",
+      "m": 5376,
+      "k": 21504,
+      "decode_mismatches": 0,
+      "batches": {
+       "96": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 515315,
+        "one_chain_rows256_walk7": 515315
+       },
+       "1024": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 5496658,
+        "one_chain_rows256_walk7": 5496658
+       },
+       "4096": {
+        "rows128": 0,
+        "rows256_tokens64": 0,
+        "rows256_tokens64_walk7": 0,
+        "rows256_tokens64_waves4x2": 0,
+        "rows256_tokens64_waves4x2_walk7": 0,
+        "one_chain_rows256": 21986310,
+        "one_chain_rows256_walk7": 21986310
+       }
+      }
+     }
+    ],
+    "seconds": 85.3466
+   },
+   "bench_4096_rows": [
+    {
+     "tensor": "L0.qkv",
+     "m": 16384,
+     "k": 5376,
+     "batch": 4096,
+     "gflop": 721.555,
+     "nvfp4_rows128": {
+      "ms": 30.9652,
+      "tflops": 23.3
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 24.3719,
+      "tflops": 29.61
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 26.0894,
+      "tflops": 27.66
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 36.0775,
+      "tflops": 20.0
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 34.1512,
+      "tflops": 21.13
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 23.872,
+      "tflops": 30.23
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 25.2313,
+      "tflops": 28.6
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 22.3509,
+      "tflops": 32.28
+     },
+     "f16_unquantized_wide128": {
+      "ms": 31.147,
+      "tflops": 23.17
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64",
+      "ms": 24.3719,
+      "tflops": 29.61,
+      "vs_q8_0": 0.917
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256",
+      "ms": 23.872,
+      "tflops": 30.23,
+      "vs_q8_0": 0.936
+     }
+    },
+    {
+     "tensor": "L0.o",
+     "m": 5376,
+     "k": 8192,
+     "batch": 4096,
+     "gflop": 360.777,
+     "nvfp4_rows128": {
+      "ms": 23.1104,
+      "tflops": 15.61
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 15.0526,
+      "tflops": 23.97
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 16.2132,
+      "tflops": 22.25
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 23.2242,
+      "tflops": 15.53
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 26.5618,
+      "tflops": 13.58
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 19.1704,
+      "tflops": 18.82
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 13.3201,
+      "tflops": 27.09
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 10.3715,
+      "tflops": 34.79
+     },
+     "f16_unquantized_wide128": {
+      "ms": 22.0754,
+      "tflops": 16.34
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64",
+      "ms": 15.0526,
+      "tflops": 23.97,
+      "vs_q8_0": 0.689
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256_walk7",
+      "ms": 13.3201,
+      "tflops": 27.09,
+      "vs_q8_0": 0.779
+     }
+    },
+    {
+     "tensor": "L0.gate_up",
+     "m": 43008,
+     "k": 5376,
+     "batch": 4096,
+     "gflop": 1894.08,
+     "nvfp4_geglu_rows128": {
+      "ms": 69.359,
+      "tflops": 27.31
+     },
+     "nvfp4_geglu_one_chain_rows256": {
+      "ms": 53.6044,
+      "tflops": 35.33
+     },
+     "nvfp4_rows128_plus_geglu_pass": {
+      "ms": 88.464,
+      "tflops": 21.41
+     },
+     "q8_0_dense_geglu": {
+      "ms": 49.5362,
+      "tflops": 38.24
+     },
+     "f16_dense_geglu": {
+      "ms": 70.916,
+      "tflops": 26.71
+     },
+     "nvfp4_rows128": {
+      "ms": 83.495,
+      "tflops": 22.68
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 60.5561,
+      "tflops": 31.28
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 62.8423,
+      "tflops": 30.14
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 83.4663,
+      "tflops": 22.69
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 101.83,
+      "tflops": 18.6
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 56.2582,
+      "tflops": 33.67
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 59.0271,
+      "tflops": 32.09
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 56.9342,
+      "tflops": 33.27
+     },
+     "f16_unquantized_wide128": {
+      "ms": 85.8316,
+      "tflops": 22.07
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64",
+      "ms": 60.5561,
+      "tflops": 31.28,
+      "vs_q8_0": 0.94
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256",
+      "ms": 56.2582,
+      "tflops": 33.67,
+      "vs_q8_0": 1.012
+     },
+     "best_two_chain_geglu": {
+      "plan": "rows128",
+      "ms": 69.359,
+      "tflops": 27.31,
+      "vs_q8_0_geglu": 0.714
+     }
+    },
+    {
+     "tensor": "L0.down",
+     "m": 5376,
+     "k": 21504,
+     "batch": 4096,
+     "gflop": 947.04,
+     "nvfp4_rows128": {
+      "ms": 44.333,
+      "tflops": 21.36
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 32.9485,
+      "tflops": 28.74
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 32.1542,
+      "tflops": 29.45
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 57.4042,
+      "tflops": 16.5
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 56.9267,
+      "tflops": 16.64
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 36.9445,
+      "tflops": 25.63
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 30.1394,
+      "tflops": 31.42
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 28.8136,
+      "tflops": 32.87
+     },
+     "f16_unquantized_wide128": {
+      "ms": 41.599,
+      "tflops": 22.77
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64_walk7",
+      "ms": 32.1542,
+      "tflops": 29.45,
+      "vs_q8_0": 0.896
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256_walk7",
+      "ms": 30.1394,
+      "tflops": 31.42,
+      "vs_q8_0": 0.956
+     }
+    },
+    {
+     "tensor": "L29.qk",
+     "m": 18432,
+     "k": 5376,
+     "batch": 4096,
+     "gflop": 811.749,
+     "nvfp4_rows128": {
+      "ms": 39.505,
+      "tflops": 20.55
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 31.6758,
+      "tflops": 25.63
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 26.1887,
+      "tflops": 31.0
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 38.505,
+      "tflops": 21.08
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 38.3116,
+      "tflops": 21.19
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 25.1064,
+      "tflops": 32.33
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 25.0561,
+      "tflops": 32.4
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 24.6736,
+      "tflops": 32.9
+     },
+     "f16_unquantized_wide128": {
+      "ms": 38.729,
+      "tflops": 20.96
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64_walk7",
+      "ms": 26.1887,
+      "tflops": 31.0,
+      "vs_q8_0": 0.942
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256_walk7",
+      "ms": 25.0561,
+      "tflops": 32.4,
+      "vs_q8_0": 0.985
+     }
+    },
+    {
+     "tensor": "L29.o",
+     "m": 5376,
+     "k": 16384,
+     "batch": 4096,
+     "gflop": 721.555,
+     "nvfp4_rows128": {
+      "ms": 48.6318,
+      "tflops": 14.84
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 32.443,
+      "tflops": 22.24
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 37.0605,
+      "tflops": 19.47
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 52.404,
+      "tflops": 13.77
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 61.7101,
+      "tflops": 11.69
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 44.1371,
+      "tflops": 16.35
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 31.1604,
+      "tflops": 23.16
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 22.5168,
+      "tflops": 32.05
+     },
+     "f16_unquantized_wide128": {
+      "ms": 47.1361,
+      "tflops": 15.31
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64",
+      "ms": 32.443,
+      "tflops": 22.24,
+      "vs_q8_0": 0.694
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256_walk7",
+      "ms": 31.1604,
+      "tflops": 23.16,
+      "vs_q8_0": 0.723
+     }
+    },
+    {
+     "tensor": "L29.gate_up",
+     "m": 43008,
+     "k": 5376,
+     "batch": 4096,
+     "gflop": 1894.08,
+     "nvfp4_geglu_rows128": {
+      "ms": 75.6247,
+      "tflops": 25.05
+     },
+     "nvfp4_geglu_one_chain_rows256": {
+      "ms": 58.8,
+      "tflops": 32.21
+     },
+     "nvfp4_rows128_plus_geglu_pass": {
+      "ms": 94.6861,
+      "tflops": 20.0
+     },
+     "q8_0_dense_geglu": {
+      "ms": 55.8067,
+      "tflops": 33.94
+     },
+     "f16_dense_geglu": {
+      "ms": 75.8675,
+      "tflops": 24.97
+     },
+     "nvfp4_rows128": {
+      "ms": 90.6641,
+      "tflops": 20.89
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 63.4749,
+      "tflops": 29.84
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 66.9353,
+      "tflops": 28.3
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 88.5559,
+      "tflops": 21.39
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 107.537,
+      "tflops": 17.61
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 57.9817,
+      "tflops": 32.67
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 59.5963,
+      "tflops": 31.78
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 57.9422,
+      "tflops": 32.69
+     },
+     "f16_unquantized_wide128": {
+      "ms": 87.0131,
+      "tflops": 21.77
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64",
+      "ms": 63.4749,
+      "tflops": 29.84,
+      "vs_q8_0": 0.913
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256",
+      "ms": 57.9817,
+      "tflops": 32.67,
+      "vs_q8_0": 0.999
+     },
+     "best_two_chain_geglu": {
+      "plan": "rows128",
+      "ms": 75.6247,
+      "tflops": 25.05,
+      "vs_q8_0_geglu": 0.738
+     }
+    },
+    {
+     "tensor": "L29.down",
+     "m": 5376,
+     "k": 21504,
+     "batch": 4096,
+     "gflop": 947.04,
+     "nvfp4_rows128": {
+      "ms": 44.9151,
+      "tflops": 21.09
+     },
+     "nvfp4_rows256_tokens64": {
+      "ms": 34.1601,
+      "tflops": 27.72
+     },
+     "nvfp4_rows256_tokens64_walk7": {
+      "ms": 32.767,
+      "tflops": 28.9
+     },
+     "nvfp4_rows256_tokens64_waves4x2": {
+      "ms": 57.9619,
+      "tflops": 16.34
+     },
+     "nvfp4_rows256_tokens64_waves4x2_walk7": {
+      "ms": 57.537,
+      "tflops": 16.46
+     },
+     "nvfp4_one_chain_rows256": {
+      "ms": 38.4033,
+      "tflops": 24.66
+     },
+     "nvfp4_one_chain_rows256_walk7": {
+      "ms": 30.8183,
+      "tflops": 30.73
+     },
+     "q8_0_dense_halfplan": {
+      "ms": 29.1593,
+      "tflops": 32.48
+     },
+     "f16_unquantized_wide128": {
+      "ms": 42.5629,
+      "tflops": 22.25
+     },
+     "best_two_chain": {
+      "plan": "rows256_tokens64_walk7",
+      "ms": 32.767,
+      "tflops": 28.9,
+      "vs_q8_0": 0.89
+     },
+     "best_one_chain": {
+      "plan": "one_chain_rows256_walk7",
+      "ms": 30.8183,
+      "tflops": 30.73,
+      "vs_q8_0": 0.946
+     }
+    }
+   ],
+   "step": "e2-nvfp4-gemm",
+   "code": "commit 1a82aec1 (kernels of 1d0e6dc3 plus the 4x2-wave plans; sequential-median timing)",
+   "inputs_sha256": {
+    "/tmp/reax-gpu-qualification/wp/E2/build-gpu/nvfp4_gemm_test": "f6cd2a5af45a99724a8cef18ec2e871c43e5494570911809d4e86e989e2ec768",
+    "/tmp/reax-gpu-qualification/wp/E2/extract/manifest.tsv": "b2f565a6f40b291f9d4f18e5ee041c485e5e971c8e27c1229c80d917bafe6bb3"
+   }
+  }
+ ],
+ "acceptance": [
+  {
+   "criterion": "Host decode matches 410 of 410 recorded projection hashes",
+   "met": true,
+   "evidence": "matched 410/410, 29286727680 values, 233.477 s"
+  },
+  {
+   "criterion": "Kernel output equals the F16 reference bitwise",
+   "met": true,
+   "evidence": "two-chain plans ['rows128', 'rows256_tokens64', 'rows256_tokens64_walk7', 'rows256_tokens64_waves4x2', 'rows256_tokens64_waves4x2_walk7'] and GeGLU ['rows128']: 0 mismatches in 189 tensor x batch x plan comparisons; device decode 0 mismatches"
+  },
+  {
+   "criterion": "Throughput >= 30 TFLOPS and >= 0.9x Q8_0 on the 4096-row down projection (bitwise plan)",
+   "met": false,
+   "evidence": "L0.down: best two-chain rows256_tokens64_walk7 29.45 TFLOPS, 0.896x Q8_0 (32.87 TFLOPS); best one-chain 31.42 TFLOPS, 0.956x; L29.down: best two-chain rows256_tokens64_walk7 28.9 TFLOPS, 0.89x Q8_0 (32.48 TFLOPS); best one-chain 30.73 TFLOPS, 0.946x"
+  },
+  {
+   "criterion": "Karpo device weight bytes 17.99 GiB +- 0.3",
+   "met": true,
+   "evidence": "19317069824 bytes = 17.9904 GiB by the uploader formula over the real headers (not an on-device count)"
+  }
+ ],
+ "decision": {
+  "kAuto_gemm": "kRows256Tokens64Walk7 (two-chain, bitwise; walk7 only when row tiles % 7 == 0, else kRows256Tokens64)",
+  "kAuto_geglu": "kRows128 (two-chain, bitwise; the only GeGLU plan measured)",
+  "why_not_one_chain": "one-chain plans are faster (best [31.42, 30.73] TFLOPS on down) but differ from the reference by FP32 summation order: max normwise relative difference 8.79584e-05 over all checks (> 1e-5), max elementwise 1153.65 on near-cancelling outputs",
+  "timing_caveat": "Run 1 timed each candidate as a sequential median of 10; launches of the identical kernel differed by 7-20% (L0.qkv rows256_tokens64 24.37 ms vs its walk7 alias 26.09 ms; L29.qk 31.68 vs 26.19 ms), so the 0.896x margin call is within noise. The test now times candidates in interleaved rounds (median, min, paired ratio)."
+ },
+ "pending": {
+  "run": "e2-nvfp4-gemm-r2 (development step, <= 10 min, need 10 GiB)",
+  "status": "not run: the kit refused every job from 17:16:45Z with 'PREFLIGHT REFUSED: lock file missing' (the kit's flock file is gone; every package's jobs are refused the same way). Before that, lane priority and the G2b/Q1 lane jobs held the GPU from 15:40Z.",
+  "binary": "strix-coordinator:/tmp/reax-gpu-qualification/wp/E2/build-gpu/nvfp4_gemm_test sha256 32a3e36467dda997ab5242ded0fbff8492fbec7a45ced8452e284f75ad44a274 (commit e7443bda)",
+  "command": "fleet-exec strix-coordinator --cwd /tmp/reax-gpu-qualification -- /home/tom/.local/bin/runtime-test --allow-gpu /dev/dri/renderD128 -- env E2_DIR=/tmp/reax-gpu-qualification/wp/E2 bash --noprofile --norc run/gpu_job.sh e2-nvfp4-gemm-r2 /tmp/reax-gpu-qualification/wp/E2/src/preparation/gpu/payloads/wp/e2_nvfp4_gemm.sh 600 10",
+  "measures": "bitwise checks of the new 512-thread two-chain plans kRows256Tokens128(Walk7) and the 32-row-wave GeGLU plans (kRows256Tokens64Walk7, kRows256Tokens128(Walk7)); interleaved-round timings against Q8_0 for every plan",
+  "then": "if a two-chain plan reaches >= 30 TFLOPS and >= 0.9x Q8_0 on the 5376 x 21504 down shape, make it kAuto (Nvfp4F16Gemm switch, nvfp4_gemm.hpp kAuto comment) and the fastest bitwise GeGLU plan kAuto for Nvfp4F16GeGluGemm; regenerate this file",
+  "expectation": "a VALU-shared decode model fits run 1 (decode once per 64 tokens vs 128 predicts 1.07x; measured one-chain/two-chain 1.067x on L0.down); the 512-thread two-chain plan decodes once per 128 tokens at the two-chain register cost (210 VGPRs, no spills), so it should land near the one-chain 31.4 TFLOPS / 0.956x. Unmeasured."
+ }
+}

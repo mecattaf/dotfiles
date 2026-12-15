@@ -1,0 +1,58 @@
+{
+  "schema": "reax-reference-sources-v1",
+  "reax_engine_revision": "2cccfee650459a3f49fdf33cef1080ac12ac55f6",
+  "release_revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "release_files": {
+    "engine/engine/pplx_engine.py": "1c8c9405ecd82724b2ebf84dc79a5bd9ad0d99dcbf0b17b308dbbe2e7bdce72a",
+    "engine/engine/backends/karpo_gemma.py": "9e8eb3c2e47b56891f0761570f002673471be80aa7fa9ca404ce9ccabf3b6460",
+    "engine/engine/backends/base.py": "70a6efa29156131338cdce339b89a5dcfde1dd85e7f54e0d64ba753b5c34c091",
+    "engine/engine/karpo_contract.py": "f3bcbb335370d00dbd86ac91875bbd2b6e3bb788100a1402df12f5ecbb49edb0",
+    "engine/engine/head_files.py": "1a6518528157684d1202b9817092650667571e439769fc81144aaa48b9930e78",
+    "part-d3u/d3_runtime.py": "db52a3dd03d3120e1a0de44a0843dedf05444696fa8e328eac06dce7a0ac388f",
+    "part-d3u/d3_format.py": "5f3da74306e66224fe414128fa8307d73f58af94ff1eeebacb9825f728d50720",
+    "part-d3u/d3_fast.py": "68a1fb9a2c3bde9ac2763bf504decae592ca12722698fbde1b39a31262955535",
+    "part-d3u/config.json": "f57f7323226d242b0a960b15118ee8e73c87c28ba3556ec7e3dc59578293a523",
+    "part-d3u/decision_config.json": "607d50a77332e19b45bb014f0ca3749b78f64a147d016bdec61f40167d08f784",
+    "part-d3u/readout.safetensors": "a60b7a43b4d5698c426338695daf1ce02d6e8c536ce56a980664330246ee88d7",
+    "part-karpo/config.json": "29a65a41444257394d5272c88acfa685ccbb3ccc47133e6c8c64aacb4283dd62",
+    "part-karpo/decision_config.json": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af",
+    "part-karpo/readout.safetensors": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a",
+    "engine/engine/registry.py": "3ac33ecc930dc2bebc93ac55354b252617f6c2bf7e4ab55b5d9fcd97bce53b3a",
+    "engine/engine/d3_contract.py": "97d2f238848638bae8468385f9f1d2f729304ba8d8594661d4d6a849edc03d40",
+    "engine/reax14/reax14_core.py": "b0130731c904e9a99fc25dc001601f13bd5b90c323f26b12e1815d4193e7276c",
+    "engine/reax14/reax14_parts.py": "20d095c1236792e40574951cc4308d195121e74d5e5ab24a9e860d0dbe4e8a43",
+    "part-utopia/config.json": "df331a6adf48a0c9af910d155be20a4143aeeb22e4a739da2d6b9190a6dc77fd",
+    "part-utopia/decision_config.json": "9a4502700d4aca2d277d177d45d886c5e7525c71e5c483bba77f115b4a7f13af",
+    "part-utopia/readout.safetensors": "ccb630d849aed395b9a61cf72cd375cf6f91ccd133998df691cc7185aa82b90a",
+    "part-utopia/tokenizer.json": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+    "part-utopia/tokenizer_config.json": "b8045a4576903e86903291d5cbdd4adfc8859e9ce3c98621bdbd957f73ed394b",
+    "part-utopia/chat_template.jinja": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+    "part-utopia/model.safetensors.index.json": "333f56710f858b18770dbe4a8d65fbc0d47b315d560219cb41dba92c2ce15774",
+    "part-d3u/tokenizer.json": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+    "part-d3u/tokenizer_config.json": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27",
+    "part-d3u/chat_template.jinja": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+    "part-d3u/model.safetensors.index.json": "dc39d771cb240f775399e1845b11d081d8e007f14eecae3b780bc6272b128a46",
+    "part-d3u/MODEL_MANIFEST.json": "4c2e1ce1e18d70fb3b5955040c3039def791507b8bac032b7cfe38da6e429b95"
+  },
+  "transformers_files": {
+    "transformers/models/qwen3_5/modeling_qwen3_5.py": "762feb6c7426a7f15b5bf830df54c07438bf9e7c27b8cdb23179045920412c3b",
+    "transformers/models/qwen3_5/configuration_qwen3_5.py": "19966c3200cee92cc4bccaef5f94550c56d731dbf03858a9bd2ed6aebcc3f7da",
+    "transformers/models/gemma4/modeling_gemma4.py": "299f43aa238020eee25c1c1acf9ffcf717c135320fc8e7b0dc7e9716688385b7",
+    "transformers/models/gemma4/configuration_gemma4.py": "978758d43e44fa2b7a786453b5520a5c639d89837d8495f22b6a7a6d281afec4",
+    "transformers/modeling_rope_utils.py": "fd7407b2dc3e16de2507e8619906ff9f84fdda65d49c67a41db4974fd6982a47",
+    "transformers/integrations/sdpa_attention.py": "53c7229daca9ade4c5df874194448938c1edc925abbc71809f9750dd66381e6f"
+  },
+  "transformers_wheel": {
+    "filename": "transformers-5.17.0-py3-none-any.whl",
+    "version": "5.17.0",
+    "bytes": 12295140,
+    "sha256": "78ec1ce21579b38dfb83950a0658cd119f87212a2fcfdff478096ce9d6c03801",
+    "url": "https://files.pythonhosted.org/packages/e8/d0/c502b60d684adbd98a8dc7d5bb866842772b816ac4354e4608be240041ae/transformers-5.17.0-py3-none-any.whl"
+  },
+  "licenses": {
+    "reference_tools": "MIT",
+    "REAX_engine": "MIT; pplx_engine has Apache-2.0 adapted portions (see upstream NOTICE)",
+    "D3_runtime": "Apache-2.0 (release part-d3u/LICENSE)",
+    "Transformers": "Apache-2.0"
+  }
+}

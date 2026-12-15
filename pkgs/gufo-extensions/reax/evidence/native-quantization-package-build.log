@@ -1,0 +1,6 @@
+these 2 derivations will be built:
+  /nix/store/nbb10jr9r2qsc9qfhyaq421k291wc06d-gufo-extension-modules-0.41.0.drv
+  /nix/store/69484g327p6xdv5wh4z8rsbb6fvywwb6-gufo-with-extensions-0.41.0.drv
+building '/nix/store/nbb10jr9r2qsc9qfhyaq421k291wc06d-gufo-extension-modules-0.41.0.drv'...
+building '/nix/store/69484g327p6xdv5wh4z8rsbb6fvywwb6-gufo-with-extensions-0.41.0.drv'...
+/nix/store/v35scyj8adc4py26ja27xmvbm949vkmy-gufo-with-extensions-0.41.0

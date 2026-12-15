@@ -1,0 +1,12 @@
+{
+ "what": "Karpo activation attribution on the P-set (orchestrator analysis of Q1's GPU outputs; Q1 was stopped before writing its own report). Official-code Torch references of Karpo against the published run's Karpo part probabilities, keyed by option; noul as [1-p, p].",
+ "published": "decisionmodels/REAX-1.4-decision-index runs/reax14-public-0.3-20261126 (P-set rows with official part probabilities)",
+ "references": {
+  "w4a16": {"source": "refs/torch-karpo-w4a16 (G1k)", "rows": 40, "units": 88, "mean_abs_dp": 0.001596, "max_abs_dp": 0.2036, "flips": 1},
+  "w4a4_emulated_bf16": {"source": "refs/torch-karpo-w4a4emu-bf16 (Q1 job q1-karpo-a4-bf16-20261210T173720Z)", "rows": 40, "units": 88, "mean_abs_dp": 0.002132, "max_abs_dp": 0.3940, "flips": 1},
+  "w4a4_emulated_fp32": {"source": "refs/torch-karpo-w4a4emu-fp32 (Q1 job q1-karpo-a4-fp32-20261210T175858Z)", "rows": 40, "units": 88, "mean_abs_dp": 0.001878, "max_abs_dp": 0.1488, "flips": 1}
+ },
+ "flip": "All three flip on the same unit, 25:GPQA-Diamond:test:50 'answer', published margin 0.071.",
+ "conclusion": "The release's 4-bit activations (W4A4, emulated with the official quantizer) do not move Karpo closer to the published outputs than W4A16 does: mean |dp| is higher and the single flip is shared. Karpo's residual per-part flips against the published run are not explained by A16 versus A4, so A4 is not a fidelity fix. W4A16 ships in 0.1.0; A4 remains a possible later speed/fidelity experiment only.",
+ "unverified": "P-set only (88 units); the emulation is the official quantizer in Torch, not a native kernel."
+}

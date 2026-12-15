@@ -1,0 +1,66 @@
+{
+  "status": "artifact-boundaries-passed",
+  "gpu_used": false,
+  "model_inference_performed": false,
+  "tensor_count": 851,
+  "file_bytes": 51270712160,
+  "metadata": {
+    "reax.checkpoint": "d3-ultra",
+    "reax.attention": "prefix_bidir",
+    "reax.layer_executions": 64,
+    "qwen35.block_count": 64,
+    "qwen35.embedding_length": 5120,
+    "qwen35.feed_forward_length": 17408,
+    "qwen35.attention.head_count": 24,
+    "qwen35.full_attention_interval": 4,
+    "qwen35.rope.freq_base": 10000000.0,
+    "qwen35.rope.dimension_count": 64
+  },
+  "checks": [
+    {
+      "check": "F32-readout-all",
+      "values": 1305600,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "output_norm.weight",
+      "values": 5120,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "blk.0.attn_norm.weight",
+      "values": 5120,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "embedding-two-rows",
+      "values": 10240,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "GDN-dt-head-reorder",
+      "values": 48,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "GDN-Z-head-reorder",
+      "values": 20480,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "GDN-out-head-reorder",
+      "values": 4,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "full-attn-Q-sample-L3",
+      "values": 15360,
+      "max_abs_difference": 0.0
+    },
+    {
+      "check": "full-attn-Q-sample-L63",
+      "values": 15360,
+      "max_abs_difference": 0.0
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+ "what": "V1 freeze-candidate GPU check (run by the orchestrator after the V1 agent stopped at a usage limit). Module: wp/V1/ext-f9762586 (REAX_DEV=ON build of V1's source: fused NVFP4 GeGLU for Karpo, review fixes F1-F4 and R1-R3, kGemmaPrefixReuse = true). Release route --model /tmp/reax-release/REAX-1.4, resident three-member ensemble.",
+ "job": "out/v1-release-12-20261210T211902Z (step v1-release-12, rc 0)",
+ "pass1_pset12_context_8192": {
+  "d3u_vs_ext_r1_smoke_b": "12/12 rows bitwise (339 values)",
+  "utopia_vs_r4_reuse_on": "12/12 rows bitwise (339 values)",
+  "karpo_vs_r4_reuse_on": "8/8 rows with a reference bitwise (4 rows have no R4 Karpo reference)",
+  "utopia_karpo_vs_ext_r1": "9/12 rows bitwise; the 3 multi-question rows differ by design (prefix reuse on)",
+  "spawn_to_first_response_s": 67.3, "rest_mean_wall_s": 9.51, "ext_r1_rest_mean_wall_s": 21.13,
+  "peak_gtt_bytes": 85745909760, "min_mem_available_kib": 31565216
+ },
+ "pass2_smain8_context_32768": {
+  "reference": "Q46 shipping-config run (wp/R4/ext-r4on, same rows)",
+  "utopia": "8/8 bitwise", "karpo": "8/8 bitwise", "d3u": "8/8 bitwise", "answers": "8/8 bitwise",
+  "questions_per_row": [1, 32, 1, 1, 2, 19, 1, 17],
+  "wall_s_v1": [51.1, 71.9, 9.8, 14.6, 20.2, 26.0, 9.8, 42.6],
+  "wall_s_q46_ext_r4on": [89.8, 79.8, 9.7, 14.8, 20.8, 33.6, 14.2, 48.1],
+  "note": "row 1 includes the resident load in both runs"
+ },
+ "conclusion": "The freeze candidate is bitwise equal to the build Q46 measures (so Q46's T2 numbers apply to the release code unchanged) and to R4's reuse-on runs; the fused Karpo GeGLU changes no value."
+}

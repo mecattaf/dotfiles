@@ -1,0 +1,220 @@
+{
+ "by_dataset": {
+  "ACOS": {
+   "mismatch_rows": 0,
+   "rows": 1565
+  },
+  "ANLI": {
+   "mismatch_rows": 0,
+   "rows": 3200
+  },
+  "API-Bank": {
+   "mismatch_rows": 0,
+   "rows": 508
+  },
+  "ARC-Challenge": {
+   "mismatch_rows": 0,
+   "rows": 1172
+  },
+  "ARC-Easy": {
+   "mismatch_rows": 0,
+   "rows": 2376
+  },
+  "Amazon ESCI": {
+   "mismatch_rows": 0,
+   "rows": 5000
+  },
+  "BANKING77": {
+   "mismatch_rows": 0,
+   "rows": 3080
+  },
+  "BBH fixed-option tasks": {
+   "mismatch_rows": 0,
+   "rows": 5507
+  },
+  "BFCL": {
+   "mismatch_rows": 0,
+   "rows": 1694
+  },
+  "BPoMP": {
+   "mismatch_rows": 0,
+   "rows": 5000
+  },
+  "BRIGHT": {
+   "mismatch_rows": 0,
+   "rows": 307
+  },
+  "CLINC150+OOS": {
+   "mismatch_rows": 0,
+   "rows": 5500
+  },
+  "CLadder": {
+   "mismatch_rows": 0,
+   "rows": 5000
+  },
+  "CRUXEval": {
+   "mismatch_rows": 0,
+   "rows": 570
+  },
+  "ChessBench": {
+   "mismatch_rows": 0,
+   "rows": 5000
+  },
+  "ContractNLI": {
+   "mismatch_rows": 0,
+   "rows": 123
+  },
+  "FinEntity": {
+   "mismatch_rows": 0,
+   "rows": 979
+  },
+  "GPQA Diamond": {
+   "mismatch_rows": 0,
+   "rows": 198
+  },
+  "GSM8K": {
+   "mismatch_rows": 0,
+   "rows": 2638
+  },
+  "HLE": {
+   "mismatch_rows": 0,
+   "rows": 513
+  },
+  "Habermas Machine": {
+   "mismatch_rows": 0,
+   "rows": 1676
+  },
+  "HellaSwag": {
+   "mismatch_rows": 0,
+   "rows": 10042
+  },
+  "HoVer claim verification": {
+   "mismatch_rows": 0,
+   "rows": 4000
+  },
+  "Home appliance simulator": {
+   "mismatch_rows": 0,
+   "rows": 88
+  },
+  "Humicroedit": {
+   "mismatch_rows": 0,
+   "rows": 2628
+  },
+  "MMLU": {
+   "mismatch_rows": 0,
+   "rows": 14042
+  },
+  "MMLU-Pro": {
+   "mismatch_rows": 0,
+   "rows": 12032
+  },
+  "MuSR": {
+   "mismatch_rows": 0,
+   "rows": 756
+  },
+  "NLI4CT": {
+   "mismatch_rows": 0,
+   "rows": 5500
+  },
+  "New Yorker caption matching": {
+   "mismatch_rows": 0,
+   "rows": 528
+  },
+  "POP909-CL": {
+   "mismatch_rows": 0,
+   "rows": 2000
+  },
+  "PhishNChips phishing decisions": {
+   "mismatch_rows": 0,
+   "rows": 2000
+  },
+  "RAGTruth response-level hallucination": {
+   "mismatch_rows": 0,
+   "rows": 2700
+  },
+  "RouterBench": {
+   "mismatch_rows": 0,
+   "rows": 10000
+  },
+  "SATA-Bench": {
+   "mismatch_rows": 0,
+   "rows": 1650
+  },
+  "SGD/SGD-X": {
+   "mismatch_rows": 0,
+   "rows": 2500
+  },
+  "SimpleBench": {
+   "mismatch_rows": 0,
+   "rows": 10
+  },
+  "ToolRet": {
+   "mismatch_rows": 0,
+   "rows": 1013
+  },
+  "VAST": {
+   "mismatch_rows": 0,
+   "rows": 3006
+  },
+  "When2Call MCQ": {
+   "mismatch_rows": 0,
+   "rows": 3652
+  },
+  "WinoGrande": {
+   "mismatch_rows": 0,
+   "rows": 1267
+  },
+  "cfcolor": {
+   "mismatch_rows": 0,
+   "rows": 5000
+  },
+  "iSarcasmEval": {
+   "mismatch_rows": 0,
+   "rows": 4600
+  }
+ },
+ "command": "mix.py replay --results data/results.jsonl.gz --probe <host-path>",
+ "coverage": {
+  "all": 140217,
+  "partial": 403
+ },
+ "dataset": "decisionmodels/REAX-1.4-decision-index @2dcfac7b results.jsonl.gz",
+ "differential_160": {
+  "cases": 160,
+  "python_vs_native_max_abs_error": 8.881784197001252e-16,
+  "python_vs_upstream_max_abs_error": 8.881784197001252e-16,
+  "upstream_revision": "2cccfee650459a3f49fdf33cef1080ac12ac55f6"
+ },
+ "host": "<compute-host> (<tool>, no GPU)",
+ "input": {
+  "bytes": 206063520,
+  "path": "results.jsonl.gz",
+  "sha256": "f16a7d8c8bbe143d9d1484047050c0fd2a992584ea0897ee62726b1f85b2834a"
+ },
+ "max_abs_native_vs_python": 1.1102230246251565e-16,
+ "max_abs_probability_error_native": 1.1102230246251565e-16,
+ "max_abs_probability_error_python": 1.1102230246251565e-16,
+ "mismatch_rows": 0,
+ "mismatches": [],
+ "note": "Native reax::Mix/Answer fed the official part_probabilities and weights_used; compared with the official response. The probe was built from a core.cpp whose Mix/Answer/Distribution code is identical to the branch source (diff differs only in Precision plumbing in Runner).",
+ "partial_rows": 403,
+ "partial_rows_mismatched": 0,
+ "pass": true,
+ "probe": {
+  "path": "<host-path>",
+  "sha256": "8ca351660ad02bbc8b03ce659f23c34e0d5641f545f065dbc6c68a6e7deb7782"
+ },
+ "probe_errors": 0,
+ "probe_exit": 0,
+ "python_mismatch_rows": 0,
+ "questions": 323259,
+ "rows": 140620,
+ "seconds": 50.8,
+ "status_not_ok": 0,
+ "step": "S3",
+ "tie_choice_mismatches": 0,
+ "ties": 0,
+ "tolerance": 1e-09,
+ "weights_rule_examples": [],
+ "weights_rule_mismatch_rows": 0
+}

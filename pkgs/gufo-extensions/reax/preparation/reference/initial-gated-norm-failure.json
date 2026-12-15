@@ -1,0 +1,8 @@
+{
+  "status": "failed",
+  "test": "qwen_source_gated_rms_vs_reax_gated",
+  "max_abs_error": 0.0009765625,
+  "cause": "Synthetic module parameters were left F32 while released checkpoint norm weights are BF16; multiplication rounded at different boundaries.",
+  "correction": "Move the actual reference norm modules to BF16, matching the checkpoint before comparison.",
+  "gpu_used": false
+}

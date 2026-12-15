@@ -1,0 +1,14 @@
+{
+  "created_utc": "2026-12-10T02:42:29.961693+00:00",
+  "host": "nas",
+  "artifact_id": "reax-1.4-release",
+  "revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "files": 280,
+  "bytes": 135270054775,
+  "directory": "/mnt/nas/models/weights/reax-1.4-release",
+  "library_fetch_exit_status": 0,
+  "acquisition": "Existing native library-fetch with LIBRARY_FETCH_MANIFEST; no activation or catalog/wanted-set import",
+  "verification": "New downloads SHA256-checked by native fetch before rename. Reflinked D3 shards verified in full through compute before reuse; see d3-library-verified.json and d3-reflink-receipt.json. Every final entry checked at declared size.",
+  "fetch_log_sha256": "b164b228d87d29355733b616034132c55f89a414f739c32ea0e1af25e8c05d97",
+  "gpu_used": false
+}

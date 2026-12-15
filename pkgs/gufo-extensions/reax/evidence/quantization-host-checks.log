@@ -1,0 +1,64 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import subprocess; commands=[['cmake','-G','Ninja','-S','.','-B','build-host','-DGUFO_SOURCE_DIR=/tmp/reax-gufo-sdk','-DGUFO_RUST_LIBRARY=/var/tmp/gufo-unlimited-svg/build/intree/src/platform/ffi/rust_bundle/cargo/checked/libgufo_rust.a','-DREAX_BUILD_METADATA_PROBES=ON','-DGUFO_CORE_LIBRARY=/var/tmp/gufo-unlimited-svg/build/intree/libgufo_core.a','-DGUFO_PLATFORM_LIBRARY=/var/tmp/gufo-unlimited-svg/build/intree/src/platform/os/libgufo_platform.a'],['cmake','--build','build-host','--parallel','2'],['ctest','--test-dir','build-host','--output-on-failure']]; [(subprocess.run(c,check=True)) for c in commands]
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/nix/store/lj4j7680q9chs3gj5a6jcas451nivpd4-python3-3.14.6-env/lib/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/lj4j7680q9chs3gj5a6jcas451nivpd4-python3-3.14.6-env/lib/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/lj4j7680q9chs3gj5a6jcas451nivpd4-python3-3.14.6-env/lib/python3.14/subprocess.py", line 1990, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'cmake'
+-- The CXX compiler identification is GNU 15.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /nix/store/w88q44gqd1qg5wmkk7v0h97rpiqvam0l-gcc-wrapper-15.3.0/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/reax-quantization-package/build-host
+[1/26] Building CXX object CMakeFiles/reax_core.dir/src/json_python.cpp.o
+[2/26] Building CXX object CMakeFiles/reax_core.dir/src/core.cpp.o
+[3/26] Building CXX object CMakeFiles/reax_core.dir/src/profile.cpp.o
+[4/26] Linking CXX static library libreax_core.a
+[5/26] Building CXX object CMakeFiles/reax_json.dir/tmp/reax-gufo-sdk/src/formats/json/cpp/json.cpp.o
+[6/26] Linking CXX static library libreax_json.a
+[7/26] Building CXX object CMakeFiles/reax_core_probe.dir/tools/core_probe.cpp.o
+[8/26] Building CXX object CMakeFiles/reax_core_test.dir/tests/core_test.cpp.o
+[9/26] Building CXX object CMakeFiles/reax_profile_test.dir/tests/profile_test.cpp.o
+[10/26] Building CXX object CMakeFiles/reax_json_python_probe.dir/tools/json_python_probe.cpp.o
+[11/26] Building CXX object CMakeFiles/reax_d3_artifact_probe.dir/tools/d3_artifact_probe.cpp.o
+[12/26] Building CXX object CMakeFiles/reax_d3_artifact_probe.dir/src/d3/artifact.cpp.o
+[13/26] Building CXX object CMakeFiles/reax_gemma_sidecar_probe.dir/tools/gemma_sidecar_probe.cpp.o
+[14/26] Building CXX object CMakeFiles/reax_gemma_sidecar_probe.dir/src/gemma/protocol.cpp.o
+[15/26] Building CXX object CMakeFiles/reax_gemma_artifact_probe.dir/tools/gemma_artifact_probe.cpp.o
+[16/26] Building CXX object CMakeFiles/reax_gemma_artifact_probe.dir/src/gemma/decision_contract.cpp.o
+[17/26] Building CXX object CMakeFiles/reax_gemma_artifact_probe.dir/src/gemma/protocol.cpp.o
+[18/26] Building CXX object CMakeFiles/reax_gemma_artifact_probe.dir/src/gemma/donor/config.cpp.o
+[19/26] Linking CXX executable reax_core_probe
+[20/26] Linking CXX executable reax_core_test
+[21/26] Linking CXX executable reax_profile_test
+[22/26] Building CXX object CMakeFiles/reax_gemma_artifact_probe.dir/src/gemma/donor/weights.cpp.o
+[23/26] Linking CXX executable reax_json_python_probe
+[24/26] Linking CXX executable reax_d3_artifact_probe
+[25/26] Linking CXX executable reax_gemma_sidecar_probe
+[26/26] Linking CXX executable reax_gemma_artifact_probe
+Test project /tmp/reax-quantization-package/build-host
+    Start 1: reax.core
+1/2 Test #1: reax.core ........................   Passed    0.00 sec
+    Start 2: reax.profile
+2/2 Test #2: reax.profile .....................   Passed    0.00 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.01 sec

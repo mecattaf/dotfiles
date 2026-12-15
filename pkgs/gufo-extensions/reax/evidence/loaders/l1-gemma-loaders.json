@@ -1,0 +1,290 @@
+{
+ "schema": "reax-l1-gemma-loaders/1",
+ "package": "L1",
+ "date": "2026-12-10",
+ "branch": "reax/l1-gemma-loaders (same commits as reax/l1)",
+ "release": {
+  "root": "/mnt/library/weights/reax-1.4-release",
+  "revision": "5fe7ccea482bc7d63c65296eae1df5763ce04564",
+  "part_utopia": "/mnt/library/weights/reax-1.4-release/part-utopia (NFS, 2.5 GbE)",
+  "part_karpo": "/tmp/reax-release/REAX-1.4/part-karpo on compute (C1's local copy of the Library part)"
+ },
+ "oracles": {
+  "utopia_q8_manifest": {
+   "path": "evidence/loaders/utopia-q8-tensor-sha256.json",
+   "source": "C1, origin/reax/c1 1e58bf88",
+   "json_sha256": "0b4583da69b07a3b57830246a34b5e9a5ce03e08db01a2f65dfa8d1c56680c7a",
+   "tensors": 834,
+   "l1_check": "L1 hashed the local copy of utopia-Q8_0-f32readout.gguf in one pass (file sha256 1de8c2aced2b69669c227ff8288d37ba4bce0a95da71c76571204aec122a12de, the qualified candidate); its 834 entries equal C1's 834 in name, type, shape, bytes and sha256. The loader test compared against that copy."
+  },
+  "karpo_dequant_manifest": {
+   "path": "evidence/loaders/karpo-dequant-tensor-sha256.json",
+   "source": "C1, origin/reax/c1 1e58bf88",
+   "json_sha256": "6cdb0d7d1392cbb9ff45ba3d00d36d7716559c764b5e48f51d28d6a5d4751230",
+   "tensors": 834,
+   "l1_check": "Compared directly (all 834). L1's own hash of the 424 non-projection tensors of karpo-NVFP4-dequant-BF16-f32readout.gguf (file sha256 2041fc826a7dce991c24c20425956f7e032b74d29e5c00f8aa9f8274ad78c526, as recorded in preparation/karpo-archive.json) equals C1's 424 entries."
+  },
+  "o2_receipt": {
+   "path": "evidence/gpu/o2-karpo-converter-equivalence.json",
+   "sha256": "a9f455ee6445405e17f69a94254063922b6e72840178f3e1291e73a5cb6a685c",
+   "projections": 410
+  },
+  "vocab_only": [
+   "/tmp/reax-model-prep/utopia-vocab-only.gguf",
+   "/tmp/reax-model-prep/karpo-vocab-only.gguf"
+  ],
+  "parity_rows": "/tmp/reax-gpu-qualification/data/{smain,m,l,extra}.requests.jsonl (860+12+6+2000 = 2,878 rows, S2's parity set)"
+ },
+ "results": {
+  "q8_selftest": {
+   "rounding_compared": 749294934,
+   "rounding_mismatches": 0,
+   "half_samples": 2000000,
+   "half_mismatches": 0,
+   "bf16_entry_equal": true,
+   "ok": true
+  },
+  "utopia_tensors_full": {
+   "part": "utopia",
+   "manifest_tensors": 834,
+   "produced": 834,
+   "compared": 834,
+   "matched": 834,
+   "missing": 0,
+   "not_checked": 0,
+   "derived_tensors": 771,
+   "packed_projections_decoded": 0,
+   "mismatches": [],
+   "threads": 16,
+   "open_seconds": 0.121834269,
+   "materialize_seconds": 405.5502623729997,
+   "materialized_bytes": 31122473984,
+   "decode_seconds": 0,
+   "hash_wait_seconds": 13.209604633000009,
+   "total_seconds": 437.130950649,
+   "rss_anon_mib_before": 0.2890625,
+   "memory": {
+    "peak_rss_anon_mib": 241.47265625,
+    "peak_rss_file_mib": 499.25,
+    "peak_rss_mib_sampled": 740.72265625,
+    "vm_hwm_mib": 740.34765625
+   },
+   "ok": true
+  },
+  "karpo_tensors_vs_c1_all": {
+   "part": "karpo",
+   "manifest_tensors": 834,
+   "produced": 834,
+   "compared": 834,
+   "matched": 834,
+   "missing": 0,
+   "not_checked": 0,
+   "derived_tensors": 361,
+   "packed_projections_decoded": 410,
+   "mismatches": [],
+   "threads": 16,
+   "open_seconds": 0.021360096,
+   "materialize_seconds": 0.011174458000000003,
+   "materialized_bytes": 5325824,
+   "decode_seconds": 19.633998174999995,
+   "hash_wait_seconds": 36.084698831,
+   "total_seconds": 60.385921734,
+   "rss_anon_mib_before": 0.28515625,
+   "memory": {
+    "peak_rss_anon_mib": 450.87890625,
+    "peak_rss_file_mib": 77.98046875,
+    "peak_rss_mib_sampled": 526.5,
+    "vm_hwm_mib": 542.61328125
+   },
+   "ok": true
+  },
+  "karpo_nonprojection_vs_l1_oracle": {
+   "part": "karpo",
+   "manifest_tensors": 424,
+   "produced": 424,
+   "compared": 424,
+   "matched": 424,
+   "missing": 0,
+   "not_checked": 410,
+   "derived_tensors": 361,
+   "packed_projections_decoded": 0,
+   "mismatches": [],
+   "threads": 16,
+   "open_seconds": 0.02049248,
+   "materialize_seconds": 0.003947125000000004,
+   "materialized_bytes": 5325824,
+   "decode_seconds": 0,
+   "hash_wait_seconds": 0.008380388000000003,
+   "total_seconds": 3.957325434,
+   "rss_anon_mib_before": 0.29296875,
+   "memory": {
+    "peak_rss_anon_mib": 7.328125,
+    "peak_rss_file_mib": 29.63671875,
+    "peak_rss_mib_sampled": 36.953125,
+    "vm_hwm_mib": 36.3125
+   },
+   "ok": true
+  },
+  "karpo_projections_vs_o2": {
+   "part": "karpo",
+   "manifest_tensors": 410,
+   "produced": 410,
+   "compared": 410,
+   "matched": 410,
+   "missing": 0,
+   "not_checked": 424,
+   "derived_tensors": 0,
+   "packed_projections_decoded": 410,
+   "mismatches": [],
+   "threads": 16,
+   "open_seconds": 0.017210072,
+   "materialize_seconds": 0,
+   "materialized_bytes": 0,
+   "decode_seconds": 21.787087572999994,
+   "hash_wait_seconds": 39.382456367999986,
+   "total_seconds": 61.866014186,
+   "rss_anon_mib_before": 0.29296875,
+   "memory": {
+    "peak_rss_anon_mib": 512.515625,
+    "peak_rss_file_mib": 14832.04296875,
+    "peak_rss_mib_sampled": 15280.421875,
+    "vm_hwm_mib": 15280.40625
+   },
+   "ok": true
+  },
+  "vocab_utopia": {
+   "tokens": 262144,
+   "tokens_equal": true,
+   "types_equal": true,
+   "type_differences": 0,
+   "merges": 514906,
+   "merges_equal": true,
+   "special_ids": {
+    "bos": 2,
+    "eos": 1,
+    "pad": 0,
+    "unk": 3
+   },
+   "specials_equal": true,
+   "tokenizer_json_seconds": 0.652173179,
+   "ok": true
+  },
+  "vocab_karpo": {
+   "tokens": 262144,
+   "tokens_equal": true,
+   "types_equal": true,
+   "type_differences": 0,
+   "merges": 514906,
+   "merges_equal": true,
+   "special_ids": {
+    "bos": 2,
+    "eos": 1,
+    "pad": 0,
+    "unk": 3
+   },
+   "specials_equal": true,
+   "tokenizer_json_seconds": 0.414043817,
+   "ok": true
+  },
+  "tokens_utopia": {
+   "rows": 2878,
+   "identical": 2878,
+   "identical_unsupported": 2,
+   "mismatch_ids": [],
+   "ok": true
+  },
+  "tokens_karpo": {
+   "rows": 2878,
+   "identical": 2878,
+   "identical_unsupported": 2,
+   "mismatch_ids": [],
+   "ok": true
+  },
+  "sources_utopia": {
+   "part": "utopia",
+   "tensor_refs_compared": 903,
+   "packed_refs": 0,
+   "differences": [],
+   "hooks": {
+    "part_decision_config": "ok",
+    "gguf_decision_config": "ok",
+    "part_precision_accepts": "ok",
+    "part_precision_rejects_other": true,
+    "part_rejects_tampered_codes": true
+   },
+   "part_describe": "part /mnt/library/weights/reax-1.4-release/part-utopia",
+   "ok": true
+  },
+  "sources_karpo": {
+   "part": "karpo",
+   "tensor_refs_compared": 903,
+   "packed_refs": 410,
+   "differences": [],
+   "hooks": {
+    "part_decision_config": "ok",
+    "gguf_decision_config": "ok",
+    "part_precision_accepts": "ok",
+    "part_precision_rejects_other": true,
+    "part_rejects_tampered_codes": true
+   },
+   "part_describe": "part /tmp/reax-release/REAX-1.4/part-karpo",
+   "ok": true
+  }
+ },
+ "materialisation_timing": {
+  "criterion": "Utopia materialisation at most 45 s on 16 threads without GPU; peak RSS at most 4 GiB",
+  "full_part_from_nfs": {
+   "materialize_seconds": 405.5502623729997,
+   "materialized_bytes": 31122473984,
+   "bf16_projection_bytes_read": 58573455360,
+   "effective_read_GBps": 0.144,
+   "vm_hwm_mib": 740.34765625,
+   "peak_rss_anon_mib": 241.47265625,
+   "note": "I/O-bound: part-utopia exists only on the NAS (NFS over 2.5 GbE, about 0.29 GB/s at best). 31.12 GB of Q8_0 out from 58.6 GB of BF16 in."
+  },
+  "subset_local_nvme": {
+   "what": "shards 2 and 3 of part-utopia copied to compute NVMe (other files symlinked to the Library), layers 2-5 and 7-11: 115 derived tensors (61 Q8_0 projections, 54 F32 norms) plus 9 layer_output_scale scalars; all 124 listed tensors hash-equal",
+   "cold_after_posix_fadvise_dontneed": {
+    "materialize_seconds": 2.7821816639999994,
+    "materialized_bytes": 4697614336,
+    "vm_hwm_mib": 440.00390625
+   },
+   "warm_page_cache": [
+    {
+     "materialize_seconds": 1.160482434
+    },
+    {
+     "materialize_seconds": 1.1481690229999997
+    }
+   ],
+   "scale_factor_to_full_part_by_bytes": 6.6252,
+   "extrapolated_full_part_seconds": {
+    "cold_nvme": 18.4,
+    "warm": 7.6
+   },
+   "staged_copies_deleted": true
+  },
+  "verdict": "met on local storage by extrapolation (about 18.4 s cold NVMe, about 7.6 s warm; peak RSS 0.74 GiB on the full run); not measured on a full local part because compute's disk cannot hold the 62 GB part above the 30 GB floor; from NFS the full run takes 405.6 s, bound by the 2.5 GbE link"
+ },
+ "isolation": {
+  "new_code": [
+   "src/common/q8_quantize.{hpp,cpp}",
+   "src/common/safetensors_files.{hpp,cpp}",
+   "src/gemma/source.{hpp,cpp}",
+   "src/gemma/source_safetensors.cpp",
+   "src/gemma/tokenizer_json.{hpp,cpp}"
+  ],
+  "audit": "grep for getenv/setenv/environ/system/popen/fork/exec/socket/connect/http and for gufo platform env/net/process headers: none. The new code uses only read-only file mappings (gufo::platform::ReadOnlyMappedFile, VisitMappedChunks), gufo::crypto SHA-256, gufo::json and std::jthread."
+ },
+ "build": {
+  "how": "standalone, no CMake (E4 owns extension.cmake): g++ 16.2.0 -std=c++20 -O2 -g -Wall -Wextra -Werror -pthread with -I src -I src/gemma -I src/gemma/donor -I $SDK/include -I $SDK and the SDK json/gguf/safetensors/crypto include dirs, compiling the loader sources, donor weights/config/tokenizer, protocol.cpp, decision_contract.cpp, core.cpp, json_python.cpp, SDK json.cpp, gguf_reader.cpp, mapped_file.cpp, pages_posix.cpp, safetensors.cpp, sha256.cpp, linked with S2's libgufo_rust.a (sha256 b0ccc3263ce910b7944d5307008e3848cbfd8e85a2dbf2d442510ec2c2c74165)",
+  "sdk": "Gufo 0.41.0 sources at /tmp/reax-gufo-sdk on compute; every SDK symbol the loaders use is exported by the gufo 0.41.0 executable (/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/.gufo-wrapped)",
+  "host": "strix-coordinator, CPU only, no GPU, no lock"
+ },
+ "not_verified": [
+  "The full Utopia part was not materialised from local NVMe; the 45 s criterion rests on the 9-layer cold-NVMe subset scaled by bytes.",
+  "The full Utopia tensor run used the test binary built before the 'sources' subcommand and the madvise hygiene were added to the test; the loader sources it exercised are unchanged since 7d2fcb6c.",
+  "The loaders were not built through extension.cmake or loaded by Gufo; E5 integrates them into member.cpp and the upload path.",
+  "GPU decode of the packed Karpo projections (E2's kernels) is not exercised here; the host decode with nv4_ct semantics matches O2 and C1 for all 410."
+ ]
+}

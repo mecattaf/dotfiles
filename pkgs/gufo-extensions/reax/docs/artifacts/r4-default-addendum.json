@@ -1,0 +1,39 @@
+{
+ "what": "Orchestrator addendum to evidence/gpu/r4-prefix-reuse.json: Karpo packed shared-prefix reuse (ext-r4on) against per-question references, after adding 6 heavy S-main multi-question rows (job fc-r4-karpo2-20261210T201608Z) to R4's 27 rows.",
+ "rows_by_set": {
+  "smain_multi_question": 23,
+  "pset_multi_question": 10
+ },
+ "references": [
+  "wp/R4/runs/r4k1-off (same-session per-question, ext-r4off)",
+  "refs/q45-smain-karpo-packed (Q45, ext-r1 per-question)"
+ ],
+ "t3_bars": {
+  "mean_abs_dp_max": 0.002,
+  "max_abs_dp_max": 0.08,
+  "flip_rate_max": 0.005,
+  "mixed_agreement_min": 0.995
+ },
+ "result": {
+  "rows": 33,
+  "errors": 0,
+  "compared": 33,
+  "bitwise_equal": 13,
+  "multi_question_compared": 33,
+  "values_compared": 723,
+  "max_abs_dp": 0.004235430896441961,
+  "mean_abs_dp": 0.00010700150306848273,
+  "question_units": 327,
+  "argmax_flips": 0,
+  "mixed_answers": 327,
+  "mixed_answers_agree": 327,
+  "speedup_vs_ref_run_4plus": {
+   "median": 4.474,
+   "min": 2.46,
+   "wall_s_sum_reuse": 190.5,
+   "wall_s_sum_ref": 1730.29
+  }
+ },
+ "verdict": "within T3 on 33 multi-question rows (23 S-main + 10 P-set): 0/327 flips, 327/327 mixed answers equal, max |dp| 0.00424, mean 1.07e-4. Utopia was already within T3 on 85 rows (R4). Not bitwise with the per-question path (cause unidentified, layout-dependent; see r4-prefix-reuse.json).",
+ "decision": "kGemmaPrefixReuse = true for the release"
+}
