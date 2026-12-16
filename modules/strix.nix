@@ -23,7 +23,6 @@
     ./gufo.nix
     # Call transcription routes on Tom's two published extensions (host-enabled).
     ./gufo-nemotron-speech.nix
-    ./d3-decision.nix
     # The utility-model seam (/print), independent of the engine.
     ./utility-model.nix
   ];

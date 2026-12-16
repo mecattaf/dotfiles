@@ -54,6 +54,7 @@ assert c.services.tailscale.enable;
 assert c.myStrixCompute.immichMl.enable;
 assert c.services.utilityModel.enable;
 assert c.services.qwen-tts.enable;
-assert c.services.d3-decision.enable;
+# D3 on vllm-srun was retired on 2026-12-10; its option must not return.
+assert !(c.services ? d3-decision);
 assert !(c.myFleet.active "strix-worker");
 pkgs.writeText "single-strix-retirement-policy" "Donnerkeule and TP2 retired; single-host services retained.\n"

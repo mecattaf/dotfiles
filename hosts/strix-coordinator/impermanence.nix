@@ -48,7 +48,7 @@ let
     "/var/log" # the journal
     "/var/lib/systemd" # linger (the nightly's systemd-run --user), timer stamps, random seed, coredumps
     "/var/lib/private" # DynamicUser state
-    "/var/lib/local-models" # the model store Gufo, llama-swap, D3 and Qwen TTS read
+    "/var/lib/local-models" # the model store Gufo, llama-swap and Qwen TTS read
     "/var/lib/tailscale" # the node identity
     "/var/lib/NetworkManager" # secret_key: stable DHCP and IPv6 identity
     "/etc/NetworkManager/system-connections" # the Freebox fallback connection (imperative)

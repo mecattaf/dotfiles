@@ -759,12 +759,6 @@
           gufo-qwen3-embedding-8b = gufoWithExtension {
             extension = inputs.qwen3-embedding-8b-gufo-extension;
           };
-          d3-torch-rocm = strixAi.torch-rocm.override {
-            wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
-          };
-          vllm-srun = pkgs.callPackage ./pkgs/vllm-srun {
-            torchRocm = self.packages.${system}.d3-torch-rocm;
-          };
           live-iso = strixAi.live-iso;
           nas-installer-iso = nasInstaller.config.system.build.isoImage;
           # PS4 is not a PC UEFI target. These outputs share the pinned psX
@@ -939,10 +933,6 @@
         };
         gufo-rdma = import ./tests/gufo-rdma {
           inherit pkgs self inputs;
-          inherit (nixpkgs) lib;
-        };
-        d3-decision = import ./tests/d3-decision {
-          inherit pkgs self;
           inherit (nixpkgs) lib;
         };
         dsh-mnemon = import ./tests/dsh-mnemon {
