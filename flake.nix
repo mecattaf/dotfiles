@@ -271,7 +271,7 @@
     # that Gufo (pkgs/gufo-with-extension.nix). To update one, change its
     # revision here and run `nix flake lock`.
     call-diarization-gufo-extension = {
-      url = "github:mecattaf/call-diarization-gufo-extension/ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9";
+      url = "github:mecattaf/call-diarization-gufo-extension/3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e";
       flake = false;
     };
     vibevoice-asr-gufo-extension = {

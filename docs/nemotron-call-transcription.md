@@ -39,12 +39,13 @@ To update an extension, change its revision in `flake.nix`
 (`call-diarization-gufo-extension` or `vibevoice-asr-gufo-extension`) and run
 `nix flake lock`.
 
-The fleet pins the 0.1.2 candidates for
-[Nemotron](https://github.com/mecattaf/call-diarization-gufo-extension/blob/ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9/docs/QUALITY.md)
-and [VibeVoice](https://github.com/mecattaf/vibevoice-asr-gufo-extension/blob/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271/docs/QUALITY.md).
-Both reproduced the baseline scores on all three recordings in the original
-request order. Nemotron's whole-meeting cpWER varied from 11.08% to 11.68%
-when the preceding requests changed. VibeVoice still leaves one speech
+This branch pins the [Nemotron decoder reset](https://github.com/mecattaf/call-diarization-gufo-extension/blob/3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e/docs/QUALITY.md#decoder-reset-follow-up)
+and the [VibeVoice 0.1.2 candidate](https://github.com/mecattaf/vibevoice-asr-gufo-extension/blob/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271/docs/QUALITY.md).
+With the original Nemotron SDK the whole meeting varied from 11.08% to
+11.68% cpWER with request order. Clearing idle decoder state between calls
+gave byte-identical responses in positions one, two and four at 11.12%.
+The holdout went from 21.51% to 21.88% cpWER, within the 0.5 point tolerance.
+VibeVoice still leaves one speech
 segment without a speaker in each of the whole and held-out recordings.
 The client keeps both recordings in the review queue.
 

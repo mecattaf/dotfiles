@@ -193,17 +193,17 @@
     "call-diarization-gufo-extension": {
       "flake": false,
       "locked": {
-        "lastModified": 1797451269,
-        "narHash": "sha256-kN94MvLPEyz7ryA/Aya5pgVGWyuHdagiqB1DM/WqvGE=",
+        "lastModified": 1797452613,
+        "narHash": "sha256-+Wf03Zi688o3WBQeWeD/a/StaCkygp5jQmTJHfSgEiA=",
         "owner": "mecattaf",
         "repo": "call-diarization-gufo-extension",
-        "rev": "ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9",
+        "rev": "3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e",
         "type": "github"
       },
       "original": {
         "owner": "mecattaf",
         "repo": "call-diarization-gufo-extension",
-        "rev": "ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9",
+        "rev": "3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e",
         "type": "github"
       }
     },
