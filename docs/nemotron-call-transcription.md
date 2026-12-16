@@ -1,6 +1,6 @@
 # Call diarization through Gufo
 
-Two published Gufo extensions transcribe finished calls with speakers and
+Two Gufo extensions transcribe finished calls with speakers and
 times: [call-diarization](https://github.com/mecattaf/call-diarization-gufo-extension)
 (NVIDIA Nemotron 3.5 Transcribe) and
 [vibevoice-asr](https://github.com/mecattaf/vibevoice-asr-gufo-extension)
@@ -39,8 +39,16 @@ To update an extension, change its revision in `flake.nix`
 (`call-diarization-gufo-extension` or `vibevoice-asr-gufo-extension`) and run
 `nix flake lock`.
 
-This package set is declared and built, and **not yet activated**. The results
-below were measured on the earlier compiled-in bundle (Gufo v0.41.0 with local
+The fleet pins the 0.1.2 candidates for
+[Nemotron](https://github.com/mecattaf/call-diarization-gufo-extension/blob/ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9/docs/QUALITY.md)
+and [VibeVoice](https://github.com/mecattaf/vibevoice-asr-gufo-extension/blob/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271/docs/QUALITY.md).
+Both reproduced the baseline scores on all three recordings in the original
+request order. Nemotron's whole-meeting cpWER varied from 11.08% to 11.68%
+when the preceding requests changed. VibeVoice still leaves one speech
+segment without a speaker in each of the whole and held-out recordings.
+The client keeps both recordings in the review queue.
+
+These pins are **not yet activated**. The results below were measured on the earlier compiled-in bundle (Gufo v0.41.0 with local
 patches). Its source is in this repository's history at `62c88133`, under
 `pkgs/gufo-extensions/call-diarization`.
 

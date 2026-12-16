@@ -267,15 +267,15 @@
     # and ROCm 10.1.
     gufo.url = "github:gufo-org/gufo/e7b6c36e4227e13cd8a37883b9be7eee1d4d118e";
 
-    # Tom's two published call-transcription extensions, loaded as modules by
+    # The 0.1.2 call-transcription candidates, loaded as modules by
     # that Gufo (pkgs/gufo-with-extension.nix). To update one, change its
     # revision here and run `nix flake lock`.
     call-diarization-gufo-extension = {
-      url = "github:mecattaf/call-diarization-gufo-extension/73c7f8c3e5e1201d2ab6cafade4fe8a89fbb5920";
+      url = "github:mecattaf/call-diarization-gufo-extension/ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9";
       flake = false;
     };
     vibevoice-asr-gufo-extension = {
-      url = "github:mecattaf/vibevoice-asr-gufo-extension/28127085506cf1e8fc67f54f7c6e6afef520fd0f";
+      url = "github:mecattaf/vibevoice-asr-gufo-extension/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271";
       flake = false;
     };
 
@@ -725,7 +725,7 @@
           # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
           inherit gufo;
           call-diarize-reference = pkgs.call-diarize;
-          # That engine with one published extension each. The extensions carry
+          # That engine with one extension per route. The extensions carry
           # the recipes of their native libraries: the patched NeMo-Speech.cpp
           # SDK (Vulkan) and AOTriton (HIP).
           gufo-call-diarization =

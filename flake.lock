@@ -193,17 +193,17 @@
     "call-diarization-gufo-extension": {
       "flake": false,
       "locked": {
-        "lastModified": 1797120538,
-        "narHash": "sha256-fqzD7WkynA+fySFUt29oP4OnXnLwnWtS+gUYjownmJs=",
+        "lastModified": 1797451269,
+        "narHash": "sha256-kN94MvLPEyz7ryA/Aya5pgVGWyuHdagiqB1DM/WqvGE=",
         "owner": "mecattaf",
         "repo": "call-diarization-gufo-extension",
-        "rev": "73c7f8c3e5e1201d2ab6cafade4fe8a89fbb5920",
+        "rev": "ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9",
         "type": "github"
       },
       "original": {
         "owner": "mecattaf",
         "repo": "call-diarization-gufo-extension",
-        "rev": "73c7f8c3e5e1201d2ab6cafade4fe8a89fbb5920",
+        "rev": "ed26d1d6f2bd7d0e7cc28073f85a9abfc8e3cce9",
         "type": "github"
       }
     },
@@ -2145,17 +2145,17 @@
     "vibevoice-asr-gufo-extension": {
       "flake": false,
       "locked": {
-        "lastModified": 1797120557,
-        "narHash": "sha256-xm5iZQBUYxQ/MEDowALmVPAzJFJe5BolPd5QlwNCILw=",
+        "lastModified": 1797449771,
+        "narHash": "sha256-EurnTTtAX4wa8OW8pRoe7OOwiW3+9l/7S3jBLViTQ20=",
         "owner": "mecattaf",
         "repo": "vibevoice-asr-gufo-extension",
-        "rev": "28127085506cf1e8fc67f54f7c6e6afef520fd0f",
+        "rev": "d4c86e3c0c9773f72d202eb168bf90c6c7f9e271",
         "type": "github"
       },
       "original": {
         "owner": "mecattaf",
         "repo": "vibevoice-asr-gufo-extension",
-        "rev": "28127085506cf1e8fc67f54f7c6e6afef520fd0f",
+        "rev": "d4c86e3c0c9773f72d202eb168bf90c6c7f9e271",
         "type": "github"
       }
     },
