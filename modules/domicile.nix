@@ -44,6 +44,40 @@ let
     sdkSource = inputs.domicile.rev;
     source = inputs.dsh-domicile;
   };
+  # The Imagine shell in the Domicile repository (shells/imagine), not the
+  # withdrawn standalone one above. Off by default: with `imagine.enable` unset
+  # nothing below adds a byte to the session, the config or the home files.
+  seat = config.programs.domicilePhysical.imagine;
+  imagine = import ./domicile-imagine.nix {
+    inherit pkgs lib;
+    domicileSource = inputs.domicile;
+    imagineTree = seat.tree;
+    bunPkgs = inputs.domicile.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  };
+  # The shell is a `domicile` argument, which wins over the config's `Shell`
+  # export (upstream `desktop()`, platform/core/launch/src/bin/domicile.rs).
+  # domicile.tsx stays the deployed config in both modes, so its sections
+  # (displays, input, theme, terminal, shell_options) apply unchanged and
+  # switching the option replaces no watched file under a running desktop.
+  # Its `Shell` export, and with it the seat's key table, is not used under
+  # Imagine: keybindings are shell props, and Imagine brings its own table.
+  # DOMICILE_STOCK_SHELL=1 starts this generation on the config's stock
+  # Manganese instead.
+  imagineSession = lib.optionalString seat.enable ''
+
+    # Imagine: the shell is an argument, which wins over the config's Shell.
+    shellArgs=()
+    ${pkgs.systemd}/bin/systemctl --user unset-environment DOMICILE_APP_MODULES
+    unset DOMICILE_APP_MODULES
+    if [ -z "''${DOMICILE_STOCK_SHELL:-}" ]; then
+      phase="selecting the Imagine shell"
+      test -s ${imagine.package}/shell/shell.js
+      shellArgs=(${imagine.package}/shell/shell.js)
+      # `domicile-settings` and `domicile-history` open the paired builds.
+      export DOMICILE_APP_MODULES=${imagine.package}/app-modules
+      ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd DOMICILE_APP_MODULES
+      phase="starting the upstream launcher"
+    fi'';
   # A broken file at start means no desk, so it must not deploy. `check-config`
   # refuses a module, so run the builder as upstream's configDirectory does, then
   # `check-config` on the JSON it evaluates. The file deployed is the file checked.
@@ -237,9 +271,9 @@ let
     configArgs=()
     if [ "''${DOMICILE_CONFIG_FILE+x}" = x ]; then
       configArgs=(--config "$DOMICILE_CONFIG_FILE")
-    fi
+    fi${imagineSession}
     exec ${pkgs.systemd}/bin/systemd-cat --identifier=domicile-session \
-      ${routedDomicile}/bin/domicile "''${configArgs[@]}"
+      ${routedDomicile}/bin/domicile "''${configArgs[@]}"${lib.optionalString seat.enable " \"\${shellArgs[@]}\""}
   '';
   # greetd's sessions: initial_session starts Domicile behind a restart-loop
   # guard that falls back to a login shell; default_session hands back to a
@@ -308,9 +342,64 @@ in
       default = recovery;
       description = "Console config validation, shell rescue and graceful desktop exit.";
     };
+    imagine = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Start the physical session on the Imagine shell built from `tree`,
+          with its paired Settings and History. Off keeps the config's stock
+          Manganese. Takes effect at the next physical login, never under a
+          running desktop.
+        '';
+      };
+      tree = lib.mkOption {
+        type = lib.types.path;
+        default = inputs.imagine-tree;
+        defaultText = lib.literalExpression "inputs.imagine-tree";
+        description = ''
+          A Domicile checkout that carries shells/imagine. Its host-defining
+          paths must equal `inputs.domicile`'s (see `mismatches`).
+        '';
+      };
+      present = lib.mkOption {
+        type = lib.types.bool;
+        readOnly = true;
+        default = imagine.present;
+        defaultText = lib.literalMD "whether `tree` has shells/imagine/build-native.sh";
+        description = "Whether `tree` carries the Imagine shell.";
+      };
+      mismatches = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        readOnly = true;
+        default = imagine.mismatches;
+        defaultText = lib.literalMD "computed from `tree` and `inputs.domicile`";
+        description = "Host-defining paths where `tree` differs from the pinned Domicile source.";
+      };
+      package = lib.mkOption {
+        type = lib.types.package;
+        readOnly = true;
+        default = imagine.package;
+        defaultText = lib.literalMD "built from `tree`";
+        description = "The built shell (`shell/`) and its paired app modules (`app-modules/`).";
+      };
+    };
   };
 
   config = {
+    assertions = lib.optionals seat.enable [
+      {
+        assertion = imagine.mismatches == [ ];
+        message = ''
+          programs.domicilePhysical.imagine: the Imagine tree and the pinned
+          Domicile differ in ${lib.concatStringsSep ", " imagine.mismatches}.
+          A prebuilt shell bundles the SDK of its own tree, so pin
+          inputs.domicile to the upstream commit the tree is merged with, or
+          rebase the tree onto the pinned commit.
+        '';
+      }
+    ];
+
     environment.systemPackages = [
       session
       recovery
@@ -352,6 +441,14 @@ in
           exec ${session}/bin/domicile-physical-session
         fi
         command ${domicile}/bin/domicile "$@"
+      }
+    ''
+    + lib.optionalString seat.enable ''
+      # One stock Manganese session from a console, with the same config. The
+      # next greetd start is Imagine again.
+      manganese() {
+        export DOMICILE_STOCK_SHELL=1
+        domicile
       }
     '';
 

@@ -697,6 +697,18 @@
         "type": "github"
       }
     },
+    "imagine-tree": {
+      "flake": false,
+      "locked": {
+        "path": "./pkgs/client-desktop/imagine-tree-absent",
+        "type": "path"
+      },
+      "original": {
+        "path": "./pkgs/client-desktop/imagine-tree-absent",
+        "type": "path"
+      },
+      "parent": []
+    },
     "linux-src": {
       "flake": false,
       "locked": {
@@ -1319,6 +1331,7 @@
         "home-manager": "home-manager",
         "home-manager-nas": "home-manager-nas",
         "imagine": "imagine",
+        "imagine-tree": "imagine-tree",
         "llm-agents": "llm-agents",
         "llm-agents-opencode": "llm-agents-opencode",
         "microvm": "microvm",

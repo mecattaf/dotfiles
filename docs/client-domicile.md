@@ -147,6 +147,42 @@ From a physical recovery console, use `domicile-recover status`,
 the installed desktop. `domicile-console-trial` uses the checked immutable
 candidate without changing the installed system or kernel.
 
+## Switching to Imagine
+
+Imagine is now a shell inside a Domicile tree (`shells/imagine`,
+`shells/imagine-kit`), not the withdrawn `agency-agency/imagine` input.
+`programs.domicilePhysical.imagine.enable` (default off) starts the
+physical session on it. Off, nothing in the session, config or home files
+changes.
+
+On, only the shell module and its paired Settings and History app modules
+are built from `inputs.imagine-tree`, with that tree's own workspace
+(`distro/nix/workspace.nix`, its node_modules hash) and
+`shells/imagine/build-native.sh`. Compositor, engine, config builder,
+stock Manganese and the rescue shell stay the pinned upstream `domicile`.
+The session passes the bundle to `domicile` as its shell argument, which
+wins over the config's `Shell` export, and sets `DOMICILE_APP_MODULES` for
+the paired apps. `domicile.tsx` stays the deployed config, so displays,
+input, theme, `terminal` and `shell_options` apply unchanged; its key table
+does not, because keybindings are shell props and Imagine brings its own.
+
+A prebuilt shell bundles its own SDK copy and upstream has no shell/host
+version handshake, so the option refuses a tree whose `platform/` (outside
+`sdk/component-library`), `flake.nix`, `flake.lock`, Cargo files and
+`distro/nix/{bun,engine,binaries}.nix` differ from the pinned `domicile`
+(`imagine.mismatches`). Pin `domicile` to the upstream commit the tree is
+merged with, and check the engine identities there as above.
+
+The placeholder input carries no Imagine. Pin the private tree by revision
+in `imagine-tree`, then build on strix-coordinator:
+`nix build .#imagineCandidate.x86_64-linux.trial` runs the candidate once
+from a console (`domicile-console-trial`) without activation;
+`.#imagineCandidate.x86_64-linux.toplevel` is what flipping the option
+deploys. With the option on, `manganese` on a console starts one stock
+session of the same generation. Turning the option off again returns to
+stock Manganese at the next physical login; also run
+`systemctl --user unset-environment DOMICILE_APP_MODULES` or reboot.
+
 ## Repeating the fan and rendering measurements
 
 From the NAS, run a passive observation of the existing client desktop:

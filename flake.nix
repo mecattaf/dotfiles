@@ -215,6 +215,21 @@
       url = "path:./pkgs/client-desktop/dsh-domicile";
       flake = false;
     };
+    # imagine-tree — the Domicile checkout that carries the Imagine shell
+    # (shells/imagine, shells/imagine-kit): Tom's branch, not the withdrawn
+    # standalone `imagine` input above. Until that branch has a private home
+    # the client's flake can fetch, this is an empty placeholder with no
+    # shells/imagine, which programs.domicilePhysical.imagine refuses to
+    # enable. To switch, pin the private tree here by revision, e.g.
+    #   url = "git+https://github.com/<owner>/<private repo>?ref=<branch>&rev=<40 hex>";
+    # and pin `domicile` above to the upstream commit that tree is merged with:
+    # only the shell and its two app modules are built from it, so its host
+    # paths must equal the pinned Domicile's (docs/client-domicile.md,
+    # "Switching to Imagine").
+    imagine-tree = {
+      url = "path:./pkgs/client-desktop/imagine-tree-absent";
+      flake = false;
+    };
 
     # nix-amd-ai — the proven strix NPU plane (hardware.amd-npu: amdxdna,
     # XRT plugin discovery, udev/memlock, FastFlowLM) plus the one accelerator
@@ -796,6 +811,25 @@
         )
       );
 
+      # The client's session with Imagine switched on, built on purpose like
+      # ps4Checks and never deployed from here: `trial` runs it once from a
+      # console of the installed system, without activation; `toplevel` is
+      # what flipping the option would deploy (module assertions included).
+      #   nix build .#imagineCandidate.x86_64-linux.trial
+      imagineCandidate.${system} =
+        let
+          candidate =
+            (self.nixosConfigurations.client.extendModules {
+              modules = [ { programs.domicilePhysical.imagine.enable = true; } ];
+            }).config;
+        in
+        {
+          shell = candidate.programs.domicilePhysical.imagine.package;
+          session = candidate.programs.domicilePhysical.sessionPackage;
+          trial = candidate.programs.domicilePhysical.trialPackage;
+          toplevel = candidate.system.build.toplevel;
+        };
+
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
         # A merge can produce duplicate keys that ordinary JSON readers hide.
@@ -824,6 +858,53 @@
             }
             ''
               bun test ${inputs.imagine}/src/imagine/display-temperatures.test.ts
+              touch "$out"
+            '';
+
+        # The Imagine route (docs/client-domicile.md, "Switching to Imagine").
+        # With the placeholder tree this only holds the option off. With a real
+        # tree it builds the shell and its paired apps, requires the tree's
+        # host paths to equal the pinned Domicile's, and reads the candidate
+        # session: Imagine as a `domicile` argument, stock Manganese on
+        # request, the same deployed config and the same two greetd commands.
+        domicile-imagine =
+          let
+            live = self.nixosConfigurations.client.config;
+            seat = live.programs.domicilePhysical.imagine;
+            candidate =
+              (self.nixosConfigurations.client.extendModules {
+                modules = [ { programs.domicilePhysical.imagine.enable = true; } ];
+              }).config;
+            shell = candidate.programs.domicilePhysical.imagine.package;
+            session = candidate.programs.domicilePhysical.sessionPackage;
+            entry = c: c.home-manager.users.tom.xdg.configFile."domicile/domicile.tsx".source;
+            words = c: nixpkgs.lib.splitString " " c.services.greetd.settings.initial_session.command;
+          in
+          if !seat.present then
+            assert !seat.enable;
+            pkgs.runCommand "domicile-imagine-absent" { } ''
+              touch "$out"
+            ''
+          else
+            assert seat.mismatches == [ ];
+            assert "${entry candidate}" == "${entry live}";
+            assert builtins.length (words candidate) == 4;
+            assert builtins.elemAt (words candidate) 0 == builtins.elemAt (words live) 0;
+            assert !(candidate.home-manager.users.tom.xdg.configFile ? "domicile/imagine");
+            pkgs.runCommand "domicile-imagine" { } ''
+              script=${session}/bin/domicile-physical-session
+              ${pkgs.bash}/bin/bash -n "$script"
+              grep -Fq 'shellArgs=(${shell}/shell/shell.js)' "$script"
+              grep -Fq 'export DOMICILE_APP_MODULES=${shell}/app-modules' "$script"
+              grep -Fq 'if [ -z "''${DOMICILE_STOCK_SHELL:-}" ]; then' "$script"
+              grep -Fq '"''${configArgs[@]}" "''${shellArgs[@]}"' "$script"
+              # The seat's shell_options name options the Imagine shell declares.
+              for option in brightness effects imagine imagine_shortcuts; do
+                grep -Fq "\"$option\"" ${shell}/shell/options.json
+              done
+              for app in settings history; do
+                test -s ${shell}/app-modules/$app/$app.js
+              done
               touch "$out"
             '';
 
@@ -1434,6 +1515,19 @@
             builtins.readFile ./home/dot_config/domicile/domicile.tsx
           );
           assert !(clientHome.xdg.configFile ? "domicile/imagine");
+          # The Imagine shell from the Domicile repository is a store bundle
+          # the session passes to `domicile`; it is on only when the tree
+          # carries it and matches the pinned host (checks.domicile-imagine).
+          # Its Meta+Return is Manganese's terminal action, so the config's
+          # `terminal` is what keeps new primary terminals on the NAS there.
+          assert
+            let
+              seat = (cfgOf "client").programs.domicilePhysical.imagine;
+            in
+            !seat.enable || (seat.present && seat.mismatches == [ ]);
+          assert nixpkgs.lib.hasInfix ''export const terminal = ["domicile-apps", "terminal"];'' (
+            builtins.readFile ./home/dot_config/domicile/domicile.tsx
+          );
           # kitty.conf may not map anything to the removed `hk` action: kitty
           # turns an unknown action into a bad-config overlay on every start,
           # and a `map ctrl+b …` would eat the single Ctrl+B nvim's file tree
