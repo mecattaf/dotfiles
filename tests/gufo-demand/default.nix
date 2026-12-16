@@ -23,7 +23,7 @@ let
   c = baseline.config;
   worker = self.nixosConfigurations.strix-worker.config;
   emb = models."qwen3-embedding-8b";
-  embCfg = c.services.gufo-embedding;
+  embPackage = c.services.gufo.models."qwen3-embedding-8b".serve.gufoPackage;
   proxy = c.services.llama-swap;
   models = proxy.settings.models;
   extended =
@@ -144,31 +144,22 @@ assert
   builtins.length (builtins.filter (id: id == "qwen-k2so-midway-b") c.services.local-models.artifacts)
   == 1;
 assert builtins.all (id: builtins.hasAttr id models) ids;
-# The one embedding route (Tom, 2026-11-10): Gufo v0.33.0 with the vendored
-# Qwen3-Embedding-8B extension compiled in, loaded on demand behind the same
-# endpoint and swapped like every other route (no groups, asserted below), so
-# it is never resident beside Flash-Next.
-assert embCfg.enable;
+# The one embedding route (Tom, 2026-11-10): an ordinary row on the fleet's Gufo
+# with the published Qwen3-Embedding-8B extension, loaded on demand behind the
+# same endpoint and swapped like every other route (no groups, asserted below),
+# so it is never resident beside Flash-Next.
 assert builtins.elem "qwen3-embedding-8b-q8-gguf" c.services.local-models.artifacts;
 assert emb.checkEndpoint == "/ready" && emb.ttl == 600;
-assert emb.useModelName == "qwen3-embedding-8b";
+assert emb.useModelName == "qwen3-embedding-8b" && emb.timeouts.responseHeader == 1200;
 assert !(emb ? capabilities);
-assert pkgs.lib.hasSuffix "-gufo-demand-embedding-qwen3-embedding-8b \${PORT}" emb.cmd;
-assert pkgs.lib.hasPrefix "${embCfg.package}/bin/gufo serve " embCfg.command;
-assert pkgs.lib.hasInfix
-  " serve --host 127.0.0.1 --port $GUFO_DEMAND_PORT embedding --model /var/lib/local-models/qwen3-embedding-8b-q8-gguf/Qwen3-Embedding-8B-Q8_0.gguf --served-model-name qwen3-embedding-8b"
-  embCfg.command;
-assert !(pkgs.lib.hasInfix " -hf" embCfg.command);
-# The extension's provider is compiled in: only that form carries the
-# metadata mkGufoServe validates the embedding modality against.
-assert builtins.elem "qwen3-embedding" (map (p: p.id) embCfg.package.extensionMetadata.providers);
-# Engine isolation: the fleet runs upstream's own unmodified build; the embedding
-# engine is reached only through its launcher.
+assert pkgs.lib.hasSuffix "-gufo-demand-qwen3-embedding-8b \${PORT}" emb.cmd;
+assert embPackage.gufo.drvPath == c.services.gufo.package.drvPath;
+assert embPackage.extension == inputs.qwen3-embedding-8b-gufo-extension;
+assert (providerOf embPackage "qwen3-embedding-8b").capability == "embeddings";
+assert !(builtins.elem embPackage c.environment.systemPackages);
+# The fleet runs upstream's own unmodified build.
 assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.default;
-assert embCfg.package != c.services.gufo.package;
-assert !(builtins.elem embCfg.package c.environment.systemPackages);
 # The worker has no embedding route and no loan.
-assert !worker.services.gufo-embedding.enable;
 assert !(worker.services.llama-swap.settings.models ? "qwen3-embedding-8b");
 assert !(builtins.elem "qwen3-embedding-8b-q8-gguf" worker.services.local-models.artifacts);
 assert !(proxy.settings ? hooks) && !(proxy.settings ? groups);

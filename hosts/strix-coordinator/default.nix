@@ -57,7 +57,15 @@
   services.utilityModel.enable = true;
   # The one embedding route behind llama-swap, loaded on demand and swapped
   # like every other route (Tom, 2026-11-10). Coordinator only.
-  services.gufo-embedding.enable = true;
+  # Tom's published extension 0.2.0 on the same Gufo as every other route.
+  services.gufo.models."qwen3-embedding-8b" = {
+    modality = "embedding";
+    artifact = "qwen3-embedding-8b-q8-gguf";
+    serve = {
+      gufoPackage = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-qwen3-embedding-8b;
+      provider = "qwen3-embedding-8b";
+    };
+  };
   # Finished English calls use the native NVIDIA speaker/timestamp provider
   # through the existing demand-loaded Gufo supervisor (Tom, 2026-12-10).
   # Runtime qualification and deployment are separate from this declaration.

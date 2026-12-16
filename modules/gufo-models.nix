@@ -51,6 +51,7 @@ let
             "asr"
             "image"
             "video"
+            "embedding"
           ];
           default = "llm";
         };
@@ -119,7 +120,16 @@ let
       // {
         gufo = cfg.package;
         inherit (m) modality servedModelName;
-        model = if m.modality == "llm" then primaryOf m.artifact else dirOf m.artifact;
+        model =
+          if
+            builtins.elem m.modality [
+              "llm"
+              "embedding"
+            ]
+          then
+            primaryOf m.artifact
+          else
+            dirOf m.artifact;
         host = "127.0.0.1";
         port = "$GUFO_DEMAND_PORT";
         extraArgs =

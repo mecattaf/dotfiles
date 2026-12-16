@@ -64,15 +64,14 @@ the 27B, ARA, Hy-Memory and GLM lines below.
 maximalist." Embeddings are served by Gufo, not llama-server: Qwen3-Embedding-8B
 Q8_0 (`qwen3-embedding-8b-q8-gguf`) is the route `qwen3-embedding-8b`
 (`POST /v1/embeddings`) on the existing llama-swap endpoint on
-strix-coordinator, run by Gufo v0.33.0 with the vendored community extension
-compiled in (`modules/gufo-embedding.nix`, `pkgs/gufo-extensions/qwen3-embedding`,
-flake input `gufo-embedding`). Tom: "embedder does not stay loaded besides
-flash-next ; no situation where this will be the ase. ... ideally one embeding
-endpoint through llama-swap". It is loaded on demand and swapped like every
-other route: no group, no hook, no systemd unit, no PATH entry, never resident
-beside Flash-Next. Only this route uses the v0.33.0 engine; every other route
-keeps the `gufo` input until the fleet engine is re-qualified, and folding the
-row into `modules/gufo-models.nix` is the follow-up then.
+strix-coordinator. Since 2026-12-16 it is declared as an ordinary row of
+`services.gufo.models` on the same Gufo as every other route, with Tom's
+published extension (flake input `qwen3-embedding-8b-gufo-extension`) loaded as
+a module; the separate v0.33.0 engine and the vendored extension are gone. Tom:
+"embedder does not stay loaded besides flash-next ; no situation where this will
+be the ase. ... ideally one embeding endpoint through llama-swap". It is loaded
+on demand and swapped like every other route: no group, no hook, no systemd
+unit, no PATH entry, never resident beside Flash-Next.
 
 **Local DeepSeek retirement (Tom, 2026-11-08).** The local DS4 Q2,
 vision and DSpark bundle is permanently retired: no catalog acquisition,
@@ -392,7 +391,7 @@ re-downloaded). VibeVoice-ASR-Streaming-7B remains the legacy per-run
 above selects the coordinator's new post-call Gufo path after qualification.
 The one embedder is `qwen3-embedding-8b-q8-gguf`
 (`lib/embedding-models.json`), served on demand by the Gufo embedding route
-`qwen3-embedding-8b` (`modules/gufo-embedding.nix`).
+`qwen3-embedding-8b` (`hosts/strix-coordinator/default.nix`).
 
 **Inference scope (Tom, 2026-10-23).** Dual-node inference on strix-coordinator
 and strix-worker, GLM and Flash-Next Q4 and Q8 are allowed. This supersedes

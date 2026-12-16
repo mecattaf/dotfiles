@@ -8,7 +8,7 @@ file that decides it.
 | Engine | Where | Port | Serves | Started by |
 |---|---|---|---|---|
 | Gufo ([`../../modules/gufo.nix`](../../modules/gufo.nix)) | `gufo-llm.service` on strix-coordinator, the fleet endpoint | 8731 | `qwen3.8-flash-next` (resident), `qwen3.8-27b` (alternate) | boot; `gufo-switch` for the alternate |
-| Gufo v0.33.0 + Qwen3-Embedding extension ([`../../modules/gufo-embedding.nix`](../../modules/gufo-embedding.nix)) | a llama-swap child on strix-coordinator | 8731 (llama-swap) | `qwen3-embedding-8b` (`POST /v1/embeddings`) | the first request naming it; unloaded after 600 s idle or by the next route |
+| Gufo + Qwen3-Embedding-8B extension ([`../../hosts/strix-coordinator/default.nix`](../../hosts/strix-coordinator/default.nix)) | a llama-swap child on strix-coordinator | 8731 (llama-swap) | `qwen3-embedding-8b` (`POST /v1/embeddings`) | the first request naming it; unloaded after 600 s idle or by the next route |
 
 The agent harness that uses them is dsh on the NAS (see [dsh](#dsh-on-the-nas)).
 Halogen, the earlier engine, was retired on 2026-10-23, pi, the earlier
@@ -79,12 +79,11 @@ Nothing serves `:8732`. Remote DeepSeek API routes in dsh are unaffected.
 ## Embeddings: the `qwen3-embedding-8b` route
 
 Since 2026-11-10 (Tom: "i m a gufo maximalist") llama-swap on
-strix-coordinator also routes `qwen3-embedding-8b` to a Gufo embedding server
-([`../../modules/gufo-embedding.nix`](../../modules/gufo-embedding.nix)): Gufo
-v0.33.0 (flake input `gufo-embedding`, isolated from the `gufo` input every
-other route uses) with the community Qwen3-Embedding-8B extension compiled in
-from the vendored snapshot
-[`../../pkgs/gufo-extensions/qwen3-embedding`](../../pkgs/gufo-extensions/qwen3-embedding/VENDORED.md).
+strix-coordinator also routes `qwen3-embedding-8b` to a Gufo embedding server.
+Since 2026-12-16 the configuration runs it on the same Gufo as every other
+route, with Tom's published
+[Qwen3-Embedding-8B extension](https://github.com/mecattaf/qwen3-embedding-8b-gufo-extension)
+loaded as a module, in place of the separate v0.33.0 engine.
 It serves Qwen's official Q8_0 GGUF (`qwen3-embedding-8b-q8-gguf`) as
 `POST /v1/embeddings` (and llama.cpp's `POST /embeddings`): up to 8192 input
 tokens per text including the end-of-text token, 4096-dimensional
@@ -237,7 +236,7 @@ all.
 2. [`../../lib/local-model.nix`](../../lib/local-model.nix) — the endpoints
    and served model ids every consumer uses.
 3. [`../../modules/gufo.nix`](../../modules/gufo.nix),
-   [`../../modules/gufo-embedding.nix`](../../modules/gufo-embedding.nix) and
+   [`../../modules/gufo-models.nix`](../../modules/gufo-models.nix) and
    [`../../modules/ds4.nix`](../../modules/ds4.nix) (retired, disabled) —
    the engines;
    [`../../modules/strix.nix`](../../modules/strix.nix) and

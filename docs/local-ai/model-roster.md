@@ -28,9 +28,9 @@ the NAS Library and an operator runs `local-models-borrow` on a host
   `http://10.42.0.5:8732`, single host with SSD expert streaming, started by
   hand.
 
-The text embedder is a Gufo route, not a third engine: Gufo v0.33.0 with the
-vendored Qwen3-Embedding-8B extension
-([`../../modules/gufo-embedding.nix`](../../modules/gufo-embedding.nix)) serves
+The text embedder is a Gufo route, not a third engine: the fleet's Gufo with
+Tom's published Qwen3-Embedding-8B extension
+([`../../hosts/strix-coordinator/default.nix`](../../hosts/strix-coordinator/default.nix)) serves
 `qwen3-embedding-8b-q8-gguf` as `qwen3-embedding-8b` on the same endpoint, on
 demand through llama-swap, never resident beside Flash-Next (since 2026-11-10).
 

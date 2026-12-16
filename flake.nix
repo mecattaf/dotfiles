@@ -279,13 +279,12 @@
       flake = false;
     };
 
-    # gufo-embedding: Gufo v0.33.0 for the one on-demand embedding route
-    # (modules/gufo-embedding.nix), built with the vendored Qwen3-Embedding-8B
-    # extension (pkgs/gufo-extensions/qwen3-embedding). Isolated from `gufo`
-    # (every other route) until the fleet engine is re-qualified on a newer
-    # release: v0.33.0 builds against ROCm 10.1. No nixpkgs.follows, for the
-    # same reason as `gufo`.
-    gufo-embedding.url = "github:gufo-org/gufo/77dff828be02a498e9951694f31b024e7ac87119";
+    # Tom's published embedding extension (release 0.2.0), loaded the same way
+    # for the one on-demand embedding route.
+    qwen3-embedding-8b-gufo-extension = {
+      url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
+      flake = false;
+    };
 
     # The canceled Donnerkeule/TP2 inputs and update mechanism are retired (#698).
 
@@ -757,6 +756,9 @@
               };
               passthru = { inherit aotriton; };
             };
+          gufo-qwen3-embedding-8b = gufoWithExtension {
+            extension = inputs.qwen3-embedding-8b-gufo-extension;
+          };
           d3-torch-rocm = strixAi.torch-rocm.override {
             wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
           };

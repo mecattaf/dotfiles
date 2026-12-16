@@ -21,8 +21,6 @@
     # Typed model catalog, guarded store materialization, and host projections.
     ./local-models.nix
     ./gufo.nix
-    # The on-demand embedding route on Gufo v0.33.0 (host-enabled).
-    ./gufo-embedding.nix
     # Call transcription routes on Tom's two published extensions (host-enabled).
     ./gufo-nemotron-speech.nix
     ./d3-decision.nix

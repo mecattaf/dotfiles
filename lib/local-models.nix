@@ -196,7 +196,7 @@ let
           # Separately approved appliances, including D3-Ultra, have their
           # own catalog files and runtime modules beside Gufo. The text
           # embedder (embedding-models.json) is served by its own Gufo
-          # embedding route (modules/gufo-embedding.nix). Bytes
+          # embedding route (hosts/strix-coordinator). Bytes
           # and sha256 come from the Hugging Face API at the pinned revisions.
           artifacts =
             (builtins.fromJSON (builtins.readFile ./speech-intake-models.json))

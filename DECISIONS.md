@@ -1,5 +1,14 @@
 # DECISIONS
 
+2026-12-16 The embedding route leaves its separate Gufo v0.33.0. It becomes an
+ordinary `services.gufo.models` row on the fleet's Gufo with Tom's published
+extension `qwen3_embedding_8b` 0.2.0, the follow-up the 2026-11-10 entry named.
+The input `gufo-embedding`, the vendored extension and
+`modules/gufo-embedding.nix` are deleted. The weights, route, model ID, idle
+time and request format stay the same. The extension changed since the vendored
+build, so vectors may differ slightly. No stored vectors made by the old route
+are known. Compare the old and the new engine on the GPU before activating this.
+
 2026-12-16 Gufo moves from v0.41.0 to its main branch at `e7b6c36` (extension
 API 0.3.110), unpatched, and the two call-transcription extensions come from
 Tom's published repositories. Tom, on work that would be available only on "old"
