@@ -15,32 +15,32 @@ strix-coordinator only, the single-Strix correction's "never an RC, and keep
 the NPU disabled" and the 2026-08-29 decommission below; the ban on an
 NPU-backed `utility` deployment stands.
 
-**Call diarization bundle (Tom, 2026-12-10, expanded directive).** Tom authorized
-one native Gufo `call-diarization` extension offering NVIDIA Nemotron 3.5
-Transcribe and Microsoft VibeVoice-ASR for English calls, with whole-call
-speaker activity, timestamps and transcription. He subsequently requested
-feasible live streaming and other omitted capabilities too; qualify the
-separate Streaming-7B checkpoint rather than claiming the offline checkpoint
-accepts incremental audio. Only strix-coordinator opts into
-`services.gufo-nemotron-speech.enable` and `useForCalls`; the module defaults
-remain off and strix-worker remains dormant. The route
-`nemotron-3.5-transcribe` uses the native NeMo-Speech.cpp SDK inside Gufo,
-through the existing single-backend llama-swap supervisor. Deployment follows
-successful packaged runtime/GPU qualification; a Nix declaration does not
-prove activation or actual GPU execution. Preserve the client and publisher's
-complete-output, source-hash and verified encoder/decoder GPU guards.
-Keep anonymous native speakers, overlaps, aligned words and complete raw text;
-do not infer participant names, rewrite lexical output or invent a join to a
-separate diarizer. Keep both vendors' original output available for comparison;
-disagreement is not evidence that an automatic selector knows the truth.
-The existing VibeVoice-Streaming-7B loan remains available, and the pinned
-Microsoft `VibeVoice-ASR-HF` original BF16 checkpoint is authorized for the
-native implementation and qualification. Add production routes only after
-their corresponding packaged quality and GPU gates pass. This
-supersedes the historical one-diarizer, no-Gufo-diarization and non-streaming
-VibeVoice retirement statements below. It changes no text, TTS, kernel, NPU,
-timer or worker policy. See `docs/nemotron-call-transcription.md` for evidence
-and qualification boundaries; measured diarization results have tradeoffs.
+**Call transcription with speakers (Tom, 2026-12-10; latest Gufo, 2026-12-16).**
+Finished English calls are transcribed by Gufo with speakers and times. Two
+published extensions do it, each in its own repository of Tom's and pinned here
+as a `flake = false` input: `call-diarization-gufo-extension` (NVIDIA Nemotron
+3.5 Transcribe, route `nemotron-3.5-transcribe`, the call default) and
+`vibevoice-asr-gufo-extension` (Microsoft VibeVoice-ASR, route `vibevoice-asr`,
+chosen only explicitly). Change extension code there, never here. Tom's
+direction is the latest Gufo, not an old engine kept for the extensions, so the
+`gufo` input follows current Gufo and carries no local patch. It is held at a
+revision of Gufo's main with extension API 0.3.110 until a release has that API
+or a newer one; never move it back to v0.42.0. `pkgs/gufo-with-extension.nix`
+loads one extension as a module into that unmodified Gufo. Only
+strix-coordinator opts into `services.gufo-nemotron-speech.enable` and
+`useForCalls`, behind the existing single-backend llama-swap supervisor; the
+module defaults stay off and strix-worker stays dormant. A declaration or a
+build proves neither activation nor GPU execution.
+Preserve the client and publisher's complete-output, source-hash and verified
+encoder/decoder GPU guards. Keep anonymous native speakers, overlaps, aligned
+words and complete raw text; do not infer participant names, rewrite lexical
+output or invent a join to a separate diarizer. Keep both vendors' original
+output available for comparison; disagreement is not evidence that an automatic
+selector knows the truth. The Streaming-7B provider failed four-speaker
+diarization and is gone; its weight loan stays. This supersedes the historical
+one-diarizer, no-Gufo-diarization and non-streaming VibeVoice retirement
+statements below. See `docs/nemotron-call-transcription.md` for the packages,
+the evidence and its limits.
 
 **Hy-Memory BF16 revival (Tom, 2026-12-04).** Tom explicitly revived the
 original `tencent/Hy-Memory-30B-A3B` BF16 checkpoint for the native Gufo
@@ -258,7 +258,7 @@ Gufo answers 404 to a request naming any other model id, so callers send the
 exact served id. Its text server has no `/v1/embeddings` (501); embeddings are
 the separate on-demand route `qwen3-embedding-8b` on the same endpoint (never
 resident beside Flash-Next). There is no reranking. Post-call diarization is
-the separately pinned native NVIDIA route authorized on 2026-12-10 above.
+the native NVIDIA route authorized on 2026-12-10 above.
 
 **Halogen is fully retired (Tom, 2026-10-23).** Tom: "just read in previous output of yours also: halogen is OUT fullly as inference provider (moving to gufo-rdma) and as models (we use the gufo-specific ones)"
 llama-swap owns port 8731 and starts Gufo on demand with one execution session, 102400 tokens of context,

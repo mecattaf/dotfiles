@@ -1,7 +1,9 @@
 # Post-call diarization comparison
 
-Reference benchmarks and integration checks for the native `call-diarization`
-bundle on Strix Halo. Tom's expanded 2026-12-10 direction includes NVIDIA
+Reference benchmarks and integration checks for native call transcription with
+speakers on Strix Halo. They were written for the bundle that preceded the two
+published extensions; paths and revisions in the receipts are those of that
+time. Tom's expanded 2026-12-10 direction includes NVIDIA
 Nemotron 3.5 Transcribe and Microsoft VibeVoice-ASR, plus feasible live audio
 through the separate Streaming-7B checkpoint. Post-call diarization quality is
 central. Functional live support and four-speaker quality have separate gates.

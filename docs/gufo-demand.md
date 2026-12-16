@@ -25,6 +25,11 @@ compiled in, answering `POST /v1/embeddings`. It has the text TTL (600 s), the
 `/ready` check and no group, so it is swapped like every other route and never
 resident beside Flash-Next. Every other route keeps the `gufo` input.
 
+The call routes `nemotron-3.5-transcribe` and `vibevoice-asr`
+([`modules/gufo-nemotron-speech.nix`](../modules/gufo-nemotron-speech.nix)) run
+that same Gufo, each with one published extension loaded as a module
+([`docs/nemotron-call-transcription.md`](nemotron-call-transcription.md)).
+
 One non-Gufo route shares the supervisor: `hy-memory-30b-a3b`
 ([`modules/hy-memory.nix`](../modules/hy-memory.nix), #603), a plain
 `llama-server` from nixpkgs-fresh for the hy_v3 architecture that Gufo does

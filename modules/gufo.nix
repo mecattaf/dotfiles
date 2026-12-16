@@ -314,8 +314,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = inputs.gufo.packages.${pkgs.stdenv.hostPlatform.system}.release;
-      defaultText = lib.literalExpression "inputs.gufo.packages.\${system}.release";
+      default = inputs.gufo.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      defaultText = lib.literalExpression "inputs.gufo.packages.\${system}.default";
       description = "The gfx1151 gufo build.";
     };
 

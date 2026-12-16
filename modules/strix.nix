@@ -23,7 +23,7 @@
     ./gufo.nix
     # The on-demand embedding route on Gufo v0.33.0 (host-enabled).
     ./gufo-embedding.nix
-    # Disabled until the native post-call speech route is qualified.
+    # Call transcription routes on Tom's two published extensions (host-enabled).
     ./gufo-nemotron-speech.nix
     ./d3-decision.nix
     # The utility-model seam (/print), independent of the engine.
@@ -33,7 +33,7 @@
   config = {
     # Gufo deployment rows add their own complete model/sidecar/voice loans.
     services.local-models.artifacts = lib.optionals (config.myFleet.has "compute") [
-      # The one diarization model, outside Gufo (Tom, 2026-09-16).
+      # The legacy per-run call-diarize comparison, outside Gufo (Tom, 2026-09-16).
       "vibevoice-asr-streaming-7b-bf16"
     ];
 

@@ -1,9 +1,13 @@
 # Call diarization through Gufo
 
-`call-diarization` bundles NVIDIA Nemotron 3.5 Transcribe and Microsoft
-VibeVoice-ASR in one native Gufo extension. Microsoft's separate Streaming-7B
-checkpoint is also implemented. The models retain separate providers and raw
-outputs: disagreement does not establish which transcript is correct.
+Two published Gufo extensions transcribe finished calls with speakers and
+times: [call-diarization](https://github.com/mecattaf/call-diarization-gufo-extension)
+(NVIDIA Nemotron 3.5 Transcribe) and
+[vibevoice-asr](https://github.com/mecattaf/vibevoice-asr-gufo-extension)
+(Microsoft VibeVoice-ASR). Their sources, licences and CPU tests live in those
+repositories; this repository pins a revision of each and configures the
+routes. The models keep separate providers and raw outputs: disagreement does
+not establish which transcript is correct.
 
 The implementation follows the Granite and Unlimited-SVG qualification
 approach: inspect native donors, preserve the selected checkpoint's contracts,
@@ -11,20 +15,48 @@ compare components against the original implementation, then score complete
 public recordings through the actual packaged client. Component parity and
 successful GPU execution do not substitute for diarization quality.
 
+## Packages
+
+Both routes run the unmodified upstream Gufo binary, the same one every other
+route uses, at revision `e7b6c36e4227e13cd8a37883b9be7eee1d4d118e` of Gufo's
+main branch (extension API **0.3.110**). That revision is ahead of the latest
+release, v0.42.0: the timed speaker results and the provider sample rate that
+both extensions need were merged after it
+([#1869](https://github.com/gufo-org/gufo/pull/1869),
+[#1870](https://github.com/gufo-org/gufo/pull/1870)). No Gufo source is patched
+here any more.
+
+`pkgs/gufo-with-extension.nix` lets Gufo build one extension as a loadable
+module and wraps the binary to load it, so a new Gufo revision recompiles two
+small modules and not Gufo. The build fails unless the binary then reports the
+extension's providers as available. The flake outputs are
+`gufo-call-diarization` and `gufo-vibevoice-asr`. The native libraries come
+from the recipes in the extension repositories: the patched NeMo-Speech.cpp
+SDK (Vulkan) and AOTriton (HIP). Gufo's NPU runtime is present in that binary
+and used only by a provider started with `--npu`; neither route is.
+
+To update an extension, change its revision in `flake.nix`
+(`call-diarization-gufo-extension` or `vibevoice-asr-gufo-extension`) and run
+`nix flake lock`.
+
+This package set is declared and built, and **not yet activated**. The results
+below were measured on the earlier compiled-in bundle (Gufo v0.41.0 with local
+patches). Its source is in this repository's history at `62c88133`, under
+`pkgs/gufo-extensions/call-diarization`.
+
 ## Current qualification
 
 | Provider | Execution | Output | Status |
 | --- | --- | --- | --- |
 | `nemotron-transcribe` | Native NVIDIA C SDK, Vulkan | Overlapping speaker activity, transcript and aligned word times | Whole recording and independent heldout passed the actual packaged producer |
 | `vibevoice-asr` | Native HIP, original BF16 tensors | Native timestamped utterances, speaker labels and rich events | Five-minute overlap producer passes; whole and heldout decode valid output but require attribution review |
-| `vibevoice-asr-streaming` | Native HIP, original BF16 tensors | Live audio, incremental text and coarse chunk bounds | Live API/CLI/WebSocket/HTTP work; four-speaker diarization fails in both native and original implementations |
 
-strix-coordinator has run this configuration since 2026-12-10 (switched to
-`6fcc7a25`, merged as #854). NVIDIA is the post-call default. Offline Microsoft
-is an explicit `--asr-model vibevoice-asr` alternative (mean noise, AOTriton,
-DFlash2 draft) whose whole-call results come back for attribution review.
-Streaming stays disabled. A compiled provider is not evidence that a route is
-enabled.
+strix-coordinator has run these two routes since 2026-12-10 (switched to
+`6fcc7a25`, merged as #854), on the earlier bundle. NVIDIA is the post-call
+default. Offline Microsoft is an explicit `--asr-model vibevoice-asr`
+alternative (mean noise, AOTriton, DFlash2 draft) whose whole-call results come
+back for attribution review. A compiled provider is not evidence that a route
+is enabled.
 
 Production check on the deployed client and llama-swap route (default prompt,
 one speaker mapping per fixture, overlap included):
@@ -41,17 +73,6 @@ one speaker mapping per fixture, overlap included):
 Every run verified GPU execution of encoder and decoder with no CPU fallback
 and left no proxy upload files. Each Microsoft review candidate has one
 speakerless segment.
-
-No community release has happened. Registry submission waits for the
-timed-speaker ASR contract to land in upstream Gufo; the first release will
-carry the NVIDIA provider only, without Streaming-7B.
-
-The package reuses Gufo v0.41.0 at
-`06aea4c2a05a199eb053e10a14ec6ee4b858673f`, with the typed ASR contract in
-[gufo-segments.patch](../tools/diarization-bench/gufo-segments.patch), extension
-API **0.3.78**. The speech package enables HIP for Microsoft and disables the
-retired NPU runtime. NVIDIA declares `serving.hip=false` and uses its native
-Vulkan backend. The existing text Gufo package is unchanged.
 
 ## NVIDIA model, quality and precision
 
@@ -201,28 +222,19 @@ fallback. Drafting stays optional and requires AOTriton. Gufo's native
 the caller passes the printed absolute `--vibevoice-draft` path. No custom
 downloader is introduced. Final integrated HTTP qualification remains separate.
 
-## Live audio
+## Streaming-7B (dropped)
 
-Streaming-7B is a different checkpoint at
-`microsoft/VibeVoice-ASR-Streaming-7B@60d858b518b4e19d404af3737f848fc185b30177`.
-It retains decoder state across 2.933 s chunks with 0.533 s lookahead, and
-resets the two convolution encoders per window as the original does. It has
-no fine word timestamps; reported timing is explicitly `chunk_bounds`.
-
-The native live API, CLI, WebSocket and full HTTP paths have actual GPU
-receipts. A short two-chunk check retained the original lexical output with
-punctuation/case differences and achieved processing RTF 0.298, excluding
-model load. Its first WebSocket delta was silence, not a measured first spoken
-word. This short check does not qualify whole-call speaker attribution.
-
-On the frozen 300 s, four-speaker overlap fixture without resets or a speaker
-count oracle, native Streaming-7B completed all 103 chunks in 183.39 s cold
-wall time, but assigned 131/132 speech rows to speaker 0. DER was
-81.40% / 80.62% and cpWER 114.65%. The original Torch SDPA implementation
-reproduced the collapse: DER 83.10% / 82.64%, cpWER 115.49%. Streaming remains
-available for experimental live use and is unqualified for four-speaker call
-publication. Fine timestamps or corrected identities are not inferred from
-these outputs. See [the full pilot](../tools/diarization-bench/vibevoice-streaming-full-pilot.md).
+The separate `microsoft/VibeVoice-ASR-Streaming-7B@60d858b518b4e19d404af3737f848fc185b30177`
+checkpoint had a native live provider in the earlier bundle. It worked on live
+audio but failed four-speaker diarization: on the 300 s overlap fixture it
+assigned 131 of 132 speech rows to speaker 0 (DER 81.40% / 80.62%, cpWER
+114.65%), and the original Torch implementation collapsed the same way (DER
+83.10% / 82.64%, cpWER 115.49%). It was never enabled, is in neither published
+extension, and its provider, options and tests left this repository with the
+bundle. The source stays in git history at `62c88133`
+(`pkgs/gufo-extensions/call-diarization/src/vibevoice/streaming_*`). The weight
+loan `vibevoice-asr-streaming-7b-bf16` stays. See
+[the full pilot](../tools/diarization-bench/vibevoice-streaming-full-pilot.md).
 
 ## Call and publication contracts
 
@@ -239,6 +251,13 @@ keys, non-finite times, reversed bounds, point speech, missing lexical labels,
 incomplete alignment and missing actual GPU proof cannot silently become a
 qualified publication. Known instantaneous nonlexical events retain their
 native points; they are not widened into speech activity.
+
+Gufo numbers the segments and moves a time up to one second outside the audio
+to its nearest edge. A speech segment that this leaves without length keeps its
+text and speaker, and sends the call to review. Times further out are dropped by
+Gufo as a whole: the response is then marked incomplete and goes to review with
+its full text. Raw decoder text is optional in Gufo; both extensions provide it,
+and a response without it cannot be published.
 
 When both optional routes are enabled and their configured client revisions
 are installed, the existing client can retain two independent candidates:
@@ -269,8 +288,7 @@ No cleanup service, extra model server or retry controller is introduced.
 Native model installation follows Granite's directory-snapshot profiles and
 `models.lock.json`. The public SDK and dependency identities are checked.
 Replacing a compiled builtin with an identically named module was found to
-bind changed private functions to the old executable; iterative module tests
-therefore use a native empty host with its matching SDK. The integrated Nix
-binary is qualified separately. More donor details are in
+bind changed private functions to the old executable; neither published
+extension replaces a builtin. More donor details are in
 [native-reuse-map.md](../tools/diarization-bench/native-reuse-map.md), and fixture
 hashes/scoring are in [diarization-fixtures-scoring.md](diarization-fixtures-scoring.md).

@@ -1,5 +1,24 @@
 # DECISIONS
 
+2026-12-16 Gufo moves from v0.41.0 to its main branch at `e7b6c36` (extension
+API 0.3.110), unpatched, and the two call-transcription extensions come from
+Tom's published repositories. Tom, on work that would be available only on "old"
+versions of Gufo: "this is really not ideal!" Both extensions need the timed
+speaker results and the provider sample rate that Gufo merged on 2026-12-13
+(gufo-org/gufo#1869, #1870); the latest release, v0.42.0, has neither, so the
+pin is a main revision until a release carries API 0.3.110. The flake uses
+Gufo's `default` package, which is upstream's output for untagged revisions and
+is in upstream's binary cache; at this revision it compiles in the same
+extensions as `release`. The local timed-result patch and the no-NPU patch are
+deleted: the first is upstream, and the second only kept an unused NPU runtime
+out of the speech package. The vendored bundle
+`pkgs/gufo-extensions/call-diarization` is replaced by two `flake = false`
+inputs, each loaded as a module (`pkgs/gufo-with-extension.nix`). Routes, model
+IDs, contexts, idle times and the call default do not change. The disabled
+Streaming-7B provider failed four-speaker diarization and goes with the bundle;
+its source is in history at `62c88133` and its weight loan stays
+(`docs/nemotron-call-transcription.md`).
+
 2026-12-12 strix-coordinator, and only it, moves to Linux 7.4-rc6, and its
 XDNA2 NPU comes back through the in-tree driver. Tom, 2026-12-12: "npu
 enablement can be realized by bumping on the strix halo (and only the strix

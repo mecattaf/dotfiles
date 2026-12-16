@@ -211,6 +211,23 @@
         "type": "github"
       }
     },
+    "call-diarization-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797120538,
+        "narHash": "sha256-fqzD7WkynA+fySFUt29oP4OnXnLwnWtS+gUYjownmJs=",
+        "owner": "mecattaf",
+        "repo": "call-diarization-gufo-extension",
+        "rev": "73c7f8c3e5e1201d2ab6cafade4fe8a89fbb5920",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mecattaf",
+        "repo": "call-diarization-gufo-extension",
+        "rev": "73c7f8c3e5e1201d2ab6cafade4fe8a89fbb5920",
+        "type": "github"
+      }
+    },
     "communications": {
       "inputs": {
         "home-manager": [
@@ -603,17 +620,17 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796743283,
-        "narHash": "sha256-LQSeXNgBR80zNSqjk6fvu/OunAqts7t+hXbJdMmPRMw=",
+        "lastModified": 1797444995,
+        "narHash": "sha256-Rtl+GD3ThKAp8z24Wuppue6VW2aU21mnhcnyBMFUpBI=",
         "owner": "gufo-org",
         "repo": "gufo",
-        "rev": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+        "rev": "e7b6c36e4227e13cd8a37883b9be7eee1d4d118e",
         "type": "github"
       },
       "original": {
         "owner": "gufo-org",
         "repo": "gufo",
-        "rev": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+        "rev": "e7b6c36e4227e13cd8a37883b9be7eee1d4d118e",
         "type": "github"
       }
     },
@@ -1323,6 +1340,7 @@
       "inputs": {
         "agency": "agency",
         "agenix": "agenix",
+        "call-diarization-gufo-extension": "call-diarization-gufo-extension",
         "communications": "communications",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
@@ -1346,7 +1364,8 @@
         "nixpkgs-fresh": "nixpkgs-fresh",
         "nixpkgs-kernel": "nixpkgs-kernel",
         "nixpkgs-kernel-coordinator": "nixpkgs-kernel-coordinator",
-        "nixpkgs-stable": "nixpkgs-stable"
+        "nixpkgs-stable": "nixpkgs-stable",
+        "vibevoice-asr-gufo-extension": "vibevoice-asr-gufo-extension"
       }
     },
     "rust-overlay": {
@@ -2199,6 +2218,23 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "vibevoice-asr-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797120557,
+        "narHash": "sha256-xm5iZQBUYxQ/MEDowALmVPAzJFJe5BolPd5QlwNCILw=",
+        "owner": "mecattaf",
+        "repo": "vibevoice-asr-gufo-extension",
+        "rev": "28127085506cf1e8fc67f54f7c6e6afef520fd0f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mecattaf",
+        "repo": "vibevoice-asr-gufo-extension",
+        "rev": "28127085506cf1e8fc67f54f7c6e6afef520fd0f",
         "type": "github"
       }
     },

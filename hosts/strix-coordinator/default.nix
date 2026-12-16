@@ -61,10 +61,9 @@
   # Finished English calls use the native NVIDIA speaker/timestamp provider
   # through the existing demand-loaded Gufo supervisor (Tom, 2026-12-10).
   # Runtime qualification and deployment are separate from this declaration.
-  # Tom, 2026-12-10: one call-diarization bundle offers both vendors. Offline
-  # Microsoft VibeVoice-ASR (mean noise, AOTriton, DFlash2 draft) is an explicit
-  # `--asr-model vibevoice-asr` alternative; NVIDIA stays the call default and
-  # Streaming stays off (it fails four-speaker diarization).
+  # Tom, 2026-12-10: both vendors are offered. Microsoft VibeVoice-ASR (mean
+  # noise, AOTriton, DFlash2 draft) is an explicit `--asr-model vibevoice-asr`
+  # alternative; NVIDIA stays the call default.
   services.gufo-nemotron-speech = {
     enable = true;
     useForCalls = true;

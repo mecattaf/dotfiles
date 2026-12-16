@@ -203,9 +203,11 @@ all.
 ## Other rows
 
 - **Speech.** Qwen3-TTS 1.7B Base Q8 with the `qwen-k2so-midway-b` voice is
-  the one TTS model (`modules/qwen-tts.nix`). VibeVoice-ASR-Streaming-7B is the
-  one diarization model; `call-diarize` loads it from
-  `/var/lib/local-models/vibevoice-asr-streaming-7b-bf16`.
+  the one TTS model (`modules/qwen-tts.nix`). Finished calls use the Gufo routes
+  `nemotron-3.5-transcribe` (default) and `vibevoice-asr`
+  ([call transcription](../nemotron-call-transcription.md)).
+  VibeVoice-ASR-Streaming-7B (`vibevoice-asr-streaming-7b-bf16`) stays loaned
+  for the legacy `call-diarize` comparison.
 - **MiniMax H3 FL2VA**: Tom accepted its licence on 2026-10-25 and the NAS
   Library holds it. No strix wants it yet: it is 144 GB against 100 GB free on
   strix-coordinator, and Gufo's video support is

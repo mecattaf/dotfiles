@@ -230,8 +230,8 @@ let
               };
 
               # ── original VibeVoice-ASR-Streaming-7B checkpoint ────────────
-              # Tom's 2026-09-16 selection is retained alongside the native
-              # NVIDIA/offline Microsoft bundle exception authorized 2026-12-10.
+              # Tom's 2026-09-16 selection is retained alongside the two native
+              # call-transcription models authorized 2026-12-10.
               # The September legacy call-diarize audition ran on coordinator.
               # Complete snapshot including its own streaming
               # tokenizer (<|text_chunk_end|> = 151665); never pair it with a
