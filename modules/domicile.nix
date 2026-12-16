@@ -216,7 +216,7 @@ let
     # XDG_VTNR alone must choose the drm platform, and a stale desktop name would
     # route the portal frontend wrongly.
     unset SWAYSOCK I3SOCK WAYLAND_DISPLAY DISPLAY OZONE DOMICILE_SOCK DOMICILE_PAGE
-    unset XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE
+    unset XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE DOMICILE_APP_MODULES
     # Validate the actual login config before mutating the user manager.
     phase="validating the startup config"
     ${recovery}/bin/domicile-recover login-check
@@ -232,14 +232,35 @@ let
     ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd "''${present[@]}"
 
     phase="starting the upstream launcher"
-    # `exec` keeps the launcher in the session scope. No shell argument: the
-    # config names it. No EXIT trap competes with upstream's session cleanup.
+    # The shell is not part of this system (docs/client-domicile.md, "The
+    # shell"). A release is a plain directory, loaded live with `domicile
+    # load-shell`; `current` names the one a login starts. Without it, with
+    # DOMICILE_STOCK_SHELL=1 or in the console trial, the config's Manganese
+    # runs. An argument wins over the config's Shell, and the launcher then
+    # stops reloading the config's shell on a config edit, so a Home Manager
+    # relink keeps the loaded shell. Resolve the link: the engine reads a
+    # shell's files lazily through its root, and a new `current` must not
+    # reach a running shell.
+    shellArgs=()
+    if [ -z "''${DOMICILE_STOCK_SHELL:-}''${DOMICILE_CONSOLE_TRIAL_PATH:-}" ]; then
+      release=$(${pkgs.coreutils}/bin/readlink -e "''${XDG_DATA_HOME:-''${HOME:-/nonexistent}/.local/share}/imagine-shell/current" || true)
+      if [ -n "$release" ] && [ -s "$release/shell.js" ]; then
+        shellArgs=("$release/shell.js")
+        # What domicile-settings and domicile-history open when the desktop
+        # starts them; an app's origin follows its directory.
+        if [ -s "$release/app-modules/settings/settings.js" ] && [ -s "$release/app-modules/history/history.js" ]; then
+          export DOMICILE_APP_MODULES="$release/app-modules"
+        fi
+      fi
+    fi
+    # `exec` keeps the launcher in the session scope. No EXIT trap competes
+    # with upstream's session cleanup.
     configArgs=()
     if [ "''${DOMICILE_CONFIG_FILE+x}" = x ]; then
       configArgs=(--config "$DOMICILE_CONFIG_FILE")
     fi
     exec ${pkgs.systemd}/bin/systemd-cat --identifier=domicile-session \
-      ${routedDomicile}/bin/domicile "''${configArgs[@]}"
+      ${routedDomicile}/bin/domicile "''${shellArgs[@]}" "''${configArgs[@]}"
   '';
   # greetd's sessions: initial_session starts Domicile behind a restart-loop
   # guard that falls back to a login shell; default_session hands back to a
@@ -330,7 +351,9 @@ in
     users.users.tom.extraGroups = [ "domicile" ];
 
     # Keep the user directory real: the launcher's recursive watcher sees this
-    # file link replaced by Home Manager and reloads the new stamped bundle.
+    # file link replaced by Home Manager and re-evaluates the config. A desktop
+    # started on the config's shell also rebuilds and loads it, replacing a
+    # shell loaded with `load-shell`; one started on a release keeps its shell.
     # The shell's imports resolve from the selected upstream package workspace.
     # The explicit console-trial route remains immutable for recovery.
     home-manager.users.tom.xdg.configFile."domicile/domicile.tsx".source = checkedKeyTable;

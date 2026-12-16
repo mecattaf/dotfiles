@@ -147,6 +147,48 @@ From a physical recovery console, use `domicile-recover status`,
 the installed desktop. `domicile-console-trial` uses the checked immutable
 candidate without changing the installed system or kernel.
 
+## The shell
+
+Nix does not build or pin the shell. The flake owns Domicile, its engine, the
+config builder, stock Manganese (the config's `Shell`) and the rescue shell. A
+shell release is a plain directory on the client:
+
+```text
+~/.local/share/imagine-shell/
+  releases/<rev>/   shell.js, options.json, policies.json, assets/,
+                    package.json ({"domicile": {"shell": "shell.js"}}),
+                    REVISION, app-modules/{settings,history}/ (optional)
+  current -> releases/<rev>
+```
+
+- Build it on strix-coordinator (`shells/imagine/build-native.sh` in the
+  Imagine tree), sync the directory to the client, then
+  `domicile load-shell ~/.local/share/imagine-shell/releases/<rev>`. Windows
+  stay open. A shell that fails to run is refused, and the desktop keeps the
+  shell it had.
+- Point `current` at a release only after it has loaded on this desk. The
+  physical session resolves `current` and starts that release's `shell.js`,
+  with `DOMICILE_APP_MODULES` set to its `app-modules` when both apps are
+  there. Without `current` the config's Manganese starts, and
+  `DOMICILE_STOCK_SHELL=1 domicile` or `domicile-console-trial` always start it.
+- Load a release by its own path, never through `current`: the engine reads a
+  shell's files through the path it was given, so a retargeted link would
+  reach a running shell.
+- A desktop started on a release keeps it across config edits and deploys;
+  the config's other sections still apply. A desktop started on the config's
+  shell rebuilds and loads that shell on every change in `~/.config/domicile`,
+  including each Home Manager relink, which replaces a loaded release.
+- Roll back live with `domicile load-shell ~/.config/domicile/domicile.tsx`
+  (the seat's Manganese) or `domicile-recover rescue`. For the next login,
+  remove `current` or point it at the previous release.
+- Every release and Manganese share the shell origin, `domicile://shell/`. An
+  app module's origin follows its canonical directory, so Settings and History
+  storage starts over with each release.
+- A prebuilt shell bundles its own SDK, and nothing checks it against the
+  host. Build from a tree merged on the commit `domicile --version` reports,
+  or one whose `platform/sdk` outside `component-library` is identical to it,
+  and record both commits in `REVISION`.
+
 ## Repeating the fan and rendering measurements
 
 From the NAS, run a passive observation of the existing client desktop:

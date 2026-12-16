@@ -1,5 +1,16 @@
 # DECISIONS
 
+2026-12-16 Nix does not pin the client's desktop shell. Tom, 2026-12-16: "my
+nixos dotfiles currently would "pin" the shell. that is clunky and frankly not
+needed: we dnt need nix to slow things down. instead i want to keep it "fluid"
+(it s a web technologies shell)". The flake keeps owning Domicile, its engine,
+the config builder, stock Manganese (the config's `Shell`) and the rescue
+shell. The Imagine shell is a plain release directory under
+`~/.local/share/imagine-shell/releases/`, loaded live with `domicile
+load-shell`. The physical session starts the release that `current` points to,
+and stock Manganese when there is none. No flake input, store path or check
+names a shell release (`docs/client-domicile.md`, "The shell").
+
 2026-12-12 strix-coordinator, and only it, moves to Linux 7.4-rc6, and its
 XDNA2 NPU comes back through the in-tree driver. Tom, 2026-12-12: "npu
 enablement can be realized by bumping on the strix halo (and only the strix

@@ -1451,6 +1451,16 @@
             builtins.readFile ./home/dot_config/domicile/domicile.tsx
           );
           assert !(clientHome.xdg.configFile ? "domicile/imagine");
+          # The physical session starts ~/.local/share/imagine-shell/current
+          # when it exists; Nix never places or pins a shell release there.
+          assert builtins.all (f: !(nixpkgs.lib.hasPrefix ".local/share/imagine-shell" f.target)) (
+            builtins.attrValues clientHome.home.file
+          );
+          # A release ignores the config's key table; its Meta+Return runs
+          # the config's `terminal`, which must stay the NAS terminal.
+          assert nixpkgs.lib.hasInfix ''export const terminal = ["domicile-apps", "terminal"];'' (
+            builtins.readFile ./home/dot_config/domicile/domicile.tsx
+          );
           # kitty.conf may not map anything to the removed `hk` action: kitty
           # turns an unknown action into a bad-config overlay on every start,
           # and a `map ctrl+b …` would eat the single Ctrl+B nvim's file tree
