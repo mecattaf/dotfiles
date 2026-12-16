@@ -91,7 +91,6 @@ export const shell_options = {
 // Keep the seat's legible cursor; Manganese supplies its own visual defaults.
 export const theme: ThemeConfig = {
   mode: "dark",
-  reduced_motion: true,
   cursor_theme: "Bibata-Modern-Classic",
   cursor_size: 48,
 };
