@@ -7,6 +7,11 @@ let
   coordinator = self.nixosConfigurations.strix-coordinator;
   production = coordinator.config;
   productionProxy = production.services.llama-swap.package;
+  # mkGufoServe selects serve.gufoPackage when supplied, otherwise cfg.package.
+  # The extension wrappers expose the unmodified host as passthru.gufo.
+  fleetGufo = production.services.gufo.package;
+  usesFleetGufo = package: (package.gufo or package).drvPath == fleetGufo.drvPath;
+  productionModels = production.services.gufo.models;
   # The host opts in explicitly. Also exercise the imported module with every
   # opt-in forced off, independently of that production choice.
   baseline = coordinator.extendModules {
@@ -121,6 +126,15 @@ let
   ];
 in
 assert proxy.enable && proxy.port == 8731;
+assert fleetGufo.drvPath == inputs.gufo.packages.x86_64-linux.default.drvPath;
+assert builtins.all (model: usesFleetGufo (model.serve.gufoPackage or fleetGufo)) (
+  builtins.attrValues productionModels
+);
+# Nemotron has its own launcher. Account for it and reject untested routes.
+assert usesFleetGufo production.services.gufo-nemotron-speech.package;
+assert builtins.attrNames production.services.llama-swap.settings.models == builtins.attrNames (
+  productionModels // { ${speechModel} = { }; }
+);
 # Models outside Tom's 2026-11-25 keep set have no route and no loan: no 27B
 # alternate or ARA route, no abliterated SuperROC route, no Hy-Memory route.
 assert builtins.all (id: !(models ? ${id})) [
