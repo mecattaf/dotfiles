@@ -7,6 +7,11 @@ let
   coordinator = self.nixosConfigurations.strix-coordinator;
   production = coordinator.config;
   productionProxy = production.services.llama-swap.package;
+  # mkGufoServe selects serve.gufoPackage when supplied, otherwise cfg.package.
+  # The extension wrappers expose the unmodified host as passthru.gufo.
+  fleetGufo = production.services.gufo.package;
+  usesFleetGufo = package: (package.gufo or package).drvPath == fleetGufo.drvPath;
+  productionModels = production.services.gufo.models;
   # The host opts in explicitly. Also exercise the imported module with every
   # opt-in forced off, independently of that production choice.
   baseline = coordinator.extendModules {
@@ -23,7 +28,7 @@ let
   c = baseline.config;
   worker = self.nixosConfigurations.strix-worker.config;
   emb = models."qwen3-embedding-8b";
-  embCfg = c.services.gufo-embedding;
+  embPackage = c.services.gufo.models."qwen3-embedding-8b".serve.gufoPackage;
   proxy = c.services.llama-swap;
   models = proxy.settings.models;
   extended =
@@ -54,45 +59,27 @@ let
   speechCfg = speech.services.gufo-nemotron-speech;
   speechRoute = speech.services.llama-swap.settings.models.${speechModel};
   speechPackage = speechCfg.package;
-  speechProviders = builtins.filter (
-    provider: provider.id == "nemotron-transcribe"
-  ) speechPackage.extensionMetadata.providers;
-  speechProvider = builtins.head speechProviders;
+  speechProvider = providerOf speechPackage "nemotron-transcribe";
   speechCalls = coordinator;
   speechCallPackage = speechCalls.pkgs.call-diarize;
   speechSource = self.lib.localModelCatalog.artifacts.${speechArtifact}.source;
   speechRevision = "${speechPackage}|${speechSource.hfUrl}@${speechSource.revision}";
   microsoftOfflineId = "vibevoice-asr";
-  microsoftStreamingId = "vibevoice-asr-streaming-7b";
-  microsoftRoutes = speechOnly.extendModules {
-    modules = [
-      {
-        services.gufo-nemotron-speech.microsoft = {
-          offline.enable = true;
-          streaming.enable = true;
-        };
-      }
-    ];
-  };
-  microsoft = microsoftRoutes.config;
-  microsoftCalls = coordinator.extendModules {
-    modules = [
-      {
-        services.gufo-nemotron-speech.microsoft = {
-          offline.enable = true;
-          streaming.enable = true;
-        };
-      }
-    ];
-  };
-  microsoftCallPackage = microsoftCalls.pkgs.call-diarize;
-  microsoftCfg = microsoft.services.gufo-nemotron-speech.microsoft;
-  offlineModel = microsoft.services.gufo.models.${microsoftOfflineId};
-  streamingModel = microsoft.services.gufo.models.${microsoftStreamingId};
-  offlineRoute = microsoft.services.llama-swap.settings.models.${microsoftOfflineId};
-  streamingRoute = microsoft.services.llama-swap.settings.models.${microsoftStreamingId};
+  microsoftCfg = speechCfg.microsoft;
+  offlinePackage = microsoftCfg.offline.package;
+  offlineProvider = providerOf offlinePackage "vibevoice-asr";
+  offlineModel = speech.services.gufo.models.${microsoftOfflineId};
+  offlineRoute = speech.services.llama-swap.settings.models.${microsoftOfflineId};
+  # The one provider of that ID; a missing or doubled one fails the test.
+  providerOf =
+    package: id:
+    let
+      found = builtins.filter (provider: provider.id == id) package.extensionMetadata.providers;
+    in
+    assert builtins.length found == 1;
+    builtins.head found;
   sampleCfg =
-    (microsoftRoutes.extendModules {
+    (speechOnly.extendModules {
       modules = [
         {
           services.gufo-nemotron-speech.microsoft.offline = {
@@ -106,12 +93,12 @@ let
   draftArtifact = "vibevoice-asr-dflash2-bf16-reference";
   draftSource = self.lib.localModelCatalog.artifacts.${draftArtifact}.source;
   targetOnly =
-    (microsoftRoutes.extendModules {
+    (speechOnly.extendModules {
       modules = [ { services.gufo-nemotron-speech.microsoft.offline.useDraft = false; } ];
     }).config;
   targetOnlyModel = targetOnly.services.gufo.models.${microsoftOfflineId};
   invalidDraft =
-    (microsoftRoutes.extendModules {
+    (speechOnly.extendModules {
       modules = [ { services.gufo-nemotron-speech.microsoft.offline.attentionMode = "eager"; } ];
     }).config;
   disabledDraft =
@@ -119,7 +106,6 @@ let
       modules = [ { services.gufo-nemotron-speech.microsoft.offline.attentionMode = "eager"; } ];
     }).config;
   offlineSource = self.lib.localModelCatalog.artifacts."vibevoice-asr-hf-reference".source;
-  streamingSource = self.lib.localModelCatalog.artifacts."vibevoice-asr-streaming-7b-bf16".source;
   snapshotCommand =
     model:
     inputs.gufo.lib.x86_64-linux.mkGufoServe (
@@ -131,11 +117,6 @@ let
         port = "$GUFO_DEMAND_PORT";
       }
     );
-  microsoftModelRevisions = {
-    ${speechModel} = speechRevision;
-    ${microsoftOfflineId} = microsoftCfg.offline.revision;
-    ${microsoftStreamingId} = microsoftCfg.streaming.revision;
-  };
   ids = [
     "Qwen-Image-2.1"
     "qwen3-asr-1.7b"
@@ -145,6 +126,15 @@ let
   ];
 in
 assert proxy.enable && proxy.port == 8731;
+assert fleetGufo.drvPath == inputs.gufo.packages.x86_64-linux.default.drvPath;
+assert builtins.all (model: usesFleetGufo (model.serve.gufoPackage or fleetGufo)) (
+  builtins.attrValues productionModels
+);
+# Nemotron has its own launcher. Account for it and reject untested routes.
+assert usesFleetGufo production.services.gufo-nemotron-speech.package;
+assert builtins.attrNames production.services.llama-swap.settings.models == builtins.attrNames (
+  productionModels // { ${speechModel} = { }; }
+);
 # Models outside Tom's 2026-11-25 keep set have no route and no loan: no 27B
 # alternate or ARA route, no abliterated SuperROC route, no Hy-Memory route.
 assert builtins.all (id: !(models ? ${id})) [
@@ -168,31 +158,22 @@ assert
   builtins.length (builtins.filter (id: id == "qwen-k2so-midway-b") c.services.local-models.artifacts)
   == 1;
 assert builtins.all (id: builtins.hasAttr id models) ids;
-# The one embedding route (Tom, 2026-11-10): Gufo v0.33.0 with the vendored
-# Qwen3-Embedding-8B extension compiled in, loaded on demand behind the same
-# endpoint and swapped like every other route (no groups, asserted below), so
-# it is never resident beside Flash-Next.
-assert embCfg.enable;
+# The one embedding route (Tom, 2026-11-10): an ordinary row on the fleet's Gufo
+# with the published Qwen3-Embedding-8B extension, loaded on demand behind the
+# same endpoint and swapped like every other route (no groups, asserted below),
+# so it is never resident beside Flash-Next.
 assert builtins.elem "qwen3-embedding-8b-q8-gguf" c.services.local-models.artifacts;
 assert emb.checkEndpoint == "/ready" && emb.ttl == 600;
-assert emb.useModelName == "qwen3-embedding-8b";
+assert emb.useModelName == "qwen3-embedding-8b" && emb.timeouts.responseHeader == 1200;
 assert !(emb ? capabilities);
-assert pkgs.lib.hasSuffix "-gufo-demand-embedding-qwen3-embedding-8b \${PORT}" emb.cmd;
-assert pkgs.lib.hasPrefix "${embCfg.package}/bin/gufo serve " embCfg.command;
-assert pkgs.lib.hasInfix
-  " serve --host 127.0.0.1 --port $GUFO_DEMAND_PORT embedding --model /var/lib/local-models/qwen3-embedding-8b-q8-gguf/Qwen3-Embedding-8B-Q8_0.gguf --served-model-name qwen3-embedding-8b"
-  embCfg.command;
-assert !(pkgs.lib.hasInfix " -hf" embCfg.command);
-# The extension's provider is compiled in: only that form carries the
-# metadata mkGufoServe validates the embedding modality against.
-assert builtins.elem "qwen3-embedding" (map (p: p.id) embCfg.package.extensionMetadata.providers);
-# Engine isolation: the fleet uses the official release; the embedding engine is
-# reached only through its launcher.
-assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
-assert embCfg.package != c.services.gufo.package;
-assert !(builtins.elem embCfg.package c.environment.systemPackages);
+assert pkgs.lib.hasSuffix "-gufo-demand-qwen3-embedding-8b \${PORT}" emb.cmd;
+assert embPackage.gufo.drvPath == c.services.gufo.package.drvPath;
+assert embPackage.extension == inputs.qwen3-embedding-8b-gufo-extension;
+assert (providerOf embPackage "qwen3-embedding-8b").capability == "embeddings";
+assert !(builtins.elem embPackage c.environment.systemPackages);
+# The fleet runs upstream's own unmodified build.
+assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.default;
 # The worker has no embedding route and no loan.
-assert !worker.services.gufo-embedding.enable;
 assert !(worker.services.llama-swap.settings.models ? "qwen3-embedding-8b");
 assert !(builtins.elem "qwen3-embedding-8b-q8-gguf" worker.services.local-models.artifacts);
 assert !(proxy.settings ? hooks) && !(proxy.settings ? groups);
@@ -210,85 +191,42 @@ assert builtins.all (id: builtins.hasAttr id extended.services.llama-swap.settin
 assert extra.ttl == 180 && extra.capabilities.context == 32768;
 assert extra.useModelName == "flash-short";
 assert builtins.elem "qwen38-flash-next-gguf" extended.services.local-models.artifacts;
-# Microsoft profiles are optional rows in the existing deployment renderer.
-# Neither route existence nor short streaming tests qualify offline diarization.
+# The Microsoft profile is an optional row in the existing deployment renderer.
+# The coordinator opts into it (Tom, 2026-12-10); it never becomes the call
+# default, and a route's existence does not qualify its diarization.
 assert !coordinator.options.services.gufo-nemotron-speech.microsoft.offline.enable.default;
-assert !coordinator.options.services.gufo-nemotron-speech.microsoft.streaming.enable.default;
-# The coordinator opts into offline Microsoft only (Tom, 2026-12-10); Streaming
-# failed four-speaker diarization and stays off.
+assert builtins.attrNames microsoftCfg == [ "offline" ];
 assert production.services.gufo-nemotron-speech.microsoft.offline.enable;
-assert !production.services.gufo-nemotron-speech.microsoft.streaming.enable;
-assert production.services.llama-swap.settings.models ? ${microsoftOfflineId};
-assert !(production.services.llama-swap.settings.models ? ${microsoftStreamingId});
 assert !(c.services.llama-swap.settings.models ? ${microsoftOfflineId});
-assert microsoftRoutes.pkgs.call-diarize.drvPath == speechOnly.pkgs.call-diarize.drvPath;
-assert microsoftCallPackage.drvPath != speechCallPackage.drvPath;
-assert !microsoftCallPackage.includePythonReference;
-assert pkgs.lib.hasInfix
-  (builtins.unsafeDiscardStringContext "--set-default CALL_DIARIZE_ASR_MODEL_REVISIONS ${pkgs.lib.escapeShellArg (builtins.toJSON microsoftModelRevisions)}")
-  microsoftCallPackage.installPhase;
-assert microsoft.services.gufo.package.drvPath == speech.services.gufo.package.drvPath;
-assert microsoft.services.llama-swap.settings.models.${speechModel} == speechRoute;
-assert
-  builtins.removeAttrs microsoft.services.llama-swap.settings.models [
-    microsoftStreamingId
-  ] == speech.services.llama-swap.settings.models;
-assert
-  !(microsoft.services.llama-swap.settings ? groups)
-  && !(microsoft.services.llama-swap.settings ? hooks);
-assert microsoft.services.llama-swap.package.drvPath == speech.services.llama-swap.package.drvPath;
-assert offlineModel.serve.gufoPackage.drvPath == speechPackage.drvPath;
-assert streamingModel.serve.gufoPackage.drvPath == speechPackage.drvPath;
+assert offlineModel.serve.gufoPackage.drvPath == offlinePackage.drvPath;
 assert offlineModel.serve.provider == "vibevoice-asr";
-assert streamingModel.serve.provider == "vibevoice-asr-streaming";
-assert offlineModel.serve.context == 73728 && streamingModel.serve.context == 65536;
+assert offlineModel.serve.context == 73728;
 assert
   offlineModel.serve.vibevoiceNoiseMode == "mean" && offlineModel.serve.vibevoiceNoiseSeed == 0;
-assert
-  streamingModel.serve.vibevoiceNoiseSeed == 42
-  && !(streamingModel.serve ? vibevoiceNoiseMode)
-  && streamingModel.serve.vibevoiceAttentionMode == "eager";
-assert builtins.all
-  (
-    route:
-    route.checkEndpoint == "/ready"
-    && route.ttl == 120
-    && route.timeouts.responseHeader == 3600
-    && !(route ? useModelName)
-  )
-  [
-    offlineRoute
-    streamingRoute
-  ];
-assert builtins.all (model: model.serve.maxRequestBytes == 536870912) [
-  offlineModel
-  streamingModel
-];
+assert offlineRoute.checkEndpoint == "/ready" && offlineRoute.ttl == 120;
+assert offlineRoute.timeouts.responseHeader == 3600 && !(offlineRoute ? useModelName);
+assert pkgs.lib.hasSuffix "-gufo-demand-vibevoice-asr \${PORT}" offlineRoute.cmd;
+assert offlineModel.serve.maxRequestBytes == 536870912;
 assert pkgs.lib.hasInfix
   "asr --model /var/lib/local-models/vibevoice-asr-hf-reference --served-model-name vibevoice-asr --context 73728"
   (snapshotCommand offlineModel);
-assert pkgs.lib.hasInfix
-  "asr --model /var/lib/local-models/vibevoice-asr-streaming-7b-bf16 --served-model-name vibevoice-asr-streaming-7b --context 65536"
-  (snapshotCommand streamingModel);
 assert offlineSource.layout == "snapshot" && offlineSource.primary == "config.json";
 assert offlineSource.revision == "f22241c2062b3b25272bf117397e03d73381037a";
-assert
-  streamingSource.layout == "snapshot"
-  && streamingSource.revision == "60d858b518b4e19d404af3737f848fc185b30177";
 assert builtins.length offlineSource.files == 16;
-assert builtins.elem "vibevoice-asr-hf-reference" microsoft.services.local-models.requirements.gufo;
-assert builtins.elem "vibevoice-asr-streaming-7b-bf16"
-  microsoft.services.local-models.requirements.gufo;
+assert builtins.elem "vibevoice-asr-hf-reference" speech.services.local-models.requirements.gufo;
+# The Streaming-7B provider is gone, its weight loan stays for its historical
+# evaluation.
 assert
   builtins.length (
     builtins.filter (
       id: id == "vibevoice-asr-streaming-7b-bf16"
-    ) microsoft.services.local-models.artifacts
+    ) production.services.local-models.artifacts
   ) == 1;
+assert
+  !(builtins.elem "vibevoice-asr-streaming-7b-bf16" production.services.local-models.requirements.gufo);
 assert microsoftCfg.offline.revision != sampleCfg.revision;
 assert offlineModel.serve.vibevoiceAttentionMode == "aotriton";
 assert coordinator.options.services.gufo-nemotron-speech.microsoft.offline.useDraft.default;
-assert !(coordinator.options.services.gufo-nemotron-speech.microsoft.streaming ? useDraft);
 assert !(builtins.elem draftArtifact c.services.local-models.artifacts);
 assert !(builtins.elem "vibevoice-asr-hf-reference" c.services.local-models.artifacts);
 assert builtins.all
@@ -304,15 +242,13 @@ assert
 assert pkgs.lib.hasInfix
   "--vibevoice-draft /var/lib/local-models/${draftArtifact}/model.safetensors"
   (snapshotCommand offlineModel);
-assert !(streamingModel.serve ? vibevoiceDraft) && streamingModel.extraArtifacts == [ ];
 assert targetOnlyModel.extraArtifacts == [ ] && !(targetOnlyModel.serve ? vibevoiceDraft);
 assert !(builtins.elem draftArtifact targetOnly.services.local-models.requirements.gufo);
 assert !(builtins.elem draftArtifact targetOnly.services.local-models.artifacts);
-assert builtins.elem draftArtifact microsoft.services.local-models.requirements.gufo;
+assert builtins.elem draftArtifact speech.services.local-models.requirements.gufo;
 assert
-  builtins.length (
-    builtins.filter (id: id == draftArtifact) microsoft.services.local-models.artifacts
-  ) == 1;
+  builtins.length (builtins.filter (id: id == draftArtifact) speech.services.local-models.artifacts)
+  == 1;
 assert builtins.any (
   entry: !entry.assertion && pkgs.lib.hasInfix "DFlash2 requires" entry.message
 ) invalidDraft.assertions;
@@ -326,20 +262,18 @@ assert pkgs.lib.hasInfix "|draft=${draftSource.hfUrl}@${draftSource.revision}"
   microsoftCfg.offline.revision;
 assert pkgs.lib.hasInfix "|draft=none"
   targetOnly.services.gufo-nemotron-speech.microsoft.offline.revision;
-assert pkgs.lib.hasInfix "|draft=none" microsoftCfg.streaming.revision;
 assert
   microsoftCfg.offline.revision
   != targetOnly.services.gufo-nemotron-speech.microsoft.offline.revision;
 assert pkgs.lib.hasInfix "--vibevoice-attention-mode aotriton" (snapshotCommand offlineModel);
 assert pkgs.lib.hasInfix "--vibevoice-noise-mode mean" (snapshotCommand offlineModel);
 assert pkgs.lib.hasInfix "|attention=eager:native-hip" sampleCfg.revision;
-assert pkgs.lib.hasInfix "|attention=eager:native-hip" microsoftCfg.streaming.revision;
 assert pkgs.lib.hasInfix "|noise=mean:seed=0" microsoftCfg.offline.revision;
 assert pkgs.lib.hasInfix "|noise=sample:seed=0" sampleCfg.revision;
 assert pkgs.lib.hasInfix "|attention=aotriton:native-hip" microsoftCfg.offline.revision;
-assert pkgs.lib.hasPrefix "${speechPackage}|${offlineSource.hfUrl}@${offlineSource.revision}"
+assert pkgs.lib.hasPrefix "${offlinePackage}|${offlineSource.hfUrl}@${offlineSource.revision}"
   microsoftCfg.offline.revision;
-assert builtins.all (entry: entry.assertion) microsoft.assertions;
+assert builtins.all (entry: entry.assertion) speech.assertions;
 # Both imported options still default off; the coordinator opts in explicitly.
 assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
@@ -396,66 +330,23 @@ assert pkgs.lib.hasPrefix "${speechPackage}/bin/gufo serve " speechCfg.command;
 assert pkgs.lib.hasInfix
   "--host 127.0.0.1 --max-request-bytes 536870912 --port $GUFO_DEMAND_PORT asr --model /var/lib/local-models/${speechArtifact}/${speechSource.primary} --served-model-name ${speechModel} --context 73728"
   speechCfg.command;
-# This is a tested native Vulkan SDK provider. Null XRT/IRON dependencies alone
-# are insufficient: the patched CMake NPU switch must also be explicitly off.
-assert speechPackage.checked && speechPackage.doCheck;
-assert speechPackage.xrt == null && speechPackage.iron == null;
-assert builtins.elem "-DGUFO_EXTENSIONS=call_diarization" speechPackage.cmakeFlags;
-assert builtins.elem "-DENGINE_ENABLE_HIP=ON" speechPackage.cmakeFlags;
-assert builtins.elem "-DENGINE_ENABLE_NPU=OFF" speechPackage.cmakeFlags;
-assert builtins.elem "-DBUILD_TESTING=ON" speechPackage.cmakeFlags;
-assert builtins.elem ../../tools/diarization-bench/gufo-no-npu.patch speechPackage.patches;
-assert speechPackage.speechBackend == "vulkan";
-assert speechPackage.nativeSpeechSdk.backend == "vulkan";
-assert speechPackage.nativeSpeechSdk.drvPath == self.packages.x86_64-linux.nemo-speech-cpp.drvPath;
-assert speechPackage.extensionMetadata.selectionMode == "explicit";
-assert speechPackage.extensionMetadata.extensions == [ "call_diarization" ];
-assert
-  map (provider: provider.id) speechPackage.extensionMetadata.providers == [
-    "nemotron-transcribe"
-    "vibevoice-asr"
-    "vibevoice-asr-streaming"
-  ];
-# Native install profiles describe source availability; route enablement and
-# runtime quality qualification remain separate.
-assert !speechCallPackage.includePythonReference;
-assert
-  speechPackage.extensionMetadata.models == [
-    {
-      id = "nemotron-3.5-transcribe";
-      extension = "call_diarization";
-    }
-    {
-      id = "vibevoice-asr";
-      extension = "call_diarization";
-    }
-    {
-      id = "vibevoice-asr-streaming-7b";
-      extension = "call_diarization";
-    }
-  ];
-assert
-  map (option: option.name) speechPackage.extensionMetadata.options == [
-    "--vibevoice-noise-seed"
-    "--nemotron-speaker-segments"
-    "--vibevoice-noise-mode"
-    "--vibevoice-attention-mode"
-    "--vibevoice-draft"
-  ];
-assert speechPackage.doInstallCheck;
-assert pkgs.lib.hasInfix ''grep -Fx "Extension selection: explicit"''
-  speechPackage.installCheckPhase;
-assert !(pkgs.lib.hasInfix "Extension selection: discovery" speechPackage.installCheckPhase);
-assert pkgs.lib.hasInfix "$out/bin/gufo diagnose --section extensions --json"
-  speechPackage.installCheckPhase;
-assert pkgs.lib.hasInfix "$out/bin/gufo-server --help" speechPackage.installCheckPhase;
-assert pkgs.lib.hasInfix "$out/share/licenses/gufo/LICENSE" speechPackage.installCheckPhase;
-assert pkgs.lib.hasInfix "$out/share/licenses/gufo/third-party/DS4-GB10.txt"
-  speechPackage.installCheckPhase;
-assert !(pkgs.lib.hasInfix "third-party/LICENSE.ds4" speechPackage.installCheckPhase);
-assert builtins.length speechProviders == 1;
+# Both routes run upstream's unmodified build with one published extension
+# each, loaded as a module. Gufo builds the module and the package build fails
+# unless the binary then loads it (pkgs/gufo-with-extension.nix); the
+# extensions' own CPU tests run in their repositories.
+assert builtins.all (package: package.gufo.drvPath == c.services.gufo.package.drvPath) [
+  speechPackage
+  offlinePackage
+];
+assert speechPackage.extension == inputs.call-diarization-gufo-extension;
+assert offlinePackage.extension == inputs.vibevoice-asr-gufo-extension;
+assert speechPackage.modules.CMAKE_PREFIX_PATH == "${speechPackage.nemo-speech-cpp}";
+assert offlinePackage.modules.PKG_CONFIG_LIBDIR == "${offlinePackage.aotriton}/lib/pkgconfig";
 assert speechProvider.capability == "speech_recognition";
 assert speechProvider.model_ids == [ speechModel ] && !speechProvider.serving.hip;
+assert offlineProvider.capability == "speech_recognition";
+assert offlineProvider.model_ids == [ microsoftOfflineId ] && offlineProvider.serving.hip;
+assert !speechCallPackage.includePythonReference;
 # The calls opt-in must take effect after the normal call-diarize overlay. Check
 # the resulting wrapper configuration, so a hidden/overwritten overlay fails.
 assert speechCallPackage.drvPath != baseline.pkgs.call-diarize.drvPath;

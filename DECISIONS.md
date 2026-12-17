@@ -1,5 +1,37 @@
 # DECISIONS
 
+2026-12-17 Gufo advances to `1669d55` (extension API 0.3.111). The fleet and
+the extension SDK now use the same upstream revision. Keep both speech
+providers at their existing pins. Their minimum API remains 0.3.110.
+
+2026-12-16 The embedding route leaves its separate Gufo v0.33.0. It becomes an
+ordinary `services.gufo.models` row on the fleet's Gufo with Tom's published
+extension `qwen3_embedding_8b` 0.2.0, the follow-up the 2026-11-10 entry named.
+The input `gufo-embedding`, the vendored extension and
+`modules/gufo-embedding.nix` are deleted. The weights, route, model ID, idle
+time and request format stay the same. The extension changed since the vendored
+build, so vectors may differ slightly. No stored vectors made by the old route
+are known. Compare the old and the new engine on the GPU before activating this.
+
+2026-12-16 Gufo moves from v0.41.0 to its main branch at `e7b6c36` (extension
+API 0.3.110), unpatched, and the two call-transcription extensions come from
+Tom's published repositories. Tom, on work that would be available only on "old"
+versions of Gufo: "this is really not ideal!" Both extensions need the timed
+speaker results and the provider sample rate that Gufo merged on 2026-12-13
+(gufo-org/gufo#1869, #1870); the latest release, v0.42.0, has neither, so the
+pin is a main revision until a release carries API 0.3.110. The flake uses
+Gufo's `default` package, which is upstream's output for untagged revisions and
+is in upstream's binary cache; at this revision it compiles in the same
+extensions as `release`. The local timed-result patch and the no-NPU patch are
+deleted: the first is upstream, and the second only kept an unused NPU runtime
+out of the speech package. The vendored bundle
+`pkgs/gufo-extensions/call-diarization` is replaced by two `flake = false`
+inputs, each loaded as a module (`pkgs/gufo-with-extension.nix`). Routes, model
+IDs, contexts, idle times and the call default do not change. The disabled
+Streaming-7B provider failed four-speaker diarization and goes with the bundle;
+its source is in history at `62c88133` and its weight loan stays
+(`docs/nemotron-call-transcription.md`).
+
 2026-12-12 strix-coordinator, and only it, moves to Linux 7.4-rc6, and its
 XDNA2 NPU comes back through the in-tree driver. Tom, 2026-12-12: "npu
 enablement can be realized by bumping on the strix halo (and only the strix
@@ -19,6 +51,25 @@ Linux 7.3.4 already carries the driver and this device's ID, so 7.4-rc6 is
 Tom's choice of driver, not a measured requirement; whether the NPU binds is
 measured at the supervised reboot that makes this live
 (`docs/strix-coordinator-linux-7.4-rc6.md`) (#865).
+
+2026-12-10 D3-Ultra's vllm-srun route is retired. Tom, 2026-12-10: "let's
+completely remove the d3 on vllm route then. not only is it non-standard, but
+the model itself is inferior anyway to the one i m building custom for gufo
+extensions." Tom wants inference streamlined into llama-swap plus Gufo, with
+bytes still acquired on the NAS and borrowed by the Strix.
+- Removed: `modules/d3-decision.nix` and its supervisor script,
+  `pkgs/vllm-srun` with its ROCm 10.1 wheel bundle and the `d3-torch-rocm`
+  package, `tests/d3-decision`, and the `/upstream/d3-ultra/v1/systemone`
+  route.
+- Kept: the `d3-ultra-bf16` catalog row, its NAS Library copy and
+  strix-coordinator's explicit loan. REAX 1.4's D3 member is the same
+  checkpoint.
+- Also kept: llama-swap's `MemoryDenyWriteExecute = false`, now set in
+  `modules/gufo.nix`, because every Gufo route has only run with it.
+
+The next decision model is REAX 1.4 as a Gufo extension route. Tom confirmed
+the removal on 2026-12-16 ("remove d3 as well yes"), with the ruling that every
+local model runs on one and the same, latest, Gufo.
 
 2026-12-08 OpenCode is held at 1.19.6 while the rest of `llm-agents` rolls.
 The hold is a second, fixed llm-agents input (`llm-agents-opencode`, revision

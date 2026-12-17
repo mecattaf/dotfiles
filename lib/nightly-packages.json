@@ -296,21 +296,21 @@
       ],
       "provider": {
         "inputs": [
-          "gufo",
-          "gufo-embedding"
+          "gufo"
         ],
+        "heldAt": "gufo main 1669d55 (extension API 0.3.111), since 2026-12-17",
         "repository": "gufo-org/gufo",
         "channel": "latest-stable-release"
       },
       "versionAttributes": [
-        "nixosConfigurations.strix-coordinator.config.services.gufo.package.version",
-        "nixosConfigurations.strix-coordinator.config.services.gufo-embedding.package.version"
+        "nixosConfigurations.strix-coordinator.config.services.gufo.package.version"
       ],
-      "updateMechanism": "Resolve stable upstream, update the relevant input pins and qualify the existing inference and embedding routes.",
+      "updateMechanism": "Held: gufo is at a revision of main, ahead of v0.42.0, because the call extensions need extension API 0.3.110. Never move it to a release with an older API. Once a release carries 0.3.111 or newer, pin that release, switch services.gufo.package from the default to the release output, and qualify the existing inference, call and embedding routes.",
       "activationNotes": "Wait for actual idle/checkpoint proof. No model acquisition, pruning, worker resurrection or inference-configuration change is implied. Report incompatible releases as blocked.",
       "intentDates": [
         "2026-10-10",
-        "2026-11-12"
+        "2026-11-12",
+        "2026-12-16"
       ]
     }
   ]

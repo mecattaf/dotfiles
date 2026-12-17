@@ -47,13 +47,14 @@ assert dsh.routes.cloudflare-deepseek.provider == "cloudflare-workers-ai";
 assert dsh.routes.zen-deepseek.provider == dsh.zenProvider;
 assert builtins.any (model: model.id == "deepseek-ai/DeepSeek-V4.1-Flash") dsh.cloudProviders.huggingface.models;
 assert c.services.gufo.enable && c.services.llama-swap.enable;
-assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
+assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.default;
 assert c.services.gufo.lanInterface == "enp191s0";
 assert c.networking.networkmanager.ensureProfiles.profiles.lan.ipv4.address1 == "10.42.0.2/24";
 assert c.services.tailscale.enable;
 assert c.myStrixCompute.immichMl.enable;
 assert c.services.utilityModel.enable;
 assert c.services.qwen-tts.enable;
-assert c.services.d3-decision.enable;
+# D3 on vllm-srun was retired on 2026-12-10; its option must not return.
+assert !(c.services ? d3-decision);
 assert !(c.myFleet.active "strix-worker");
 pkgs.writeText "single-strix-retirement-policy" "Donnerkeule and TP2 retired; single-host services retained.\n"
