@@ -204,6 +204,10 @@
         "terminal"
       ],
       "terminal_icon": "kitty",
+      "terminal_reopen": [
+        "domicile-apps",
+        "terminal-reopen"
+      ],
       "terminal_id": "domicile-terminal"
     },
     "imagine_workspaces": {

@@ -63,10 +63,37 @@ Tailnet destination, keepalives and clean-core guard remain. There is no outer
 interactive SSH attach. hc reconnects its machine line while retaining the
 NAS station and local viewer. See [the native route](herdr-core.md).
 `domicile-terminal --attach t25` restores a known station and never creates
-one or falls back to a plain shell. Mod+Return creates a new station. A lost
-client core or closed window is separate from machine-line reconnection;
-saving/reopening the desktop arrangement remains a Domicile concern. Simply
-replaying Mod+Return cannot restore a previous station's identity.
+one or falls back to a plain shell. Mod+Return creates a new station.
+
+### Browser and capture shortcuts
+
+Mod is Super. Mod+N opens a separate floating Domicile browser window.
+Mod+T joins the focused group with a browser tab. Type straight into the
+address field. Ctrl+L and Alt+D select it again. Escape returns to the page.
+Mod+Space and Mod+D still open the launcher. Ctrl+N launches Chrome across
+the desktop, taking precedence over the focused application's Ctrl+N.
+
+Mod+S or Print opens the screenshot picker. Ctrl+C copies, Ctrl+S saves
+and Escape cancels. During area selection Escape goes back and Ctrl+Escape
+cancels the whole capture. For annotation, start with Mod+Shift+S from the
+desktop and choose Ctrl+S. Satty opens the saved original. Save in Satty
+to create a separate `-annotated.png`. Mod+Ctrl+Shift+S keeps stacking.
+
+### Reopen a closed NAS terminal
+
+Mod+Shift+T takes the latest window from the current shell's shared history.
+For a NAS terminal, Imagine runs the configured `imagine_apps.terminal_reopen`
+command with the old Kitty PID and pidfd inode. The launcher hashes these with
+the seat's boot ID and asks hc for the one live NAS station carrying that
+`domicile.viewer` label. It starts Kitty with `--attach` and updates the label
+for the new viewer. Imagine uses the launch's activation token to return the
+window to its old workspace and slot.
+
+This covers a single station per Kitty process. The most recent viewer owns
+the label. Missing or ambiguous matches, including terminals opened before
+labeling was enabled, never start a replacement shell. If the NAS was
+offline or the history was lost on a shell reload, use
+`domicile-apps terminal --attach t25` with the station ID from `hc ls`.
 
 Fish `vi` in that NAS shell opens native remote Neovim in a separate local
 Kitty OS window, with native hold returning to local fish if its UI exits.

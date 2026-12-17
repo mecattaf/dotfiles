@@ -181,6 +181,55 @@ class NativeTransport(unittest.TestCase):
         self.assertTrue(all(m != "terminal.run" for m, _ in self.calls), self.calls)
         self.assertEqual(result.argv[-1], "nas/t7")
 
+    def test_reopen_only_launches_an_exact_live_station_and_relabels_its_new_viewer(self):
+        self.env.update(KITTY_PID=str(os.getppid()), XDG_ACTIVATION_TOKEN="launch-token")
+        self.launch()
+        created, = [p for m, p in self.calls if m == "terminal.run"]
+        label = created["labels"]["domicile.viewer"]
+        fd = os.pidfd_open(os.getppid())
+        try:
+            inode = os.fstat(fd).st_ino
+        finally:
+            os.close(fd)
+        self.calls.clear()
+
+        def reply(method, params):
+            if method == "machine.list":
+                return {"machines": [self.route]}
+            if method == "terminal.list":
+                self.assertEqual(params, {"labels": {"domicile.viewer": label}})
+                return {"terminals": [{"address": "nas/t1a", "state": "live", "labels": params["labels"]}]}
+            if method == "terminal.label":
+                self.assertEqual(params["terminal"], "nas/t1a")
+                self.assertEqual(params["labels"], {"domicile.viewer": label})
+                return {"address": "nas/t1a"}
+            raise AssertionError(f"unexpected RPC {method}")
+
+        launch = self.launch(["--reopen", str(os.getppid()), str(inode)], reply)
+        self.assertEqual(Path(launch.binary).name, "domicile-apps")
+        self.assertEqual(launch.argv[1:], ["terminal", "--attach", "t1a"])
+        self.assertEqual(launch.env["XDG_ACTIVATION_TOKEN"], "launch-token")
+        attached = self.launch(launch.argv[2:], reply)
+        self.assertEqual(attached.argv[-1], "nas/t1a")
+        self.assertEqual([m for m, _ in self.calls].count("terminal.label"), 1)
+
+    def test_reopen_rejects_missing_ambiguous_stale_or_non_nas_stations(self):
+        for changes in ([], [{}, {}], [{"state": "finished"}], [{"address": "else/t7"}],
+                        [{"address": "nas/t7;echo unsafe"}], [{"labels": {"domicile.viewer": "old"}}]):
+            with self.subTest(changes=changes):
+                self.calls.clear()
+
+                def reply(method, params):
+                    if method == "machine.list":
+                        return {"machines": [self.route]}
+                    self.assertEqual(method, "terminal.list")
+                    row = {"state": "live", "address": "nas/t7", "labels": params["labels"]}
+                    return {"terminals": [dict(row, **change) for change in changes]}
+
+                self.assertEqual(self.launch(["--reopen", "5", "70"], reply), self.station.EX_UNAVAILABLE)
+                self.assertEqual(self.execs, [])
+                self.assertEqual(self.shell_calls, [])
+
     def test_rescue_local_starts_plain_fish_without_contacting_the_core(self):
         result = self.launch(["--local", "--cwd", "/tmp/rescue folder"])
         self.assertIsInstance(result, ExecCaptured)
@@ -247,6 +296,8 @@ class NativeTransport(unittest.TestCase):
     def test_bad_user_address_or_cwd_is_rejected_before_machine_work(self):
         bad = (["--attach", "other/t7"], ["--attach", "t7;echo unsafe"],
                ["--attach", "t7\nunsafe"], ["--attach", "t7", "--cwd", "/tmp"],
+               ["--reopen", "0", "7"], ["--reopen", "5", "7;bad"],
+               ["--reopen", "5", "7", "--cwd", "/tmp"], ["--reopen", "5", "7", "--attach", "t7"],
                ["--local", "--attach", "t7"], ["--cwd", "relative"], ["--cwd", "/tmp/a\nb"])
         for args in bad:
             with self.subTest(args=args):

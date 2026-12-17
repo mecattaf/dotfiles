@@ -8,9 +8,11 @@ connection helper guards the NAS core's clean systemd start before connecting.
 
 --plain is the old behaviour (a plain fish over ssh, no hc), --local opens
 fish on this device (the seat rescue shell). --attach ADDR opens an existing
-NAS station instead of creating another one.
+NAS station instead of creating another one. --reopen PID PIDFD_INODE runs
+before Kitty starts and resolves a closed window's station by its hc label.
 """
 import argparse
+import hashlib
 import importlib.machinery
 import importlib.util
 import os
@@ -56,6 +58,8 @@ def parse_args(argv):
     where.add_argument("--local", action="store_true", help="open fish on this device")
     where.add_argument("--plain", action="store_true", help="a plain NAS fish over ssh, no hc")
     where.add_argument("--attach", metavar="ADDR", help="attach an existing NAS station")
+    where.add_argument("--reopen", nargs=2, metavar=("PID", "PIDFD_INODE"),
+                       help="reopen a closed terminal by its kernel process identity")
     parser.add_argument("--cwd", help="absolute directory on the shell's host")
     parser.add_argument("--seat", default="zenbook", help="the hc label seat=<name> (default zenbook)")
     args = parser.parse_args(argv)
@@ -68,6 +72,9 @@ def parse_args(argv):
         parser.error("--attach must be a NAS-local station address (for example t7)")
     if args.attach is not None and args.cwd is not None:
         parser.error("--cwd applies to a new station, not --attach")
+    if args.reopen is not None and (args.cwd is not None or any(
+            not re.fullmatch(r"[1-9][0-9]{0,15}", part) for part in args.reopen)):
+        parser.error("--reopen requires a positive PID and pidfd inode and no --cwd")
     return args
 
 
@@ -180,6 +187,45 @@ def ensure_machine(station, env):
         raise station.Unavailable("protocol", "machine.add did not register the NAS")
 
 
+def viewer_label(pid, inode):
+    # A PID alone can be reused. Scope both kernel numbers to this boot
+    # without publishing the seat's boot ID in the NAS station metadata.
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    return hashlib.sha256(f"{boot}/{pid}/{inode}".encode()).hexdigest()
+
+
+def kitty_viewer(env):
+    # Kitty 0.51.1 sets KITTY_PID for its direct child. Do not tag
+    # invocations from an unrelated shell that inherited its environment.
+    pid = os.getppid()
+    if env.get("KITTY_PID") != str(pid):
+        return None
+    fd = os.pidfd_open(pid)
+    try:
+        return viewer_label(pid, os.fstat(fd).st_ino)
+    finally:
+        os.close(fd)
+
+
+def reopen_terminal(station, env, identity):
+    # hc 0.1.23 forwards this label filter to connected machines. An offline
+    # NAS and multiple live stations in one Kitty process both fail closed.
+    label = viewer_label(*identity)
+    result = local_call(station, env, "terminal.list", {"labels": {"domicile.viewer": label}})
+    rows = result.get("terminals")
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise station.Unavailable("reopen", "expected exactly one matching live station")
+    row = rows[0]
+    address = row.get("address")
+    labels = row.get("labels")
+    if (row.get("state") != "live" or not isinstance(labels, dict)
+            or labels.get("domicile.viewer") != label or not isinstance(address, str)
+            or not re.fullmatch(r"nas/t[0-9a-z]+", address)):
+        raise station.Unavailable("reopen", "no matching live NAS station")
+    launcher = str(Path(__file__).with_name("domicile-apps"))
+    os.execve(launcher, [launcher, "terminal", "--attach", address.split("/")[1]], env)
+
+
 def native_attach(args, env):
     station = station_module()
     try:
@@ -187,12 +233,17 @@ def native_attach(args, env):
         if not (os.path.isfile(binary) and os.access(binary, os.X_OK)):
             raise station.Unavailable("missing binary", binary)
         ensure_machine(station, env)
+        if args.reopen is not None:
+            return reopen_terminal(station, env, args.reopen)
+        viewer = kitty_viewer(env)
         address = args.attach
         if address is None:
             params = {"on": NAS_MACHINE, "no_parent": True, "no_notify": True,
                       "labels": {"owner": station.user_name(env), "ui": "kitty",
                                  "kind": "shell", "seat": args.seat},
                       "env": dict(station.IDENTITY)}
+            if viewer is not None:
+                params["labels"]["domicile.viewer"] = viewer
             # A NAS path is data in the native API; never resolve it locally.
             if args.cwd is not None:
                 params["cwd"] = args.cwd
@@ -210,6 +261,11 @@ def native_attach(args, env):
             address = returned[len(prefix):]
             if not ADDRESS.fullmatch(address):
                 raise station.Unavailable("protocol", "terminal.run answered with an invalid NAS address")
+        elif viewer is not None:
+            # One current viewer per station. A restored window can itself
+            # be closed and restored without keeping any previous viewers.
+            local_call(station, env, "terminal.label", {"terminal": NAS_MACHINE + "/" + address,
+                                                        "labels": {"domicile.viewer": viewer}})
         station.mark_address(address)  # Clipboard uploads always target a NAS-local id.
         os.execve(binary, [binary, "attach", "--history", str(station.HISTORY),
                            NAS_MACHINE + "/" + address], station.attach_env(env))
@@ -224,7 +280,7 @@ def native_attach(args, env):
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    if not sys.stdin.isatty() or not sys.stdout.isatty():
+    if args.reopen is None and (not sys.stdin.isatty() or not sys.stdout.isatty()):
         print("domicile-terminal: interactive terminal required", file=sys.stderr)
         return 2
     env = clean_environment()
