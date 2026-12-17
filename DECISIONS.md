@@ -1,5 +1,9 @@
 # DECISIONS
 
+2026-12-17 Gufo advances to `1669d55` (extension API 0.3.111). The fleet and
+the extension SDK now use the same upstream revision. Keep both speech
+providers at their existing pins. Their minimum API remains 0.3.110.
+
 2026-12-16 The embedding route leaves its separate Gufo v0.33.0. It becomes an
 ordinary `services.gufo.models` row on the fleet's Gufo with Tom's published
 extension `qwen3_embedding_8b` 0.2.0, the follow-up the 2026-11-10 entry named.

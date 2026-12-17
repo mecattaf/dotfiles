@@ -6,12 +6,12 @@
 # result has no extensionMetadata, which mkGufoServe needs to accept the
 # extension's provider and options. Those are the two gaps this file closes.
 #
-# Call it with the package set Gufo pins, so the module store is the same
-# derivation as the `modules` output of the extension's own flake at this Gufo.
+# Use Gufo's pinned package set for the SDK and native dependencies.
 {
   lib,
   callPackage,
   runCommand,
+  writeText,
   makeWrapper,
   jq,
   binutils-unwrapped,
@@ -28,12 +28,18 @@
 let
   nix = "${gufoSource}/.devops/nix";
   manifest = builtins.fromJSON (builtins.readFile "${extension}/extension.json");
-  modules =
-    ((callPackage "${nix}/extension-modules.nix" { }).store {
-      inherit gufo;
-      extensions = [ extension ];
-    }).overrideAttrs
-      moduleAttrs;
+  store = (callPackage "${nix}/extension-modules.nix" { }).store {
+    inherit gufo;
+    extensions = [ extension ];
+  };
+  modules = (store.overrideAttrs moduleAttrs).overrideAttrs {
+    # The SDK forces -g in RelWithDebInfo. Host strip cannot reach the
+    # compressed HIP device debug data. Remap its SDK paths before LLVM
+    # bundles the device code, without editing the compressed bytes.
+    CMAKE_TOOLCHAIN_FILE = writeText "gufo-hip-debug-paths.cmake" ''
+      add_compile_options("$<$<COMPILE_LANGUAGE:HIP>:-fdebug-prefix-map=${gufo.sdk}=/gufo-sdk>")
+    '';
+  };
 in
 runCommand
   "gufo-${lib.replaceStrings [ "_" ] [ "-" ] manifest.name}-${manifest.version}-${gufo.revision}"

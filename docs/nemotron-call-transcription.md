@@ -18,8 +18,8 @@ successful GPU execution do not substitute for diarization quality.
 ## Packages
 
 Both routes run the unmodified upstream Gufo binary, the same one every other
-route uses, at revision `e7b6c36e4227e13cd8a37883b9be7eee1d4d118e` of Gufo's
-main branch (extension API **0.3.110**). That revision is ahead of the latest
+route uses, at revision `1669d55ce5bafff8d06dbdddb46647b247c36bf8` of Gufo's
+main branch (extension API **0.3.111**). That revision is ahead of the latest
 release, v0.42.0: the timed speaker results and the provider sample rate that
 both extensions need were merged after it
 ([#1869](https://github.com/gufo-org/gufo/pull/1869),

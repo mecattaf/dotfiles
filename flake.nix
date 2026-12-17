@@ -259,13 +259,13 @@
     # Its model collection is declared in lib/local-models.nix (#525).
     # One native binary,
     # no container (modules/gufo.nix). Held at a revision of Gufo's main with
-    # extension API 0.3.110, ahead of the latest release (v0.42.0, API 0.3.92):
+    # extension API 0.3.111, ahead of the latest release (v0.42.0, API 0.3.92):
     # both call extensions below need the timed speaker results and the provider
     # sample rate merged after it (gufo-org/gufo#1869 and #1870). Move it to a
-    # release once one carries API 0.3.110 or newer, never back to v0.42.0. No
+    # release once one carries API 0.3.111 or newer, never back to v0.42.0. No
     # nixpkgs.follows: upstream qualifies its build against its own nixpkgs pin
     # and ROCm 10.1.
-    gufo.url = "github:gufo-org/gufo/e7b6c36e4227e13cd8a37883b9be7eee1d4d118e";
+    gufo.url = "github:gufo-org/gufo/1669d55ce5bafff8d06dbdddb46647b247c36bf8";
 
     # The 0.1.2 call-transcription candidates, loaded as modules by
     # that Gufo (pkgs/gufo-with-extension.nix). To update one, change its
