@@ -71,7 +71,10 @@ Mod is Super. Mod+N opens a separate floating Domicile browser window.
 Mod+T joins the focused group with a browser tab. Type straight into the
 address field. Ctrl+L and Alt+D select it again. Escape returns to the page.
 Mod+Space and Mod+D still open the launcher. Ctrl+N launches Chrome across
-the desktop, taking precedence over the focused application's Ctrl+N.
+the desktop. Ctrl+Shift+N opens an Incognito window, as does Mod+Ctrl+N.
+The global Ctrl shortcuts take precedence over the focused application.
+Use `domicile://settings`, `domicile://settings/shortcuts` and
+`domicile://history` for the desktop's own pages.
 
 Mod+S or Print opens the screenshot picker. Ctrl+C copies, Ctrl+S saves
 and Escape cancels. During area selection Escape goes back and Ctrl+Escape

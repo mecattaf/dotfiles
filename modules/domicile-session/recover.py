@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 DOMICILE = "@domicile@/bin/domicile"
+ROUTED = "@routed@/bin/domicile-real"
 BUILDER = "@domicile@/libexec/domicile/builder"
 RESCUE = "@rescue@"
 EXTENSIONS = ("ts", "tsx", "js", "mjs", "json")
@@ -145,7 +146,9 @@ def selected(path):
     try:
         pidfd = os.pidfd_open(pid)
         try:
-            if Path(f"/proc/{pid}/exe").resolve() != Path(DOMICILE).resolve():
+            # The physical login uses an immutable copy beside the external
+            # open helpers. Accept only the two exact store paths built here.
+            if Path(f"/proc/{pid}/exe").resolve() not in (Path(DOMICILE).resolve(), Path(ROUTED).resolve()):
                 raise RuntimeError(f"Socket peer {pid} is not this installation's Domicile launcher")
         except BaseException:
             os.close(pidfd)

@@ -117,7 +117,7 @@ let
     cat > "$out/bin/domicile" <<'SCRIPT'
     #!${pkgs.runtimeShell}
     if [ "$#" -eq 2 ] && [ "$1" = open ]; then
-      case "$2" in --*) ;; *) exec ${helperDirectory}/desktop-open "$2" ;; esac
+      case "$2" in --*|domicile://*) ;; *) exec ${helperDirectory}/desktop-open "$2" ;; esac
     fi
     exec "@out@/bin/domicile-real" "$@"
     SCRIPT
@@ -145,9 +145,10 @@ let
     executable = true;
     text =
       "#!${pkgs.python3}/bin/python3\n"
-      + builtins.replaceStrings [ "@domicile@" "@rescue@" ] [ (toString domicile) (toString rescue) ] (
-        builtins.readFile ./domicile-session/recover.py
-      );
+      + builtins.replaceStrings
+        [ "@domicile@" "@rescue@" "@routed@" ]
+        [ (toString domicile) (toString rescue) (toString routedDomicile) ]
+        (builtins.readFile ./domicile-session/recover.py);
   };
   # greetd launches Domicile inside a real logind session with XDG_VTNR.
   # Upstream owns the graphical targets, restart behavior and teardown.

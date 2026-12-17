@@ -203,6 +203,10 @@
         "domicile-apps",
         "terminal"
       ],
+      "speak": [
+        "qwen-speech",
+        "speak"
+      ],
       "terminal_icon": "kitty",
       "terminal_reopen": [
         "domicile-apps",
