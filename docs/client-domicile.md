@@ -5,19 +5,33 @@ Domicile is the only physical desktop. `hosts/client/default.nix` imports
 returns to a console shell after exit. No Sway, Niri, Vicinae, Mako, Waybar,
 Kanshi, external launcher, clipboard daemon or gamma relay is installed.
 
-The client config is `home/dot_config/domicile/domicile.tsx`. Since
-2 December 2026 (3591ca39) it runs upstream Manganese from the selected
-Domicile SDK, with the seat's shortcuts and device settings. The bespoke
-Imagine shell from [agency-agency/imagine](https://github.com/agency-agency/imagine) stays pinned in `flake.nix` but is
-not in the deployed import graph (the flake asserts that no
-`domicile/imagine` tree is deployed); two flake checks and the snapshot
-helper's config still read its source. The Imagine paragraphs below
-(tiling gaps, Meta+F/G split cycling, Noir borders, rail, window circles and
-panel colour temperatures) describe that shell, not the running Manganese
-desktop. Domicile source, SDK and engine are selected together by the
-upstream flake. The compositor has no local engine patches. The config and
-every relative production import are checked and bundled together before
-installation.
+## Edit a preference
+
+Use **Settings → Shortcuts** on the Zenbook or edit
+`~/.config/domicile/domicile.json` there. From the NAS, `ssh client` reaches
+the same file. Domicile watches its directory. Saving a shortcut takes
+effect in the running shell. Reset removes the override. Keep one regular
+config file in that directory. A link into the store makes it read-only.
+
+The NAS tracks a baseline in `home/dot_config/domicile/domicile.json`.
+Home Manager copies it once when no user config exists. Later activations
+leave a file edited in Settings or by hand alone. To review a change from the NAS, run
+these commands in the dotfiles checkout.
+
+```bash
+candidate=$(mktemp)
+ssh client 'cat ~/.config/domicile/domicile.json' > "$candidate" &&
+  diff -u home/dot_config/domicile/domicile.json "$candidate"
+```
+
+Copy back only the preferences you intend to version. Review the diff for
+personal data before committing. The first copy is owned by the user with mode 0600.
+Keep font files on the NAS. Only installed family names appear in JSON.
+The console trial and stock recovery keep a separate checked Manganese
+entry in `modules/domicile-session/stock.tsx`.
+
+The legacy Imagine input in the flake supplies checks and snapshot helpers.
+The running Imagine release is selected separately as described below.
 
 The pin follows the head of upstream's `stable` branch, the newest main
 revision whose `platform/core/engine/engine-official.nix` and
@@ -150,7 +164,7 @@ candidate without changing the installed system or kernel.
 ## The shell
 
 Nix does not build or pin the shell. The flake owns Domicile, its engine, the
-config builder, stock Manganese (the config's `Shell`) and the rescue shell. A
+config builder, stock Manganese and the rescue shell. A
 shell release is a plain directory on the client:
 
 ```text
@@ -174,13 +188,10 @@ shell release is a plain directory on the client:
 - Load a release by its own path, never through `current`: the engine reads a
   shell's files through the path it was given, so a retargeted link would
   reach a running shell.
-- A desktop started on a release keeps it across config edits and deploys;
-  the config's other sections still apply. A desktop started on the config's
-  shell rebuilds and loads that shell on every change in `~/.config/domicile`,
-  including each Home Manager relink, which replaces a loaded release.
-- Roll back live with `domicile load-shell ~/.config/domicile/domicile.tsx`
-  (the seat's Manganese) or `domicile-recover rescue`. For the next login,
-  remove `current` or point it at the previous release.
+- A desktop started on a release keeps it across JSON edits. For recovery
+  use `domicile-recover rescue`. To select an earlier tested release for the
+  next login, point `current` at its directory. The regular JSON names the
+  shipped Manganese shell as a fallback.
 - Every release and Manganese share the shell origin, `domicile://shell/`. An
   app module's origin follows its canonical directory, so Settings and History
   storage starts over with each release.

@@ -13,7 +13,7 @@
 # command and reads no .desktop file, and gdm would be a second greeter.
 #
 # Upstream's Home Manager module stays off. It writes domicile.json whenever it
-# is enabled, and a second config beside domicile.tsx is a hard stop at start.
+# is enabled, and a second config beside the user file is a hard stop at start.
 let
   home = config.home-manager.users.tom;
   domicile = config.programs.domicile.package;
@@ -44,7 +44,7 @@ let
     sdkSource = inputs.domicile.rev;
     source = inputs.dsh-domicile;
   };
-  # A broken file at start means no desk, so it must not deploy. `check-config`
+  # Validate the stock entry separately from the editable user config. `check-config`
   # refuses a module, so run the builder as upstream's configDirectory does, then
   # `check-config` on the JSON it evaluates. The file deployed is the file checked.
   # Upstream watches config.parent recursively before starting the engine.
@@ -217,6 +217,10 @@ let
     # route the portal frontend wrongly.
     unset SWAYSOCK I3SOCK WAYLAND_DISPLAY DISPLAY OZONE DOMICILE_SOCK DOMICILE_PAGE
     unset XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE DOMICILE_APP_MODULES
+    # The stock console uses the checked entry even if the user's file is broken.
+    if [ -z "''${DOMICILE_CONFIG_FILE+x}" ] && [ "''${DOMICILE_STOCK_SHELL:-}" = 1 ]; then
+      export DOMICILE_CONFIG_FILE=${lib.escapeShellArg (toString checkedKeyTable)}
+    fi
     # Validate the actual login config before mutating the user manager.
     phase="validating the startup config"
     ${recovery}/bin/domicile-recover login-check
@@ -237,10 +241,9 @@ let
     # load-shell`; `current` names the one a login starts. Without it, with
     # DOMICILE_STOCK_SHELL=1 or in the console trial, the config's Manganese
     # runs. An argument wins over the config's Shell, and the launcher then
-    # stops reloading the config's shell on a config edit, so a Home Manager
-    # relink keeps the loaded shell. Resolve the link: the engine reads a
-    # shell's files lazily through its root, and a new `current` must not
-    # reach a running shell.
+    # keeps the running shell across config edits. Resolve the link before
+    # launching because the engine reads a shell's files lazily. Changing
+    # `current` must leave the running shell's directory intact.
     shellArgs=()
     if [ -z "''${DOMICILE_STOCK_SHELL:-}''${DOMICILE_CONSOLE_TRIAL_PATH:-}" ]; then
       release=$(${pkgs.coreutils}/bin/readlink -e "''${XDG_DATA_HOME:-''${HOME:-/nonexistent}/.local/share}/imagine-shell/current" || true)
@@ -302,7 +305,7 @@ in
     };
     configSource = lib.mkOption {
       type = lib.types.path;
-      default = ../home/dot_config/domicile/domicile.tsx;
+      default = ./domicile-session/stock.tsx;
       description = "The one checked TSX config; native candidates select their explicit composed source.";
     };
     sessionPackage = lib.mkOption {
@@ -350,15 +353,23 @@ in
     # The group carries upstream's nice and rtprio limits, from the next login.
     users.users.tom.extraGroups = [ "domicile" ];
 
-    # Keep the user directory real: the launcher's recursive watcher sees this
-    # file link replaced by Home Manager and re-evaluates the config. A desktop
-    # started on the config's shell also rebuilds and loads it, replacing a
-    # shell loaded with `load-shell`; one started on a release keeps its shell.
-    # The shell's imports resolve from the selected upstream package workspace.
-    # The explicit console-trial route remains immutable for recovery.
-    home-manager.users.tom.xdg.configFile."domicile/domicile.tsx".source = checkedKeyTable;
-    # The optional hook reads config once per mount. Complete its owner-only
-    # atomic config write before linkGeneration can trigger the watched TSX.
+    # After Home Manager retires the old managed TSX link, seed a regular
+    # file once. Settings owns subsequent edits. Respect any user config.
+    home-manager.users.tom.home.activation.seedDomicile = {
+      before = [ ];
+      after = [ "linkGeneration" ];
+      data = ''
+        seedDomicileConfig() {
+          local dir="''${XDG_CONFIG_HOME:-$HOME/.config}/domicile" file
+          for file in "$dir"/domicile.{json,tsx,ts,js,mjs}; do
+            if [ -e "$file" ] || [ -L "$file" ]; then return 0; fi
+          done
+          run ${pkgs.coreutils}/bin/mkdir -p "$dir"
+          run ${pkgs.coreutils}/bin/cp --no-clobber --no-preserve=mode ${../home/dot_config/domicile/domicile.json} "$dir/domicile.json"
+        }
+        (umask 077; seedDomicileConfig)
+      '';
+    };
     home-manager.users.tom.home.activation.stageImagineSnapshotConfig = {
       before = [ "linkGeneration" ];
       after = [ "writeBoundary" ];

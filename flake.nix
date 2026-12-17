@@ -1448,7 +1448,7 @@
           # Manganese keeps new primary terminals on the NAS. Its import graph
           # no longer deploys the outgoing custom Imagine shell.
           assert nixpkgs.lib.hasInfix ''"Meta+Return": exec("domicile-apps", "terminal")'' (
-            builtins.readFile ./home/dot_config/domicile/domicile.tsx
+            builtins.readFile ./modules/domicile-session/stock.tsx
           );
           assert !(clientHome.xdg.configFile ? "domicile/imagine");
           # The physical session starts ~/.local/share/imagine-shell/current
@@ -1459,7 +1459,7 @@
           # A release ignores the config's key table; its Meta+Return runs
           # the config's `terminal`, which must stay the NAS terminal.
           assert nixpkgs.lib.hasInfix ''export const terminal = ["domicile-apps", "terminal"];'' (
-            builtins.readFile ./home/dot_config/domicile/domicile.tsx
+            builtins.readFile ./modules/domicile-session/stock.tsx
           );
           # kitty.conf may not map anything to the removed `hk` action: kitty
           # turns an unknown action into a bad-config overlay on every start,
@@ -1587,7 +1587,35 @@
                 "-l"
               ];
           assert (cfgOf "client").services.getty.autologinUser == "tom";
-          assert clientHome.xdg.configFile ? "domicile/domicile.tsx";
+          # A regular JSON file belongs to Settings. A managed config beside
+          # it prevents the next login, and a store link prevents saving.
+          assert builtins.all (ext: !(builtins.hasAttr "domicile/domicile.${ext}" clientHome.xdg.configFile))
+            [
+              "tsx"
+              "ts"
+              "js"
+              "mjs"
+              "json"
+            ];
+          assert
+            let
+              user = builtins.fromJSON (builtins.readFile ./home/dot_config/domicile/domicile.json);
+            in
+            user.terminal == [
+              "domicile-apps"
+              "terminal"
+            ]
+            &&
+              user.input.keyboard.repeat == {
+                delay_ms = 200;
+                rate = 25;
+              }
+            && user.startup.commands == [ ]
+            &&
+              user.shell_options.imagine_apps.rescue == [
+                "domicile-apps"
+                "rescue"
+              ];
           # MacTahoe on every session (non-negotiable): Home Manager's gtk
           # block keeps MacTahoe for GTK3 and its icons, and GTK4's gtk.css,
           # gtk-dark.css and assets point through ~/.config/theme at the
@@ -1731,7 +1759,7 @@
             );
           # Native input policy maps each touch and pen device to its panel.
           assert builtins.all
-            (mapping: nixpkgs.lib.hasInfix mapping (builtins.readFile ./home/dot_config/domicile/domicile.tsx))
+            (mapping: nixpkgs.lib.hasInfix mapping (builtins.readFile ./modules/domicile-session/stock.tsx))
             [
               "ELAN9008:00 04F3:425B"
               "ELAN9009:00 04F3:425A"
