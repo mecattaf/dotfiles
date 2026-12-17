@@ -13,6 +13,10 @@ case "${1:-terminal}" in
       --override "allow_remote_control=yes" \
       --override "shell=$here/domicile-terminal" -e "$here/domicile-terminal" "$@"
     ;;
+  terminal-reopen)
+    shift
+    exec "$here/domicile-terminal" --reopen "$@"
+    ;;
   rescue)
     shift
     exec kitty --class domicile-rescue --title "Local terminal" -e "$here/domicile-terminal" --local "$@"
@@ -26,5 +30,5 @@ case "${1:-terminal}" in
     export GDK_BACKEND=wayland
     exec nautilus --new-window "$@"
     ;;
-  *) echo 'usage: domicile-apps [terminal|rescue [--cwd PATH]|chrome [URL...]|files [PATH...]]' >&2; exit 2 ;;
+  *) echo 'usage: domicile-apps [terminal|rescue [--cwd PATH]|terminal-reopen PID PIDFD_INODE|chrome [URL...]|files [PATH...]]' >&2; exit 2 ;;
 esac
