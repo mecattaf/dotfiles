@@ -261,7 +261,7 @@
   ],
   "theme": {
     "mode": "dark",
-    "reduced_motion": true,
+    "reduced_motion": false,
     "cursor_theme": "Bibata-Modern-Classic",
     "cursor_size": 48
   },
