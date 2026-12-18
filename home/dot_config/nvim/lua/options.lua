@@ -8,19 +8,23 @@ opt.title = true
 opt.titlestring = 'nvim %f'
 
 -- NAS copies go to the laptop's Kitty clipboard, not a NAS display provider.
--- Native hc supplies HC_TERMINAL_ID for the scoped in-hc prompt editor;
--- native :connect uses NVIM_APPNAME=nvim-remote without an SSH_TTY. Retain the
--- older remote markers for their existing callers. Local Kitty scrollback
--- keeps normal local providers even if it inherited a remote marker.
+-- hc supplies HC_TERMINAL_ID to every terminal it runs, so `vi` in a Herdr pane
+-- and Claude Code's prompt editor both take this provider. Retain the older
+-- remote markers for their existing callers. Local Kitty scrollback keeps
+-- normal local providers even if it inherited a remote marker.
 --
 -- Copy-only keeps yank/delete -> p immediate through a per-editor cache.
 -- Application clipboard reads remain Kitty's prompted policy and Nvim's
--- bundled OSC52 reader can wait 1 s + 9 s. Native RPC can carry reads, but
--- enabling them is a separate paste-UX choice. Use Kitty's user paste for the
--- current client selection. Actual Wayland/history acceptance remains a seat check.
+-- bundled OSC52 reader can wait 1 s + 9 s. Use Kitty's user paste for the
+-- current client selection.
+--
+-- A whole-line yank reaches the provider as { ..., '' } with regtype 'V'
+-- (measured on the 8cf5599 pin), i.e. the text plus a final newline, which
+-- pastes as an extra empty line in a browser or a prompt. Only the OSC52 write
+-- drops that last ''; the cache keeps it, so yy -> p still puts whole lines.
 if vim.env.KITTY_SCROLLBACK_NVIM ~= 'true'
     and (vim.env.HC_TERMINAL_ID or vim.env.HERDR_ENV or vim.env.SSH_TTY
-      or vim.env.DSH_EDITOR_ROOT or vim.env.NVIM_APPNAME == 'nvim-remote') then
+      or vim.env.DSH_EDITOR_ROOT) then
   local ok, osc52 = pcall(require, 'vim.ui.clipboard.osc52')
   if ok then
     local cache = {}
@@ -28,7 +32,11 @@ if vim.env.KITTY_SCROLLBACK_NVIM ~= 'true'
     local function copy(reg)
       return function(lines, regtype)
         cache[reg] = { lines, regtype }
-        osc52.copy(reg)(lines, regtype)
+        local sent = lines
+        if regtype == 'V' and #lines > 1 and lines[#lines] == '' then
+          sent = vim.list_slice(lines, 1, #lines - 1)
+        end
+        osc52.copy(reg)(sent, regtype)
       end
     end
 
@@ -47,8 +55,8 @@ if vim.env.KITTY_SCROLLBACK_NVIM ~= 'true'
 end
 
 opt.clipboard = 'unnamedplus'
--- Native crash recovery lives with the editor on NAS, not in /tmp or on the
--- disposable UI client. This does not write changes to the source file.
+-- Crash recovery (swap) lives in Neovim's state directory, not in /tmp. This
+-- does not write changes to the source file.
 local swap_dir = vim.fn.stdpath('state') .. '/swap'
 vim.fn.mkdir(swap_dir, 'p', 448)
 opt.directory = swap_dir .. '//'
