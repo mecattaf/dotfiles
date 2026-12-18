@@ -62,8 +62,9 @@
     # `nix flake update nixpkgs-stable`.
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
 
-    # Native :connect ssh:// and detachable UIs need Neovim 0.13. Keep the
-    # same source on the NAS and client, without moving either host's nixpkgs.
+    # One Neovim 0.13 source on the NAS and client, without moving either
+    # host's nixpkgs. It came in for the retired `:connect ssh://` editor; the
+    # Neovim config is measured on this pin.
     # Consume the nightly package with its own dependency pin: applying its
     # overlay to the NAS's older tree-sitter can break its fixed-output hash.
     neovim-nightly = {

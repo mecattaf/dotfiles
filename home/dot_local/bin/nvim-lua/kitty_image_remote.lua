@@ -2,6 +2,11 @@
 -- server has neither a terminal nor terminal pixels. Keep the upstream image
 -- backend, but route its writes through Nvim's native UI and query exact cell
 -- pixels from the attached Kitty. No key/output proxy or approximate geometry.
+-- An hc (Herdr) terminal needs the same: its PTY reports no pixels (image.nvim
+-- then guesses 8x16 cells), and without SSH_* image.nvim sends NAS file paths
+-- (t=f) that the seat's Kitty cannot open (EBADF). hc relays the graphics
+-- commands, this cell query and Kitty's replies, and a newly attached viewer's
+-- focus-in re-sends every image to it.
 local M = { prepared = false, bytes_sent = 0, query_count = 0, generation = 0,
   geometry = {}, pending = {}, pending_by_chan = {}, native_cell_placements = 0,
   full_resolution_transmits = 0, cpu_resizes_avoided = 0 }
@@ -121,8 +126,10 @@ end
 
 function M.prepare()
   if M.prepared then return true end
-  if (not vim.env.DSH_EDITOR_STATE and vim.env.NVIM_APPNAME ~= 'nvim-remote')
-      or vim.fn.has('ttyout') == 1 then return false end
+  if not vim.env.HC_TERMINAL_ID
+      and (not vim.env.DSH_EDITOR_STATE or vim.fn.has('ttyout') == 1) then
+    return false
+  end
   assert(type(api.nvim_ui_send) == 'function', 'native image transport needs Nvim0.12 or newer')
   assert(not package.loaded['image/utils/term'], 'native image adapter must load before image.nvim')
   for relative, expected in pairs(fingerprints) do

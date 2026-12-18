@@ -149,11 +149,9 @@ labeling was enabled, never start a replacement shell. If the NAS was
 offline or the history was lost on a shell reload, use
 `domicile-apps terminal --attach t25` with the station ID from `hc ls`.
 
-Fish `vi` in that NAS shell opens native remote Neovim in a separate local
-Kitty OS window, with native hold returning to local fish if its UI exits.
-Use Nvim's native `:connect` to recover a retained editor; there is no editor
-retry loop. See [native editor lifetime and recovery](kitty-native-editors.md).
-The local UI bypasses hc's terminal model. Clipboard image attachment in
+Fish `vi` in that NAS shell runs Neovim in the same terminal; hc keeps it
+across a lost viewer like any other program. See
+[Neovim in the Herdr pane](neovim.md). Clipboard image attachment in
 Codex/Claude uses [the seat-side image path](hc-paste-image.md).
 
 Web links keep Kitty's `open_url_with default`; the client declares Chrome for

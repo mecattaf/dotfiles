@@ -167,7 +167,8 @@ require("lazy").setup({
         plugins = {
           twilight = { enabled = true },
           kitty = {
-            enabled = true,
+            -- `kitty @ --to $KITTY_LISTEN_ON`: unset in hc terminals, where it only fails.
+            enabled = vim.env.KITTY_LISTEN_ON ~= nil,
             font = "+2",
           },
           gitsigns = { enabled = false },
