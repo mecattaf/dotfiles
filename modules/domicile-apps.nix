@@ -21,6 +21,7 @@
     xdg.mimeApps = {
       enable = true;
       defaultApplications = {
+        "x-scheme-handler/terminal" = [ "domicile-terminal-url.desktop" ];
         "x-scheme-handler/http" = [ "google-chrome.desktop" ];
         "x-scheme-handler/https" = [ "google-chrome.desktop" ];
         "x-scheme-handler/about" = [ "google-chrome.desktop" ];
@@ -99,11 +100,19 @@
         ];
         terminal = false;
       };
+      domicile-terminal-url = {
+        name = "Open NAS terminal link";
+        exec = "domicile-terminal --open-url %u";
+        icon = "kitty";
+        mimeType = [ "x-scheme-handler/terminal" ];
+        noDisplay = true;
+        terminal = false;
+      };
       domicile-terminal = {
         name = "NAS terminal";
         comment = "Fresh NAS shell in Kitty over SSH";
         exec = "domicile-apps terminal";
-        icon = "utilities-terminal";
+        icon = "kitty";
         categories = [
           "System"
           "TerminalEmulator"

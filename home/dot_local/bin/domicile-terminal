@@ -11,7 +11,9 @@ fish on this device (the seat rescue shell). --attach ADDR opens an existing
 NAS station instead of creating another one. --reopen PID PIDFD_INODE runs
 before Kitty starts and resolves a closed window's station by its hc label.
 --list-views [PID PIDFD_INODE ...] lets Imagine match open Kitty windows to
-live stations on this seat, without starting a core or attaching to anything.
+live NAS stations without attaching. --connect permits waking the local
+relay and dialing the already registered NAS machine for the desktop picker.
+--open-url terminal://nas/t7 asks Imagine to focus or attach one live station.
 """
 import argparse
 from collections import Counter
@@ -33,6 +35,8 @@ VERSION = re.compile(r"[0-9]+(\.[0-9]+)*")
 SEAT = re.compile(r"[a-z0-9][a-z0-9_.-]{0,31}")
 ADDRESS = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 NAS_MACHINE = "nas"
+STATION = re.compile(r"nas/t[0-9a-z]+")
+PREFIX = "terminal://"
 # machines.rs::pipe in the fleet's herdr-core v0.1.22, unchanged in v0.1.23
 # (re-captured from the 0.1.23 binary on 8 Dec 2026). The custom transport is
 # deliberately connection-only: an update/install or another session must
@@ -66,6 +70,8 @@ def parse_args(argv):
                        help="reopen a closed terminal by its kernel process identity")
     where.add_argument("--list-views", nargs="*", metavar="NUMBER",
                        help="list this seat's stations as JSON, taking PID and pidfd inode pairs")
+    parser.add_argument("--connect", action="store_true", help="allow --list-views to dial the known NAS")
+    where.add_argument("--open-url", metavar="URL", help="open an existing terminal://nas/... in Imagine")
     parser.add_argument("--cwd", help="absolute directory on the shell's host")
     parser.add_argument("--seat", default="zenbook", help="the hc label seat=<name> (default zenbook)")
     args = parser.parse_args(argv)
@@ -78,6 +84,12 @@ def parse_args(argv):
         parser.error("--attach must be a NAS-local station address (for example t7)")
     if args.attach is not None and args.cwd is not None:
         parser.error("--cwd applies to a new station, not --attach")
+    if args.connect and args.list_views is None:
+        parser.error("--connect requires --list-views")
+    if args.open_url is not None and (args.cwd is not None or args.seat != "zenbook"
+            or not args.open_url.startswith(PREFIX)
+            or not STATION.fullmatch(args.open_url[len(PREFIX):])):
+        parser.error("--open-url requires one exact terminal://nas/t... URL")
     identities = args.reopen if args.reopen is not None else args.list_views
     if identities is not None and (args.cwd is not None or len(identities) % 2
             or len(set(identities[::2])) != len(identities[::2])
@@ -225,38 +237,76 @@ def station_scope(station, env, seat):
     return {"owner": station.user_name(env), "ui": "kitty", "kind": "shell", "seat": seat}
 
 
-def list_views(station, env, args):
-    # hc 0.1.23 returns the machine identities and live terminals in the
-    # same snapshot. A null viewer only means no match on this desktop.
-    scope = station_scope(station, env, args.seat)
-    result = local_call(station, env, "terminal.list", {"labels": scope}, may_start=False)
+def live_stations(station, env, connect):
+    # The relay keeps the registered machine across viewers. On cold start
+    # only dial that exact route, never register a machine from a URL.
+    result = local_call(station, env, "terminal.list", {}, may_start=connect)
     machine = checked_machine(station, env, result)
+    if connect and machine and machine.get("state") in ("unreachable", "connecting"):
+        local_call(station, env, "machine.connect", {"machine": NAS_MACHINE}, may_start=False)
+        result = local_call(station, env, "terminal.list", {}, may_start=False)
+        machine = checked_machine(station, env, result)
     if machine is None or machine.get("state") != "connected":
         raise station.Unavailable("offline", "NAS is not connected")
     rows = result.get("terminals")
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise station.Unavailable("protocol", "expected a terminal list")
-    pairs = args.list_views
+    return rows
+
+
+def visible(labels, scope):
+    # hc's authenticated NAS core belongs to the current account. Kitty
+    # stations have all four labels. Native agents (including floor workers)
+    # have no desktop seat. Explicit owner/seat boundaries always win.
+    if "owner" in labels and labels["owner"] != scope["owner"]:
+        return False
+    if "seat" in labels or "ui" in labels:
+        return all(labels.get(k) == v for k, v in scope.items())
+    return True
+
+
+def view_rows(station, env, args):
+    scope = station_scope(station, env, args.seat)
+    pairs = args.list_views or []
     pids = {viewer_label(pid, inode): int(pid) for pid, inode in zip(pairs[::2], pairs[1::2])}
     views = []
     viewers = Counter()
-    for row in rows:
+    for row in live_stations(station, env, args.connect or args.open_url is not None):
         labels, address = row.get("labels"), row.get("address")
         if (row.get("state") != "live" or not isinstance(labels, dict)
-                or not all(labels.get(k) == v for k, v in scope.items())
-                or not isinstance(address, str) or not re.fullmatch(r"nas/t[0-9a-z]+", address)):
+                or not visible(labels, scope) or not isinstance(address, str)
+                or not STATION.fullmatch(address)):
             continue
         label = labels.get("domicile.viewer")
         if label is not None and (not isinstance(label, str) or not re.fullmatch(r"[a-f0-9]{64}", label)):
             continue
         viewers[label] += 1
-        title = row.get("title")
+        status = row.get("status")
+        status = status if isinstance(status, dict) else {}
+        agent = status.get("app") or labels.get("floor.agent")
+        if not isinstance(agent, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,48}", agent):
+            agent = None
+        activity = status.get("state")
+        if activity not in ("idle", "working", "done", "blocked", "error"):
+            activity = None
+        title = row.get("title") or row.get("name")
         text = "".join(c for c in title[:160] if c.isprintable()).strip() if isinstance(title, str) else ""
-        views.append((address, text or address, label))
-    addresses = Counter(address for address, _, _ in views)
-    print(json.dumps([{"address": address, "title": title, "viewer": pids.get(label)}
-                      for address, title, label in reversed(views) if addresses[address] == 1
-                      and (label is None or viewers[label] == 1)]))
+        views.append(({"address": address, "title": text or PREFIX + address, "viewer": pids.get(label),
+                       "agent": agent, "activity": activity}, label))
+    addresses = Counter(row["address"] for row, _ in views)
+    return [row for row, label in reversed(views) if addresses[row["address"]] == 1
+            and (label is None or viewers[label] == 1)]
+
+
+def list_views(station, env, args):
+    views = view_rows(station, env, args)
+    if args.open_url is not None:
+        if not any(PREFIX + v["address"] == args.open_url for v in views):
+            raise station.Unavailable("unknown terminal", "no unique live NAS terminal for this link")
+        # Only the desktop can safely focus an existing window. No direct
+        # launch fallback if the desk is locked, unavailable or too old.
+        os.execvpe("domicile", ["domicile", "send-shell", "terminal-url", args.open_url], env)
+    print(json.dumps(views))
     return 0
 
 
@@ -273,7 +323,7 @@ def reopen_terminal(station, env, identity):
     labels = row.get("labels")
     if (row.get("state") != "live" or not isinstance(labels, dict)
             or labels.get("domicile.viewer") != label or not isinstance(address, str)
-            or not re.fullmatch(r"nas/t[0-9a-z]+", address)):
+            or not STATION.fullmatch(address)):
         raise station.Unavailable("reopen", "no matching live NAS station")
     launcher = str(Path(__file__).with_name("domicile-apps"))
     os.execve(launcher, [launcher, "terminal", "--attach", address.split("/")[1]], env)
@@ -282,7 +332,7 @@ def reopen_terminal(station, env, identity):
 def native_attach(args, env):
     station = station_module()
     try:
-        if args.list_views is not None:
+        if args.list_views is not None or args.open_url is not None:
             return list_views(station, env, args)
         binary = station.hc_bin(env)
         if not (os.path.isfile(binary) and os.access(binary, os.X_OK)):
@@ -325,6 +375,9 @@ def native_attach(args, env):
                            NAS_MACHINE + "/" + address], station.attach_env(env))
     except station.Unavailable as error:
         detail = error.detail
+        if args.list_views is not None or args.open_url is not None:
+            print(f"domicile-terminal: {error.kind}: {detail}", file=sys.stderr)
+            return station.EX_UNAVAILABLE
         if error.kind == "spawn_failed" and args.cwd is not None:
             detail += f" (requested NAS directory {args.cwd!r})"
         print(f"domicile-terminal: native hc unavailable ({error.kind}): {detail}. "
@@ -334,7 +387,8 @@ def native_attach(args, env):
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    if args.reopen is None and args.list_views is None and (not sys.stdin.isatty() or not sys.stdout.isatty()):
+    if (args.reopen is None and args.list_views is None and args.open_url is None
+            and (not sys.stdin.isatty() or not sys.stdout.isatty())):
         print("domicile-terminal: interactive terminal required", file=sys.stderr)
         return 2
     env = clean_environment()

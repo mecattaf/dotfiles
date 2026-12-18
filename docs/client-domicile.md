@@ -111,13 +111,27 @@ Select an open terminal to focus its window. For a live station without a
 matching window, Imagine can run the configured terminal command with
 `--attach t25`. The current station keeps running.
 
-`imagine_apps.terminal_list` invokes `domicile-terminal --list-views` with
-the open Kitty PID and pidfd inode pairs. One read-only hc `terminal.list`
-call checks the configured NAS route and filters live Kitty shells by owner
-and seat. The reply contains only the address, title and matching PID.
-Ambiguous addresses and viewer labels are omitted. hc 0.1.23 has no active
-viewer count. A missing PID means no match on this desktop. Other clients
-could still be attached.
+Mod+Ctrl+Shift+Enter opens the same live list as the launcher’s Herdr
+terminal entry. The provider `domicile-terminal --connect --list-views`
+takes Kitty PID and pidfd inode pairs. `--connect` permits waking the local
+relay and asking hc to connect its already registered NAS machine. Omitting
+it leaves the query read-only. Neither path registers a machine.
+
+The snapshot includes Kitty stations for this user and seat and native
+terminals on the same NAS core, including Agency floor workers. The adapter
+rejects conflicting owners and seats. Rows carry the address, title,
+matching PID, agent name and activity when reported. Ambiguous addresses
+and viewer labels are omitted. hc 0.1.23 has no active viewer count. A
+missing PID means no match on this desktop. Other clients could be attached.
+
+The XDG handler `domicile-terminal-url.desktop` accepts one canonical
+`terminal://nas/t…` link. It checks the configured route and exact live
+address before passing the URL as one argument to `domicile send-shell
+terminal-url`. Unknown hosts, commands, query strings, stale addresses
+and ambiguous results stop there. A link can focus a window or attach an
+interactive Kitty viewer. It cannot run a new task. Use ordinary click or
+Ctrl+click in Kitty. When a terminal app grabs the mouse, use Kitty’s
+existing Ctrl+Shift+click. Closing the viewer leaves the agent running.
 
 ### Reopen a closed NAS terminal
 

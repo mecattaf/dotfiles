@@ -210,6 +210,7 @@
       "terminal_icon": "kitty",
       "terminal_list": [
         "domicile-terminal",
+        "--connect",
         "--list-views"
       ],
       "terminal_reopen": [
