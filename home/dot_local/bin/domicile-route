@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 def command(args,real='/run/current-system/sw/bin/domicile'):
-    if args[:1]==['open'] and len(args)==2 and not args[1].startswith('--'):
+    if args[:1]==['open'] and len(args)==2 and not args[1].startswith(('--', 'domicile://')):
         return [str(Path.home()/'.local/bin/desktop-open'),args[1]]
     return [real,*args]
 

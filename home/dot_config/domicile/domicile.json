@@ -1,0 +1,303 @@
+{
+  "input": {
+    "keyboard": {
+      "repeat": {
+        "delay_ms": 200,
+        "rate": 25
+      }
+    },
+    "touchpad": {
+      "tap": true,
+      "tap_button_map": "lrm",
+      "tap_drag": true,
+      "drag_lock": false,
+      "natural_scroll": true,
+      "accel_profile": "adaptive",
+      "speed": 0,
+      "click_method": "clickfinger",
+      "middle_emulation": false,
+      "scroll_method": "two_finger",
+      "scroll_factor": 1,
+      "scroll_acceleration": false,
+      "disable_while_typing": "libinput",
+      "typing_pause_ms": 200,
+      "typing_repeat_pause_ms": 500
+    },
+    "mouse": {
+      "accel_profile": "flat",
+      "speed": 0,
+      "natural_scroll": false,
+      "middle_emulation": false,
+      "scroll_factor": 1
+    },
+    "pointers": [
+      {
+        "device": "ELAN9008:00 04F3:425B",
+        "display": "drm-21536134253248512"
+      },
+      {
+        "device": "ELAN9008:00 04F3:425B Stylus",
+        "display": "drm-21536134253248512"
+      },
+      {
+        "device": "ELAN9009:00 04F3:425A",
+        "display": "drm-21536134253248513"
+      },
+      {
+        "device": "ELAN9009:00 04F3:425A Stylus",
+        "display": "drm-21536134253248513"
+      }
+    ]
+  },
+  "output": {
+    "profiles": [
+      {
+        "name": "Duo5k",
+        "displays": [
+          {
+            "display": "drm-21536134253248512",
+            "mode": [
+              2880,
+              1800
+            ],
+            "scale": 2,
+            "position": [
+              0,
+              0
+            ]
+          },
+          {
+            "display": "drm-21536134253248513",
+            "mode": [
+              2880,
+              1800
+            ],
+            "scale": 2,
+            "position": [
+              0,
+              900
+            ]
+          },
+          {
+            "display": "drm-1886053529622275",
+            "mode": [
+              5120,
+              2880
+            ],
+            "scale": 2,
+            "position": [
+              1440,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "name": "DuoDocked5k",
+        "displays": [
+          {
+            "display": "drm-21536134253248512",
+            "mode": [
+              2880,
+              1800
+            ],
+            "scale": 2,
+            "position": [
+              0,
+              0
+            ]
+          },
+          {
+            "display": "drm-1886053529622275",
+            "mode": [
+              5120,
+              2880
+            ],
+            "scale": 2,
+            "position": [
+              1440,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Duo",
+        "displays": [
+          {
+            "display": "drm-21536134253248512",
+            "scale": 2,
+            "position": [
+              0,
+              0
+            ]
+          },
+          {
+            "display": "drm-21536134253248513",
+            "scale": 2,
+            "position": [
+              0,
+              900
+            ]
+          }
+        ]
+      },
+      {
+        "name": "DuoDocked",
+        "displays": [
+          {
+            "display": "drm-21536134253248512",
+            "scale": 2,
+            "position": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "shell_options": {
+    "brightness": {
+      "automatic": false
+    },
+    "effects": {
+      "windows": false
+    },
+    "font": "Anthropic Sans",
+    "theme": {
+      "fonts": {
+        "serif": "\"Anthropic Serif\", ui-serif, Georgia, serif",
+        "mono": "\"AnthropicMono Nerd Font\", ui-monospace, monospace"
+      }
+    },
+    "imagine_apps": {
+      "browser": [
+        "domicile-apps",
+        "chrome"
+      ],
+      "browser_id": "google-chrome",
+      "browser_name": "Chrome",
+      "files": [
+        "domicile-apps",
+        "files"
+      ],
+      "files_id": "org.gnome.Nautilus",
+      "function_keys": true,
+      "mixer": [
+        "pavucontrol"
+      ],
+      "player": [
+        "playerctl"
+      ],
+      "private_browser": [
+        "domicile-apps",
+        "chrome",
+        "--incognito"
+      ],
+      "rescue": [
+        "domicile-apps",
+        "rescue"
+      ],
+      "terminal": [
+        "domicile-apps",
+        "terminal"
+      ],
+      "speak": [
+        "qwen-speech",
+        "speak"
+      ],
+      "terminal_icon": "kitty",
+      "terminal_list": [
+        "domicile-terminal",
+        "--connect",
+        "--list-views"
+      ],
+      "terminal_reopen": [
+        "domicile-apps",
+        "terminal-reopen"
+      ],
+      "terminal_id": "domicile-terminal"
+    },
+    "imagine_workspaces": {
+      "1": [
+        "drm-21536134253248512"
+      ],
+      "2": [
+        "drm-21536134253248512"
+      ],
+      "3": [
+        "drm-21536134253248512"
+      ],
+      "4": [
+        "drm-21536134253248512"
+      ],
+      "5": [
+        "drm-21536134253248512"
+      ],
+      "6": [
+        "drm-1886053529622275",
+        "drm-21536134253248512"
+      ],
+      "7": [
+        "drm-1886053529622275",
+        "drm-21536134253248512"
+      ],
+      "8": [
+        "drm-1886053529622275",
+        "drm-21536134253248512"
+      ],
+      "9": [
+        "drm-1886053529622275",
+        "drm-21536134253248512"
+      ],
+      "10": [
+        "drm-21536134253248513",
+        "drm-21536134253248512"
+      ]
+    },
+    "nightLight": {
+      "schedule": "off"
+    },
+    "imagine_swatches": [
+      "#6a9bcc",
+      "#788c5d",
+      "#d97757",
+      "#9384c9",
+      "#c9a052",
+      "#bb6f83"
+    ],
+    "browser_flags": {
+      "OverlayScrollbar": "enabled",
+      "RootScrollbarFollowsBrowserTheme": "enabled"
+    }
+  },
+  "startup": {
+    "commands": []
+  },
+  "terminal": [
+    "domicile-apps",
+    "terminal"
+  ],
+  "theme": {
+    "mode": "dark",
+    "reduced_motion": false,
+    "cursor_theme": "Bibata-Modern-Classic",
+    "cursor_size": 48
+  },
+  "shell": "@domicile-desktop/manganese",
+  "browser": {
+    "profiles": {
+      "default": {
+        "private": false,
+        "name": "Tom",
+        "color": "#d97757"
+      },
+      "private": {
+        "name": "Private",
+        "private": true,
+        "color": "#9384c9"
+      }
+    }
+  }
+}

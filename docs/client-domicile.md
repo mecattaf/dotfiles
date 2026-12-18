@@ -5,19 +5,33 @@ Domicile is the only physical desktop. `hosts/client/default.nix` imports
 returns to a console shell after exit. No Sway, Niri, Vicinae, Mako, Waybar,
 Kanshi, external launcher, clipboard daemon or gamma relay is installed.
 
-The client config is `home/dot_config/domicile/domicile.tsx`. Since
-2 December 2026 (3591ca39) it runs upstream Manganese from the selected
-Domicile SDK, with the seat's shortcuts and device settings. The bespoke
-Imagine shell from [agency-agency/imagine](https://github.com/agency-agency/imagine) stays pinned in `flake.nix` but is
-not in the deployed import graph (the flake asserts that no
-`domicile/imagine` tree is deployed); two flake checks and the snapshot
-helper's config still read its source. The Imagine paragraphs below
-(tiling gaps, Meta+F/G split cycling, Noir borders, rail, window circles and
-panel colour temperatures) describe that shell, not the running Manganese
-desktop. Domicile source, SDK and engine are selected together by the
-upstream flake. The compositor has no local engine patches. The config and
-every relative production import are checked and bundled together before
-installation.
+## Edit a preference
+
+Use **Settings → Shortcuts** on the Zenbook or edit
+`~/.config/domicile/domicile.json` there. From the NAS, `ssh client` reaches
+the same file. Domicile watches its directory. Saving a shortcut takes
+effect in the running shell. Reset removes the override. Keep one regular
+config file in that directory. A link into the store makes it read-only.
+
+The NAS tracks a baseline in `home/dot_config/domicile/domicile.json`.
+Home Manager copies it once when no user config exists. Later activations
+leave a file edited in Settings or by hand alone. To review a change from the NAS, run
+these commands in the dotfiles checkout.
+
+```bash
+candidate=$(mktemp)
+ssh client 'cat ~/.config/domicile/domicile.json' > "$candidate" &&
+  diff -u home/dot_config/domicile/domicile.json "$candidate"
+```
+
+Copy back only the preferences you intend to version. Review the diff for
+personal data before committing. The first copy is owned by the user with mode 0600.
+Keep font files on the NAS. Only installed family names appear in JSON.
+The console trial and stock recovery keep a separate checked Manganese
+entry in `modules/domicile-session/stock.tsx`.
+
+The legacy Imagine input in the flake supplies checks and snapshot helpers.
+The running Imagine release is selected separately as described below.
 
 The pin follows the head of upstream's `stable` branch, the newest main
 revision whose `platform/core/engine/engine-official.nix` and
@@ -49,10 +63,91 @@ Tailnet destination, keepalives and clean-core guard remain. There is no outer
 interactive SSH attach. hc reconnects its machine line while retaining the
 NAS station and local viewer. See [the native route](herdr-core.md).
 `domicile-terminal --attach t25` restores a known station and never creates
-one or falls back to a plain shell. Mod+Return creates a new station. A lost
-client core or closed window is separate from machine-line reconnection;
-saving/reopening the desktop arrangement remains a Domicile concern. Simply
-replaying Mod+Return cannot restore a previous station's identity.
+one or falls back to a plain shell. Mod+Return creates a new station.
+
+### Manual warmth and browser appearance
+
+The Zenbook uses `shell_options.nightLight.schedule` set to `off`. The
+Night light tile remembers its state until the next press. Switching the
+schedule on again allows sunrise and sunset to change the state.
+
+Set profile names and colors under Settings → Profiles. The default profile
+keeps its ID and uses the initial of its name on the toolbar. The ordered
+list `shell_options.imagine_swatches` supplies the accent and profile choices.
+
+Settings → Flags or `domicile://settings/flags` saves two scrollbar choices
+to the same JSON file. The physical launcher reads the two recognized keys
+with `modules/domicile-session/browser-flags.jq` on a normal Imagine login.
+Enabled selects forced overlay mode or the browser theme. Default removes
+an override. A change takes effect at the next desktop session because
+Chromium reads feature flags on startup. Changing these choices requires
+no system rebuild. The launcher ignores other keys, and leaves console
+trials, recovery and custom config paths alone.
+
+### Browser and capture shortcuts
+
+Mod is Super. Mod+N opens a separate floating Domicile browser window.
+Mod+T joins the focused group with a browser tab. Type straight into the
+address field. Ctrl+L and Alt+D select it again. Escape returns to the page.
+Mod+U hides or restores the address bar. Ctrl+W closes the active browser
+tab. Open the browser menu for per-site protections. Search for Domicile
+Browser in the Mod+Space or Mod+D launcher. Ctrl+N launches Chrome across
+the desktop. Ctrl+Shift+N opens an Incognito window, as does Mod+Ctrl+N.
+The global Ctrl shortcuts take precedence over the focused application.
+Use `domicile://settings`, `domicile://settings/shortcuts` and
+`domicile://history` for the desktop's own pages.
+
+Mod+S or Print opens the screenshot picker. Ctrl+C copies, Ctrl+S saves
+and Escape cancels. During area selection Escape goes back and Ctrl+Escape
+cancels the whole capture. For annotation, start with Mod+Shift+S from the
+desktop and choose Ctrl+S. Satty opens the saved original. Save in Satty
+to create a separate `-annotated.png`. Mod+Ctrl+Shift+S keeps stacking.
+
+### Find a running NAS terminal
+
+In a NAS terminal, Mod+U toggles Imagine's address bar above Kitty.
+`terminal://nas/t25` identifies the same terminal hc calls `nas/t25`.
+Select an open terminal to focus its window. For a live station without a
+matching window, Imagine can run the configured terminal command with
+`--attach t25`. The current station keeps running.
+
+Mod+Ctrl+Shift+Enter opens the same live list as the launcher’s Herdr
+terminal entry. The provider `domicile-terminal --connect --list-views`
+takes Kitty PID and pidfd inode pairs. `--connect` permits waking the local
+relay and asking hc to connect its already registered NAS machine. Omitting
+it leaves the query read-only. Neither path registers a machine.
+
+The snapshot includes Kitty stations for this user and seat and native
+terminals on the same NAS core, including Agency floor workers. The adapter
+rejects conflicting owners and seats. Rows carry the address, title,
+matching PID, agent name and activity when reported. Ambiguous addresses
+and viewer labels are omitted. hc 0.1.23 has no active viewer count. A
+missing PID means no match on this desktop. Other clients could be attached.
+
+The XDG handler `domicile-terminal-url.desktop` accepts one canonical
+`terminal://nas/t…` link. It checks the configured route and exact live
+address before passing the URL as one argument to `domicile send-shell
+terminal-url`. Unknown hosts, commands, query strings, stale addresses
+and ambiguous results stop there. A link can focus a window or attach an
+interactive Kitty viewer. It cannot run a new task. Use ordinary click or
+Ctrl+click in Kitty. When a terminal app grabs the mouse, use Kitty’s
+existing Ctrl+Shift+click. Closing the viewer leaves the agent running.
+
+### Reopen a closed NAS terminal
+
+Mod+Shift+T takes the latest window from the current shell's shared history.
+For a NAS terminal, Imagine runs the configured `imagine_apps.terminal_reopen`
+command with the old Kitty PID and pidfd inode. The launcher hashes these with
+the seat's boot ID and asks hc for the one live NAS station carrying that
+`domicile.viewer` label. It starts Kitty with `--attach` and updates the label
+for the new viewer. Imagine uses the launch's activation token to return the
+window to its old workspace and slot.
+
+This covers a single station per Kitty process. The most recent viewer owns
+the label. Missing or ambiguous matches, including terminals opened before
+labeling was enabled, never start a replacement shell. If the NAS was
+offline or the history was lost on a shell reload, use
+`domicile-apps terminal --attach t25` with the station ID from `hc ls`.
 
 Fish `vi` in that NAS shell opens native remote Neovim in a separate local
 Kitty OS window, with native hold returning to local fish if its UI exits.
@@ -146,6 +241,45 @@ From a physical recovery console, use `domicile-recover status`,
 `domicile-recover check`, or `domicile-recover rescue`. Run `domicile` to enter
 the installed desktop. `domicile-console-trial` uses the checked immutable
 candidate without changing the installed system or kernel.
+
+## The shell
+
+Nix does not build or pin the shell. The flake owns Domicile, its engine, the
+config builder, stock Manganese and the rescue shell. A
+shell release is a plain directory on the client:
+
+```text
+~/.local/share/imagine-shell/
+  releases/<rev>/   shell.js, options.json, policies.json, assets/,
+                    package.json ({"domicile": {"shell": "shell.js"}}),
+                    REVISION, app-modules/{settings,history}/ (optional)
+  current -> releases/<rev>
+```
+
+- Build it on strix-coordinator (`shells/imagine/build-native.sh` in the
+  Imagine tree), sync the directory to the client, then
+  `domicile load-shell ~/.local/share/imagine-shell/releases/<rev>`. Windows
+  stay open. A shell that fails to run is refused, and the desktop keeps the
+  shell it had.
+- Point `current` at a release only after it has loaded on this desk. The
+  physical session resolves `current` and starts that release's `shell.js`,
+  with `DOMICILE_APP_MODULES` set to its `app-modules` when both apps are
+  there. Without `current` the config's Manganese starts, and
+  `DOMICILE_STOCK_SHELL=1 domicile` or `domicile-console-trial` always start it.
+- Load a release by its own path, never through `current`: the engine reads a
+  shell's files through the path it was given, so a retargeted link would
+  reach a running shell.
+- A desktop started on a release keeps it across JSON edits. For recovery
+  use `domicile-recover rescue`. To select an earlier tested release for the
+  next login, point `current` at its directory. The regular JSON names the
+  shipped Manganese shell as a fallback.
+- Every release and Manganese share the shell origin, `domicile://shell/`. An
+  app module's origin follows its canonical directory, so Settings and History
+  storage starts over with each release.
+- A prebuilt shell bundles its own SDK, and nothing checks it against the
+  host. Build from a tree merged on the commit `domicile --version` reports,
+  or one whose `platform/sdk` outside `component-library` is identical to it,
+  and record both commits in `REVISION`.
 
 ## Repeating the fan and rendering measurements
 

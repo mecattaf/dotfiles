@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 DOMICILE = "@domicile@/bin/domicile"
+ROUTED = "@routed@/bin/domicile-real"
 BUILDER = "@domicile@/libexec/domicile/builder"
 RESCUE = "@rescue@"
 EXTENSIONS = ("ts", "tsx", "js", "mjs", "json")
@@ -145,7 +146,9 @@ def selected(path):
     try:
         pidfd = os.pidfd_open(pid)
         try:
-            if Path(f"/proc/{pid}/exe").resolve() != Path(DOMICILE).resolve():
+            # The physical login uses an immutable copy beside the external
+            # open helpers. Accept only the two exact store paths built here.
+            if Path(f"/proc/{pid}/exe").resolve() not in (Path(DOMICILE).resolve(), Path(ROUTED).resolve()):
                 raise RuntimeError(f"Socket peer {pid} is not this installation's Domicile launcher")
         except BaseException:
             os.close(pidfd)
@@ -207,7 +210,7 @@ def recover(path, action):
                 raise RuntimeError(f"Rescue shell was refused (exit {result.returncode})")
             print("Rescue shell loaded; windows stay open. Meta+Shift+Return opens a local terminal.\n"
                   "Fix the config and run domicile-recover check before the next login.\n"
-                  "A later config edit can reload the configured shell.")
+                  "A later config edit reloads the configured shell, unless the desktop started on a release.")
         else:
             signal.pidfd_send_signal(pidfd, signal.SIGTERM)
             poll = select.poll()

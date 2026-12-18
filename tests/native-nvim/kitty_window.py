@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual Kitty/hc independent editor-window regression; private runtime/Xvfb.
+"""Actual Kitty/hc independent editor-window regression; private Xvfb or Domicile.
 
 No live desktop, terminal input or clipboard is touched. A mock local editor
 lets the production NAS launcher prove acknowledgement, origin binding and loss recovery.
@@ -21,7 +21,10 @@ assert not Path(f'/run/user/{os.getuid()}/systemd/private').exists()
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--kitty', type=Path, required=True)
 parser.add_argument('--hc', type=Path, required=True)
-parser.add_argument('--xvfb', type=Path, required=True)
+display_group = parser.add_mutually_exclusive_group(required=True)
+display_group.add_argument('--xvfb', type=Path)
+display_group.add_argument('--domicile', action='store_true',
+                           help='use the disposable Domicile in this runtime-test namespace')
 parser.add_argument('--dri-drivers', help='software Mesa drivers, if not found by the GL loader')
 parser.add_argument('--source-root', type=Path, default=Path(__file__).resolve().parents[2])
 args = parser.parse_args()
@@ -30,7 +33,8 @@ print('ROOT='+str(root),flush=True)
 kitty=args.kitty.resolve()
 kitten=kitty.parent/'kitten'
 hc=args.hc.resolve()
-xvfb=args.xvfb.resolve()
+xvfb=args.xvfb.resolve() if args.xvfb else None
+backend='wayland' if args.domicile else 'x11'
 source=args.source_root/'home/dot_local/bin/nvim-remote'
 for n in ['bin','run','config/herdr-core','state','cache','data']:(root/n).mkdir(parents=True,exist_ok=True)
 (root/'bin/kitten').symlink_to(kitten)
@@ -91,10 +95,19 @@ def run(argv,timeout=10):
  assert p.returncode==0,(argv,p.returncode,p.stdout,p.stderr)
  return p.stdout
 try:
- xf=open(root/'xvfb.log','w')
- xp=subprocess.Popen([str(xvfb),'-displayfd','1','-screen','0','1024x768x24','-nolisten','tcp','-ac','-noreset'],env=env,stdout=subprocess.PIPE,stderr=xf,text=True);processes.append(xp)
- assert select.select([xp.stdout],[],[],8)[0], 'Xvfb display timeout'
- display=xp.stdout.readline().strip();assert display.isdigit(),(display,(root/'xvfb.log').read_text());env['DISPLAY']=':'+display
+ if args.domicile:
+  runtime=Path(os.environ['XDG_RUNTIME_DIR']).resolve()
+  wayland=(runtime/os.environ['WAYLAND_DISPLAY']).resolve()
+  ipc=Path(os.environ['DOMICILE_SOCK']).resolve()
+  assert wayland.is_socket() and wayland.parent==runtime
+  assert ipc.is_socket() and ipc.parent==runtime
+  assert not json.loads(subprocess.check_output(['domicile','list-windows','--json'])), 'expected an empty test desktop'
+  env['WAYLAND_DISPLAY']=str(wayland)
+ else:
+  xf=open(root/'xvfb.log','w')
+  xp=subprocess.Popen([str(xvfb),'-displayfd','1','-screen','0','1024x768x24','-nolisten','tcp','-ac','-noreset'],env=env,stdout=subprocess.PIPE,stderr=xf,text=True);processes.append(xp)
+  assert select.select([xp.stdout],[],[],8)[0], 'Xvfb display timeout'
+  display=xp.stdout.readline().strip();assert display.isdigit(),(display,(root/'xvfb.log').read_text());env['DISPLAY']=':'+display
  start=json.loads(run([hc,'--json','server','start']));logs['core_start']=start;core_started=True
  terminal=json.loads(run([hc,'--json','run','--bg','--no-parent','--no-notify','--name','editor-launch','--cwd',root,'--',sys.executable,root/'worker.py','ack']));logs['terminal']=terminal
  tid=terminal.get('address') or terminal.get('id') or terminal.get('terminal',{}).get('id');assert tid,terminal
@@ -102,7 +115,12 @@ try:
  env['PROBE_HC']=str(hc);env['PROBE_TID']=tid
  sock=root/'kitty.sock'
  kl=open(root/'kitty.log','w')
- kp=subprocess.Popen([str(kitty),'--config','NONE','--override','linux_display_server=x11','--override','allow_remote_control=yes','--override','shell=fish','--override','shell_integration=disabled','--override','confirm_os_window_close=0','--listen-on','unix:'+str(sock),sys.executable,str(root/'viewer.py')],env=env,cwd=root,stdout=kl,stderr=kl);processes.append(kp)
+ # The real terminal overrides shell with its NAS launcher. Substitute a
+ # sentinel to ensure the held editor can't silently open a fresh station.
+ nas_shell=root/'bin/domicile-terminal'
+ nas_shell.write_text('#!'+sys.executable+'\nfrom pathlib import Path\nPath('+repr(str(root/'unexpected-station'))+').touch()\n')
+ nas_shell.chmod(0o755)
+ kp=subprocess.Popen([str(kitty),'--class','domicile-terminal','--config','NONE','--override','linux_display_server='+backend,'--override','allow_remote_control=yes','--override','shell='+str(nas_shell),'--override','shell_integration=disabled','--override','confirm_os_window_close=0','--listen-on','unix:'+str(sock),sys.executable,str(root/'viewer.py')],env=env,cwd=root,stdout=kl,stderr=kl);processes.append(kp)
  wait_file(sock)
  def rc(*argv):return run([kitten,'@','--to','unix:'+str(sock),*argv])
  def windows():return [w for o in json.loads(rc('ls')) for t in o['tabs'] for w in t['windows']]
@@ -122,6 +140,17 @@ try:
  origin_os=next(o['id'] for o in os_windows if any(w['id']==origin for t in o['tabs'] for w in t['windows']))
  editor_os=next(o['id'] for o in os_windows if any(w['id']==editor_id for t in o['tabs'] for w in t['windows']))
  assert editor_os!=origin_os,(origin_os,editor_os,os_windows)
+ classes={o['id']:o['wm_class'] for o in os_windows}
+ assert classes[origin_os]=='domicile-terminal' and classes[editor_os]=='domicile-editor',classes
+ if args.domicile:
+  end=time.monotonic()+5
+  while True:
+   live=json.loads(subprocess.check_output(['domicile','list-windows','--json']))
+   apps=sorted(w['app'] for w in live if w['pid']==kp.pid)
+   if apps==['domicile-editor','domicile-terminal']:break
+   assert time.monotonic()<end,live
+   time.sleep(.05)
+  logs['wayland_apps']=apps
  wait_file(root/'worker-result-ack.json')
  ack=json.loads((root/'worker-result-ack.json').read_text())
  assert ack['returncode']==0,ack
@@ -137,6 +166,7 @@ try:
  (root/'ui-ack-release').touch()
  end=time.monotonic()+8
  while time.monotonic()<end:
+  assert not (root/'unexpected-station').exists(), 'held editor opened a fresh NAS station'
   editor=next(w for w in windows() if w['id']==editor_id)
   if any(Path(p['cmdline'][0]).name=='fish' for p in editor['foreground_processes'] if p.get('cmdline')):break
   time.sleep(.05)
@@ -167,7 +197,7 @@ try:
  ui_runs=[json.loads(line) for line in (root/'ui-runs.jsonl').read_text().splitlines()]
  assert len(ui_runs)==1 and ui_runs[0]['case']=='ack',ui_runs
  logs['lost_ack']={'result':lost_result,'automatic_retry':False,'local_ui_runs':len(ui_runs)}
- logs['passed']=True;logs['scope']='private Xvfb/Kitty/hc (exact versions in binary_versions); production NAS nvim-remote creates a separate OS window and returns after acknowledgement; local fish remains after mock editor exits; missing acknowledgement fails in10s without a duplicate; no live desktop or clipboard'
+ logs['passed']=True;logs['scope']=f'private {backend}/Kitty/hc (exact versions in binary_versions); production NAS nvim-remote creates a separate OS window and returns after acknowledgement; local fish remains after mock editor exits; missing acknowledgement fails in10s without a duplicate; no live desktop or clipboard'
  logs['binary_versions']={'kitty':run([kitty,'--version']).strip(),'hc':run([hc,'--version']).strip()}
  logs['source_root']=str(args.source_root)
  (root/'results.json').write_text(json.dumps(logs,indent=2)+'\n')

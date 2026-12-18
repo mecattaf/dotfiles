@@ -8,6 +8,7 @@ import copy
 import importlib.machinery
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import shlex
@@ -112,7 +113,11 @@ class NativeTransport(unittest.TestCase):
         self.out, self.err = TTY(), TTY()
         self.execs = []
         self.shell_calls = []
-        def fake_call(station, env, method, params):
+        def fake_call(station, env, method, params, *, may_start=True):
+            if "--list-views" in argv or "--open-url" in argv:
+                self.assertEqual(may_start, not self.calls and ("--connect" in argv or "--open-url" in argv))
+            else:
+                self.assertTrue(may_start)
             self.calls.append((method, copy.deepcopy(params)))
             if reply is not None:
                 return reply(method, params)
@@ -181,6 +186,188 @@ class NativeTransport(unittest.TestCase):
         self.assertTrue(all(m != "terminal.run" for m, _ in self.calls), self.calls)
         self.assertEqual(result.argv[-1], "nas/t7")
 
+    def test_reopen_only_launches_an_exact_live_station_and_relabels_its_new_viewer(self):
+        self.env.update(KITTY_PID=str(os.getppid()), XDG_ACTIVATION_TOKEN="launch-token")
+        self.launch()
+        created, = [p for m, p in self.calls if m == "terminal.run"]
+        label = created["labels"]["domicile.viewer"]
+        fd = os.pidfd_open(os.getppid())
+        try:
+            inode = os.fstat(fd).st_ino
+        finally:
+            os.close(fd)
+        self.calls.clear()
+
+        def reply(method, params):
+            if method == "machine.list":
+                return {"machines": [self.route]}
+            if method == "terminal.list":
+                self.assertEqual(params, {"labels": {"domicile.viewer": label}})
+                return {"terminals": [{"address": "nas/t1a", "state": "live", "labels": params["labels"]}]}
+            if method == "terminal.label":
+                self.assertEqual(params["terminal"], "nas/t1a")
+                self.assertEqual(params["labels"], {"domicile.viewer": label})
+                return {"address": "nas/t1a"}
+            raise AssertionError(f"unexpected RPC {method}")
+
+        launch = self.launch(["--reopen", str(os.getppid()), str(inode)], reply)
+        self.assertEqual(Path(launch.binary).name, "domicile-apps")
+        self.assertEqual(launch.argv[1:], ["terminal", "--attach", "t1a"])
+        self.assertEqual(launch.env["XDG_ACTIVATION_TOKEN"], "launch-token")
+        attached = self.launch(launch.argv[2:], reply)
+        self.assertEqual(attached.argv[-1], "nas/t1a")
+        self.assertEqual([m for m, _ in self.calls].count("terminal.label"), 1)
+
+    def test_reopen_rejects_missing_ambiguous_stale_or_non_nas_stations(self):
+        for changes in ([], [{}, {}], [{"state": "finished"}], [{"address": "else/t7"}],
+                        [{"address": "nas/t7;echo unsafe"}], [{"labels": {"domicile.viewer": "old"}}]):
+            with self.subTest(changes=changes):
+                self.calls.clear()
+
+                def reply(method, params):
+                    if method == "machine.list":
+                        return {"machines": [self.route]}
+                    self.assertEqual(method, "terminal.list")
+                    row = {"state": "live", "address": "nas/t7", "labels": params["labels"]}
+                    return {"terminals": [dict(row, **change) for change in changes]}
+
+                self.assertEqual(self.launch(["--reopen", "5", "70"], reply), self.station.EX_UNAVAILABLE)
+                self.assertEqual(self.execs, [])
+                self.assertEqual(self.shell_calls, [])
+
+    def test_list_views_returns_only_live_scoped_matches_and_no_raw_labels(self):
+        def reply(method, params):
+            self.assertEqual(method, "terminal.list")
+            scope = {"owner": "tester", "ui": "kitty", "kind": "shell", "seat": "zenbook"}
+            self.assertEqual(params, {})
+            label = self.dt.viewer_label("14", "71")
+            rows = [
+                {"address": "nas/t1a", "state": "live", "labels": scope, "title": "Old terminal"},
+                {"address": "nas/t2", "state": "live", "labels": {**scope, "domicile.viewer": label},
+                 "title": "My \u202echat\r\n", "cwd": "/private", "argv": ["private"]},
+                {"address": "nas/t3", "state": "live", "labels": {**scope, "seat": "other"}},
+                {"address": "nas/t4", "state": "live", "labels": {**scope, "owner": "other"}},
+                {"address": "nas/t5", "state": "finished", "labels": scope},
+                {"address": "nas/t6", "state": "live", "labels": {**scope, "domicile.viewer": "bad"}},
+                {"address": "nas/t7;echo", "state": "live", "labels": scope},
+                {"address": "else/t7", "state": "live", "labels": scope},
+                {"address": "nas/t8", "state": "live",
+                 "labels": {**scope, "domicile.viewer": self.dt.viewer_label("14", "72")}},
+            ]
+            return {"machines": [dict(self.route, state="connected")], "terminals": rows}
+
+        self.assertEqual(self.launch(["--list-views", "14", "71", "15", "73"], reply), 0)
+        self.assertEqual(json.loads(self.out.getvalue()), [
+            {"address": "nas/t8", "title": "terminal://nas/t8", "viewer": None, "agent": None, "activity": None},
+            {"address": "nas/t2", "title": "My chat", "viewer": 14, "agent": None, "activity": None},
+            {"address": "nas/t1a", "title": "Old terminal", "viewer": None, "agent": None, "activity": None}])
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.execs, [])
+        self.assertEqual(self.shell_calls, [])
+
+    def test_list_views_omits_ambiguous_addresses_and_viewer_labels(self):
+        def reply(method, params):
+            scope = {"owner": "tester", "ui": "kitty", "kind": "shell", "seat": "zenbook"}
+            label = self.dt.viewer_label("17", "44")
+            rows = [{"address": "nas/t1", "state": "live", "labels": scope}] * 2
+            rows.extend({"address": address, "state": "live", "labels": {**scope, "domicile.viewer": label}}
+                        for address in ("nas/t2", "nas/t3"))
+            return {"machines": [dict(self.route, state="connected")], "terminals": rows}
+        self.assertEqual(self.launch(["--list-views", "17", "44"], reply), 0)
+        self.assertEqual(json.loads(self.out.getvalue()), [])
+
+    def test_list_views_does_not_register_connect_or_use_untrusted_machine(self):
+        connected = dict(self.route, state="connected")
+        for machines in ([], [dict(self.route, state="connecting")], [connected, connected],
+                         [dict(connected, target="untrusted")], [dict(connected, session="other")]):
+            with self.subTest(machines=machines):
+                self.calls.clear()
+                def reply(method, params):
+                    return {"machines": machines, "terminals": []}
+                self.assertEqual(self.launch(["--list-views"], reply), self.station.EX_UNAVAILABLE)
+                self.assertEqual([m for m, _ in self.calls], ["terminal.list"])
+                self.assertEqual(self.out.getvalue(), "")
+                self.assertEqual(self.execs, [])
+
+    def test_native_agent_and_floor_worker_are_visible_without_private_metadata(self):
+        def reply(method, params):
+            self.assertEqual((method, params), ("terminal.list", {}))
+            floor = {"floor.agent": "claude", "floor.ticket": "private", "floor.worker": "private"}
+            native = {"address": "nas/t10", "state": "live", "labels": {}, "title": "Agent",
+                      "status": {"state": "working", "app": "codex", "msg": "private"}}
+            rows = [
+                native,
+                dict(native, address="nas/t11", labels=floor, status=None, title="", name="Reviewer"),
+                dict(native, address="nas/t12", labels={"owner": "another"}),
+                dict(native, address="nas/t13", labels={"ui": "kitty"}),
+                dict(native, address="nas/t14", labels={"seat": "other"}),
+                dict(native, address="nas/t15", labels={"domicile.viewer": self.dt.viewer_label("99", "17")},
+                     status={"app": "bad /name", "state": "hidden", "msg": "private"}),
+            ]
+            return {"machines": [dict(self.route, state="connected")], "terminals": rows}
+
+        self.assertEqual(self.launch(["--list-views", "99", "17"], reply), 0)
+        self.assertEqual(json.loads(self.out.getvalue()), [
+            {"address": "nas/t15", "title": "Agent", "viewer": 99, "agent": None, "activity": None},
+            {"address": "nas/t11", "title": "Reviewer", "viewer": None, "agent": "claude", "activity": None},
+            {"address": "nas/t10", "title": "Agent", "viewer": None, "agent": "codex", "activity": "working"}])
+
+    def test_open_url_dispatches_exactly_one_checked_shell_action(self):
+        def reply(method, params):
+            self.assertEqual((method, params), ("terminal.list", {}))
+            rows = [{"address": "nas/t17t", "state": "live", "labels": {"floor.agent": "claude"}}]
+            return {"machines": [dict(self.route, state="connected")], "terminals": rows}
+        url = "terminal://nas/t17t"
+        result = self.launch(["--open-url", url], reply)
+        self.assertIsInstance(result, ExecCaptured)
+        self.assertEqual(result.argv, ["domicile", "send-shell", "terminal-url", url])
+        self.assertEqual(self.calls, [("terminal.list", {})])
+
+    def test_rejects_malformed_terminal_links_before_contacting_hc(self):
+        for url in ["terminal://other/t7", "terminal://nas/t7?x=1", "terminal://nas/t7#foo",
+                    "terminal://nas/t7/", "terminal://nas/%747", "terminal://nas/t7;echo",
+                    "terminal://user@nas/t7", "terminal://nas:22/t7", "nas/t7", "terminal://nas/t7\n"]:
+            with self.subTest(url=url), self.assertRaises(SystemExit):
+                self.launch(["--open-url", url])
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.execs, [])
+
+    def test_stale_ambiguous_and_unknown_stations_never_launch_anything(self):
+        live = {"address": "nas/t7", "state": "live", "labels": {}}
+        for rows in [[], [dict(live, state="finished")], [live, live],
+                     [dict(live, labels={"owner": "another"})], [dict(live, address="nas/t70")]]:
+            self.calls.clear()
+            def reply(method, params):
+                return {"machines": [dict(self.route, state="connected")], "terminals": rows}
+            self.assertEqual(self.launch(["--open-url", "terminal://nas/t7"], reply), self.station.EX_UNAVAILABLE)
+            self.assertEqual(self.execs, [])
+            self.assertEqual(self.shell_calls, [])
+            self.assertNotIn("--plain", self.err.getvalue())
+
+    def test_connection_is_only_requested_for_the_registered_route(self):
+        for machines in [[], [dict(self.route, state="unreachable", via=False)],
+                         [dict(self.route, state="needs_login")], [dict(self.route, target="other")]]:
+            self.calls.clear()
+            def reply(method, params):
+                return {"machines": machines, "terminals": []}
+            self.assertEqual(self.launch(["--connect", "--list-views"], reply), self.station.EX_UNAVAILABLE)
+            self.assertEqual(self.calls, [("terminal.list", {})])
+
+    def test_cold_connection_rechecks_the_route_without_registering_anything(self):
+        for changed in [True, False]:
+            self.calls.clear()
+            def reply(method, params):
+                if method == "machine.connect":
+                    self.assertEqual(params, {"machine": "nas"})
+                    return {}
+                current = dict(self.route, state="unreachable" if len(self.calls) == 1 else "connected")
+                if changed and len(self.calls) > 1:
+                    current["target"] = "other"
+                return {"machines": [current], "terminals": []}
+            self.assertEqual(self.launch(["--connect", "--list-views"], reply),
+                             self.station.EX_UNAVAILABLE if changed else 0)
+            self.assertEqual([m for m, _ in self.calls], ["terminal.list", "machine.connect", "terminal.list"])
+
     def test_rescue_local_starts_plain_fish_without_contacting_the_core(self):
         result = self.launch(["--local", "--cwd", "/tmp/rescue folder"])
         self.assertIsInstance(result, ExecCaptured)
@@ -247,6 +434,11 @@ class NativeTransport(unittest.TestCase):
     def test_bad_user_address_or_cwd_is_rejected_before_machine_work(self):
         bad = (["--attach", "other/t7"], ["--attach", "t7;echo unsafe"],
                ["--attach", "t7\nunsafe"], ["--attach", "t7", "--cwd", "/tmp"],
+               ["--reopen", "0", "7"], ["--reopen", "5", "7;bad"],
+               ["--list-views", "5"], ["--list-views", "0", "12"], ["--list-views", "5", "7;bad"],
+               ["--list-views", "5", "7", "5", "9"], ["--list-views", "--cwd", "/tmp"],
+               ["--list-views", "--attach", "t1"],
+               ["--reopen", "5", "7", "--cwd", "/tmp"], ["--reopen", "5", "7", "--attach", "t7"],
                ["--local", "--attach", "t7"], ["--cwd", "relative"], ["--cwd", "/tmp/a\nb"])
         for args in bad:
             with self.subTest(args=args):
