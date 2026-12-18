@@ -10,11 +10,15 @@ connection helper guards the NAS core's clean systemd start before connecting.
 fish on this device (the seat rescue shell). --attach ADDR opens an existing
 NAS station instead of creating another one. --reopen PID PIDFD_INODE runs
 before Kitty starts and resolves a closed window's station by its hc label.
+--list-views [PID PIDFD_INODE ...] lets Imagine match open Kitty windows to
+live stations on this seat, without starting a core or attaching to anything.
 """
 import argparse
+from collections import Counter
 import hashlib
 import importlib.machinery
 import importlib.util
+import json
 import os
 from pathlib import Path
 import re
@@ -60,6 +64,8 @@ def parse_args(argv):
     where.add_argument("--attach", metavar="ADDR", help="attach an existing NAS station")
     where.add_argument("--reopen", nargs=2, metavar=("PID", "PIDFD_INODE"),
                        help="reopen a closed terminal by its kernel process identity")
+    where.add_argument("--list-views", nargs="*", metavar="NUMBER",
+                       help="list this seat's stations as JSON, taking PID and pidfd inode pairs")
     parser.add_argument("--cwd", help="absolute directory on the shell's host")
     parser.add_argument("--seat", default="zenbook", help="the hc label seat=<name> (default zenbook)")
     args = parser.parse_args(argv)
@@ -72,9 +78,11 @@ def parse_args(argv):
         parser.error("--attach must be a NAS-local station address (for example t7)")
     if args.attach is not None and args.cwd is not None:
         parser.error("--cwd applies to a new station, not --attach")
-    if args.reopen is not None and (args.cwd is not None or any(
-            not re.fullmatch(r"[1-9][0-9]{0,15}", part) for part in args.reopen)):
-        parser.error("--reopen requires a positive PID and pidfd inode and no --cwd")
+    identities = args.reopen if args.reopen is not None else args.list_views
+    if identities is not None and (args.cwd is not None or len(identities) % 2
+            or len(set(identities[::2])) != len(identities[::2])
+            or any(not re.fullmatch(r"[1-9][0-9]{0,15}", part) for part in identities)):
+        parser.error("expected distinct positive PID and pidfd inode pairs and no --cwd")
     return args
 
 
@@ -151,32 +159,38 @@ def station_module():
     return module
 
 
-def local_call(station, env, method, params):
+def local_call(station, env, method, params, *, may_start=True):
     path, ours = station.endpoint(env)
-    peer = station.open_core(env, path, ours, may_start=True)
+    peer = station.open_core(env, path, ours, may_start=may_start)
     return station.rpc(peer, method, params, max(15.0, station.timeout_s(env)))
 
 
-def ensure_machine(station, env):
-    target = shlex.quote(os.path.join(station.home_dir(env), ".local/bin/domicile-hc-via"))
+def machine_target(station, env):
+    return shlex.quote(os.path.join(station.home_dir(env), ".local/bin/domicile-hc-via"))
 
+
+def checked_machine(station, env, result):
+    machines = result.get("machines")
+    if not isinstance(machines, list) or not all(isinstance(m, dict) for m in machines):
+        raise station.Unavailable("protocol", "expected a machine list")
+    found = [m for m in machines if m.get("name") == NAS_MACHINE]
+    if not found:
+        return None
+    if (len(found) != 1 or found[0].get("target") != machine_target(station, env)
+            or found[0].get("via") is not True or found[0].get("session") is not None):
+        raise station.Unavailable("machine conflict", "local hc machine 'nas' has another target or session; left unchanged")
+    return found[0]
+
+
+def ensure_machine(station, env):
     def matching():
         result = local_call(station, env, "machine.list", {})
-        machines = result.get("machines")
-        if not isinstance(machines, list):
-            raise station.Unavailable("protocol", "machine.list answered without machines")
-        found = [m for m in machines if m.get("name") == NAS_MACHINE]
-        if not found:
-            return False
-        if (len(found) != 1 or found[0].get("target") != target
-                or found[0].get("via") is not True or found[0].get("session") is not None):
-            raise station.Unavailable("machine conflict", "local hc machine 'nas' has another target or session; left unchanged")
-        return True
+        return checked_machine(station, env, result) is not None
 
     if matching():
         return
     try:
-        local_call(station, env, "machine.add", {"name": NAS_MACHINE, "via": target})
+        local_call(station, env, "machine.add", {"name": NAS_MACHINE, "via": machine_target(station, env)})
     except station.Unavailable:
         # Two simultaneous Mod+Enter launches may race to add the same name.
         # Accept only the exact association the other launch intended.
@@ -207,6 +221,45 @@ def kitty_viewer(env):
         os.close(fd)
 
 
+def station_scope(station, env, seat):
+    return {"owner": station.user_name(env), "ui": "kitty", "kind": "shell", "seat": seat}
+
+
+def list_views(station, env, args):
+    # hc 0.1.23 returns the machine identities and live terminals in the
+    # same snapshot. A null viewer only means no match on this desktop.
+    scope = station_scope(station, env, args.seat)
+    result = local_call(station, env, "terminal.list", {"labels": scope}, may_start=False)
+    machine = checked_machine(station, env, result)
+    if machine is None or machine.get("state") != "connected":
+        raise station.Unavailable("offline", "NAS is not connected")
+    rows = result.get("terminals")
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise station.Unavailable("protocol", "expected a terminal list")
+    pairs = args.list_views
+    pids = {viewer_label(pid, inode): int(pid) for pid, inode in zip(pairs[::2], pairs[1::2])}
+    views = []
+    viewers = Counter()
+    for row in rows:
+        labels, address = row.get("labels"), row.get("address")
+        if (row.get("state") != "live" or not isinstance(labels, dict)
+                or not all(labels.get(k) == v for k, v in scope.items())
+                or not isinstance(address, str) or not re.fullmatch(r"nas/t[0-9a-z]+", address)):
+            continue
+        label = labels.get("domicile.viewer")
+        if label is not None and (not isinstance(label, str) or not re.fullmatch(r"[a-f0-9]{64}", label)):
+            continue
+        viewers[label] += 1
+        title = row.get("title")
+        text = "".join(c for c in title[:160] if c.isprintable()).strip() if isinstance(title, str) else ""
+        views.append((address, text or address, label))
+    addresses = Counter(address for address, _, _ in views)
+    print(json.dumps([{"address": address, "title": title, "viewer": pids.get(label)}
+                      for address, title, label in reversed(views) if addresses[address] == 1
+                      and (label is None or viewers[label] == 1)]))
+    return 0
+
+
 def reopen_terminal(station, env, identity):
     # hc 0.1.23 forwards this label filter to connected machines. An offline
     # NAS and multiple live stations in one Kitty process both fail closed.
@@ -229,6 +282,8 @@ def reopen_terminal(station, env, identity):
 def native_attach(args, env):
     station = station_module()
     try:
+        if args.list_views is not None:
+            return list_views(station, env, args)
         binary = station.hc_bin(env)
         if not (os.path.isfile(binary) and os.access(binary, os.X_OK)):
             raise station.Unavailable("missing binary", binary)
@@ -239,8 +294,7 @@ def native_attach(args, env):
         address = args.attach
         if address is None:
             params = {"on": NAS_MACHINE, "no_parent": True, "no_notify": True,
-                      "labels": {"owner": station.user_name(env), "ui": "kitty",
-                                 "kind": "shell", "seat": args.seat},
+                      "labels": station_scope(station, env, args.seat),
                       "env": dict(station.IDENTITY)}
             if viewer is not None:
                 params["labels"]["domicile.viewer"] = viewer
@@ -280,7 +334,7 @@ def native_attach(args, env):
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    if args.reopen is None and (not sys.stdin.isatty() or not sys.stdout.isatty()):
+    if args.reopen is None and args.list_views is None and (not sys.stdin.isatty() or not sys.stdout.isatty()):
         print("domicile-terminal: interactive terminal required", file=sys.stderr)
         return 2
     env = clean_environment()

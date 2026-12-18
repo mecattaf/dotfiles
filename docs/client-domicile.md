@@ -103,6 +103,22 @@ cancels the whole capture. For annotation, start with Mod+Shift+S from the
 desktop and choose Ctrl+S. Satty opens the saved original. Save in Satty
 to create a separate `-annotated.png`. Mod+Ctrl+Shift+S keeps stacking.
 
+### Find a running NAS terminal
+
+In a NAS terminal, Mod+U toggles Imagine's address bar above Kitty.
+`terminal://nas/t25` identifies the same terminal hc calls `nas/t25`.
+Select an open terminal to focus its window. For a live station without a
+matching window, Imagine can run the configured terminal command with
+`--attach t25`. The current station keeps running.
+
+`imagine_apps.terminal_list` invokes `domicile-terminal --list-views` with
+the open Kitty PID and pidfd inode pairs. One read-only hc `terminal.list`
+call checks the configured NAS route and filters live Kitty shells by owner
+and seat. The reply contains only the address, title and matching PID.
+Ambiguous addresses and viewer labels are omitted. hc 0.1.23 has no active
+viewer count. A missing PID means no match on this desktop. Other clients
+could still be attached.
+
 ### Reopen a closed NAS terminal
 
 Mod+Shift+T takes the latest window from the current shell's shared history.
