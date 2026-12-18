@@ -250,6 +250,21 @@
         "drm-21536134253248513",
         "drm-21536134253248512"
       ]
+    },
+    "nightLight": {
+      "schedule": "off"
+    },
+    "imagine_swatches": [
+      "#6a9bcc",
+      "#788c5d",
+      "#d97757",
+      "#9384c9",
+      "#c9a052",
+      "#bb6f83"
+    ],
+    "browser_flags": {
+      "OverlayScrollbar": "enabled",
+      "RootScrollbarFollowsBrowserTheme": "enabled"
     }
   },
   "startup": {
@@ -265,5 +280,19 @@
     "cursor_theme": "Bibata-Modern-Classic",
     "cursor_size": 48
   },
-  "shell": "@domicile-desktop/manganese"
+  "shell": "@domicile-desktop/manganese",
+  "browser": {
+    "profiles": {
+      "default": {
+        "private": false,
+        "name": "Tom",
+        "color": "#d97757"
+      },
+      "private": {
+        "name": "Private",
+        "private": true,
+        "color": "#9384c9"
+      }
+    }
+  }
 }

@@ -65,12 +65,33 @@ NAS station and local viewer. See [the native route](herdr-core.md).
 `domicile-terminal --attach t25` restores a known station and never creates
 one or falls back to a plain shell. Mod+Return creates a new station.
 
+### Manual warmth and browser appearance
+
+The Zenbook uses `shell_options.nightLight.schedule` set to `off`. The
+Night light tile remembers its state until the next press. Switching the
+schedule on again allows sunrise and sunset to change the state.
+
+Set profile names and colors under Settings → Profiles. The default profile
+keeps its ID and uses the initial of its name on the toolbar. The ordered
+list `shell_options.imagine_swatches` supplies the accent and profile choices.
+
+Settings → Flags or `domicile://settings/flags` saves two scrollbar choices
+to the same JSON file. The physical launcher reads the two recognized keys
+with `modules/domicile-session/browser-flags.jq` on a normal Imagine login.
+Enabled selects forced overlay mode or the browser theme. Default removes
+an override. A change takes effect at the next desktop session because
+Chromium reads feature flags on startup. Changing these choices requires
+no system rebuild. The launcher ignores other keys, and leaves console
+trials, recovery and custom config paths alone.
+
 ### Browser and capture shortcuts
 
 Mod is Super. Mod+N opens a separate floating Domicile browser window.
 Mod+T joins the focused group with a browser tab. Type straight into the
 address field. Ctrl+L and Alt+D select it again. Escape returns to the page.
-Mod+Space and Mod+D still open the launcher. Ctrl+N launches Chrome across
+Mod+U hides or restores the address bar. Ctrl+W closes the active browser
+tab. Open the browser menu for per-site protections. Search for Domicile
+Browser in the Mod+Space or Mod+D launcher. Ctrl+N launches Chrome across
 the desktop. Ctrl+Shift+N opens an Incognito window, as does Mod+Ctrl+N.
 The global Ctrl shortcuts take precedence over the focused application.
 Use `domicile://settings`, `domicile://settings/shortcuts` and

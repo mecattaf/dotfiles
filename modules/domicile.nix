@@ -250,6 +250,18 @@ let
       release=$(${pkgs.coreutils}/bin/readlink -e "''${XDG_DATA_HOME:-''${HOME:-/nonexistent}/.local/share}/imagine-shell/current" || true)
       if [ -n "$release" ] && [ -s "$release/shell.js" ]; then
         shellArgs=("$release/shell.js")
+        # These Chromium features are read once when the engine starts.
+        # Keep command-line config, stock and trial sessions independent.
+        prefs="''${XDG_CONFIG_HOME:-$HOME/.config}/domicile/domicile.json"
+        if [ -z "''${DOMICILE_CONFIG_FILE+x}" ] && [ -f "$prefs" ]; then
+          if flags=$(${pkgs.jq}/bin/jq -r -f ${./domicile-session/browser-flags.jq} "$prefs"); then
+            if [ -n "$flags" ]; then
+              export DOMICILE_ENGINE_ARGS="''${DOMICILE_ENGINE_ARGS:+$DOMICILE_ENGINE_ARGS }$flags"
+            fi
+          else
+            echo "Could not read the scrollbar settings. Using the engine defaults." >&2
+          fi
+        fi
         # What domicile-settings and domicile-history open when the desktop
         # starts them; an app's origin follows its directory.
         if [ -s "$release/app-modules/settings/settings.js" ] && [ -s "$release/app-modules/history/history.js" ]; then
