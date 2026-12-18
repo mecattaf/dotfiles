@@ -1,8 +1,12 @@
 """Argument/status boundary only; no SSH, Kitty or live editor input."""
 import importlib.machinery
 import importlib.util
+import json
 from pathlib import Path
+import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -14,6 +18,30 @@ loader.exec_module(launcher)
 
 
 class Launcher(unittest.TestCase):
+    def test_fish_vi_finds_managed_launcher_without_home_bin_on_path(self):
+        # A Herdr station inherits the service PATH. Fish imports the role,
+        # but deliberately skips the Home Manager PATH for non-login shells.
+        with tempfile.TemporaryDirectory(prefix="vi home ") as directory:
+            home = Path(directory).resolve()
+            shim = home / ".local/bin/nvim-remote"
+            shim.parent.mkdir(parents=True)
+            shim.write_text(f"#!{sys.executable}\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+            shim.chmod(0o700)
+            functions = ROOT / "home/dot_config/fish/functions"
+            # Load the Fish function and deliberately omit its launcher
+            # from command lookup. Keep the arguments intact across Fish.
+            command = 'set fish_function_path $argv[1]; set PATH /nonexistent; vi $argv[2..]'
+            for role in ("brain", "seat"):
+                with self.subTest(role=role):
+                    result = subprocess.run(
+                        [shutil.which("fish"), "--no-config", "-c", command, functions, "a b.md", "+42"],
+                        env={"HOME": str(home), "NVIM_REMOTE_ROLE": role},
+                        cwd=home, capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout),
+                                     ["--directory", str(home), "--", "a b.md", "+42"])
+
     def test_paths_remain_arguments(self):
         directory = "/tmp/it's a $(touch NEVER) `touch NEVER` directory"
         files = ["a b.md", "quote'file", "semi;colon", "[literal].md", "--", "-file"]

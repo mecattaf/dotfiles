@@ -5,8 +5,10 @@
 The old Agency Kitty/dsh-editor implementation below is historical. Fish `vi`
 now starts a local Nvim 0.13 UI and uses native `:connect ssh://nas`; editor
 logic, files and unsaved buffers remain on the NAS, outside hc. From a NAS
-shell, Kitty's native `launch --type=os-window --os-window-class=domicile-editor`
-opens that UI and returns after acknowledging the launch, like gvim. The distinct
+shell, Fish calls `$HOME/.local/bin/nvim-remote` directly. Herdr starts
+non-login Fish with a service PATH that can omit this directory. The launcher
+uses Kitty's native `launch --type=os-window --os-window-class=domicile-editor`
+to open that UI and returns after Kitty acknowledges the launch, like gvim. The distinct
 app ID keeps Imagine from counting the editor as another NAS terminal with the
 same Kitty PID. The origin selector remains `--source-window=state:self`.
 The editor uses `kitten run-shell --shell=fish` for the local prompt after exit.
