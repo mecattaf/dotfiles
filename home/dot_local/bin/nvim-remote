@@ -2,7 +2,7 @@
 """Local Neovim UI, native SSH connection, files and buffers on the NAS.
 
 From an ordinary seat or NAS shell, Kitty opens a separate local OS window and
-returns after its launch is acknowledged, like gvim. Native hold leaves local fish available
+returns after its launch is acknowledged, like gvim. Kitty leaves local fish available
 after the UI exits, including after a broken connection. Use native :connect
 to recover the retained NAS editor; no restart loop is added. `:detach` keeps
 the NAS editor alive; `:qall` ends it.
@@ -58,9 +58,15 @@ def role(env):
 def kitty_argv(directory, argv):
     # state:self is resolved by Kitty against the terminal that sent the
     # request. A focus change must not send an editor into another window.
-    return ["kitten", "@", "launch", "--type=os-window", "--hold", "--self",
+    # This OS window shares the Kitty PID. A distinct Wayland app ID keeps
+    # Imagine from matching the editor to the parent terminal’s hc station.
+    # Kitty --hold runs the process-wide shell (here another NAS launch).
+    # Use its native hold command with an explicit local shell instead.
+    return ["kitten", "@", "launch", "--type=os-window", "--self",
+            "--os-window-class=domicile-editor",
             "--source-window=state:self", "--cwd=~",
-            "--response-timeout=10", "--", "nvim-remote", "--ui",
+            "--response-timeout=10", "--", "kitten", "run-shell", "--shell=fish",
+            "--env=KITTY_HOLD=1", "--", "nvim-remote", "--ui",
             "--directory", directory, "--", *argv]
 
 

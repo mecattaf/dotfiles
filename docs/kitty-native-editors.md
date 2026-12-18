@@ -5,8 +5,21 @@
 The old Agency Kitty/dsh-editor implementation below is historical. Fish `vi`
 now starts a local Nvim 0.13 UI and uses native `:connect ssh://nas`; editor
 logic, files and unsaved buffers remain on the NAS, outside hc. From a NAS
-shell, Kitty's native `launch --type=os-window --hold` opens that UI in a
-separate OS window and returns after acknowledging the launch, like gvim.
+shell, Kitty's native `launch --type=os-window --os-window-class=domicile-editor`
+opens that UI and returns after acknowledging the launch, like gvim. The distinct
+app ID keeps Imagine from counting the editor as another NAS terminal with the
+same Kitty PID. The origin selector remains `--source-window=state:self`.
+The editor uses `kitten run-shell --shell=fish` for the local prompt after exit.
+Kitty's `--hold` would inherit the NAS launcher configured by `domicile-apps`
+and create another NAS station.
+
+The launcher keeps the terminal and editor independent even when Kitty shares
+one process between the two Wayland windows. In a private `runtime-test`
+namespace with an empty disposable Domicile desktop, use
+`tests/native-nvim/kitty_window.py --domicile --kitty /path/to/kitty --hc /path/to/hc`
+to check both application IDs, launch acknowledgement and viewer loss.
+The separate `native_ssh.py` test exercises Neovim through a local SSH fixture.
+
 Ordinary seat-side `vi` uses the same launch; only the internal `--ui` entry
 runs Nvim in that new terminal. The original shell stays ready independently.
 The NAS terminal must permit Kitty remote control; only the NAS window launcher

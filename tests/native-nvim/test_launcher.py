@@ -26,7 +26,11 @@ class Launcher(unittest.TestCase):
         self.assertIn("--response-timeout=10", argv)
         self.assertIn("--source-window=state:self", argv)
         self.assertIn("--type=os-window", argv)
-        self.assertIn("--hold", argv)
+        self.assertIn("--os-window-class=domicile-editor", argv[:argv.index("--")])
+        self.assertNotIn("--hold", argv)
+        start = argv.index("--") + 1
+        self.assertEqual(argv[start:start + 7], ["kitten", "run-shell", "--shell=fish",
+                                                 "--env=KITTY_HOLD=1", "--", "nvim-remote", "--ui"])
         self.assertIn("--cwd=~", argv)
         self.assertNotIn("--next-to=state:self", argv)
 
