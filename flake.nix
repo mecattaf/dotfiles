@@ -537,6 +537,7 @@
             ;
 
           podpower = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/podpower { };
+          npu-check = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/npu-check { };
 
           # Explicit accelerator escape hatches. The host module installs the
           # operational subset safely; these aliases also make every requested
