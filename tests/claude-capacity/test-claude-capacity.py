@@ -8,10 +8,7 @@ does reach the network fails, which is exactly the failure the stale-fallback
 and unknown paths are supposed to survive. That makes this runnable inside a
 nix build sandbox (`nix build .#checks.<sys>.claude-capacity`) and on a plane.
 
-What is pinned here is the CONTRACT the tally admission hook depends on
-(DECISION-R2-1): exit 0 = headroom/admit, 1 = no headroom/defer, 2 = cannot
-determine. A regression in those three numbers silently changes whether the
-fleet dispatches, so they are asserted rather than assumed.
+Check status codes for headroom (0), exhaustion (1) and unknown capacity (2).
 """
 import json
 import os

@@ -27,9 +27,7 @@
 #
 # Deliberately NOT here: the flake's rev. A "store half from <rev>, raw half
 # from <HEAD>" note would put inputs.self.rev into the Home Manager generation
-# and change every host's toplevel drvPath on every commit, the whole-source
-# coupling flows/tally-flows.nix just removed. `git -C ~/mecattaf/dotfiles
-# log -1` answers the same question on demand.
+# and change every host's toplevel drvPath on every commit.
 #
 # IN-STORE HOSTS (`rawDotfiles.inStore`, 2026-10-11). A host that sets it
 # carries no checkout at all: every raw dotfile is copied from the flake source

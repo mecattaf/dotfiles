@@ -23,7 +23,6 @@
     ./gc-retention.nix # nix.gc + keep-last-K-plus-booted generation retention (#133)
     ./gc-root-reaper.nix # daily reap of stale agent-session auto GC roots (#133)
     ./dotfiles-bootstrap.nix # ensure ~/mecattaf/dotfiles exists before the session
-    ./artifacts.nix # myArtifacts options; serving plane is NAS-only (caddy-artifacts.nix)
     ./printing.nix # CUPS + Brother IPP/raw-text path (active fleet + future hosts)
     ./failure-surfacing.nix # OnFailure + coredump surfacing, fleet-wide — refs #134
     ./fleet-revision.nix # every closure records its flake revision (was in update-adopt.nix)
@@ -192,13 +191,7 @@
   services.resolved.enable = true;
   networking.firewall.enable = true;
 
-  # --- coredumps: bounded, but generously (refs #133 item 5, #134) ---
-  # 3.5G accumulated in 26 days with no bound at all. Cores are *evidence* in the
-  # #133 taxonomy, not byproducts — a tight cap would have deleted the
-  # tally-daemon SIGABRT burst that #134 is still investigating — so this is a
-  # ceiling that stops unbounded growth rather than a retention policy. Default
-  # compression (zstd) is kept; the option is `settings.Coredump`, not the
-  # renamed-away `extraConfig`.
+  # Keep enough evidence to investigate crash bursts while bounding disk use.
   systemd.coredump.settings.Coredump = {
     MaxUse = "10G";
     KeepFree = "20G";

@@ -101,10 +101,7 @@ in
       "d ${storageRoot}/photos/thumbs 0700 tom users -"
       "d ${storageRoot}/photos/encoded-video 0700 tom users -"
       "d ${storageRoot}/photos/profile 0700 tom users -"
-      # REAL directory in the photos subvolume, not a bind target: DB dumps
-      # write here, stay on the HDD, and ride the quarterly LaCie mirror with
-      # the rest of photos/. 0755 so the postgres-owned db/ subdir (the
-      # nas-db-dump target) is reachable.
+      # PostgreSQL must be able to traverse the parent of backups/db.
       "d ${storageRoot}/photos/backups 0755 tom users -"
       "d ${storageRoot}/photos/backups/db 0700 postgres postgres -"
       "d ${generatedRoot} 0700 tom users -"
@@ -134,8 +131,8 @@ in
         ];
       };
       # Rebuildable generated media overlays onto the photos tree from the
-      # NVMe. photos/backups is deliberately NOT bound: the nightly DB dump
-      # must land on the real HDD directory (and thence the LaCie mirror),
+      # NVMe. photos/backups is deliberately NOT bound: a DB dump
+      # must land on the real HDD directory,
       # not on the same NVMe it is the safety net for.
       serviceConfig.BindPaths = [
         "${generatedRoot}/thumbs:${storageRoot}/photos/thumbs"
@@ -275,12 +272,6 @@ in
     # it continuously — housekeeping, session state, plex.tv keepalives — so
     # a 5400rpm spindle carried seek chatter all day for 683M of state that
     # is entirely REBUILDABLE by a library rescan.
-    #
-    # That rebuildability is the whole argument, and ../nas/lacie-mirror.nix
-    # already made it out loud: services/ is excluded from the cold-storage
-    # dump precisely because Plex's state is "regenerable by a rescan". State
-    # not worth mirroring is state that belongs on the expendable fast tier,
-    # not on the disk whose job is durability. Tom's ruling, 2026-08-22.
     #
     # storageRoot stays in RequiresMountsFor: the DB lives on the NVMe now,
     # but the MEDIA Plex serves is still the HDD's videos subvolume, and

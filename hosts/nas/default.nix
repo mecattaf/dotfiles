@@ -33,20 +33,8 @@
     ./discovery.nix # Avahi + read-only SMB so the NAS shows up in Nautilus (2026-08-21)
     ./media.nix
     ./front-door.nix
-    # ./phone-ingest.nix DELETED 2026-08-21 (Tom: "DEAD and no longer needed
-    # ever again") — the adb camera-roll pull was superseded by the Immich
-    # mobile app's own background backup. See git history for the tooling.
-    ./lacie-mirror.nix
     ./handwriting.nix
-    # #130 expansion workstreams. All four land with their gates OFF; each has
-    # a runbook in its own header and flips on its own, later, after that
-    # runbook has been walked on the real hardware. ./wake-helpers.nix is
-    # deliberately absent — it is a plain function file, not a module.
-    ./snapshots.nix # ws2a btrbk snapshots of the data subvolumes
-    # backups.nix (ws2b borg) DELETED 2026-08-21 unbuilt — Tom's ruling:
-    # "real backups are physical redundancy, not a backup sitting on the
-    # same device." The protection stack is snapshots + RAID 1 + LaCie.
-    ./models.nix # the model Library: weights forever-collection + static cache
+    ./models.nix
     ./ps4-netroot.nix # original-2013 PS4: NFSv3 root, its firewall rules, GoldHEN page
     ../../modules/adguardhome.nix
     inputs.nixos-hardware.nixosModules.common-cpu-amd
@@ -107,12 +95,6 @@
   # Tom, 2026-10-28: the 256GB secondary SSD holds Immich's database and cache.
   myNas.immichDisk.enable = true;
   myNas.models.enable = true;
-  # ws2a snapshots — flipped on 2026-08-21, OFF since 2026-10-28 on Tom's word:
-  # "dleete the nine snapshots and turn off job YES. no time machine for file
-  # etc". The snapshots and the .snapshots subvolume were deleted by hand the
-  # same day; the 4TB holds music, photos, videos, Documents and the model
-  # Library only.
-  myNas.snapshots.enable = false;
   # After the boot migration, the eMMC holds only /etc, /root
   # and the host identity since the 2026-11-25 reclaim.
   myNas.storageAlerts.rootThreshold = 25;

@@ -55,7 +55,6 @@ in
     #       ~/today that he references during the day.
     #
     # Application-consistent export into the existing NAS documents tier.
-    # That subvolume already has btrbk snapshots and the house cold mirror;
     # SQLite's online backup API is used by the app, never a copy of live WAL.
     systemd.services.handwriting-annotation-backup = {
       description = "Snapshot handwriting annotations onto the NAS documents tier";

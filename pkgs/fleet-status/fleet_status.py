@@ -20,13 +20,6 @@ The rules that make the output honest rather than pretty:
 * A node that does not answer inside its deadline is `timeout`; one whose ssh
   exits 255 is `unreachable`; one that answers garbage is `error`. All three
   carry no facts, and the renderer prints them LOUDLY.
-* The planes stay separate. Tally and Herdr contribute IDs, states and counts,
-  never copies of their lakes or transcripts; Gufo contributes its own
-  /health; journald and /var/lib/failure-markers stay the source of failures.
-* The Herdr server's RSS is reported apart from herdr.service's cgroup, because
-  the cgroup is dominated by pane descendants (the 2026-09-08 incident, #357):
-  descendants are per-pane footprints, never "Herdr memory".
-
 Stdlib only; every subprocess has a timeout; no daemon, no database.
 """
 
@@ -107,12 +100,7 @@ class CmdError(Exception):
     pass
 
 
-# Every child runs in its own process group and is registered here, so a
-# timeout kills the whole chain (runuser → env → herdr) and so the collector,
-# which leaves with os._exit once its budget is spent, can reap whatever a
-# still-running section thread started. Without this, a hung `herdr` or
-# `journalctl` would outlive every ssh invocation that spawned it (verifier
-# fix, 2026-09-13).
+# Kill whole process groups when the collector exhausts its time budget.
 _CHILDREN: set = set()
 _CHILDREN_LOCK = threading.Lock()
 
@@ -193,16 +181,6 @@ def user_systemctl(args: list[str]) -> list[str]:
     return ["systemctl", "--user", *args]
 
 
-TOM_BIN_DIR = os.environ.get("FLEET_STATUS_TOM_BIN_DIR", f"/etc/profiles/per-user/{TOM}/bin")
-
-
-def tom_bin(name: str) -> str:
-    # tom's Home Manager profile holds herdr and tally; root's PATH over ssh
-    # does not, so resolve them there first.
-    p = f"{TOM_BIN_DIR}/{name}"
-    return p if os.path.exists(p) else name
-
-
 def read_text(path: str | Path) -> str:
     return Path(path).read_text()
 
@@ -259,9 +237,10 @@ def c_nix(profile: dict) -> dict:
     try:
         gen_link = os.readlink("/nix/var/nix/profiles/system")
         m = re.match(r"system-(\d+)-link", gen_link)
-        target = os.path.realpath("/nix/var/nix/profiles/system")
+        target = os.path.realpath("/nix/var/nix/profiles/system", strict=True)
+        current = os.path.realpath("/run/current-system", strict=True) if "current" in links else None
         out["generation"] = fact(
-            {"number": int(m.group(1)) if m else None, "link": gen_link, "is_current": target == links.get("current")},
+            {"number": int(m.group(1)) if m else None, "link": gen_link, "is_current": target == current if current else None},
             "readlink /nix/var/nix/profiles/system",
         )
     except OSError as exc:
@@ -292,19 +271,6 @@ def c_nix(profile: dict) -> dict:
     else:
         out["pending_reboot"] = unknown("/run/{booted,current}-system", "a system link is unreadable")
     return out
-
-
-def c_updates(profile: dict) -> dict:
-    # #354's `update-adopt status --json` is the authority. Until it is
-    # enrolled on a host, the honest answer is unknown, not "up to date".
-    exe = shutil.which("update-adopt")
-    if exe is None:
-        return {"status": unknown("update-adopt status --json", "update-adopt not enrolled on this host (#354)")}
-    try:
-        data = json.loads(run([exe, "status", "--json"]))
-    except (CmdError, ValueError) as exc:
-        return {"status": unknown("update-adopt status --json", str(exc))}
-    return {"status": fact(data, "update-adopt status --json")}
 
 
 def c_systemd(profile: dict) -> dict:
@@ -519,12 +485,8 @@ def c_events(profile: dict) -> dict:
         "coredumps": (["MESSAGE_ID=" + MSG_COREDUMP], lambda r: {"exe": r.get("COREDUMP_EXE"), "unit": r.get("COREDUMP_UNIT")}),
         "unit_failures": (["MESSAGE_ID=" + MSG_UNIT_FAILED], lambda r: {"unit": r.get("UNIT") or r.get("USER_UNIT")}),
         "oom_kills": (["-k", "-g", "Out of memory|oom-kill|oom_reaper"], lambda r: {}),
-        # An identifier match, not `-u update-adopt*`: a unit glob makes
-        # journalctl enumerate every unit name in the journal, which took more
-        # than 3 s on the NAS (measured 2026-09-13).
-        "update_adopt": (["SYSLOG_IDENTIFIER=update-adopt"], lambda r: {"unit": r.get("_SYSTEMD_UNIT")}),
     }
-    out = {}
+    out = {"update_adopt": by_design("fleet profile", "update-adopt retired")}
     for name, (args, extra) in queries.items():
         src = "journalctl -o json --since -6h " + " ".join(args)
         try:
@@ -577,233 +539,17 @@ def c_inference(profile: dict) -> dict:
     return out
 
 
-def tail_lines(path: Path, max_bytes: int = 4 << 20) -> list[str]:
-    with path.open("rb") as fh:
-        fh.seek(0, os.SEEK_END)
-        size = fh.tell()
-        fh.seek(max(0, size - max_bytes))
-        data = fh.read().decode("utf-8", "replace")
-    lines = data.splitlines()
-    return lines[1:] if size > max_bytes else lines
-
-
-# tally-b's own payload kinds (crates/tally-kernel/src/lease.rs at b3a040e:
-# KIND_GRANT = "lease_grant", KIND_RELEASE = "lease_release"; both payloads
-# carry the id under "lease"). `lease_released` is only a boolean inside an
-# exec attestation, never a row kind: folding on it would leave every granted
-# lease open forever (verifier fix, 2026-09-13).
-LEASE_GRANT = "lease_grant"
-LEASE_RELEASE = "lease_release"
-
-
-def open_leases(lines) -> tuple[list[str], int | None]:
-    granted: set[str] = set()
-    last_seq = None
-    for line in lines:
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(row, dict):
-            continue
-        last_seq = row.get("seq", last_seq)
-        p = row.get("payload") if isinstance(row.get("payload"), dict) else {}
-        kind, lease = p.get("kind"), p.get("lease")
-        if not lease:
-            continue
-        if kind == LEASE_GRANT:
-            granted.add(str(lease))
-        elif kind == LEASE_RELEASE:
-            granted.discard(str(lease))
-    return sorted(granted), last_seq
+# Schema 1 readers still expect these sections on every node.
+def c_updates(profile: dict) -> dict:
+    return {"status": by_design("fleet profile", "update-adopt retired")}
 
 
 def c_runs(profile: dict) -> dict:
-    if "runs" not in profile.get("roles", []):
-        return {"tally": by_design("profile roles", f"no Tally plane on profile {profile.get('name')}")}
-    out: dict = {}
-    try:
-        home = Path(pwd.getpwnam(TOM).pw_dir)
-    except KeyError:
-        home = None
-    # Plane B: the rewrite kernel, a SYSTEM unit (modules/tally-b.nix).
-    try:
-        s = systemctl_show(["tally-kernel.service"], ["ActiveState"])
-        out["kernel_unit"] = fact((s.get("tally-kernel.service") or {}).get("ActiveState"), "systemctl show tally-kernel")
-    except CmdError as exc:
-        out["kernel_unit"] = unknown("systemctl show tally-kernel", str(exc))
-    ledger = (home or Path("/nonexistent")) / ".local/state/tally-rewrite/ledger.jsonl"
-    try:
-        if home is None:
-            raise OSError(f"no user {TOM}")
-        open_ids, last_seq = open_leases(tail_lines(ledger))
-        out["kernel_leases"] = fact(
-            {"open_lease_ids": open_ids, "ledger": str(ledger), "last_seq": last_seq},
-            f"{ledger} (lease_grant minus lease_release, last 4 MiB)",
-        )
-    except OSError as exc:
-        out["kernel_leases"] = unknown(str(ledger), exc.strerror or str(exc))
-    # Plane A: the live tally daemon on tom's user bus.
-    try:
-        s = systemctl_show(["tally-daemon.service"], ["ActiveState"], user=True)
-        out["daemon_unit"] = fact((s.get("tally-daemon.service") or {}).get("ActiveState"), "systemctl --user show tally-daemon")
-    except CmdError as exc:
-        out["daemon_unit"] = unknown("systemctl --user show tally-daemon", str(exc))
-    src = "tally query jobs --state running --json --limit 20"
-    try:
-        argv, env = as_tom([tom_bin("tally"), "query", "jobs", "--state", "running", "--json", "--limit", "20"])
-        data = json.loads(run(argv, env=env))
-        # tally 0.1.0's job rows name themselves `liveJobId` (the live job) and
-        # `taskUuid` (MEASURED 2026-09-13 from `tally query jobs --json`); there
-        # is no `jobId`/`id` key, so guessing those would read a busy daemon
-        # as a measured zero.
-        ids = [i.get("liveJobId") or i.get("taskUuid") or i.get("anchor") for i in data.get("items", [])]
-        out["daemon_running_jobs"] = fact({"job_ids": [i for i in ids if i], "truncated": bool(data.get("nextCursor"))}, src)
-    except (CmdError, ValueError, AttributeError) as exc:
-        out["daemon_running_jobs"] = unknown(src, str(exc))
-    src = "tally query pools"
-    try:
-        argv, env = as_tom([tom_bin("tally"), "query", "pools"])
-        data = json.loads(run(argv, env=env))
-        busy = [
-            {"pool": p.get("pool"), "held": p.get("held"), "queued": p.get("queued"), "signal": p.get("signal")}
-            for p in data.get("pools", [])
-            if p.get("held") or p.get("queued") or p.get("signal") not in (None, "GO")
-        ]
-        out["daemon_pools"] = fact({"pools": len(data.get("pools", [])), "not_idle": busy}, src)
-    except (CmdError, ValueError, AttributeError) as exc:
-        out["daemon_pools"] = unknown(src, str(exc))
-    return out
-
-
-def proc_table() -> dict[int, tuple[int, int, int]]:
-    """pid -> (ppid, rss_bytes, starttime_ticks) from one /proc pass."""
-    page = os.sysconf("SC_PAGE_SIZE")
-    table = {}
-    for d in os.listdir("/proc"):
-        if not d.isdigit():
-            continue
-        try:
-            stat = read_text(f"/proc/{d}/stat")
-            rest = stat[stat.rindex(")") + 2 :].split()
-            ppid, start = int(rest[1]), int(rest[19])
-            rss = int(read_text(f"/proc/{d}/statm").split()[1]) * page
-        except (OSError, ValueError, IndexError):
-            continue
-        table[int(d)] = (ppid, rss, start)
-    return table
-
-
-def tree_rss(root: int, table: dict) -> tuple[int, int]:
-    children: dict[int, list[int]] = {}
-    for pid, (ppid, _, _) in table.items():
-        children.setdefault(ppid, []).append(pid)
-    total, count, stack = 0, 0, [root]
-    while stack:
-        pid = stack.pop()
-        if pid not in table:
-            continue
-        total += table[pid][1]
-        count += 1
-        stack.extend(children.get(pid, []))
-    return total, count
+    return {"tally": by_design("profile roles", "Tally retired")}
 
 
 def c_attention(profile: dict) -> dict:
-    if "attention" not in profile.get("roles", []):
-        return {"herdr": by_design("profile roles", f"no Herdr server on profile {profile.get('name')}")}
-    out: dict = {}
-    herdr = tom_bin("herdr")
-
-    def herdr_json(args, timeout: float = CMD_TIMEOUT):
-        argv, env = as_tom([herdr, *args])
-        return json.loads(run(argv, env=env, timeout=timeout)).get("result", {})
-
-    try:
-        agents = herdr_json(["agent", "list"]).get("agents", [])
-        counts: dict[str, int] = {}
-        for a in agents:
-            counts[a.get("agent_status", "unknown")] = counts.get(a.get("agent_status", "unknown"), 0) + 1
-        out["agents"] = fact(
-            {
-                "by_status": counts,
-                "agents": [{"pane_id": a.get("pane_id"), "agent": a.get("agent"), "status": a.get("agent_status")} for a in agents],
-            },
-            "herdr agent list",
-        )
-    except (CmdError, ValueError, AttributeError) as exc:
-        agents = []
-        out["agents"] = unknown("herdr agent list", str(exc))
-
-    # Server RSS apart from the cgroup: the cgroup total is every pane's
-    # descendants too, and must never be read as the server's own footprint.
-    src = "systemctl --user show herdr -p MainPID,ControlGroup"
-    table = proc_table()
-    try:
-        s = systemctl_show(["herdr.service"], ["MainPID", "ControlGroup"], user=True).get("herdr.service", {})
-        pid = int(s.get("MainPID") or 0)
-        cg = s.get("ControlGroup") or ""
-        server_rss = table[pid][1] if pid in table else None
-        cg_path = Path("/sys/fs/cgroup") / cg.lstrip("/")
-        cg_mem = cgroup_mem(cg_path) if cg else None
-        cg_anon = None
-        try:
-            stat = dict(l.split() for l in (cg_path / "memory.stat").read_text().splitlines())
-            cg_anon = int(stat["anon"])
-        except (OSError, ValueError, KeyError):
-            pass
-        out["server"] = fact(
-            # memory.current counts page cache the panes' builds touched as
-            # well; anon is the part that is actually process memory.
-            {"main_pid": pid or None, "server_rss": server_rss, "cgroup": cg or None, "cgroup_memory_current": cg_mem, "cgroup_anon": cg_anon},
-            src + " + /proc/<MainPID>/statm + <cgroup>/memory.current",
-            "measured" if server_rss is not None else "unknown",
-            None if server_rss is not None else "herdr MainPID not running",
-        )
-    except CmdError as exc:
-        out["server"] = unknown(src, str(exc))
-
-    try:
-        panes = herdr_json(["pane", "list"]).get("panes", [])
-    except (CmdError, ValueError, AttributeError) as exc:
-        out["panes"] = unknown("herdr pane list", str(exc))
-        return out
-    agent_by_pane = {a.get("pane_id"): a for a in agents}
-    hz = os.sysconf("SC_CLK_TCK")
-    try:
-        btime = next(int(l.split()[1]) for l in read_text("/proc/stat").splitlines() if l.startswith("btime"))
-    except (OSError, StopIteration, ValueError):
-        btime = None
-    budget = time.monotonic() + 3.0
-    rows = []
-    for p in panes:
-        pid_ = p.get("pane_id")
-        agent = agent_by_pane.get(pid_) or {}
-        row = {"pane_id": pid_, "workspace_id": p.get("workspace_id"), "agent": agent.get("agent"), "status": agent.get("agent_status") or p.get("agent_status"), "title": (p.get("terminal_title_stripped") or "")[:60]}
-        if time.monotonic() > budget:
-            row.update({"grade": "unknown", "reason": "pane budget exhausted"})
-            rows.append(row)
-            continue
-        try:
-            # The per-pane call gets only what is left of the pane budget, so
-            # one stuck call cannot push the whole section past the collector's.
-            info = herdr_json(["pane", "process-info", "--pane", pid_], timeout=max(0.2, budget - time.monotonic())).get("process_info", {})
-            shell = int(info.get("shell_pid") or 0)
-            if shell in table:
-                rss, nproc = tree_rss(shell, table)
-                age = int(time.time() - (btime + table[shell][2] / hz)) if btime else None
-                row.update({"shell_pid": shell, "age_s": age, "tree_rss": rss, "tree_procs": nproc, "grade": "measured"})
-            else:
-                row.update({"shell_pid": shell or None, "grade": "unknown", "reason": "shell pid not in /proc"})
-        except (CmdError, ValueError, AttributeError) as exc:
-            row.update({"grade": "unknown", "reason": str(exc)[:120]})
-        rows.append(row)
-    rows.sort(key=lambda r: r.get("tree_rss") or 0, reverse=True)
-    out["panes"] = fact(
-        {"count": len(rows), "panes": rows},
-        "herdr pane list + herdr pane process-info + /proc (age = shell start; footprint = shell process tree RSS)",
-    )
-    return out
+    return {"herdr": by_design("profile roles", "Herdr v1 retired")}
 
 
 COLLECTORS = {
@@ -920,8 +666,6 @@ def fetch_node(host: dict) -> dict:
     name = host["name"]
     base = {"name": name, "profile": host.get("profile"), "target": host.get("target"), "report": None}
     # "local" is a seam only (FLEET_STATUS_HOSTS_FILE fixtures). The rendered
-    # hosts.json dials every node, the strix included, as root over
-    # ssh, because update-adopt's state is root-only (modules/fleet-status.nix).
     if host.get("transport") == "local":
         argv = [os.environ.get("FLEET_STATUS_COLLECT", "fleet-status-collect"), "collect", "--json"]
     else:
@@ -1079,7 +823,10 @@ def render_node(n: dict, color: bool) -> list[str]:
 
     gen = F("nix", "generation")
     pr = F("nix", "pending_reboot")
-    nix = f"gen {val(gen, lambda v: v['number'])}  {val(F('nix', 'version'))}  rev {val(F('nix', 'revision'), lambda v: v[:12])}"
+    nix = f"running {val(F('nix', 'version'))}  rev {val(F('nix', 'revision'), lambda v: v[:12])}"
+    nix += f"  profile gen {val(gen, lambda v: v['number'])}"
+    if gen["grade"] == "measured" and gen["value"].get("is_current") is False:
+        nix += paint(" differs from running", YEL, color)
     if pr["grade"] == "measured" and pr["value"]["pending"]:
         nix += "  " + paint("PENDING REBOOT (" + ",".join(pr["value"]["differs"]) + ")", BOLD + YEL, color)
     elif pr["grade"] != "measured":
@@ -1104,7 +851,7 @@ def render_node(n: dict, color: bool) -> list[str]:
         if v.get("last_attempt"):
             parts.append("attempt " + str(v["last_attempt"])[:19])
         lines.append("  updates   " + ("  ".join(parts) if v else json.dumps(up["value"])[:100]))
-    else:
+    elif up["grade"] == "unknown":
         lines.append(f"  updates   unknown ({up.get('reason')})")
 
     fu, um, mk = F("systemd", "failed_units"), F("user_manager", "failed_units"), F("failure_markers", "markers")
@@ -1150,7 +897,7 @@ def render_node(n: dict, color: bool) -> list[str]:
             bad.append(f"{scope} timers unknown")
     lines.append("  timers    " + (", ".join(bad[:5]) if bad else "all last runs succeeded"))
 
-    lines.append("  events6h  " + "  ".join(f"{k.replace('_', ' ')} {val(F('events', k), lambda v: len(v))}" for k in ("coredumps", "unit_failures", "oom_kills", "update_adopt")))
+    lines.append("  events6h  " + "  ".join(f"{k.replace('_', ' ')} {val(F('events', k), lambda v: len(v))}" for k in ("coredumps", "unit_failures", "oom_kills")))
 
     if F.has("inference", "health"):
         h = F("inference", "health")
@@ -1158,14 +905,6 @@ def render_node(n: dict, color: bool) -> list[str]:
         units = F("inference", "gufo_units")
         if units["grade"] == "measured":
             lines[-1] += "  " + " ".join(f"{k.replace('.service', '')}={v}" for k, v in units["value"].items())
-
-    if F.has("runs", "kernel_unit"):
-        kl = F("runs", "kernel_leases")
-        jobs = F("runs", "daemon_running_jobs")
-        lines.append(
-            f"  runs      tally-kernel {val(F('runs', 'kernel_unit'))} open leases {val(kl, lambda v: ','.join(v['open_lease_ids'][:3]) if v['open_lease_ids'] else 0)}"
-            f"  tally-daemon {val(F('runs', 'daemon_unit'))} running jobs {val(jobs, lambda v: len(v['job_ids']))}"
-        )
 
     if F.has("attention", "server"):
         srv = F("attention", "server")

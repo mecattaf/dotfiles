@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# call-record's stop contract (2026-10-10: Tally retired, the stop starts the
-# diarizer itself through call-diarize-start; see that script's header).
 set -euo pipefail
 
 [[ $# -eq 3 && -f "$1" && -x "$2" && -f "$3" ]] || {

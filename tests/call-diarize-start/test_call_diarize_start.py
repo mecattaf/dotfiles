@@ -4,12 +4,6 @@ Runs the REAL script against a temp PATH that carries a fake `systemd-run`
 (records its argv to a file, exits 0) and a fake `call-diarize` (so the
 "is the diarizer here" check passes). No systemd, no GPU, no live recording.
 
-Why this test exists (handoff 2026-10-10): `call-record stop` used to enqueue
-a Tally event, and Tally was removed on 2026-09-30, so diarization silently
-stopped happening. The replacement starts the diarizer as a detached user unit
-straight from the stop. There is no timer behind it by rule, so the one
-command line this script builds IS the whole mechanism, and this test pins it.
-
 What it pins:
   * the systemd-run argv: --user, --no-block, --collect, the unit name derived
     from the dir basename, both output streams appended to <dir>/diarize.log,
@@ -21,7 +15,7 @@ What it pins:
   * a host without call-diarize on PATH is refused (exit 1) with the hand-off
     hint
   * --dry-run prints the argv one per line and never calls systemd-run
-  * call-record no longer mentions the Tally enqueue and does call
+  * call-record invokes
     call-diarize-start on both the local and the ssh hand-off path
 """
 

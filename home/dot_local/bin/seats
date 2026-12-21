@@ -16,16 +16,6 @@ tokens the seat has actually burned inside its own current weekly window.
     seats --record groq 1 qwen/qwen3.8-27b ok
                           append one call to the local lane-usage meter
 
-WHY IT EXISTS. Three programs on this box knew a piece of this:
-claude-capacity knows ONE Claude seat's windows; tally-seat-feeder stamped
-kernel meter rows for the rewrite and nightly-record counted yesterday's
-tokens (both are gone from this repo).
-None of them answers the only question a person actually asks at 15:00Z —
-"what can I run tonight, and on what". This does, and it is deliberately
-standalone: stdlib only, no tally, no daemon, no bar. It reads the same
-sources those three read, so it can never disagree with them about a number,
-but it does not depend on any of them being alive.
-
 THE SEATS, and where each one's truth lives:
 
   cc,cc2        Claude Code, two logins (~/.claude, ~/.claude-work).
@@ -156,13 +146,6 @@ OPENROUTER_CAP_USD = 12.0
 # (lib/local-model.nix). The base URL follows the *_INFERENCE_URL convention;
 # the override is for a hand-run llama-server, not a second declared server.
 INFERENCE_URL = (os.environ.get("SEATS_INFERENCE_URL") or os.environ.get("LOCAL_MODEL_ENDPOINT", "")).rstrip("/")
-
-# The seat feeder (home/dot_local/bin/tally-seat-feeder, on a 30-second timer)
-# already called this endpoint for every Claude seat and leaves the raw
-# payload beside its meter rows. That reading is the SAME call this program
-# would make, already paid for, so it is consulted before the network is.
-PEER_CACHE_DIR = Path(os.environ.get("SEATS_PEER_CACHE_DIR")
-                      or (HOME / ".local/state/tally-rewrite/meters"))
 
 HTTP_TIMEOUT = 8
 CACHE_TTL = 60           # seconds a reading counts as fresh
@@ -354,9 +337,6 @@ WARN_PCT = 80.0          # at or above this a window is TIGHT
 WALL_PCT = 95.0          # at or above this a window is SPENT
 
 # ── the seat table ──────────────────────────────────────────────────────────
-# Seat ids are the pool names in home/tally.nix and the row names in
-# ~/.local/state/tally-rewrite/meters, deliberately: a row here and a row
-# there must be joinable by one field and never by a guess.
 DEFAULT_SEATS = [
     {"id": "cc",  "provider": "claude", "label": "Claude Max (personal)",
      "config_dir": "~/.claude", "owner": "tom", "spend_root": "~/.claude/projects"},
@@ -532,29 +512,6 @@ def cache_write(name: str, data) -> None:
             raise
     except (OSError, ValueError, TypeError):
         pass  # a cache we cannot write is not an error
-
-
-def peer_cache_read(seat_id: str, max_age: float):
-    """(usage, age) from the seat feeder's own reading, or (None, None).
-
-    Reading a peer's cache is not a shortcut, it is the whole point: an
-    endpoint that rate-limits punishes every extra caller, and two programs
-    on one box disagreeing about one seat's utilization would be worse than
-    either being slightly stale.
-    """
-    path = PEER_CACHE_DIR / f".window-cache-{seat_id}.json"
-    try:
-        blob = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None, None
-    observed = parse_ts(blob.get("observed_at"))
-    usage = blob.get("usage")
-    if observed is None or not isinstance(usage, dict):
-        return None, None
-    age = (now() - observed).total_seconds()
-    if age < 0 or age > max_age:
-        return None, None
-    return usage, age
 
 
 def http_json(url: str, headers=None, timeout=HTTP_TIMEOUT, retries=2):
@@ -920,14 +877,6 @@ def read_claude(spec, opts):
     name = f"claude-{spec['id']}"
     seat = blank_seat(spec, "unknown", "UNKNOWN")
 
-    # ACQUISITION ORDER, and it matters. Anything already in hand needs no
-    # token and costs the shared rate limit nothing; only when nothing fresh
-    # exists do we authenticate and call out; only when THAT fails do we
-    # accept an older reading rather than report a shrug.
-    #   1. this program's own reading, inside the reuse window
-    #   2. the seat feeder's reading, inside the reuse window  (same call)
-    #   3. the network
-    #   4. either cache, up to --stale-grace old
     _, seat["tier"], _ = claude_token(config_dir)
     usage = age = error = None
     grade = "MEASURED"
@@ -937,11 +886,6 @@ def read_claude(spec, opts):
         data, age = cache_read(name, opts.cache_ttl)
         if data is not None:
             usage, grade, origin = data, "CACHED", "own-cache"
-        else:
-            usage, age = peer_cache_read(spec["id"], opts.cache_ttl)
-            if usage is not None:
-                grade, origin = "MEASURED", "seat-feeder-cache"
-
     if usage is None:
         token, _tier, error = claude_token(config_dir)
         if token:
@@ -955,15 +899,9 @@ def read_claude(spec, opts):
                 usage, grade, origin, age = payload, "MEASURED", "oauth-usage-endpoint", 0
 
     if usage is None:
-        # An old reading beats a shrug: these windows move in hours, so a
-        # ten-minute-old number still routes work correctly.
-        for reader, label in ((lambda: cache_read(name, opts.stale_grace), "own-cache"),
-                              (lambda: peer_cache_read(spec["id"], opts.stale_grace),
-                               "seat-feeder-cache")):
-            stale, stale_age = reader()
-            if stale is not None:
-                usage, age, grade, origin = stale, stale_age, "CACHED", label
-                break
+        stale, stale_age = cache_read(name, opts.stale_grace)
+        if stale is not None:
+            usage, age, grade, origin = stale, stale_age, "CACHED", "own-cache"
 
     if usage is None:
         seat["state"] = "unauth" if (error or "").startswith(("no ", "sign-in")) else "unknown"

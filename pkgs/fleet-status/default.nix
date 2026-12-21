@@ -47,7 +47,7 @@ stdenvNoCC.mkDerivation {
     runHook postInstall
   '';
   meta = {
-    description = "Bounded, graded snapshot of the fleet's systemd, journal, Nix, inference, Tally and Herdr state";
+    description = "Bounded, graded snapshot of the fleet's systemd, journal, Nix and inference state";
     mainProgram = "fleet-status";
   };
 }

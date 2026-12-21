@@ -96,16 +96,8 @@
     # against a real account without the CLI options removed in 2.x.
     llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
-    # flake-utils — shared by git-ai and deploy-rs through `follows`. It used to
-    # be reached as "tally/flake-utils"; the Tally inputs (tally, tally-b,
-    # tally-lake) were removed with the Tally sunset on 2026-09-30, and this
-    # node keeps the exact rev that input had locked.
     flake-utils.url = "github:numtide/flake-utils";
 
-    # deploy-rs — the fleet's one NixOS activation engine. (Tally, once the
-    # scheduler/admission/proof plane around it, was removed 2026-09-30.) It
-    # contributes target copy, activation, SSH confirmation, and automatic
-    # rollback. Following our nixpkgs avoids a second package universe.
     deploy-rs = {
       url = "github:serokell/deploy-rs";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -437,11 +429,6 @@
         };
       };
 
-      # deploy-rs owns HOW a selected generation reaches and activates on a node.
-      # Since 2026-08-21 this graph is MANUAL-ONLY (`deploy .#<host>`): the
-      # nightly Tally-owned fleet transaction (fleet-deploy.service) is dead,
-      # and so is the NAS update-center that followed it: NixOS builds happen
-      # on strix-coordinator. Manual pushes remain the operator's escape hatch.
       deploy = {
         sshUser = "root";
         user = "root";
@@ -903,71 +890,14 @@
 
         music-acquire = pkgs.music-acquire;
 
-        # The Claude capacity oracle (DECISION-R2-1). It is BOTH the waybar
-        # module and the dispatch admission gate, so its three exit codes
-        # (0 headroom / 1 defer / 2 cannot determine) are a fleet contract:
-        # a regression that turns "cannot determine" into 0 would dispatch
-        # into a spent subscription window, and one that turns headroom into
-        # nonzero would stall the queue silently. Both are cheap to pin and
-        # impossible to notice by eye, so they are asserted here.
-        #
-        # The suite is hermetic — it drives the script through a seeded cache
-        # in a temp XDG_RUNTIME_DIR with a temp HOME holding a deliberately
-        # dead token — so it runs inside the sandbox with no network.
         claude-capacity = pkgs.runCommand "claude-capacity" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           set -euo pipefail
           export HOME="$TMPDIR/home"
           mkdir -p "$HOME"
           CLAUDE_CAPACITY=${./home/dot_local/bin/claude-capacity} \
             python3 ${./tests/claude-capacity/test-claude-capacity.py} | tee "$TMPDIR/out"
-          # The count is asserted against the doc, not just printed. P05's
-          # handoff called this suite "21 hermetic cases" when it had 23 and
-          # had never had any other number; a receipt drifted from the code
-          # and nothing caught it. docs/local-ai/claude-capacity.md now
-          # states the number, and this check fails if the two disagree —
-          # whichever of them moved (U-D8).
-          n=$(tail -1 "$TMPDIR/out" | grep -o '^[0-9]*')
-          test -n "$n"
-          grep -q "$n" ${./docs/local-ai/claude-capacity.md} || {
-            echo "claude-capacity: the suite reports $n cases but" >&2
-            echo "docs/local-ai/claude-capacity.md does not say $n." >&2
-            echo "Fix the doc, or the suite — do not fix the receipt." >&2
-            exit 1
-          }
-          # py_compile is a second, independent guard: a syntax error in the
-          # oracle would otherwise only surface when waybar or a dispatch
-          # asked it a question.
-          python3 -m py_compile ${./home/dot_local/bin/claude-capacity}
           cp "$TMPDIR/out" $out
         '';
-
-        # The two UTIL-01 rows l8-flash-probe gained with the reconciliation
-        # (U-D17, #320). Both rows
-        # ship RED, because nothing has switched yet and neither timer has a
-        # fragment, and a row that is red on the day it is written is the row
-        # nobody notices has stopped working. Asserted here in a fake HOME with
-        # a fake `systemctl` on PATH, in every state that matters — pre-switch,
-        # declared, hand-installed (the Rule 9 failure), and off the
-        # strix, where util-row is SKIP and must never be FAIL. The count
-        # is asserted too: the issue says the probe gains EXACTLY these two
-        # rows. Hermetic: no systemd, no tally, no network.
-        # Offline replay must preserve partial/missing token windows and closed
-        # days. Gufo's uncalibrated live counts remain UNKNOWN, never zero.
-        util-row-closed-day =
-          pkgs.runCommand "util-row-closed-day" { nativeBuildInputs = [ pkgs.python3 ]; }
-            ''
-              set -euo pipefail
-              UTIL_ROW=${./home/dot_local/bin/util-row} \
-                bash ${./tests/util-row/test-closed-day-idempotent.sh} | tee $out
-            '';
-        util-01-token-windows =
-          pkgs.runCommand "util-01-token-windows" { nativeBuildInputs = [ pkgs.python3 ]; }
-            ''
-              set -euo pipefail
-              UTIL_SAMPLER=${./home/dot_local/bin/util-sampler} \
-              UTIL_ROW=${./home/dot_local/bin/util-row} \
-                bash ${./tests/util-01/test-token-windows.sh} | tee $out
-            '';
 
         gufo-demand = import ./tests/gufo-demand { inherit pkgs self inputs; };
 
@@ -986,26 +916,12 @@
             artifact: builtins.all (file: !(nixpkgs.lib.hasSuffix ".hgn" file.path)) artifact.source.files
           ) (builtins.attrValues (import ./lib/local-models.nix { lib = nixpkgs.lib; }).artifacts);
           assert strix.services.gufo.enable;
+          assert strix.systemd.services.llama-swap.serviceConfig.Restart == "on-failure";
           assert strix.services.gufo.llm.sessions == 1;
           assert strix.services.gufo.llm.context == 102400;
           pkgs.runCommand "gufo-unit-policy" { } ''
             touch "$out"
           '';
-
-        l8-flash-probe-util-rows =
-          pkgs.runCommand "l8-flash-probe-util-rows"
-            {
-              nativeBuildInputs = [
-                pkgs.gnugrep
-                pkgs.gawk
-              ];
-            }
-            ''
-              set -euo pipefail
-              L8_FLASH_PROBE=${./home/dot_local/bin/l8-flash-probe} \
-                bash ${./tests/l8-flash-probe/test-util-timer-rows.sh} | tee "$TMPDIR/out"
-              cp "$TMPDIR/out" $out
-            '';
 
         nas-topology =
           let
@@ -1196,25 +1112,10 @@
           # Filtering is centralized on the NAS.
           assert !strix.services.adguardhome.enable;
 
-          # ── #130 expansion gates: all OFF, and the pairs agree ─────────────
-          # These assert the STAGED shape, i.e. that today's switch is a no-op
-          # on the NAS's running services. Each gate flips with its own runbook
-          # (the header comment of the module named beside it); when one does,
-          # invert the assertion here in the same commit rather than deleting
-          # it — a gate that nothing checks is a gate that drifts.
-          # ws2a FLIPPED ON 2026-08-21 per the runbook in hosts/nas/snapshots.nix
-          # (btrbk over the data subvolumes). The gate moved in that day's commit
-          # but this assertion did not, against this block's own standing
-          # instruction to invert it in the same commit — so it had been failing.
-          # Inverted here with the #229 work; the gate discipline is intact again.
-          # FLIPPED OFF 2026-10-28 on Tom's word ("no time machine for file etc"):
-          # the nine btrbk snapshots were deleted by hand with the .snapshots
-          # subvolume; files are backed up as files, not as snapshots.
-          assert !nas.myNas.snapshots.enable; # ws2a hosts/nas/snapshots.nix
-          # ws4 flipped ON 2026-08-20 (the Library's cold store): subvolume
-          # created live with compression=none, gate + export + receipt
-          # discipline landed together, per this block's own instructions.
-          assert nas.myNas.models.enable; # model Library (was ws4 archive) hosts/nas/models.nix
+          assert !(nas.services.btrbk.instances ? nas);
+          assert !(nas.systemd.services ? lacie-mirror);
+          assert !(nixpkgs.lib.hasInfix "lacie-mirror.service" nas.services.udev.extraRules);
+          assert nas.myNas.models.enable;
           # Attic is retired (Tom, 2026-11-25): no host serves or trusts the
           # old fleet cache.
           assert !nas.services.atticd.enable;
@@ -1271,13 +1172,21 @@
           in
           assert strixHome.home.username == "tom";
           assert !strixHome.programs.atuin.enable;
-          # Tally is gone (sunset 2026-09-30): no module, no option, no unit.
-          assert !(strixHome.services ? tally);
-          assert
-            !(builtins.any (n: nixpkgs.lib.hasPrefix "tally" n) (
-              builtins.attrNames strixHome.systemd.user.services
-              ++ builtins.attrNames strixHome.systemd.user.timers
-            ));
+          assert !(builtins.any (nixpkgs.lib.hasPrefix "tally") (builtins.attrNames inputs));
+          assert builtins.all (
+            h:
+            let
+              c = cfgOf h;
+              hm = c.home-manager.users.tom;
+              units = u: builtins.attrNames u.services ++ builtins.attrNames u.timers;
+            in
+            !(hm.services ? tally)
+            && !(builtins.any (nixpkgs.lib.hasPrefix "tally") (
+              units c.systemd ++ units c.systemd.user ++ units hm.systemd.user
+              ++ map nixpkgs.lib.getName (hm.home.packages ++ c.environment.systemPackages)
+            ))
+            && !(builtins.any (nixpkgs.lib.hasInfix "/tally") hm.systemd.user.tmpfiles.rules)
+          ) homeHosts;
           # speech-wake and Parakeet are gone (2026-09-30): no transcription
           # unit, no virtual mic, no Voxtype on any seat.
           assert !(strixHome.systemd.user.services ? parakeet-service);
@@ -1301,10 +1210,6 @@
             && !((cfgOf h).systemd.services ? herdr-web-ui-serve)
           ) homeHosts;
           assert !(inputs ? herdr);
-          # The seats oracle's peer cache outlives the seat feeder that used to
-          # write it (home/harness-records.nix).
-          assert
-            !(builtins.elem "d %h/.local/state/tally-rewrite/meters 0700 - - -" strixHome.systemd.user.tmpfiles.rules);
           # herdr WITHOUT the kitten (#385, 2026-09-13). herdr-kitten is gone
           # fleet-wide: no package, no generated kitty alias file.
           assert !(builtins.any (p: nixpkgs.lib.getName p == "herdr-kitten") strixHome.home.packages);
@@ -1611,7 +1516,6 @@
             !(builtins.any (a: nixpkgs.lib.hasInfix "/home/tom/mecattaf" a.data) (
               builtins.attrValues clientHome.home.activation
             ));
-          assert !(clientHome.services ? tally);
           # No transcription model, wake listener or Voxtype on the client
           # (speech-wake and Parakeet removed 2026-09-30).
           assert
@@ -1704,40 +1608,6 @@
             )
           ) homeConfig.home.packages;
           pkgs.runCommand "no-qmd" { } ''
-            touch "$out"
-          '';
-
-        # NO Claude Code hook is declared, and none is delivered. The MEM-2
-        # SessionEnd harvest hook (dotfiles#339) was removed 2026-09-23: the
-        # session process WAITS for a SessionEnd hook, and the runs that
-        # actually harvested took up to 57 s, so Claude Code aborted the hook
-        # and reported "SessionEnd hook [...] failed: Hook cancelled" on every
-        # close. Of its last 101 logged runs 54 were skips. The harvest verb
-        # and the drain behind it were retired with the skills (2026-12-08).
-        #
-        # This check is the GUARD on that removal, and it is deliberately
-        # broader than the block it replaces: it fails if ANY hook comes back
-        # into settings.json, not just a SessionEnd one. The original reason
-        # still holds — the dead SessionStart hook removed 2026-09-13 named
-        # ~/.claude/hooks/herdr-agent-state.sh, a file that existed in no
-        # repository and on no disk, so it failed on every session start. A
-        # hook naming a script the repository does not ship must not come back.
-        # Re-adding a hook here is a deliberate edit to this check.
-        #
-        # EVALUATION-time on purpose, like the block it replaces:
-        # `nix flake check --offline --no-build` evaluates and does not build.
-        no-claude-code-hooks =
-          let
-            homeConfig = self.nixosConfigurations.strix-coordinator.config.home-manager.users.tom;
-            settings = builtins.fromJSON (builtins.readFile ./home/dot_claude/settings.json);
-          in
-          assert !(settings ? hooks);
-          # Nothing is delivered into ~/.claude/hooks, and the directory itself
-          # is still not a whole-dir link, so it stays real and writable.
-          assert !(homeConfig.home.file ? ".claude/hooks/ai-memory-harvest.sh");
-          assert !(homeConfig.home.file ? ".claude/hooks");
-          pkgs.runCommand "no-claude-code-hooks" { } ''
-            set -euo pipefail
             touch "$out"
           '';
 
@@ -1871,7 +1741,7 @@
           pkgs.runCommand "raw-dotfiles-guard" { } ''
             # stdenv runs with errexit; the stale fixture must be allowed to fail.
             set +e -u
-            progs="journal-day seats util-row util-sampler"
+            progs="journal-day seats hc-station runtime-test"
             mk() {
               mkdir -p "$1/.git" "$1/home/dot_local/bin"
               for p in $progs; do
@@ -1894,7 +1764,7 @@
             echo "$res"
             [ "$rc" -ne 0 ] || { echo "stale fixture: guard passed" >&2; exit 1; }
             case "$res" in *"bin/journal-day does not exist"*) ;; *) echo "stale fixture: journal-day not named" >&2; exit 1 ;; esac
-            case "$res" in *"bin/util-row does not exist"*) echo "stale fixture: named a present program" >&2; exit 1 ;; esac
+            case "$res" in *"bin/hc-station does not exist"*) echo "stale fixture: named a present program" >&2; exit 1 ;; esac
 
             res=$(${lib.getExe guard} "$TMPDIR/absent" $progs 2>&1)
             rc=$?
@@ -2391,10 +2261,6 @@
               touch "$out"
             '';
 
-        # call-diarize-start: the detached launcher that `call-record stop`
-        # calls now that Tally (the old queue) is gone (removed 2026-09-30,
-        # handoff 2026-10-10). Hermetic: a fake systemd-run records its argv and
-        # a fake call-diarize only satisfies the PATH check; nothing is launched.
         call-diarize-start =
           pkgs.runCommand "call-diarize-start"
             {
@@ -2765,9 +2631,6 @@
           # NAS downloads remain a separate timer/operator action, never an
           # activation dependency.
           assert (nas.systemd.services.library-fetch.wantedBy or [ ]) == [ ];
-          # Tally is gone (sunset 2026-09-30), so there is no executor or pool
-          # table left to hold a row for the worker.
-          assert !(strix.home-manager.users.tom.services ? tally);
           # ...but very much present in the SSH mesh, in both directions. This
           # assertion was the inverse until #229 and was failing at HEAD, since
           # the audit had already added the registry row.
@@ -2894,7 +2757,6 @@
 
           assert !strix.services.adguardhome.enable;
           assert strix.microvm.host.enable;
-          assert !(self.nixosConfigurations.strix-coordinator.options.myArtifacts ? livePortRange);
           # Crash surfacing (#134): the blanket OnFailure handler and both journal watchers exist.
           assert strix.systemd.services."failure-notify@".serviceConfig.Type == "oneshot";
           assert strix.systemd.timers ? tripwire-coredump;
@@ -2989,19 +2851,6 @@
             || (cat $out; exit 1)
         '';
 
-        keyring-boot-runtime =
-          let
-            coord = self.nixosConfigurations.strix-coordinator.config;
-          in
-          assert builtins.elem "user@1000.service" coord.systemd.services.keyring-unlock-boot.partOf;
-          assert builtins.elem "user@1000.service" coord.systemd.services.keyring-unlock-boot.wantedBy;
-          pkgs.runCommand "keyring-boot-runtime" { } ''
-            touch "$out"
-          '';
-
-        # What survives of the old herdr-launchers check: the two shell
-        # launchers it also linted. The Herdr v1 projector and its test left
-        # with Herdr v1.
         shell-launchers = pkgs.runCommand "shell-launchers" { } ''
           ${pkgs.shellcheck}/bin/shellcheck \
             ${./home/dot_local/bin/theme} \

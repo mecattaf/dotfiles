@@ -68,7 +68,6 @@ in
     ./dsh.nix
     ./downloads-mirror.nix
     ./clipboard-history.nix
-    ./harness-records.nix
     ./herdr-core.nix
     ./nvim.nix
     ./paper.nix
@@ -274,6 +273,7 @@ in
       bubblewrap
       uv
     ]
+    ++ lib.optionals (osConfig.myFleet.has "compute") [ pkgs.call-diarize ]
     ++ lib.optionals isBrain [
       gitAiTools
       huggingface-cli
@@ -284,13 +284,6 @@ in
       music-acquire
       artifact-render
       artifact-deck
-      # Installed but not initialised (Starship retired 2026-12-03). Fish
-      # shells started before that change, in hc terminals that outlive a
-      # switch, source `starship init fish` and call this path at every
-      # prompt. Exit condition: drop it once no such shell is left, that is,
-      # `pgrep -af fish` on the NAS shows none started before the native-prompt
-      # switch (the 79 login shells of 2026-12-08 date from 26 Nov).
-      starship
     ]
     ++ lib.optionals isSeat [
       google-chrome

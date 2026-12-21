@@ -93,9 +93,6 @@ in
         StateDirectoryMode = "0700";
         NoNewPrivileges = true;
         UMask = "0077";
-        # The walk of ~ never competes with an interactive session for CPU
-        # (home/harness-records.nix). A floor the tick wakes is its own unit
-        # and keeps its own priority.
         Nice = 10;
         # Well past the tick lock's 60 s wait plus a wake (a --no-block
         # start returns at once), so systemd never kills a tick before it

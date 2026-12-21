@@ -49,15 +49,14 @@ in
         {
           assertion =
             config.myNas.homeDisk.enable
-            && config.myNas.homeDisk.layout == "shared-btrfs"
+            && config.fileSystems."/mnt/fast".device == pool
             && config.myNas.nixOnNvme.enable;
           message = "myNas.systemOffEmmc needs the shared 1TB pool that already carries /nix and /home.";
         }
       ];
 
       # Do NOT mkForce these: neededForBoot adds x-initrd.mount through the
-      # option merge, and mkForce would drop it (./home-disk.nix /mnt/fast,
-      # the 2026-10-25 19:10 hang).
+      # option merge, and mkForce would drop it.
       fileSystems."/var" = {
         device = pool;
         fsType = "btrfs";

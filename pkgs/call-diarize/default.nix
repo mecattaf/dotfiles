@@ -37,8 +37,6 @@ assert lib.all (
 let
   version = "2.0.0";
   callRecord = ../../home/dot_local/bin/call-record;
-  # What `call-record stop` hands a closed recording to since 2026-10-10 (Tally retired): tested here end to
-  # end against a fake systemd-run, because this package is the diarizer it starts.
   callDiarizeStart = ../../home/dot_local/bin/call-diarize-start;
   callDiarizeRemote = ../../home/dot_local/bin/call-diarize-remote;
   python = if includePythonReference then torchRocm.pythonModule else python313;
