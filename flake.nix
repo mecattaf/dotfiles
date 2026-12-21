@@ -611,7 +611,7 @@
         let
           amdAi = inputs.nix-amd-ai.packages.${system};
           strixAi = inputs.nix-strix-halo.packages.${system};
-          gufo = inputs.gufo.packages.${system}.default;
+          gufo = inputs.gufo.packages.${system}.release;
           gufoPkgs = inputs.gufo.inputs.nixpkgs.legacyPackages.${system};
           gufoWithExtension =
             args:

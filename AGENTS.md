@@ -20,11 +20,9 @@ published extensions do it, each in its own repository of Tom's and pinned here
 as a `flake = false` input: `call-diarization-gufo-extension` (NVIDIA Nemotron
 3.5 Transcribe, route `nemotron-3.5-transcribe`, the call default) and
 `vibevoice-asr-gufo-extension` (Microsoft VibeVoice-ASR, route `vibevoice-asr`,
-chosen only explicitly). Change extension code there, never here. Tom's
-direction is the latest Gufo, not an old engine kept for the extensions, so the
-`gufo` input follows current Gufo and carries no local patch. It is held at a
-revision of Gufo's main with extension API 0.3.111 until a release has that API
-or a newer one; never move it back to v0.42.0. `pkgs/gufo-with-extension.nix`
+chosen only explicitly). Change extension code there, never here. Use the latest stable
+Gufo release across all routes, with matching SDK and provider checks.
+`pkgs/gufo-with-extension.nix`
 loads one extension as a module into that unmodified Gufo. Only
 strix-coordinator opts into `services.gufo-nemotron-speech.enable` and
 `useForCalls`, behind the existing single-backend llama-swap supervisor; the

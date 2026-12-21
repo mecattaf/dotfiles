@@ -17,14 +17,10 @@ successful GPU execution do not substitute for diarization quality.
 
 ## Packages
 
-Both routes run the unmodified upstream Gufo binary, the same one every other
-route uses, at revision `1669d55ce5bafff8d06dbdddb46647b247c36bf8` of Gufo's
-main branch (extension API **0.3.111**). That revision is ahead of the latest
-release, v0.42.0: the timed speaker results and the provider sample rate that
-both extensions need were merged after it
-([#1869](https://github.com/gufo-org/gufo/pull/1869),
-[#1870](https://github.com/gufo-org/gufo/pull/1870)). No Gufo source is patched
-here any more.
+Both routes use the fleet's unmodified [Gufo v0.44.0](https://github.com/gufo-org/gufo/releases/tag/v0.44.0)
+release. Keep support for timed speaker results and the provider sample rate
+when advancing the engine. Prior fixture results apply to the revisions
+recorded in each report.
 
 `pkgs/gufo-with-extension.nix` lets Gufo build one extension as a loadable
 module and wraps the binary to load it, so a new Gufo revision recompiles two

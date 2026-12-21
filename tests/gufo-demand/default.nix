@@ -126,7 +126,7 @@ let
   ];
 in
 assert proxy.enable && proxy.port == 8731;
-assert fleetGufo.drvPath == inputs.gufo.packages.x86_64-linux.default.drvPath;
+assert fleetGufo.drvPath == inputs.gufo.packages.x86_64-linux.release.drvPath;
 assert builtins.all (model: usesFleetGufo (model.serve.gufoPackage or fleetGufo)) (
   builtins.attrValues productionModels
 );
@@ -172,7 +172,7 @@ assert embPackage.extension == inputs.qwen3-embedding-8b-gufo-extension;
 assert (providerOf embPackage "qwen3-embedding-8b").capability == "embeddings";
 assert !(builtins.elem embPackage c.environment.systemPackages);
 # The fleet runs upstream's own unmodified build.
-assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.default;
+assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 # The worker has no embedding route and no loan.
 assert !(worker.services.llama-swap.settings.models ? "qwen3-embedding-8b");
 assert !(builtins.elem "qwen3-embedding-8b-q8-gguf" worker.services.local-models.artifacts);
