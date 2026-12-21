@@ -11,7 +11,6 @@
   findutils,
   jq,
   python313,
-  python313Packages,
   uv,
   util-linux,
   utility-storage,
@@ -43,8 +42,8 @@ let
   callDiarizeStart = ../../home/dot_local/bin/call-diarize-start;
   callDiarizeRemote = ../../home/dot_local/bin/call-diarize-remote;
   python = if includePythonReference then torchRocm.pythonModule else python313;
-  pythonPackages = python313Packages;
-  sitePackages = pythonPackages.python.sitePackages;
+  pythonPackages = python.pkgs;
+  sitePackages = python.sitePackages;
 
   # Microsoft's streaming ASR implementation (init_streaming_state,
   # encode_speech, streaming_generate_step) at the commit the 2026-09-14
@@ -152,7 +151,7 @@ stdenvNoCC.mkDerivation {
     ffmpeg
     findutils
     jq
-    python313
+    python
     util-linux
     utility-storage
   ];
@@ -171,8 +170,8 @@ stdenvNoCC.mkDerivation {
       ${callRecord} \
       ${bash}/bin/bash \
       ${callDiarizeStart}
-    PYTHONPATH=$PWD ${python313}/bin/python -m unittest discover -s tests -v
-    ${python313}/bin/python -m compileall -q call_diarize
+    PYTHONPATH=$PWD ${python}/bin/python -m unittest discover -s tests -v
+    ${python}/bin/python -m compileall -q call_diarize
     ${lib.optionalString includePythonReference ''
       # The reference runtime must import upstream's streaming classes against the
       # pinned transformers, with exactly one huggingface-hub (no GPU needed).
