@@ -3432,9 +3432,9 @@
               export HF_HOME="$TMPDIR/huggingface"
               mkdir -p "$HOME" "$HF_HOME"
 
-              # Suppress the CLI's unrelated PyPI update probe. This marker is
-              # included in both manifests, so any additional cache write fails.
-              touch "$HF_HOME/.check_for_update_done"
+              # Only the metadata call belongs on the one-request mock Hub.
+              export HF_HUB_DISABLE_UPDATE_CHECK=1
+              export HF_HUB_DISABLE_TELEMETRY=1
               find "$HF_HOME" -mindepth 1 -printf '%P\t%y\t%s\n' \
                 | sort > "$TMPDIR/cache-before"
 

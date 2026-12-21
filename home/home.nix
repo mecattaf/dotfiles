@@ -305,7 +305,13 @@ in
       pythonForScripts
       yt-dlp
       aria2
-      ffmpeg-full
+      # Strix's AI overlay supplies llama-cpp 10063, whose CMake metadata
+      # cannot satisfy whisper-cpp 1.9.5. Keep the full FFmpeg feature set
+      # and its matching Whisper dependency together from the same base.
+      (if osConfig.myFleet.has "compute" then
+        inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
+      else
+        ffmpeg-full)
       bubblewrap
       uv
     ]
