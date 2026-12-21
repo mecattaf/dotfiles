@@ -1,21 +1,4 @@
-# Home Manager module for pods-linux (AirPods events and hands-free typing).
-# DRAFT, OFF BY DEFAULT. Adapted from pods-linux's nix/module.nix; see
-# docs/pods-linux.md.
-#
-# Speech input is OUT (Tom, 2026-09-30; AGENTS.md). Nothing here enables a
-# dictation service: services.pods-linux.enable defaults to false, no host
-# sets it, and the flake's dictation asserts are unchanged. Turning it on
-# needs Tom to lift that rule first.
-#
-# pods-linux is a private repository and is not a flake input. `package`
-# defaults to null and must be given when the service is enabled, so
-# evaluating this module never fetches pods-linux.
-#
-# Shaped after pods' own module, services.pods (superultrainc/pods
-# packaging/nix/home-manager.nix), so the two can sit side by side. pods is not
-# a flake input either and services.pods is not imported here; home/home.nix
-# imports this module only so its options exist, disabled. WirePlumber
-# settings are NixOS system options and are not part of this module.
+# Disabled on the seat. See docs/pods-linux.md before enabling speech input.
 {
   config,
   lib,
