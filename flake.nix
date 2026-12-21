@@ -637,17 +637,92 @@
 
       formatter.${system} = pkgs.nixfmt;
 
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [
-          inputs.agenix.packages.${system}.default # `agenix -e/-r`
-        ]
-        ++ (with pkgs; [
-          nixfmt
-          deadnix
-          statix
-          nil
-          git
-        ]);
+      devShells.${system} = {
+        default = pkgs.mkShell {
+          packages = [
+            inputs.agenix.packages.${system}.default # `agenix -e/-r`
+          ]
+          ++ (with pkgs; [
+            nixfmt
+            deadnix
+            statix
+            nil
+            git
+          ]);
+        };
+
+        # `nix develop .#npu`: OpenVINO for the Zenbook's Intel NPU
+        # (hosts/client/npu.nix, docs/client-npu.md). The Level Zero loader
+        # enables the NPU driver when its file is in LD_LIBRARY_PATH, so this
+        # shell reaches the NPU before the client activates the host module;
+        # checks.fleet-connectivity holds the driver to the client's own. Every
+        # package is on cache.nixos.org. nixpkgs installs none of OpenVINO's
+        # console scripts: `ovc` and `benchmark_app` are the wheel's two.
+        npu =
+          let
+            python = pkgs.python3.withPackages (
+              ps: with ps; [
+                openvino
+                openvino-genai
+                openvino-tokenizers
+                numpy
+                onnx
+                onnxruntime
+                onnxscript # torch.onnx.export
+                torch
+                torchaudio
+                transformers
+                soundfile
+              ]
+            );
+            entryPoint =
+              name: module:
+              pkgs.writeShellScriptBin name ''
+                exec ${python}/bin/python -c 'import sys; from ${module} import main; sys.argv[0] = "${name}"; sys.exit(main())' "$@"
+              '';
+          in
+          pkgs.mkShell {
+            packages = [
+              python
+              (entryPoint "ovc" "openvino.tools.ovc.main")
+              (entryPoint "benchmark_app" "openvino.tools.benchmark.main")
+              pkgs.openvino.out # ov-compile_tool, ov-protopipe, ov-single-image-test
+              pkgs.intel-npu-driver.validation # npu-umd-test, npu-kmd-test
+              (pkgs.callPackage ./pkgs/npu-check { })
+            ];
+            shellHook = ''
+              export LD_LIBRARY_PATH=${pkgs.intel-npu-driver}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+            '';
+          };
+
+        # `nix develop .#npu-wheels`: upstream wheels for what nixpkgs lacks at
+        # this pin (nncf, optimum-intel), in a uv venv on a pinned interpreter:
+        # Python 3.13, because coremltools publishes no 3.14 wheel. A wheel's
+        # native code finds libstdc++, zlib, the Level Zero loader and OpenCL
+        # through LD_LIBRARY_PATH. That path would also reach every other
+        # program started from the `npu` shell, hence a second shell.
+        npu-wheels = pkgs.mkShell {
+          packages = [
+            pkgs.python313
+            pkgs.uv
+          ];
+          env = {
+            UV_PYTHON = pkgs.python313.interpreter;
+            UV_NO_MANAGED_PYTHON = "1";
+            UV_TORCH_BACKEND = "cpu";
+          };
+          shellHook = ''
+            export LD_LIBRARY_PATH=${
+              nixpkgs.lib.makeLibraryPath [
+                pkgs.stdenv.cc.cc.lib
+                pkgs.zlib
+                pkgs.level-zero
+                pkgs.ocl-icd
+                pkgs.intel-npu-driver
+              ]
+            }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+          '';
+        };
       };
 
       # PS4 checks that compile a PS4 kernel. They are outside `checks` on
@@ -2775,8 +2850,9 @@
           # the user-space driver where the Level Zero loader looks.
           # linux-firmware stays first in hardware.firmware, where the first
           # package wins a file name, so the kernel's NPU firmware does not
-          # change. The compute runtime is OpenVINO's GPU baseline. No other
-          # host opts in.
+          # change. The compute runtime is OpenVINO's GPU baseline. The `npu`
+          # dev shell must load the driver the client installs. No other host
+          # opts in.
           assert client.hardware.cpu.intel.npu.enable;
           assert builtins.elem clientPkgs.intel-npu-driver client.hardware.graphics.extraPackages;
           assert builtins.elem clientPkgs.intel-compute-runtime client.hardware.graphics.extraPackages;
@@ -2784,6 +2860,9 @@
             builtins.head (
               builtins.concatLists self.nixosConfigurations.client.options.hardware.firmware.definitions
             ) == clientPkgs.linux-firmware;
+          assert nixpkgs.lib.hasInfix
+            "${builtins.unsafeDiscardStringContext clientPkgs.intel-npu-driver.outPath}/lib"
+            self.devShells.${system}.npu.shellHook;
           assert !strix.hardware.cpu.intel.npu.enable;
           assert !strixWorker.hardware.cpu.intel.npu.enable;
           assert !nas.hardware.cpu.intel.npu.enable;
