@@ -171,7 +171,7 @@ function M.setup()
   M.configured = true
   -- A crash/reboot is distinct from a normal detach: offer the old checkpoint
   -- before any new idle checkpoint can replace its index. Nothing writes to
-  -- the original files, and recovered buffers cannot be saved accidentally.
+  -- the original files, and recovered buffers are protected against unintended writes.
   if vim.fn.filereadable(state .. '/recovery.json') == 1 then
     local ok, count = pcall(M.recover)
     if not ok then

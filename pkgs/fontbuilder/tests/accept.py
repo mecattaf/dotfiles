@@ -107,7 +107,7 @@ DY_LO, DY_HI = -160, 100         # measured -149..+93 across the 12 faces
 LIG_CENTRE_TOL = 8
 CROSS_TOL = 70                   # spec 5 / A10 "cross-ligature consistency"
 # A10 "the patcher changed 0 of 136 lig outlines".  The defect it guards is the
-# patcher UNDOING the shear horizontally - measured before the lsb fix at
+# patcher undoing the shear along the x-axis - measured before the lsb fix at
 # 136/136 translated by up to 120 units.  +-1 unit of coordinate rounding IS
 # measured on the Roman faces (59 of 136 on Regular, dx = -1, dy = 0, lsb and
 # advance unchanged) and is not that defect, so the pin is a 1-unit tolerance,

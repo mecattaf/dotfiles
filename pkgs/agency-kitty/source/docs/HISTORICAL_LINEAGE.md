@@ -145,7 +145,7 @@ and `kitty-agent-concept-continued.md`.
 May 30 has actual preserved runtime evidence. The later correction in
 `may31/noon-verdict.md` Appendix A records stock `kitten ssh`, Kitty 0.47.1,
 loopback transport tests and a real Sodimo/Tailscale disconnect/reconnect with
-the same holder and pi processes surviving. The corrected final tally is 20
+the same holder and pi processes surviving. The corrected total is 20
 fresh passes, zero failures and zero skips. One earlier “pass” was a real test
 bug: a grep matched the configuration's echoed marker despite live SSH
 exit 255. It was caught, retained as a masked-pass artifact, and replaced by a

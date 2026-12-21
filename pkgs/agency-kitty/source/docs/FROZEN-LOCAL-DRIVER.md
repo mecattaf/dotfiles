@@ -19,7 +19,7 @@ the Kitty executable, not a standalone Python interpreter.
 
 ## Observation and workload
 
-- The admitted Kitty C parser incrementally consumes every output chunk. It
+- The admitted Kitty C parser consumes each output chunk as it arrives. It
   locates the actual visible `READY` cells, including wide-character prefixes,
   then observes that same cell change between `Q` and `X`. An ANSI `CSI X`
   control, title/hyperlink payload or unrelated cell cannot satisfy an echo.

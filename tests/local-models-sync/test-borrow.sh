@@ -44,7 +44,7 @@ write_manifest() {
     "$id" "$name" "$bytes" "$oid" >"$LOCAL_MODELS_MANIFEST"
 }
 
-# Borrowing cannot happen accidentally: an explicit mode is mandatory.
+# Borrowing requires an explicit mode.
 expect_status 2 "$work/no-mode.out" "$borrow"
 expect_status 2 "$work/extra-arg.out" "$borrow" --dry-run surprise
 test ! -e "$LOCAL_MODELS_ROOT/alpha/model.gguf" || fail "implicit invocation copied a file"

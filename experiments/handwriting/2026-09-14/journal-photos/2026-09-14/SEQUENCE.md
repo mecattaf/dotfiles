@@ -8,7 +8,7 @@ The deliberate overlaps identify **12 physical notebook pages**. Numbered list c
 
 | Output | Captures | Main content / overlap evidence |
 |---|---|---|
-| page1.md | 01 | Paper cleanup, system utilization, Tally report card. Written `06/09/26`. Earlier writing is cropped above the supplied photograph. |
+| page1.md | 01 | Paper cleanup, system utilization, utilization report card. Written `06/09/26`. Earlier writing is cropped above the supplied photograph. |
 | page2.md | 02 | Factory-floor experiment, benchmarks and Bayesian testing. Separate page. |
 | page3.md | 03 | `~/today`, project notes and triage. Separate page. |
 | page4.md | 04 + 05 | Workstream sweep, then project list 1–14. Bracketed `P.21 of pdf Thomas…` line overlaps. Date literally `09.11.26`, with `911` above; no automatic date-format interpretation. |

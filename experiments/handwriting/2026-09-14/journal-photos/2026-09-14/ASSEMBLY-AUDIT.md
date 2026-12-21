@@ -12,7 +12,7 @@ All12 notebook page bodies match their expected source stitches **exactly after 
 |---|---|---|
 |1|01|Exact transcription; added notice correctly identifies unavailable earlier writing.|
 |2|02|Exact transcription.|
-|3|03|Exact transcription; Notes arrow and Tally→Kitty correction retained.|
+|3|03|Exact transcription; Notes arrow and correction to Kitty retained.|
 |4|04+05|Capture04's cut bracket line replaced with05's complete bracket line; surrounding prose and list1–14 retained once.|
 |5|06|Exact transcription; list15–29, margin fragment and annotation arrow retained.|
 |6|07+08|07 items30–36 retained;08 supplies complete37–49. Cropped37 tail and partial boxed note replaced with complete versions. nick-iconiq intentionally normalized from local context.|
@@ -30,13 +30,13 @@ Programmatic numbering checks pass:
 - Nine inline `[unclear: ...]` spans remain. Three former uncertain name spans became canonical names with original readings and source evidence recorded in `~/sept14-notepad/RESOLVED.md`. The frozen references retain all original markers.
 - No text changes beyond the3 documented substitutions, duplicate paragraphs or missing paragraphs were found relative to reviewed references.
 
-Photo verification covered all five overlap joins:04/05 and07/08 were independently inspected in earlier reading/review, and09/10,11/12,15/16 were re-inspected as paired photo crops for this audit. Captures14 and17 were also visually checked in full. This confirms that the documented repeated material is true photographic overlap, not coincidentally similar prose. The audit does not claim writer confirmation of uncertain words or re-OCR every character anew.
+Photo verification covered all five overlap joins:04/05 and07/08 were independently inspected in earlier reading/review, and09/10,11/12,15/16 were re-inspected as paired photo crops for this audit. Captures14 and17 were also visually checked in full. This confirms that the documented repeated material is overlap between photographs. The audit does not claim writer confirmation of uncertain words or re-OCR every character anew.
 
 ## Rendering findings
 
 ### A1 — resolved: page4 automatic ordered-list renumbering
 
-The original source began `1. Tally ... + 2. Minimal ...`, then the next Markdown list item begins `3. “dotfiles ingest flow”`. CommonMark ordered lists use the first marker as their start value and then count consecutive list items. The rendered second item will therefore be labeled2, although its source label is3. The final source item14 will display13. This matters because later notebook entries refer to original item numbers.
+The source combines items 1 and 2 on one line. The next Markdown list item begins `3. “dotfiles ingest flow”`. CommonMark ordered lists use the first marker as their start value and then count consecutive list items. The rendered second item will therefore be labeled2, although its source label is3. The final source item14 will display13. This matters because later notebook entries refer to original item numbers.
 
 Implemented and verified: every line-initial numbered label in final pages uses an escaped period, for example `1\.` and `3\.`. Inline `+ 2.` remains exactly where written. There are no unescaped line-initial ordered labels. No wording or numeric values changed.
 
