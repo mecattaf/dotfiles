@@ -215,7 +215,8 @@ in
     # PyTorch/Triton JIT code needs executable mappings. The proxy otherwise
     # keeps its existing dynamic user, read-only model paths and GPU groups.
     systemd.services.llama-swap = lib.mkIf cfg.demand.enable {
-      environment.LLAMA_CACHE = "/var/cache/llama-swap";
+      # Keep D3 JIT artifacts separate from the native Hugging Face cache.
+      environment.D3_CACHE_ROOT = "/var/cache/llama-swap/d3-decision";
       serviceConfig = {
         MemoryDenyWriteExecute = lib.mkForce false;
         # DynamicUser + ProtectSystem=strict need an explicitly writable,
