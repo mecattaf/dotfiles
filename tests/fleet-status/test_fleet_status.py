@@ -165,7 +165,7 @@ class Collector(unittest.TestCase):
         # An empty PATH makes the sandbox's "no systemd here" true on any box
         # the suite runs on, including a live strix.
         (tmp / "bin").mkdir()
-        env = dict(os.environ, PATH=str(tmp / "bin"), FLEET_STATUS_TOM_BIN_DIR=str(tmp / "bin"), FLEET_STATUS_PROFILE=str(tmp / "profile.json"), FLEET_STATUS_MARKER_DIR=str(tmp / "markers"))
+        env = dict(os.environ, PATH=str(tmp / "bin"), FLEET_STATUS_PROFILE=str(tmp / "profile.json"), FLEET_STATUS_MARKER_DIR=str(tmp / "markers"))
         (tmp / "markers").mkdir()
         (tmp / "markers" / "coredump").write_text("2026-09-10 12:29 — 1 new coredump(s)\n")
         (tmp / "markers" / ".failure-marker-reconcile.lock").write_text("")
@@ -193,15 +193,15 @@ class Collector(unittest.TestCase):
         self.assertEqual([m["name"] for m in s["failure_markers"]["markers"]["value"]], ["coredump"])
 
     def test_missing_tools_grade_unknown_never_empty(self):
-        rep = self.run_collect({"name": "strix-desk", "user_manager": True, "roles": ["runs", "attention", "gufo"], "gufo_port": 1, "mounts": []})
+        rep = self.run_collect({"name": "strix-compute", "user_manager": True, "roles": ["gufo"], "gufo_port": 1, "mounts": []})
         self.assertEqual(fs.validate_node_report(rep), [])
         s = rep["sections"]
         # The sandbox has no systemd: every systemd-backed fact must be unknown.
-        for sec, name in (("systemd", "failed_units"), ("user_manager", "failed_units"), ("timers", "system"), ("events", "unit_failures"), ("inference", "health"), ("runs", "kernel_unit"), ("attention", "agents")):
+        for sec, name in (("systemd", "failed_units"), ("user_manager", "failed_units"), ("timers", "system"), ("events", "unit_failures"), ("inference", "health")):
             self.assertEqual(s[sec][name]["grade"], "unknown", f"{sec}.{name}: {s[sec][name]}")
             self.assertIsNone(s[sec][name]["value"])
-        self.assertEqual(s["updates"]["status"]["grade"], "unknown")
-        self.assertIn("#354", s["updates"]["status"]["reason"])
+        for sec, name in (("runs", "tally"), ("attention", "herdr"), ("updates", "status"), ("events", "update_adopt")):
+            self.assertEqual(s[sec][name]["grade"], "missing-by-design")
         self.assertEqual(s["pressure"]["memory"]["grade"], "measured")
 
     def test_validator_rejects_zero_dressed_as_unknown(self):
@@ -216,7 +216,7 @@ class RenderAndFolds(unittest.TestCase):
     """Verifier regressions (2026-09-13)."""
 
     def node(self, report):
-        return {"name": "A", "profile": "strix-desk", "target": "root@A", "reachability": "reachable", "latency_ms": 5, "report": report}
+        return {"name": "A", "profile": "strix-compute", "target": "root@A", "reachability": "reachable", "latency_ms": 5, "report": report}
 
     def test_collapsed_section_renders_unknown_instead_of_crashing(self):
         rep = healthy_report()
@@ -233,18 +233,18 @@ class RenderAndFolds(unittest.TestCase):
         self.assertNotIn("coredumps 0", text)
         self.assertIn("load unknown", text)
 
-    def test_lease_release_closes_a_grant(self):
-        rows = [
-            {"seq": 1, "payload": {"kind": "lease_grant", "lease": "lease:a"}},
-            {"seq": 2, "payload": {"kind": "lease_grant", "lease": "lease:b"}},
-            {"seq": 3, "payload": {"kind": "lease_debit", "lease": "lease:a"}},
-            {"seq": 4, "payload": {"kind": "lease_release", "lease": "lease:a"}},
-            {"seq": 5, "payload": {"kind": "admission_transition", "seat": "gpu-strix"}},
-        ]
-        ids, last = fs.open_leases([json.dumps(r) for r in rows] + ["not json"])
-        self.assertEqual((ids, last), (["lease:b"], 5))
+    def test_profile_can_differ_before_a_switch(self):
+        rep = healthy_report()
+        nix = rep["sections"]["nix"]
+        nix["generation"]["value"]["is_current"] = False
+        nix["pending_reboot"]["value"] = {"pending": False, "differs": []}
+        rep["sections"]["updates"]["status"] = fs.by_design("fleet profile", "retired")
+        text = "\n".join(fs.render_node(self.node(rep), color=False))
+        self.assertIn("profile gen 12 differs from running", text)
+        self.assertNotIn("PENDING REBOOT", text)
+        self.assertNotIn("updates   unknown", text)
 
-    def test_update_adopt_status_shape_renders(self):
+    def test_historical_update_status_renders(self):
         rep = healthy_report()
         status = {
             "state": "pending-reboot",
@@ -260,13 +260,6 @@ class RenderAndFolds(unittest.TestCase):
         self.assertIn("candidate 1dc4860e0000", text)
         self.assertIn("lkg ffff0000-nixos-system-wo", text)
         self.assertIn("refused busy", text)
-
-
-class HerdrAccounting(unittest.TestCase):
-    def test_tree_rss_counts_descendants_only_of_the_pane(self):
-        table = {1: (0, 100, 0), 10: (1, 5, 0), 11: (10, 7, 0), 12: (11, 11, 0), 20: (1, 1000, 0)}
-        self.assertEqual(fs.tree_rss(10, table), (23, 3))
-        self.assertEqual(fs.tree_rss(20, table), (1000, 1))
 
 
 if __name__ == "__main__":

@@ -37,23 +37,19 @@ All thirteen sections are always present and non-empty. The collector has a
 |---|---|---|
 | identity | hostname, profile, boot_id, uptime_s | /proc, /etc/fleet-status/profile.json |
 | nix | current, booted, generation{number,link,is_current}, version, revision, pending_reboot{pending,differs} | /run/{current,booted}-system, /nix/var/nix/profiles/system, nixos-version --json |
-| updates | status (verbatim `update-adopt status --json`) | #354; unknown until that verb is enrolled on the host |
+| updates | status | Retired update-adopt field. New reports mark it missing-by-design. |
 | systemd | system_state, failed_units[] | systemctl |
 | user_manager | state, failed_units[] | `systemctl --user` as tom; missing-by-design on profiles without Home Manager |
 | failure_markers | markers[{name, summary, mtime}] | /var/lib/failure-markers (modules/failure-surfacing.nix) |
 | pressure | memory{total,available,swap_total,swap_used}, psi{memory_some,…}, load[3], top_cgroups[5] | /proc/meminfo, /proc/pressure, cgroupfs |
 | storage | mounts[{mountpoint, mounted, on_demand, fstype, size, avail, use_pct}] | findmnt, checked against the host's declared `fileSystems` |
 | timers | system, user: {timers, non_success[{unit,result,active}]} | list-timers joined with each triggered unit's Result |
-| events | coredumps, unit_failures, oom_kills, update_adopt: [{at, message, …}] ≤ 50 each, last 6 h | journalctl field matches only |
+| events | coredumps, unit_failures, oom_kills: [{at, message, …}] ≤ 50 each, last 6 h | journalctl field matches only |
 | inference | Strix: gufo_units, health, models. An empty running list means the model is sleeping, not a failed server. Other hosts serve no model by design | systemd, llama-swap `/running` and `/v1/models` on loopback |
-| runs | strix: kernel_unit, kernel_leases{open_lease_ids, ledger, last_seq}, daemon_unit, daemon_running_jobs{job_ids}, daemon_pools | tally-kernel (system unit plus its ledger), tally-daemon (user unit plus `tally query`) |
-| attention | strix: agents{by_status, agents[]}, server{main_pid, server_rss, cgroup_memory_current, cgroup_anon}, panes{count, panes[{pane_id, agent, status, age_s, tree_rss, tree_procs}]} | `herdr agent list`, `herdr pane list`, `herdr pane process-info`, /proc |
+| runs | tally | Retired, missing-by-design |
+| attention | herdr | Retired, missing-by-design |
 
-Only IDs, states and counts cross the Tally and Herdr seams. No lake rows,
-transcripts or pane contents appear here. `server_rss` is the Herdr server
-process alone. `cgroup_memory_current` is herdr.service's cgroup, which also
-holds every pane's descendants and their page cache. The two numbers are never
-added together or swapped for each other (#357).
+The profile generation can differ from the running system before a switch. It does not identify the EFI boot target. The reboot comparison uses the running and booted kernel, modules and initrd. The legacy event field `update_adopt` is missing-by-design.
 
 ## Fleet snapshot (`fleet-status --json`)
 
