@@ -35,9 +35,9 @@ genuinely differ: 3.5.1 ships more icons, so every packaged codepoint count is h
 PostScript name.
 
 Background: [`docs/fonts/README.md`](../../docs/fonts/README.md) for what is installed,
-[`docs/fonts/anthropic-suite.md`](../../docs/fonts/anthropic-suite.md) for every
+[archived anthropic suite](https://github.com/mecattaf/dotfiles/blob/2bbdefe4dcedd80ec36b298144d45bfe16af4f4c/docs/fonts/anthropic-suite.md) for every
 measurement behind these stages,
-[`docs/fonts/nas-and-bootstrap.md`](../../docs/fonts/nas-and-bootstrap.md) for packaging
+[archived nas and bootstrap](https://github.com/mecattaf/dotfiles/blob/2bbdefe4dcedd80ec36b298144d45bfe16af4f4c/docs/fonts/nas-and-bootstrap.md) for packaging
 and deployment.
 
 ## 1. What it makes
@@ -201,7 +201,7 @@ divergent copies of the shared library and pinned different epochs and different
 derivations, so the same face existed in two versions 35,784 bytes apart. Every per-face
 digest from that era is void. The authoritative digests are the ones this unified press
 prints, recorded in `manifest.json`, `SHA256SUMS` and
-[`docs/fonts/anthropic-suite.md`](../../docs/fonts/anthropic-suite.md) section 10.
+[archived anthropic suite](https://github.com/mecattaf/dotfiles/blob/2bbdefe4dcedd80ec36b298144d45bfe16af4f4c/docs/fonts/anthropic-suite.md) section 10.
 
 ## 5. Licence
 

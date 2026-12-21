@@ -11,7 +11,7 @@ matching model formats. The comparison also uses separately pinned VibeVoice
 environments under `~/tts-audition-20260914/`. See that directory's `REPORT.md`,
 `listening.html`, `vibevoice-cpp/README.md` and `vibevoice-asr/RESULTS.md` for
 measured results, setup receipts and current limitations. The final synthesis is
-also tracked in `docs/speech-evaluation-2026-09-14.md`. On the Zenbook, open
+also tracked in [the evaluation record](https://github.com/mecattaf/dotfiles/blob/2bbdefe4dcedd80ec36b298144d45bfe16af4f4c/docs/speech-evaluation-2026-09-14.md). On the Zenbook, open
 `~/Downloads/speech-review-20260914/listening.html` for the self-contained
 comparison table and playable recordings.
 

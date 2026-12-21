@@ -6,7 +6,7 @@
 # includes; home/theme.nix writes every fragment for every theme under
 # ~/.config/themes/<name>/ and the RAW config files join theirs through the
 # app's own include of ~/.config/theme/<fragment>, a symlink ~/.local/bin/theme
-# flips at runtime. Design: docs/theme-switcher-2026-09-17.md.
+# flips at runtime. Design: docs/client-domicile.md.
 #
 # Pure: `{ lib }` only, so a preview can be rendered with a bare `nix eval`
 # before any switch (see the doc's "Testing before a switch").

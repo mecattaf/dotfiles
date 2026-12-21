@@ -4,7 +4,7 @@
   pkgs,
   ...
 }:
-# Theme switcher — the Nix half (2026-09-17, docs/theme-switcher-2026-09-17.md).
+# Theme switcher — the Nix half (2026-09-17, docs/client-domicile.md).
 #
 # Every theme's color fragments are written under ~/.config/themes/<name>/ in
 # one generation (store-managed, re-emitted on switch). The RAW config files

@@ -325,11 +325,6 @@
         }).config;
 
       localModelCatalog = import ./lib/local-models.nix { lib = nixpkgs.lib; };
-      # The flake-level model-store binding is gone (2026-08-28, with the
-      # #242 corpse removal): lib/model-store.nix still exists and is imported
-      # where it is consumed — modules/local-models.nix and hosts/nas/models.nix
-      # — but the flake itself no longer projects a package set from it, because
-      # the 2026-08-21 "weights leave nix" ruling means there isn't one.
 
       # Single host-wiring point; roles keep desktop modules off headless hosts.
       mkHost =
@@ -399,10 +394,19 @@
       };
     in
     {
-      # Evaluation-only metadata surface for deterministic local-AI workflows.
-      # This serializes the accepted catalog without independently changing the
-      # explicit per-host deployment/artifact allowlists.
       lib.localModelCatalog = localModelCatalog;
+      lib.modelGallery =
+        let
+          services = self.nixosConfigurations.strix-coordinator.config.services;
+        in
+        {
+          artifacts = builtins.mapAttrs (id: artifact: {
+            inherit (artifact) kind;
+            bytes = builtins.foldl' (sum: file: sum + file.bytes) 0 artifact.source.files;
+            selected = builtins.elem id services.local-models.artifacts;
+          }) localModelCatalog.artifacts;
+          routes = builtins.attrNames services.llama-swap.settings.models;
+        };
 
       # Expose the reviewed list to fleet tooling.
       lib.rollingInputOverrides = rollingInputOverrides;

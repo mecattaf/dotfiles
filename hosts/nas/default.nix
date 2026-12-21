@@ -113,7 +113,7 @@
   # same day; the 4TB holds music, photos, videos, Documents and the model
   # Library only.
   myNas.snapshots.enable = false;
-  # Step 4d of docs/nas/system-off-emmc.md: the eMMC holds only /etc, /root
+  # After the boot migration, the eMMC holds only /etc, /root
   # and the host identity since the 2026-11-25 reclaim.
   myNas.storageAlerts.rootThreshold = 25;
   # ws5 Attic (the fleet binary cache) is retired (Tom, 2026-11-25: "attic
