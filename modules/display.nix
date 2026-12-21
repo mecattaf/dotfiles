@@ -14,17 +14,21 @@
 
   config = lib.mkIf config.myDisplay.enable {
     boot.plymouth.enable = true;
-    services.greetd = {
-      enable = true;
-      settings.default_session = {
-        command = "${pkgs.greetd}/bin/agreety --cmd ${config.programs.domicilePhysical.sessionPackage}/bin/domicile-physical-session";
-        user = "greeter";
+    services.greetd =
+      let
+        session = "${config.programs.domicilePhysical.sessionPackage}/bin/domicile-physical-session";
+      in
+      {
+        enable = true;
+        settings.default_session = {
+          command = "${pkgs.greetd}/bin/agreety --cmd ${session}";
+          user = "greeter";
+        };
+        settings.initial_session = {
+          command = session;
+          user = "tom";
+        };
       };
-      settings.initial_session = {
-        command = "${config.programs.domicilePhysical.sessionPackage}/bin/domicile-physical-session";
-        user = "tom";
-      };
-    };
     security.pam.services.greetd.enableGnomeKeyring = true;
 
     security.rtkit.enable = true;

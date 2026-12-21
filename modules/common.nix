@@ -164,7 +164,6 @@
   # Local recovery must work even when the greeter fails.
   services.getty.autologinUser = lib.mkDefault "tom";
 
-  security.polkit.enable = true;
   services.avahi = {
     enable = true;
     nssmdns4 = true;

@@ -52,6 +52,10 @@ assert
 assert s.networking.networkmanager.ensureProfiles.profiles.lan.ipv4.address1 == "10.42.0.2/24";
 assert s.networking.networkmanager.ensureProfiles.profiles.lan.ipv4.gateway == "10.42.0.3";
 assert builtins.elem "mt7925e" s.boot.blacklistedKernelModules;
+assert builtins.all (host: host.hardware.graphics.enable && host.systemd.defaultUnit == "multi-user.target") [
+  s
+  w
+];
 assert !s.myDisplay.enable && !s.services.greetd.enable;
 assert s.services.tailscale.enable;
 assert builtins.elem "--accept-dns=false" s.services.tailscale.extraSetFlags;
