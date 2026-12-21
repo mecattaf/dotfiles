@@ -9,6 +9,7 @@ Read the matching row. Open the linked code for exact options and check names. F
 | Change disks, mounts or backups | [NAS storage](nas/system-off-emmc.md) |
 | Debug a terminal, SSH attachment or editor | [Herdr and Kitty](herdr-core.md) |
 | Change the Zenbook shell, input, appearance or audio | [Domicile and Imagine](client-domicile.md) · [Fonts](fonts/README.md) |
+| Run a model on the Zenbook's Intel NPU | [Toolchain and check](client-npu.md) |
 | Configure accounts, plugins, credentials or billing | [Provider access](free-lanes.md) · [Capacity check](local-ai/claude-capacity.md) |
 | Schedule an agent or inspect a missed occurrence | [Heartbeat and floor](scheduled.md) |
 | Inspect the gallery, serve a model or change weights | [Gufo and routing](gufo-demand.md) · [Model storage](nas/model-archive.md) |
