@@ -28,8 +28,6 @@ in
       message = "The Strix compute profile requires the compute role.";
     }
   ];
-  myDisplay.enable = false;
-  hardware.bluetooth.enable = lib.mkForce false;
   mySecrets.enable = lib.mkDefault false;
   services.qwen-tts.enable = true;
   services.utilityModel.enable = true;

@@ -500,6 +500,20 @@
           };
         in
         {
+          domicile-test = pkgs.buildEnv {
+            name = "domicile-test";
+            paths = [
+              self.nixosConfigurations.client.config.programs.domicile.package
+              pkgs.kitty
+              pkgs.wl-clipboard
+              pkgs.dbus
+            ];
+            pathsToLink = [
+              "/bin"
+              "/libexec/domicile/shells"
+            ];
+          };
+
           # Flake-level builds: the same derivations the hosts on the main
           # nixpkgs pin install. `utility-model` is the strix hosts' build;
           # the NAS installs one of its own as well.
@@ -1246,14 +1260,8 @@
 
             clientHome = self.nixosConfigurations.client.config.home-manager.users.tom;
             cfgOf = h: self.nixosConfigurations.${h}.config;
-            # Every host whose seat this block adjudicates — named, not
-            # discovered, so a fifth host added tomorrow (a seat by default,
-            # modules/display.nix) is either listed here on purpose or its
-            # absence is visible at eval. The list is the roll call, not a
-            # claim that all four have displays: what is asserted per host is
-            # the equality greetd == Domicile == myDisplay, plus the three
-            # topology facts below that never flip.
-            displayHosts = [
+            # All Home Manager hosts, including the headless ones.
+            homeHosts = [
               "strix-coordinator"
               "strix-worker"
               "client"
@@ -1291,7 +1299,7 @@
             && !(hm.xdg.configFile ? "herdr/desktop-client.toml")
             && !(hm.home.sessionVariables ? HERDR_PROJECTOR_TARGET)
             && !((cfgOf h).systemd.services ? herdr-web-ui-serve)
-          ) displayHosts;
+          ) homeHosts;
           assert !(inputs ? herdr);
           # The seats oracle's peer cache outlives the seat feeder that used to
           # write it (home/harness-records.nix).
@@ -1339,7 +1347,7 @@
           # The shared browser desktop and chrome-stream left strix-coordinator
           # on 2026-10-31 (#651): no host declares the browser-desktop user
           # service, and Google Chrome lives on the seat (client) only.
-          assert builtins.all (h: !((cfgOf h).systemd.user.services ? browser-desktop)) displayHosts;
+          assert builtins.all (h: !((cfgOf h).systemd.user.services ? browser-desktop)) homeHosts;
           assert builtins.all
             (
               h:
@@ -1363,7 +1371,20 @@
               c = cfgOf h;
               hm = c.home-manager.users.tom;
             in
-            c.services.greetd.enable == c.myDisplay.enable
+            c.myDisplay.enable == (h == "client")
+            && c.services.greetd.enable == c.myDisplay.enable
+            && c.xdg.portal.enable == c.myDisplay.enable
+            && c.services.pipewire.enable == c.myDisplay.enable
+            && c.services.pipewire.pulse.enable == c.myDisplay.enable
+            && c.security.rtkit.enable == c.myDisplay.enable
+            && c.services.gvfs.enable == c.myDisplay.enable
+            && c.services.fprintd.enable == c.myDisplay.enable
+            && c.hardware.bluetooth.enable == c.myDisplay.enable
+            && c.programs.dconf.enable == c.myDisplay.enable
+            && c.boot.plymouth.enable == c.myDisplay.enable
+            && hm.gtk.enable == c.myDisplay.enable
+            && c.services.gnome.gnome-keyring.enable == (c.systemd.services ? keyring-unlock-boot)
+            && (c.services.pipewire.wireplumber.extraConfig ? "51-client-default-source") == c.myDisplay.enable
             && (c.programs.domicile.enable or false) == c.myDisplay.enable
             && !c.programs.sway.enable
             && !c.programs.niri.enable
@@ -1404,7 +1425,7 @@
               !c.myDisplay.enable
               || nixpkgs.lib.hasInfix "/bin/domicile-physical-session" c.services.greetd.settings.initial_session.command
             )
-          ) displayHosts;
+          ) homeHosts;
           assert (cfgOf "client").myDisplay.enable;
           assert (cfgOf "client").systemd.services.greetd.restartIfChanged == false;
           # #734: Domicile runs in a user-class logind session after boot, a

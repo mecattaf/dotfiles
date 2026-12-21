@@ -60,7 +60,7 @@
 # hosts/zenbook-duo/hardware.nix merged with 77eac406^'s host module; each
 # omission is recorded where it would have gone.
 {
-  # Domicile desktop (myDisplay.enable defaults to true); hardware
+  # Domicile desktop (the seat role enables myDisplay); hardware
   # stays host-specific.
 
   imports = [

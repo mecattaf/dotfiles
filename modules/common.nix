@@ -13,7 +13,7 @@
     ./fleet-transport.nix
     ./browser-trust.nix
     ./headless.nix # opt-in appliance profile without home-manager or desktop
-    ./display.nix # myDisplay.enable — does a human sit at this box (default true); .session picks the compositor
+    ./display.nix
     ./mesh.nix # SSH mesh trust (known_hosts + authorized_keys)
     ./secrets.nix # agenix secret delivery (gated by mySecrets.enable, default off)
     ./herdr-core.nix # the hc core's terminfo on the brain
@@ -53,7 +53,6 @@
   # 2026-10-28: "cap nbr of saved versions on every machine to 3.").
   boot.loader.systemd-boot.configurationLimit = lib.mkDefault 3;
   boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
-  boot.plymouth.enable = true;
   # Many long-lived per-user watchers (persistent terminal sessions, file
   # watchers, dev tooling) exhaust the default 128 inotify instances; raise it.
   boot.kernel.sysctl."fs.inotify.max_user_instances" = 512;
@@ -162,75 +161,9 @@
   # path at all.
   security.sudo.wheelNeedsPassword = false;
 
-  # The physical seat starts Domicile; headless hosts have no greeter.
-  services.greetd =
-    let
-      sessionCommand =
-        if config.programs.domicile.enable or false then
-          "${config.programs.domicilePhysical.sessionPackage}/bin/domicile-physical-session"
-        else
-          "${pkgs.bash}/bin/bash -l";
-    in
-    {
-      enable = config.myDisplay.enable;
-      # NB: do NOT wrap these session blocks in lib.mkDefault — greetd's freeform TOML
-      # settings replace (not deep-merge) the attrset, and a whole-attrset mkDefault
-      # loses the command, producing "default_session contains no command" (jul5).
-      settings.default_session = {
-        command = "${pkgs.greetd}/bin/agreety --cmd ${sessionCommand}";
-        user = "greeter";
-      };
-      # Autologin tom → the seat's compositor at boot on every display host
-      # (myDisplay.enable, modules/display.nix). tom is a locked/key-only account:
-      # passwordless login + passwordless sudo (wheelNeedsPassword=false) means no
-      # password is ever prompted. The out-of-store config checkout is guaranteed
-      # present before this runs by ./dotfiles-bootstrap.nix (ordered before greetd).
-      #
-      # NB: there is NO usable interactive fallback — default_session (agreety) prompts
-      # for a password tom does not have, so it cannot log him in. Real recovery if this
-      # session fails is the VT2-6 getty autologin below (Ctrl+Alt+F2) or a reboot.
-      settings.initial_session = {
-        command = sessionCommand;
-        user = "tom";
-      };
-    };
-
-  # Console recovery: greetd autologins tom→the seat compositor on VT1. If the compositor ever fails
-  # to start (as on the jul5 duo dual-eDP hang), a locked/key-only account would leave
-  # nobody able to log in at the screen. agetty autologin on the other VTs gives tom a
-  # guaranteed console shell (Ctrl+Alt+F2). Secret-free and consistent with the fleet's
-  # security model — physical access already implies full access (autologin + nopasswd
-  # sudo); `login -f` works even though the account is password-locked.
-  # (greetd is hardwired to VT1 in this nixpkgs, so getty keeps VT2-6 for recovery.)
+  # Local recovery must work even when the greeter fails.
   services.getty.autologinUser = lib.mkDefault "tom";
 
-  # --- audio ---
-  security.rtkit.enable = true;
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    pulse.enable = true;
-    jack.enable = true;
-  };
-
-  # --- desktop plumbing ---
-  hardware.bluetooth.enable = true;
-  services.gnome.gnome-keyring.enable = true;
-  # Only where a greeter exists: a headless host has no greetd PAM stack to unlock
-  # a keyring for (2026-09-11 boot hygiene, with modules/dotfiles-bootstrap.nix).
-  security.pam.services.greetd = lib.mkIf config.services.greetd.enable {
-    enableGnomeKeyring = true;
-  };
-  security.polkit.enable = true;
-  programs.dconf.enable = true; # so home-manager dconf theme keys apply
-  services.gvfs.enable = true;
-  # #239: gvfs's Network pane browses mDNS/DNS-SD through a LOCAL avahi
-  # daemon — it does not sniff multicast itself. The NAS announces itself
-  # (hosts/nas/discovery.nix) but until now only the NAS ran an Avahi client
-  # (via printing.nix), so no desktop host could see the announcement. This
-  # is the client half of printing.nix's stanza, fleet-wide; values are
-  # identical so the NAS-side merge is a no-op. resolved's own mDNS stays
-  # off, same as printing.nix, so avahi is the single 5353 owner.
   services.avahi = {
     enable = true;
     nssmdns4 = true;
@@ -239,21 +172,7 @@
     openFirewall = lib.mkDefault true;
   };
   services.resolved.settings.Resolve.MulticastDNS = false;
-  services.udisks2.enable = true;
-  services.power-profiles-daemon.enable = true;
-  services.fprintd.enable = true; # fingerprint
-  services.fwupd.enable = true; # firmware updates
-  xdg.portal = {
-    enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-    # xdg-desktop-portal 1.17 stopped picking a backend implicitly and warns
-    # at every evaluation until one is named. "*" is the upstream spelling of
-    # the pre-1.17 behaviour these hosts already had (first implementation in
-    # lexicographic order), so this silences the warning without changing
-    # which portal answers. mkDefault so a compositor module can name its own.
-    # (2026-09-13)
-    config.common.default = lib.mkDefault "*";
-  };
+  services.fwupd.enable = true;
 
   # --- containers ---
   virtualisation.podman = {
@@ -393,27 +312,7 @@
     emoji = [ "Noto Color Emoji" ];
   };
 
-  # --- env (qt + gtk theming) ---
   environment.sessionVariables = {
-    QT_QPA_PLATFORMTHEME = "qt6ct";
-    # GTK_THEME is gone (2026-09-17). It pinned MacTahoe-Dark-grey for every GTK
-    # app because the compositor has no settings daemon — but GTK3's Wayland backend reads
-    # org.gnome.desktop.interface straight from gsettings/dconf and follows it
-    # LIVE, provided the schema is installed; it never was (no gschemas.compiled
-    # with that schema anywhere on XDG_DATA_DIRS), which is the actual reason
-    # gsettings-driven theming looked dead here. gsettings-desktop-schemas is in
-    # systemPackages below, and ~/.local/bin/theme sets gtk-theme / icon-theme /
-    # color-scheme per theme. An env var cannot change under a running session,
-    # so it had to go for the theme switcher to work without a re-login.
-    # Chromium/Electron (google-chrome + PWA launchers) only run native Wayland
-    # under Domicile with this set; otherwise they fall back to X11 and blur/fail.
-    NIXOS_OZONE_WL = "1";
-    # Moved here from fish/config.fish's pre-`status is-interactive` guard
-    # block (#236): with bash as tom's login shell those `export`/`set -gx`
-    # lines no longer run for non-interactive ssh, and these three were
-    # confirmed reaching that path today (e.g. EDITOR=[nvim] on worker).
-    # sessionVariables reaches every shell via the PAM session, not just
-    # interactive ones, so the ssh-visible behavior is preserved.
     EDITOR = "nvim";
     ESCDELAY = "0";
     MICRO_TRUECOLOR = "1";
@@ -421,22 +320,8 @@
 
   # --- base system packages (the rest are user packages in home/) ---
   environment.systemPackages = with pkgs; [
-    # --- gsettings-driven GTK theming (theme switcher, 2026-09-17) ---
-    # glib: the `gsettings` CLI ~/.local/bin/theme calls (it was on no PATH in
-    # the session, so startup.kdl's old `spawn-at-startup "gsettings" …` lines
-    # had been failing silently). The schemas: nixpkgs installs them under
-    # share/gsettings-schemas/<pkg>/, which only wrapped apps see; GTK's own
-    # lookup is $XDG_DATA_DIRS/glib-2.0/schemas, so re-home them there
-    # (precompiled — no glib-compile-schemas pass depends on glib.dev).
-    glib
-    (runCommand "gsettings-desktop-schemas-on-xdg-data-dirs" { } ''
-      mkdir -p $out/share/glib-2.0/schemas
-      cp ${gsettings-desktop-schemas}/share/gsettings-schemas/*/glib-2.0/schemas/* $out/share/glib-2.0/schemas/
-      test -f $out/share/glib-2.0/schemas/gschemas.compiled
-    '')
     git
     neovim # Tom, 2026-10-12: "i ONLY use neovim (nvim)"; no vim, so no GVim entry
-    wl-clipboard
     age
     # sox provides `rec`/`play` — Claude Code's /voice records through sox on
     # Linux; without it voice input fails ("check your microphone").
