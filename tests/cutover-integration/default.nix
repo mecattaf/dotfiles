@@ -45,7 +45,6 @@ assert builtins.all (
 assert !(configs.strix-coordinator.config.hardware ? thunderbolt-ibverbs);
 assert !(configs.strix-coordinator.options.services.gufo ? tp2);
 assert !(configs.nas.options.myNas.homeDisk ? partUuid);
-assert nas.myNas.homeDisk.layout == "shared-btrfs";
 assert nas.fileSystems."/home".device == "${nas.myNas.homeDisk.device}-part1";
 assert nas.fileSystems."/mnt/fast".device == nas.fileSystems."/home".device;
 assert builtins.elem "subvol=@fast" nas.fileSystems."/mnt/fast".options;

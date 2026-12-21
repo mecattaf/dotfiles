@@ -11,8 +11,8 @@
   expectedDisk,
   expectedSerial,
   expectedLabel,
-  expectedPartition ? "2",
-  expectedPartLabel ? "disk-primary-home",
+  expectedPartition,
+  expectedPartLabel,
   hddUuid,
 }:
 writeShellApplication {

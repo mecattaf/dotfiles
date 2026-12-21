@@ -30,7 +30,10 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = config.myNas.homeDisk.layout == "shared-btrfs";
+        assertion =
+          config.myNas.homeDisk.enable
+          && config.fileSystems."/mnt/fast".device == "${config.myNas.homeDisk.device}-part1"
+          && config.fileSystems."/mnt/fast".device != partition;
         message = "The 256GB Immich disk is free only once /mnt/fast lives on the shared home pool.";
       }
     ];
