@@ -68,7 +68,6 @@ in
     ./dsh.nix
     ./downloads-mirror.nix
     ./clipboard-history.nix
-    ./harness-records.nix
     ./herdr-core.nix
     ./nvim.nix
     ./paper.nix
@@ -274,6 +273,7 @@ in
       bubblewrap
       uv
     ]
+    ++ lib.optionals (osConfig.myFleet.has "compute") [ pkgs.call-diarize ]
     ++ lib.optionals isBrain [
       gitAiTools
       huggingface-cli

@@ -1232,13 +1232,19 @@
           in
           assert strixHome.home.username == "tom";
           assert !strixHome.programs.atuin.enable;
-          # Tally is gone (sunset 2026-09-30): no module, no option, no unit.
-          assert !(strixHome.services ? tally);
-          assert
-            !(builtins.any (n: nixpkgs.lib.hasPrefix "tally" n) (
-              builtins.attrNames strixHome.systemd.user.services
-              ++ builtins.attrNames strixHome.systemd.user.timers
-            ));
+          assert !(inputs ? tally) && !(inputs ? tally-b) && !(inputs ? tally-lake);
+          assert builtins.all (h:
+            let
+              c = cfgOf h;
+              hm = c.home-manager.users.tom;
+              units = u: builtins.attrNames u.services ++ builtins.attrNames u.timers;
+            in
+            !(hm.services ? tally)
+            && !(builtins.any (nixpkgs.lib.hasPrefix "tally") (
+              units c.systemd ++ units c.systemd.user ++ units hm.systemd.user
+            ))
+            && !(builtins.any (nixpkgs.lib.hasInfix "/tally") hm.systemd.user.tmpfiles.rules)
+          ) homeHosts;
           # speech-wake and Parakeet are gone (2026-09-30): no transcription
           # unit, no virtual mic, no Voxtype on any seat.
           assert !(strixHome.systemd.user.services ? parakeet-service);
@@ -1262,10 +1268,6 @@
             && !((cfgOf h).systemd.services ? herdr-web-ui-serve)
           ) homeHosts;
           assert !(inputs ? herdr);
-          # The seats oracle's peer cache outlives the seat feeder that used to
-          # write it (home/harness-records.nix).
-          assert
-            !(builtins.elem "d %h/.local/state/tally-rewrite/meters 0700 - - -" strixHome.systemd.user.tmpfiles.rules);
           # herdr WITHOUT the kitten (#385, 2026-09-13). herdr-kitten is gone
           # fleet-wide: no package, no generated kitty alias file.
           assert !(builtins.any (p: nixpkgs.lib.getName p == "herdr-kitten") strixHome.home.packages);
@@ -1572,7 +1574,6 @@
             !(builtins.any (a: nixpkgs.lib.hasInfix "/home/tom/mecattaf" a.data) (
               builtins.attrValues clientHome.home.activation
             ));
-          assert !(clientHome.services ? tally);
           # No transcription model, wake listener or Voxtype on the client
           # (speech-wake and Parakeet removed 2026-09-30).
           assert
@@ -2692,9 +2693,6 @@
           # NAS downloads remain a separate timer/operator action, never an
           # activation dependency.
           assert (nas.systemd.services.library-fetch.wantedBy or [ ]) == [ ];
-          # Tally is gone (sunset 2026-09-30), so there is no executor or pool
-          # table left to hold a row for the worker.
-          assert !(strix.home-manager.users.tom.services ? tally);
           # ...but very much present in the SSH mesh, in both directions. This
           # assertion was the inverse until #229 and was failing at HEAD, since
           # the audit had already added the registry row.

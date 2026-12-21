@@ -52,7 +52,7 @@ def iso(stamp):
 
 def window_cache(five_hour_pct, weekly_pct, weekly_reset, scoped=None,
                  severity=None, active=None, credit=None):
-    """The shape tally-seat-feeder leaves beside its meter rows.
+    """The native Claude usage cache.
 
     `severity` and `active` are the provider's own grading, which the meter now
     reads in preference to its local thresholds. Passing None for severity
@@ -86,7 +86,7 @@ def window_cache(five_hour_pct, weekly_pct, weekly_reset, scoped=None,
         usage["iguana_necktie"] = {"utilization": used / limit * 100.0, "resets_at": iso(expires),
                                    "limit_dollars": limit, "used_dollars": used,
                                    "remaining_dollars": limit - used, "locked_reason": None}
-    return {"observed_at": iso(NOW - timedelta(seconds=30)), "usage": usage}
+    return {"fetched_at": NOW.timestamp() - 30, "data": usage}
 
 
 class SeatsFixture:
@@ -95,9 +95,9 @@ class SeatsFixture:
     def __init__(self, root: pathlib.Path):
         self.root = root
         self.home = root / "home"
-        self.peer = root / "peer"
+        self.cache = root / "runtime" / "seats"
         self.state = root / "state"
-        for path in (self.home, self.peer, self.state):
+        for path in (self.home, self.cache, self.state):
             path.mkdir(parents=True, exist_ok=True)
         self.weekly_reset = NOW + timedelta(days=2)
         self.window_start = self.weekly_reset - timedelta(days=7)
@@ -112,7 +112,7 @@ class SeatsFixture:
                 "rateLimitTier": "default_claude_max_20x",
                 "subscriptionType": "max",
                 "expiresAt": int((NOW + timedelta(hours=1)).timestamp() * 1000)}}))
-        (self.peer / f".window-cache-{seat}.json").write_text(
+        (self.cache / f"claude-{seat}.json").write_text(
             json.dumps(window_cache(five_hour, weekly, self.weekly_reset, scoped,
                                     severity, active, credit)))
         project = self.home / config / "projects" / "-proj"
@@ -158,7 +158,6 @@ class SeatsFixture:
                "SEATS_NO_NETWORK": "1",
                "SEATS_HOME": str(self.home),
                "SEATS_STATE": str(self.state),
-               "SEATS_PEER_CACHE_DIR": str(self.peer),
                "SEATS_OPENROUTER_KEY_FILE": str(self.state / "no-such-openrouter-key"),
                "SEATS_AGENIX_DIR": str(self.root / "agenix"),
                "PYTHONDONTWRITEBYTECODE": "1",
@@ -400,8 +399,17 @@ class SeatsTest(unittest.TestCase):
         self.assertIsNone(seats["cc"]["spend"])
 
     # ── failure is a row, not a silence ─────────────────────────────────────
+    def test_claude_cache_fresh_stale_and_expired_offline(self):
+        for args in (("--cache-ttl", "600"), ("--refresh", "--stale-grace", "600")):
+            _, seats = self.box.report(*args)
+            self.assertEqual(seats["cc"]["grade"], "CACHED")
+            self.assertEqual(seats["cc"]["source"]["kind"], "own-cache")
+        _, seats = self.box.report("--cache-ttl", "1", "--stale-grace", "2")
+        self.assertEqual(seats["cc"]["grade"], "UNKNOWN")
+        self.assertEqual(seats["cc"]["windows"], [])
+
     def test_a_missing_store_still_produces_a_row(self):
-        for path in (self.box.peer / ".window-cache-cc2.json",
+        for path in (self.box.cache / "claude-cc2.json",
                      self.box.home / ".claude-work/.credentials.json"):
             path.unlink()
         result = self.box.run("--json")
