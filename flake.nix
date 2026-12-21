@@ -5,26 +5,8 @@
     # Unstable: Strix Halo (gfx1151) wants fresh kernels + Mesa.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # nixpkgs-fresh — a second nixpkgs used ONLY to keep a handful of
-    # fast-moving user packages (currently google-chrome, uv, fish and
-    # tailscale, see overlays list below) current independent of the `nixpkgs`
-    # pin above. That pin is deliberately lagging — the exact-candidate fleet
-    # deploy keeps it as the only door Mesa/ROCm churn enters through, bumped
-    # manually. Leaf point releases shouldn't have to wait on it.
-    #
-    # It carried the kernel until 2026-12-08. The kernels now come from
-    # the held nixpkgs-kernel input below, so moving this input
-    # cannot move a kernel, an initrd or a module tree.
-    #
-    # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
-    # gated by the same core Hydra jobs, minus the big-channel test set that
-    # had nixos-unstable sitting 4+ days behind. Everything this input feeds
-    # is an upstream binary (chrome), a leaf tool (uv, fish), one daemon
-    # (tailscale) or a build tool borrowed by the Kitty recipe.
-    #
-    # The lock entry is the reviewed revision. Lock bumps land as reviewed PRs
-    # and never deploy on their own (the nightly fleet update is disabled).
-    # rollingInputOverrides remains available to explicit fleet candidates.
+    # Keep fast-moving leaves separate from the reviewed Mesa and ROCm base.
+    # The unstable-small input also supplies Kitty build tools. Keep kernels out.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
     # All PC hosts use the same released kernel, held independently of
@@ -96,87 +78,22 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # TOMBSTONE — apple-fonts (Lyndeno/apple-fonts.nix), removed 2026-09-15.
-    # It locked Apple's CDN DMGs as `type = "file"` inputs, and Apple
-    # re-releases them in place, so the locked narHash rots. The old
-    # "containment" (only sf-pro is consumed, sibling locks sit inert) was
-    # false: `nix flake archive` in update-center-seed fetches EVERY lock
-    # node, and SF-Compact.dmg — never installed — failed it on 2026-09-15.
-    # SF Pro itself stays (2026-08-21 ruling: "it's too good to have") but is
-    # now pkgs/sf-pro.nix, pinned by sha256 to the fleet's own copy.
-    #
-    # ALL VENDOR FONT BYTES LIVE ON THE NAS M.2 (Tom, 2026-09-15: "i do not
-    # want to download the fonts again everytime i do an update"; "keep the
-    # fonts on the m2 ssd"): nas:/mnt/fast/fonts/<vendor>/ — apple/ since
-    # 2026-09-15, anthropic/ since 2026-09-17 — one tarball per package, exact
-    # bytes installed that day, requireFile-pinned: no flake input, no
-    # download, and no font binary in this repo (see .gitignore).
-    # (home/update-center-seed.nix, which seeded them into the NAS store
-    # nightly, was deleted 2026-09-30; seed by hand before a NAS build.) The
-    # press that produced the anthropic/ tarballs is pkgs/fontbuilder, which
-    # ships the recipe and no bytes. Do not re-add a URL-locked font input.
-    #
-    # TOMBSTONE — sfmono-liga input (shaunsingh/SFMono-Nerd-Font-Ligaturized),
-    # removed 2026-09-15 under the rule above; pkgs/sfmono-liga.nix. Liga SF
-    # Mono: SF Mono ligaturized AND nerd-patched upstream — a different
-    # derived font from apple-fonts' sf-mono-nerd (glyphs only, no
-    # ligatures). DELETED in the 2026-08-21 sweep, RESTORED the
-    # same evening: the sweep's premise ("no terminal ever used it") was
-    # false — kitty.conf had named the nonexistent family "Maple Mono
-    # Normal NF" since 2026-03-03 and silently rode the fontconfig
-    # monospace alias, which pointed HERE, so this was the terminal face
-    # the whole time (proven from the old kitty process's /proc maps).
-    # Tom, on seeing real Maple: "i like whatever font was in use before
-    # this afternoon's pushes." kitty.conf now names this family
-    # EXPLICITLY, so no future sweep can silently swap the terminal again.
-    #
-    # 2026-09-17: the terminal face moved to `AnthropicMono Nerd Font`
-    # (pkgs/anthropic-mono-nerd.nix, pressed by pkgs/fontbuilder). Deliberate,
-    # with the family named explicitly in kitty.conf AND verified through
-    # kitty's OWN resolver (`kitty +runpy` -> get_font_files), which is the
-    # check the 2026-08-21 incident lacked: fc-scan alone would not have caught
-    # it, because kitty does not consult fontconfig for an exact-name hit and
-    # falls through to fc_match SILENTLY when it misses. sfmono-liga and sf-pro
-    # remain INSTALLED and are the revert path — a four-line kitty.conf edit
-    # plus a switch. A future sweep that removes either of them kills that
-    # revert; do not remove them without replacing the revert plan.
+    # Seed requireFile fonts from nas:/mnt/fast/fonts/{apple,anthropic}.
+    # Vendor downloads can change in place. Keep SF Pro and Liga SF Mono
+    # for rollback, and verify any terminal font change in Kitty itself.
 
-    # git-ai — AI-authorship tracking CLI (github.com/git-ai-project/git-ai).
-    # Consume its flake package directly and pin it in flake.lock. The Home
-    # Manager profile installs upstream's `minimal` output, which provides
-    # `git-ai` and `git-og` without replacing the `git` binary already owned
-    # by programs.git. Following nixpkgs keeps the Rust build on our one package
-    # pin instead of adding another nixpkgs universe to the lock.
-    # `nix flake update git-ai` bumps to the latest pushed commit.
+    # Use the upstream minimal Git AI package. Only its commands enter PATH.
     git-ai = {
       url = "github:git-ai-project/git-ai";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };
 
-    # llm-agents.nix — numtide's daily-rebuilt catalog of ~100 AI coding agents
-    # and tooling (claude-code, codex, opencode, crush, goose, amp, ...). Its
-    # `overlays.default` exposes the whole set, prebuilt against its OWN
-    # fresh nixpkgs-unstable, under the namespaced `pkgs.llm-agents.*` — so it
-    # neither re-evaluates our nixpkgs nor collides with it. This is how we get
-    # newest claude-code DECOUPLED from our (deliberately lagging) nixpkgs pin.
-    # Explicit fleet candidates may re-resolve this input at HEAD via
-    # `rollingInputOverrides` (the nightly fleet update is disabled);
-    # `nix flake update llm-agents` updates the lock without touching kernel/Mesa.
-    # Deliberately NO inputs.nixpkgs.follows — following our pin would rebuild
-    # against stale deps and miss the numtide cache (substituter added in
-    # modules/common.nix). home/agent-tools.nix installs an allowlist of it
-    # (`keepFromLlmAgents`) via buildEnv.
-    # Codex comes from this input like every other agent tool (the 2026-11-25
-    # Codex pin was removed on 2026-12-08; see DECISIONS.md).
+    # Select agent tools in home/agent-tools.nix. Keep their own nixpkgs
+    # for upstream binary cache hits. Codex follows this input.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # OpenCode stays at 1.19.6 while the rest of llm-agents rolls (held
-    # 2026-12-08): the llm-agents revision locked then (d70dfebd). OpenCode 2.x
-    # removed `--pure`, `models --verbose --refresh` and `acp --cwd`, which
-    # home/dot_local/bin/zen needs. END THE HOLD when zen is ported to 2.x and
-    # checked against a real Zen account; then delete this input and the
-    # `opencode` line in the llm-agents overlay below. Never add this input to
-    # `rollingInputOverrides`.
+    # Hold OpenCode at 1.19.6 outside rolling updates until zen works
+    # against a real account without the CLI options removed in 2.x.
     llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
     # flake-utils — shared by git-ai and deploy-rs through `follows`. It used to
@@ -195,13 +112,8 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Head of upstream's `stable` branch (2026-12-21): the newest main whose
-    # engine-pin.nix picks the official (optimised) engine build, because
-    # engine-official.nix and engine-release.nix carry the same identity.
-    # A main revision where they differ would select the DCHECK build. The
-    # upstream flake selects the matching SDK and prebuilt engine together.
-    # Moving this pin changes the engine: it takes effect only in a fresh
-    # physical Domicile session (docs/client-domicile.md).
+    # Pin stable for the official optimized engine and matching SDK.
+    # A new engine needs a fresh physical Domicile session.
     domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
@@ -212,26 +124,12 @@
       flake = false;
     };
 
-    # nix-amd-ai — the former strix NPU plane (hardware.amd-npu: amdxdna,
-    # XRT plugin discovery, udev/memlock, FastFlowLM) plus the one accelerator
-    # package nix-strix-halo does not expose: stable-diffusion-cpp-rocm.
-    # Its NPU plane stays disabled; strix-coordinator's NPU is the in-tree
-    # amdxdna driver with the IOMMU on (modules/strix-npu.nix). Deliberately
-    # NO inputs.nixpkgs.follows — the overlay is built against its OWN pinned
-    # nixpkgs so its Cachix (nix-amd-ai.cachix.org, substituter added in
-    # modules/common.nix) serves prebuilt XRT/FastFlowLM instead of source builds.
+    # Keep upstream nixpkgs for cached stable-diffusion-cpp-rocm.
+    # The coordinator uses in-tree amdxdna, with the AI overlay's NPU disabled.
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
 
-    # nix-strix-halo — the broad gfx1151 package plane for the Framework Desktop:
-    # llama.cpp ROCm/Vulkan, amdtop, MES firmware, and a buildable live ISO
-    # (its ds4/vLLM/MLX outputs exist upstream but nothing here consumes them:
-    # the resident model is served by Gufo). Consume its package
-    # outputs directly rather than applying its global overlay: that preserves its
-    # own TheRock/Python provider graph. The two flakes pin identical XRT +
-    # amdxdna revisions, so a second XRT in /run/current-system/sw would only create
-    # colliding binaries; neither is installed (the nix-amd-ai NPU plane is off,
-    # and Gufo links its own XRT). No nixpkgs.follows: upstream's Hydra artifacts are keyed to its
-    # own nixpkgs and provider pins (cache configured in common.nix).
+    # Consume the gfx1151 packages directly to preserve their provider graph
+    # and cache hits. Gufo links its own XRT.
     nix-strix-halo.url = "github:hellas-ai/nix-strix-halo";
 
     # Gufo v0.44.0. Keep upstream's qualified nixpkgs and ROCm together.
@@ -258,15 +156,8 @@
 
     # The canceled Donnerkeule/TP2 inputs and update mechanism are retired (#698).
 
-    # microvm.nix — declarative microVMs (astro → microvm-nix/microvm.nix). The
-    # instrument behind the /microvm skill: it exports nixosModules.{microvm,host}
-    # and, per guest, a `config.microvm.declaredRunner` package. DEFAULT USAGE is
-    # EPHEMERAL — `nix run <guest>.config.microvm.declaredRunner` needs only this
-    # input, no host module, so it works fleet-wide. The DURABLE path (the imperative
-    # `microvm` CLI + `microvm@<name>` systemd units) is opt-in via
-    # modules/microvm-host.nix, enabled on the strix alongside the local
-    # artifact front door. follows
-    # nixpkgs so the runner builds against our one pin.
+    # Ephemeral guests use declaredRunner. Persistent guests also need
+    # modules/microvm-host.nix.
     microvm = {
       url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -284,15 +175,7 @@
     let
       system = "x86_64-linux";
 
-      # Inputs whose PACKAGE CONTENT may move independently of the committed
-      # flake.lock in an explicit fleet candidate build (the nightly fleet
-      # update is disabled). The strix resolves each once and passes the same
-      # immutable URLs to every build and activation.
-      #
-      # This is intentionally NOT the main nixpkgs input: kernel/Mesa remain behind
-      # an explicit lock-file review. These inputs are isolated package catalogs or
-      # accelerator flakes that carry their own nixpkgs/provider pins and caches.
-      # checks.fleet-connectivity keeps the held kernel out of this list.
+      # Resolve each allowed input once per explicit candidate. Keep Mesa and kernels pinned.
       rollingInputOverrides = [
         {
           name = "nixpkgs-fresh";
@@ -416,14 +299,7 @@
             # the deliberately-lagging main pin (which exists only to gate kernel/
             # Mesa churn — uv carries none of that risk).
             uv = fresh.uv;
-            # fish and Tailscale (2026-12-08): explicit leaves on every host,
-            # no longer each host's base set (fish 4.7.1 on the NAS and 4.8.1
-            # elsewhere, Tailscale 1.98 everywhere). As overlay entries, every
-            # reference resolves to the one package: the programs.fish and
-            # services.tailscale modules, agency-kitty's fish and
-            # fleet-transport-check's tailscale. A changed Tailscale package
-            # changes tailscaled.service, so the switch that brings it restarts
-            # tailscaled once on that host.
+            # A Tailscale bump also changes the running service on activation.
             fish = fresh.fish;
             tailscale = fresh.tailscale;
           }
@@ -528,18 +404,7 @@
       # explicit per-host deployment/artifact allowlists.
       lib.localModelCatalog = localModelCatalog;
 
-      # The reviewed rolling-input list, exposed the same evaluation-only way and
-      # for the same reason. It lost its last CONSUMER when
-      # hosts/strix/fleet-deploy.nix was deleted on 2026-08-21, but it did
-      # not lose its MEANING: it is the reviewed set of inputs allowed to move
-      # without a flake.lock review, and hosts/nas/default.nix cites it by name
-      # as the reason a single leaf TUI (amdtop) moves nightly while the
-      # appliance's stable base does not. Deleting it to satisfy deadnix would
-      # have orphaned that prose and thrown away the reviewed URLs; leaving it
-      # as a bare `let` binding failed the deadnix check, which had been red
-      # at build time since that deletion. Publishing it resolves both — the
-      # list stays reviewed, stays cited, and is now inspectable by whatever
-      # wires the rolling resolution.
+      # Expose the reviewed list to fleet tooling.
       lib.rollingInputOverrides = rollingInputOverrides;
 
       overlays.default = import ./overlays {
