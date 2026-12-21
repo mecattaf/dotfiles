@@ -237,18 +237,33 @@
     # gufo — the fleet's native inference engine for Strix Halo (gfx1151).
     # Its model collection is declared in lib/local-models.nix (#525).
     # One native binary,
-    # no container (modules/gufo.nix). Pinned to the release the catalog matches
-    # and strix-coordinator runs (v0.41.0). No nixpkgs.follows: upstream
-    # qualifies its build against its own nixpkgs pin and ROCm 10.1.
-    gufo.url = "github:gufo-org/gufo/06aea4c2a05a199eb053e10a14ec6ee4b858673f";
+    # no container (modules/gufo.nix). Held at a revision of Gufo's main with
+    # extension API 0.3.111, ahead of the latest release (v0.42.0, API 0.3.92):
+    # both call extensions below need the timed speaker results and the provider
+    # sample rate merged after it (gufo-org/gufo#1869 and #1870). Move it to a
+    # release once one carries API 0.3.111 or newer, never back to v0.42.0. No
+    # nixpkgs.follows: upstream qualifies its build against its own nixpkgs pin
+    # and ROCm 10.1.
+    gufo.url = "github:gufo-org/gufo/1669d55ce5bafff8d06dbdddb46647b247c36bf8";
 
-    # gufo-embedding: Gufo v0.33.0 for the one on-demand embedding route
-    # (modules/gufo-embedding.nix), built with the vendored Qwen3-Embedding-8B
-    # extension (pkgs/gufo-extensions/qwen3-embedding). Isolated from `gufo`
-    # (every other route) until the fleet engine is re-qualified on a newer
-    # release: v0.33.0 builds against ROCm 10.1. No nixpkgs.follows, for the
-    # same reason as `gufo`.
-    gufo-embedding.url = "github:gufo-org/gufo/77dff828be02a498e9951694f31b024e7ac87119";
+    # The 0.1.2 call-transcription candidates, loaded as modules by
+    # that Gufo (pkgs/gufo-with-extension.nix). To update one, change its
+    # revision here and run `nix flake lock`.
+    call-diarization-gufo-extension = {
+      url = "github:mecattaf/call-diarization-gufo-extension/3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e";
+      flake = false;
+    };
+    vibevoice-asr-gufo-extension = {
+      url = "github:mecattaf/vibevoice-asr-gufo-extension/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271";
+      flake = false;
+    };
+
+    # Tom's published embedding extension (release 0.2.0), loaded the same way
+    # for the one on-demand embedding route.
+    qwen3-embedding-8b-gufo-extension = {
+      url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
+      flake = false;
+    };
 
     # The canceled Donnerkeule/TP2 inputs and update mechanism are retired (#698).
 
@@ -605,6 +620,17 @@
         let
           amdAi = inputs.nix-amd-ai.packages.${system};
           strixAi = inputs.nix-strix-halo.packages.${system};
+          gufo = inputs.gufo.packages.${system}.default;
+          gufoPkgs = inputs.gufo.inputs.nixpkgs.legacyPackages.${system};
+          gufoWithExtension =
+            args:
+            gufoPkgs.callPackage ./pkgs/gufo-with-extension.nix (
+              {
+                gufoSource = inputs.gufo;
+                inherit gufo;
+              }
+              // args
+            );
           ps4Platform = pkgs.callPackage ./pkgs/ps4-platform { };
           ps4AeoliaPhy = pkgs.callPackage ./pkgs/ps4-platform/aeolia-phy.nix { };
           ps4Image = self.nixosConfigurations.ps4-dummy.extendModules {
@@ -673,42 +699,41 @@
             strix-halo-mes-firmware
             ;
           # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
-          gufo = inputs.gufo.packages.${system}.release;
+          inherit gufo;
           call-diarize-reference = pkgs.call-diarize;
-          nemo-speech-cpp =
-            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage ./pkgs/nemo-speech-cpp
-              { };
-          gufo-call-diarization = pkgs.callPackage ./pkgs/gufo-call-diarization.nix {
-            gufo = inputs.gufo.packages.${system}.default;
-            nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
-            aotriton = self.packages.${system}.call-diarization-aotriton;
-            # Identify the actual extension tree. Updating a benchmark report
-            # or a host option must not rebuild an unchanged inference binary.
-            extensionRevision = "nix-source:${
-              builtins.baseNameOf (
-                toString (
-                  builtins.path {
-                    path = ./pkgs/gufo-extensions/call-diarization;
-                    name = "call-diarization";
-                  }
-                )
-              )
-            }";
-          };
-          call-diarization-aotriton =
-            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage
-              ./pkgs/gufo-extensions/call-diarization/nix/aotriton-source.nix
-              {
-                hipRuntime = inputs.gufo.packages.${system}.default.rocmPackages.clr;
-                deviceLibs = inputs.gufo.packages.${system}.default.rocmPackages.rocm-device-libs;
+          # That engine with one extension per route. The extensions carry
+          # the recipes of their native libraries: the patched NeMo-Speech.cpp
+          # SDK (Vulkan) and AOTriton (HIP).
+          gufo-call-diarization =
+            let
+              extension = inputs.call-diarization-gufo-extension;
+              nemo-speech-cpp = gufoPkgs.callPackage "${extension}/nix/nemo-speech-cpp.nix" { };
+            in
+            gufoWithExtension {
+              inherit extension;
+              moduleAttrs = {
+                CMAKE_PREFIX_PATH = "${nemo-speech-cpp}";
               };
-          # Compatibility name for the existing NVIDIA route module.
-          gufo-nemotron-speech = self.packages.${system}.gufo-call-diarization;
-          d3-torch-rocm = strixAi.torch-rocm.override {
-            wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
-          };
-          vllm-srun = pkgs.callPackage ./pkgs/vllm-srun {
-            torchRocm = self.packages.${system}.d3-torch-rocm;
+              passthru = { inherit nemo-speech-cpp; };
+            };
+          gufo-vibevoice-asr =
+            let
+              extension = inputs.vibevoice-asr-gufo-extension;
+              aotriton = gufoPkgs.callPackage "${extension}/nix/aotriton-source.nix" {
+                hipRuntime = gufo.rocmPackages.clr;
+                deviceLibs = gufo.rocmPackages.rocm-device-libs;
+              };
+            in
+            gufoWithExtension {
+              inherit extension;
+              moduleAttrs = old: {
+                PKG_CONFIG_LIBDIR = "${aotriton}/lib/pkgconfig";
+                nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ gufoPkgs.pkg-config ];
+              };
+              passthru = { inherit aotriton; };
+            };
+          gufo-qwen3-embedding-8b = gufoWithExtension {
+            extension = inputs.qwen3-embedding-8b-gufo-extension;
           };
           live-iso = strixAi.live-iso;
           nas-installer-iso = nasInstaller.config.system.build.isoImage;
@@ -883,10 +908,6 @@
         };
         gufo-rdma = import ./tests/gufo-rdma {
           inherit pkgs self inputs;
-          inherit (nixpkgs) lib;
-        };
-        d3-decision = import ./tests/d3-decision {
-          inherit pkgs self;
           inherit (nixpkgs) lib;
         };
         dsh-mnemon = import ./tests/dsh-mnemon {

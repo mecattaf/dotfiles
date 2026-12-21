@@ -27,81 +27,18 @@ let
     context = 73728;
     maxRequestBytes = 536870912;
   };
-  microsoftDraftId = "vibevoice-asr-dflash2-bf16-reference";
-  microsoftDraft = modelStore.materialized.${microsoftDraftId};
-  microsoftDraftSource = catalog.artifacts.${microsoftDraftId}.source;
-  microsoftProfiles = {
-    offline = {
-      artifact = "vibevoice-asr-hf-reference";
-      servedModelName = "vibevoice-asr";
-      provider = "vibevoice-asr";
-    };
-    streaming = {
-      artifact = "vibevoice-asr-streaming-7b-bf16";
-      servedModelName = "vibevoice-asr-streaming-7b";
-      provider = "vibevoice-asr-streaming";
-    };
-  };
-  microsoftRevision =
-    name: profile:
-    let
-      mode = cfg.microsoft.${name};
-      checkpoint = catalog.artifacts.${profile.artifact}.source;
-    in
-    "${cfg.package}|${checkpoint.hfUrl}@${checkpoint.revision}|context=${toString mode.context}"
-    + "|attention=${if name == "offline" then mode.attentionMode else "eager"}:native-hip"
-    + "|noise=${if name == "offline" then mode.noiseMode else "sample"}:seed=${toString mode.noiseSeed}"
-    + "|draft=${
-      if name == "offline" && mode.useDraft then
-        "${microsoftDraftSource.hfUrl}@${microsoftDraftSource.revision}"
-      else
-        "none"
-    }";
-  microsoftOptions =
-    name: defaults:
-    {
-      enable = lib.mkEnableOption "the optional native Microsoft ${name} ASR route (quality qualification is separate)";
-      context = lib.mkOption {
-        type = lib.types.ints.between 2 131072;
-        default = defaults.context;
-        description = "Native provider context capacity; changing it requires separate task qualification.";
-      };
-      noiseSeed = lib.mkOption {
-        type = lib.types.ints.unsigned;
-        default = defaults.seed;
-        description = "Native acoustic VAE sampling seed; recorded in this profile's revision.";
-      };
-      revision = lib.mkOption {
-        type = lib.types.str;
-        readOnly = true;
-        internal = true;
-        description = "Configured package/checkpoint/mode identity for explicit client cache receipts; not execution proof.";
-      };
-    }
-    // lib.optionalAttrs (name == "offline") {
-      useDraft = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Use the compatible BF16 DFlash2 drafter with native full-vocabulary target verification; requires AOTriton. No draft is borrowed while the route is disabled.";
-      };
-      attentionMode = lib.mkOption {
-        type = lib.types.enum [
-          "eager"
-          "math"
-          "aotriton"
-        ];
-        default = "aotriton";
-        description = "Actual native offline attention selector. Mean plus AOTriton passed the bounded primary fixture; broader gates remain separate. The Streaming profile retains its measured eager default.";
-      };
-      noiseMode = lib.mkOption {
-        type = lib.types.enum [
-          "sample"
-          "mean"
-        ];
-        default = "mean";
-        description = "Official deterministic encoder mean (the bounded qualified configuration), or original acoustic VAE sampling for explicit comparison.";
-      };
-    };
+  # Microsoft VibeVoice-ASR from its own extension, the explicit alternative.
+  offline = cfg.microsoft.offline;
+  offlineModel = "vibevoice-asr";
+  offlineArtifact = "vibevoice-asr-hf-reference";
+  offlineSource = catalog.artifacts.${offlineArtifact}.source;
+  draftId = "vibevoice-asr-dflash2-bf16-reference";
+  draftSource = catalog.artifacts.${draftId}.source;
+  offlineRevision =
+    "${offline.package}|${offlineSource.hfUrl}@${offlineSource.revision}|context=${toString offline.context}"
+    + "|attention=${offline.attentionMode}:native-hip"
+    + "|noise=${offline.noiseMode}:seed=${toString offline.noiseSeed}"
+    + "|draft=${if offline.useDraft then "${draftSource.hfUrl}@${draftSource.revision}" else "none"}";
   launcher = pkgs.writeShellScript "gufo-demand-nemotron-speech" ''
     set -eu
     GUFO_DEMAND_PORT="$1"
@@ -116,16 +53,54 @@ in
       type = lib.types.package;
       default = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-call-diarization;
       defaultText = lib.literalExpression "inputs.self.packages.\${system}.gufo-call-diarization";
+      description = "Gufo with the published call_diarization extension.";
     };
     useForCalls = lib.mkEnableOption "Gufo whole-recording transcription and qualified publication after calls";
-    microsoft = {
-      offline = microsoftOptions "offline" {
-        context = 73728;
-        seed = 0;
+    microsoft.offline = {
+      enable = lib.mkEnableOption "the optional native Microsoft VibeVoice-ASR route (quality qualification is separate)";
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-vibevoice-asr;
+        defaultText = lib.literalExpression "inputs.self.packages.\${system}.gufo-vibevoice-asr";
+        description = "Gufo with the published vibevoice_asr extension.";
       };
-      streaming = microsoftOptions "streaming" {
-        context = 65536;
-        seed = 42;
+      context = lib.mkOption {
+        type = lib.types.ints.between 2 131072;
+        default = 73728;
+        description = "Native provider context capacity; changing it requires separate task qualification.";
+      };
+      noiseSeed = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 0;
+        description = "Native acoustic VAE sampling seed; recorded in this profile's revision.";
+      };
+      useDraft = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Use the compatible BF16 DFlash2 drafter with native full-vocabulary target verification; requires AOTriton. No draft is borrowed while the route is disabled.";
+      };
+      attentionMode = lib.mkOption {
+        type = lib.types.enum [
+          "eager"
+          "math"
+          "aotriton"
+        ];
+        default = "aotriton";
+        description = "Actual native attention selector. Mean plus AOTriton passed the bounded primary fixture; broader gates remain separate.";
+      };
+      noiseMode = lib.mkOption {
+        type = lib.types.enum [
+          "sample"
+          "mean"
+        ];
+        default = "mean";
+        description = "Official deterministic encoder mean (the bounded qualified configuration), or original acoustic VAE sampling for explicit comparison.";
+      };
+      revision = lib.mkOption {
+        type = lib.types.str;
+        readOnly = true;
+        internal = true;
+        description = "Configured package/checkpoint/mode identity for explicit client cache receipts; not execution proof.";
       };
     };
     command = lib.mkOption {
@@ -139,26 +114,21 @@ in
   config = lib.mkMerge [
     {
       services.gufo-nemotron-speech.command = command;
-      services.gufo-nemotron-speech.microsoft = lib.mapAttrs (name: profile: {
-        revision = microsoftRevision name profile;
-      }) microsoftProfiles;
+      services.gufo-nemotron-speech.microsoft.offline.revision = offlineRevision;
       assertions = [
         {
           assertion = !cfg.useForCalls || cfg.enable;
           message = "Gufo call transcription requires services.gufo-nemotron-speech.enable.";
         }
         {
-          assertion =
-            !cfg.microsoft.offline.enable
-            || !cfg.microsoft.offline.useDraft
-            || cfg.microsoft.offline.attentionMode == "aotriton";
+          assertion = !offline.enable || !offline.useDraft || offline.attentionMode == "aotriton";
           message = "Microsoft offline DFlash2 requires attentionMode = aotriton; disable useDraft for target-only comparison modes.";
         }
-      ]
-      ++ lib.mapAttrsToList (name: _: {
-        assertion = !cfg.microsoft.${name}.enable || cfg.enable;
-        message = "The Microsoft ${name} route requires the existing call-diarization bundle opt-in.";
-      }) microsoftProfiles;
+        {
+          assertion = !offline.enable || cfg.enable;
+          message = "The Microsoft offline route requires services.gufo-nemotron-speech.enable.";
+        }
+      ];
     }
     (lib.mkIf cfg.enable {
       assertions = [
@@ -168,36 +138,31 @@ in
         }
       ];
       services.local-models.requirements.gufo-nemotron-speech = [ artifactId ];
-      # Both optional vendors use the existing deployment renderer, selected
-      # bundle metadata and the same default max-one llama-swap supervisor.
-      # These rows never select a Microsoft default for calls/publication.
-      services.gufo.models = lib.mapAttrs' (
-        name: profile:
-        let
-          mode = cfg.microsoft.${name};
-        in
-        lib.nameValuePair profile.servedModelName {
-          inherit (profile) artifact servedModelName;
+      # The optional Microsoft route uses the existing deployment renderer and
+      # the same default max-one llama-swap supervisor. It never becomes the
+      # default for calls or publication.
+      services.gufo.models = lib.mkIf offline.enable {
+        ${offlineModel} = {
+          artifact = offlineArtifact;
+          servedModelName = offlineModel;
           modality = "asr";
-          extraArtifacts = lib.optionals (name == "offline" && mode.useDraft) [ microsoftDraftId ];
+          extraArtifacts = lib.optionals offline.useDraft [ draftId ];
           idleSeconds = 120;
           responseHeaderSeconds = 3600;
           serve = {
-            gufoPackage = cfg.package;
-            inherit (profile) provider;
-            inherit (mode) context;
+            gufoPackage = offline.package;
+            provider = "vibevoice-asr";
+            inherit (offline) context;
             maxRequestBytes = 536870912;
-            vibevoiceNoiseSeed = mode.noiseSeed;
-            vibevoiceAttentionMode = if name == "offline" then mode.attentionMode else "eager";
+            vibevoiceNoiseSeed = offline.noiseSeed;
+            vibevoiceNoiseMode = offline.noiseMode;
+            vibevoiceAttentionMode = offline.attentionMode;
           }
-          // lib.optionalAttrs (name == "offline") {
-            vibevoiceNoiseMode = mode.noiseMode;
-          }
-          // lib.optionalAttrs (name == "offline" && mode.useDraft) {
-            vibevoiceDraft = microsoftDraft.primary;
+          // lib.optionalAttrs offline.useDraft {
+            vibevoiceDraft = modelStore.materialized.${draftId}.primary;
           };
-        }
-      ) (lib.filterAttrs (name: _: cfg.microsoft.${name}.enable) microsoftProfiles);
+        };
+      };
       services.llama-swap.settings.models.${servedModel} = {
         cmd = "${launcher} \${PORT}";
         checkEndpoint = "/ready";
@@ -216,9 +181,7 @@ in
               defaultAsrModelRevisions = {
                 ${servedModel} = revision;
               }
-              // lib.mapAttrs' (
-                name: profile: lib.nameValuePair profile.servedModelName cfg.microsoft.${name}.revision
-              ) (lib.filterAttrs (name: _: cfg.microsoft.${name}.enable) microsoftProfiles);
+              // lib.optionalAttrs offline.enable { ${offlineModel} = offline.revision; };
               defaultGufoPublish = true;
               includePythonReference = false;
             };

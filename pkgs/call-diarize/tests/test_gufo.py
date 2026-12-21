@@ -244,6 +244,47 @@ class GufoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bounds"):
             validate_response(value, 2)
 
+    def test_segment_ids_and_bounds_clamped_to_gufo_duration_are_accepted(self):
+        value = response()
+        for index, segment in enumerate(value["segments"]):
+            segment["id"] = index
+        # One resampled frame past the duration this client read from the WAV.
+        value["duration"] = value["segments"][1]["end"] = 2 + 1 / 24000
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+        artifact = load_json(self.call_dir / "gufo-candidate/transcript.json")
+        self.assertEqual(artifact["segments"], value["segments"])
+        self.assertTrue(artifact["manifest"]["qualified"])
+        for invalid in ("0", True, 1.5, None):
+            value["segments"][0]["id"] = invalid
+            with self.subTest(id=invalid), self.assertRaisesRegex(ValueError, "IDs must be integers"):
+                validate_response(value, 2)
+
+    def test_speech_clamped_to_the_recording_edge_is_kept_for_review(self):
+        value = response()
+        value["segments"][1].update(start=2.0, end=2.0)
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["text"], value["text"])
+        self.assertEqual(artifact["segments"], value["segments"])
+        self.assertFalse(artifact["manifest"]["qualified"])
+        self.assertIn("clamped to the edge", (output / "review-queue.md").read_text())
+
+    def test_dropped_timestamps_keep_the_text_for_review(self):
+        value = response()
+        value.update(segments=[], incomplete=True,
+                     timestamp_failure_reason="timestamps dropped: segment 1 ends outside the audio")
+        del value["words"]
+        with server(value) as (endpoint, _, _):
+            self.assertEqual(self.execute(self.args(endpoint)), 2)
+        output = self.call_dir / "gufo-candidate"
+        artifact = load_json(output / "transcript.json")
+        self.assertEqual(artifact["text"], value["text"])
+        self.assertFalse(artifact["manifest"]["qualified"])
+        self.assertIn("timestamps dropped", (output / "review-queue.md").read_text())
+
     def test_structured_payload_is_digest_bound_and_resumed_tampering_is_rejected(self):
         with server(response()) as (endpoint, received, _):
             args = self.args(endpoint)

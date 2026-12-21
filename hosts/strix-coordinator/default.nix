@@ -45,14 +45,21 @@
   services.utilityModel.enable = true;
   # The one embedding route behind llama-swap, loaded on demand and swapped
   # like every other route (Tom, 2026-11-10). Coordinator only.
-  services.gufo-embedding.enable = true;
+  # Tom's published extension 0.2.0 on the same Gufo as every other route.
+  services.gufo.models."qwen3-embedding-8b" = {
+    modality = "embedding";
+    artifact = "qwen3-embedding-8b-q8-gguf";
+    serve = {
+      gufoPackage = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-qwen3-embedding-8b;
+      provider = "qwen3-embedding-8b";
+    };
+  };
   # Finished English calls use the native NVIDIA speaker/timestamp provider
   # through the existing demand-loaded Gufo supervisor (Tom, 2026-12-10).
   # Runtime qualification and deployment are separate from this declaration.
-  # Tom, 2026-12-10: one call-diarization bundle offers both vendors. Offline
-  # Microsoft VibeVoice-ASR (mean noise, AOTriton, DFlash2 draft) is an explicit
-  # `--asr-model vibevoice-asr` alternative; NVIDIA stays the call default and
-  # Streaming stays off (it fails four-speaker diarization).
+  # Tom, 2026-12-10: both vendors are offered. Microsoft VibeVoice-ASR (mean
+  # noise, AOTriton, DFlash2 draft) is an explicit `--asr-model vibevoice-asr`
+  # alternative; NVIDIA stays the call default.
   services.gufo-nemotron-speech = {
     enable = true;
     useForCalls = true;
@@ -64,15 +71,13 @@
   # Tom revived the original BF16 Hy-Memory checkpoint on 2026-12-04 for its
   # native Gufo extension. Keep its explicit loan without adding a route or
   # changing the production Qwen selection; borrowing remains an operator step.
-  services.local-models.artifacts = [ "hy-memory-30b-a3b-bf16" ];
-  # The one selected D3 runtime is native vllm-srun, alongside Gufo behind
-  # llama-swap. The BF16 snapshot uses the same NAS Library/explicit loan path.
-  # Declaring its loan set starts no worker and moves no model bytes.
-  services.d3-decision = {
-    enable = true;
-    wanted = true;
-    demand.enable = true;
-  };
+  # The D3-Ultra BF16 snapshot keeps its loan with no route: the vllm-srun
+  # route was retired on 2026-12-10 (Tom), and the same checkpoint is the D3
+  # member of the REAX 1.4 decision ensemble being ported to a Gufo extension.
+  services.local-models.artifacts = [
+    "hy-memory-30b-a3b-bf16"
+    "d3-ultra-bf16"
+  ];
   # Compute holds no operator credentials. Existing state is retired separately
   # after NAS session continuity and the sealed backup have been verified.
   mySecrets.enable = false;

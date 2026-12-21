@@ -14,32 +14,32 @@ Preserve live sessions and wait for Tom's go before each reboot.
 and the in-tree amdxdna driver. The nix-amd-ai NPU plane, flm units and
 NPU backend rows stay off. Check the driver after boot.
 
-**Call diarization bundle (Tom, 2026-12-10, expanded directive).** Tom authorized
-one native Gufo `call-diarization` extension offering NVIDIA Nemotron 3.5
-Transcribe and Microsoft VibeVoice-ASR for English calls, with whole-call
-speaker activity, timestamps and transcription. He subsequently requested
-feasible live streaming and other omitted capabilities too; qualify the
-separate Streaming-7B checkpoint rather than claiming the offline checkpoint
-accepts incremental audio. Only strix-coordinator opts into
-`services.gufo-nemotron-speech.enable` and `useForCalls`; the module defaults
-remain off and strix-worker remains dormant. The route
-`nemotron-3.5-transcribe` uses the native NeMo-Speech.cpp SDK inside Gufo,
-through the existing single-backend llama-swap supervisor. Deployment follows
-successful packaged runtime/GPU qualification; a Nix declaration does not
-prove activation or actual GPU execution. Preserve the client and publisher's
-complete-output, source-hash and verified encoder/decoder GPU guards.
-Keep anonymous native speakers, overlaps, aligned words and complete raw text;
-do not infer participant names, rewrite lexical output or invent a join to a
-separate diarizer. Keep both vendors' original output available for comparison;
-disagreement is not evidence that an automatic selector knows the truth.
-The existing VibeVoice-Streaming-7B loan remains available, and the pinned
-Microsoft `VibeVoice-ASR-HF` original BF16 checkpoint is authorized for the
-native implementation and qualification. Add production routes only after
-their corresponding packaged quality and GPU gates pass. This
-supersedes the historical one-diarizer, no-Gufo-diarization and non-streaming
-VibeVoice retirement statements below. It changes no text, TTS, kernel, NPU,
-timer or worker policy. See `docs/nemotron-call-transcription.md` for evidence
-and qualification boundaries; measured diarization results have tradeoffs.
+**Call transcription with speakers (Tom, 2026-12-10; latest Gufo, 2026-12-16).**
+Finished English calls are transcribed by Gufo with speakers and times. Two
+published extensions do it, each in its own repository of Tom's and pinned here
+as a `flake = false` input: `call-diarization-gufo-extension` (NVIDIA Nemotron
+3.5 Transcribe, route `nemotron-3.5-transcribe`, the call default) and
+`vibevoice-asr-gufo-extension` (Microsoft VibeVoice-ASR, route `vibevoice-asr`,
+chosen only explicitly). Change extension code there, never here. Tom's
+direction is the latest Gufo, not an old engine kept for the extensions, so the
+`gufo` input follows current Gufo and carries no local patch. It is held at a
+revision of Gufo's main with extension API 0.3.111 until a release has that API
+or a newer one; never move it back to v0.42.0. `pkgs/gufo-with-extension.nix`
+loads one extension as a module into that unmodified Gufo. Only
+strix-coordinator opts into `services.gufo-nemotron-speech.enable` and
+`useForCalls`, behind the existing single-backend llama-swap supervisor; the
+module defaults stay off and strix-worker stays dormant. A declaration or a
+build proves neither activation nor GPU execution.
+Preserve the client and publisher's complete-output, source-hash and verified
+encoder/decoder GPU guards. Keep anonymous native speakers, overlaps, aligned
+words and complete raw text; do not infer participant names, rewrite lexical
+output or invent a join to a separate diarizer. Keep both vendors' original
+output available for comparison; disagreement is not evidence that an automatic
+selector knows the truth. The Streaming-7B provider failed four-speaker
+diarization and is gone; its weight loan stays. This supersedes the historical
+one-diarizer, no-Gufo-diarization and non-streaming VibeVoice retirement
+statements below. See `docs/nemotron-call-transcription.md` for the packages,
+the evidence and its limits.
 
 **Hy-Memory BF16 revival (Tom, 2026-12-04).** Tom explicitly revived the
 original `tencent/Hy-Memory-30B-A3B` BF16 checkpoint for the native Gufo
@@ -63,15 +63,14 @@ the 27B, ARA, Hy-Memory and GLM lines below.
 maximalist." Embeddings are served by Gufo, not llama-server: Qwen3-Embedding-8B
 Q8_0 (`qwen3-embedding-8b-q8-gguf`) is the route `qwen3-embedding-8b`
 (`POST /v1/embeddings`) on the existing llama-swap endpoint on
-strix-coordinator, run by Gufo v0.33.0 with the vendored community extension
-compiled in (`modules/gufo-embedding.nix`, `pkgs/gufo-extensions/qwen3-embedding`,
-flake input `gufo-embedding`). Tom: "embedder does not stay loaded besides
-flash-next ; no situation where this will be the ase. ... ideally one embeding
-endpoint through llama-swap". It is loaded on demand and swapped like every
-other route: no group, no hook, no systemd unit, no PATH entry, never resident
-beside Flash-Next. Only this route uses the v0.33.0 engine; every other route
-keeps the `gufo` input until the fleet engine is re-qualified, and folding the
-row into `modules/gufo-models.nix` is the follow-up then.
+strix-coordinator. Since 2026-12-16 it is declared as an ordinary row of
+`services.gufo.models` on the same Gufo as every other route, with Tom's
+published extension (flake input `qwen3-embedding-8b-gufo-extension`) loaded as
+a module; the separate v0.33.0 engine and the vendored extension are gone. Tom:
+"embedder does not stay loaded besides flash-next ; no situation where this will
+be the ase. ... ideally one embeding endpoint through llama-swap". It is loaded
+on demand and swapped like every other route: no group, no hook, no systemd
+unit, no PATH entry, never resident beside Flash-Next.
 
 **Local DeepSeek retirement (Tom, 2026-11-08).** The local DS4 Q2,
 vision and DSpark bundle is permanently retired: no catalog acquisition,
@@ -243,7 +242,7 @@ Gufo answers 404 to a request naming any other model id, so callers send the
 exact served id. Its text server has no `/v1/embeddings` (501); embeddings are
 the separate on-demand route `qwen3-embedding-8b` on the same endpoint (never
 resident beside Flash-Next). There is no reranking. Post-call diarization is
-the separately pinned native NVIDIA route authorized on 2026-12-10 above.
+the native NVIDIA route authorized on 2026-12-10 above.
 
 **Halogen is fully retired (Tom, 2026-10-23).** Tom: "just read in previous output of yours also: halogen is OUT fullly as inference provider (moving to gufo-rdma) and as models (we use the gufo-specific ones)"
 llama-swap owns port 8731 and starts Gufo on demand with one execution session, 102400 tokens of context,
@@ -271,17 +270,17 @@ conflict with the proxy; they have no boot target. See `docs/gufo-demand.md`.
 Immich ML also runs on Strix; its socket starts it on demand with a 15-minute
 idle shutdown.
 
-**D3-Ultra (Tom, 2026-11-01).** D3 is a separate decision engine registered
-with the same llama-swap supervisor as Gufo, not a Gufo model. The BF16
-snapshot is pinned in `lib/decision-models.json`; acquire it on NAS and
-explicitly borrow it to strix-coordinator. `services.d3-decision` runs the
-native `vllm-srun` System One API under `/upstream/d3-ultra/v1/systemone`,
-sharing the default single-backend group and idle unloading. Builds and
-activation move no model bytes. See `docs/d3-decision-runtime.md` for the
-selected native runtime and retained comparison evidence. Stock vLLM and
-libstrix are retired experiments, not alternate deployment options. This gateway
-scope covers D3 and Gufo; the existing qualified speech, one-off diarization and
-Immich ML utilities remain separate (Tom, 2026-11-02).
+**D3-Ultra on vllm-srun is retired (Tom, 2026-12-10).** Tom: "let's
+completely remove the d3 on vllm route then. not only is it non-standard, but
+the model itself is inferior anyway to the one i m building custom for gufo
+extensions." `services.d3-decision`, `pkgs/vllm-srun` with its PyTorch/ROCm
+wheel bundle, and `tests/d3-decision` are gone. Tom wants inference
+streamlined into llama-swap plus Gufo, with bytes still acquired on the NAS
+and borrowed by the Strix. So a decision model returns only as a Gufo route:
+REAX 1.4, as a native Gufo extension. The D3-Ultra BF16 snapshot stays in
+`lib/decision-models.json`, in the NAS Library and in strix-coordinator's
+explicit loan, because it is REAX 1.4's D3 member. `docs/d3-decision-runtime.md`
+records the retired route and links its evidence.
 
 **DSH plugins (Tom, 2026-11-01).** Nix pins plugin packages and
 `programs.dsh.plugins` selects them by profile, following the existing nvim
@@ -377,7 +376,7 @@ re-downloaded). VibeVoice-ASR-Streaming-7B remains the legacy per-run
 above selects the coordinator's new post-call Gufo path after qualification.
 The one embedder is `qwen3-embedding-8b-q8-gguf`
 (`lib/embedding-models.json`), served on demand by the Gufo embedding route
-`qwen3-embedding-8b` (`modules/gufo-embedding.nix`).
+`qwen3-embedding-8b` (`hosts/strix-coordinator/default.nix`).
 
 **Inference scope (Tom, 2026-10-23).** Dual-node inference on strix-coordinator
 and strix-worker, GLM and Flash-Next Q4 and Q8 are allowed. This supersedes
