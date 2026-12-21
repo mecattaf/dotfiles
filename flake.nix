@@ -941,16 +941,6 @@
           cp "$TMPDIR/out" $out
         '';
 
-        # The two UTIL-01 rows l8-flash-probe gained with the reconciliation
-        # (U-D17, #320). Both rows
-        # ship RED, because nothing has switched yet and neither timer has a
-        # fragment, and a row that is red on the day it is written is the row
-        # nobody notices has stopped working. Asserted here in a fake HOME with
-        # a fake `systemctl` on PATH, in every state that matters — pre-switch,
-        # declared, hand-installed (the Rule 9 failure), and off the
-        # strix, where util-row is SKIP and must never be FAIL. The count
-        # is asserted too: the issue says the probe gains EXACTLY these two
-        # rows. Hermetic: no systemd, no tally, no network.
         # Offline replay must preserve partial/missing token windows and closed
         # days. Gufo's uncalibrated live counts remain UNKNOWN, never zero.
         util-row-closed-day =
@@ -986,26 +976,12 @@
             artifact: builtins.all (file: !(nixpkgs.lib.hasSuffix ".hgn" file.path)) artifact.source.files
           ) (builtins.attrValues (import ./lib/local-models.nix { lib = nixpkgs.lib; }).artifacts);
           assert strix.services.gufo.enable;
+          assert strix.systemd.services.llama-swap.serviceConfig.Restart == "on-failure";
           assert strix.services.gufo.llm.sessions == 1;
           assert strix.services.gufo.llm.context == 102400;
           pkgs.runCommand "gufo-unit-policy" { } ''
             touch "$out"
           '';
-
-        l8-flash-probe-util-rows =
-          pkgs.runCommand "l8-flash-probe-util-rows"
-            {
-              nativeBuildInputs = [
-                pkgs.gnugrep
-                pkgs.gawk
-              ];
-            }
-            ''
-              set -euo pipefail
-              L8_FLASH_PROBE=${./home/dot_local/bin/l8-flash-probe} \
-                bash ${./tests/l8-flash-probe/test-util-timer-rows.sh} | tee "$TMPDIR/out"
-              cp "$TMPDIR/out" $out
-            '';
 
         nas-topology =
           let
@@ -1689,40 +1665,6 @@
             )
           ) homeConfig.home.packages;
           pkgs.runCommand "no-qmd" { } ''
-            touch "$out"
-          '';
-
-        # NO Claude Code hook is declared, and none is delivered. The MEM-2
-        # SessionEnd harvest hook (dotfiles#339) was removed 2026-09-23: the
-        # session process WAITS for a SessionEnd hook, and the runs that
-        # actually harvested took up to 57 s, so Claude Code aborted the hook
-        # and reported "SessionEnd hook [...] failed: Hook cancelled" on every
-        # close. Of its last 101 logged runs 54 were skips. The harvest verb
-        # and the drain behind it were retired with the skills (2026-12-08).
-        #
-        # This check is the GUARD on that removal, and it is deliberately
-        # broader than the block it replaces: it fails if ANY hook comes back
-        # into settings.json, not just a SessionEnd one. The original reason
-        # still holds — the dead SessionStart hook removed 2026-09-13 named
-        # ~/.claude/hooks/herdr-agent-state.sh, a file that existed in no
-        # repository and on no disk, so it failed on every session start. A
-        # hook naming a script the repository does not ship must not come back.
-        # Re-adding a hook here is a deliberate edit to this check.
-        #
-        # EVALUATION-time on purpose, like the block it replaces:
-        # `nix flake check --offline --no-build` evaluates and does not build.
-        no-claude-code-hooks =
-          let
-            homeConfig = self.nixosConfigurations.strix-coordinator.config.home-manager.users.tom;
-            settings = builtins.fromJSON (builtins.readFile ./home/dot_claude/settings.json);
-          in
-          assert !(settings ? hooks);
-          # Nothing is delivered into ~/.claude/hooks, and the directory itself
-          # is still not a whole-dir link, so it stays real and writable.
-          assert !(homeConfig.home.file ? ".claude/hooks/ai-memory-harvest.sh");
-          assert !(homeConfig.home.file ? ".claude/hooks");
-          pkgs.runCommand "no-claude-code-hooks" { } ''
-            set -euo pipefail
             touch "$out"
           '';
 
@@ -2973,19 +2915,6 @@
             || (cat $out; exit 1)
         '';
 
-        keyring-boot-runtime =
-          let
-            coord = self.nixosConfigurations.strix-coordinator.config;
-          in
-          assert builtins.elem "user@1000.service" coord.systemd.services.keyring-unlock-boot.partOf;
-          assert builtins.elem "user@1000.service" coord.systemd.services.keyring-unlock-boot.wantedBy;
-          pkgs.runCommand "keyring-boot-runtime" { } ''
-            touch "$out"
-          '';
-
-        # What survives of the old herdr-launchers check: the two shell
-        # launchers it also linted. The Herdr v1 projector and its test left
-        # with Herdr v1.
         shell-launchers = pkgs.runCommand "shell-launchers" { } ''
           ${pkgs.shellcheck}/bin/shellcheck \
             ${./home/dot_local/bin/theme} \

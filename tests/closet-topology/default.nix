@@ -136,13 +136,24 @@ assert builtins.all
     w
   ];
 assert !(s.home-manager.users.tom.systemd.user.paths ? paper-daemon);
-assert !(s.home-manager.users.tom.systemd.user.services ? herdr);
+assert settings.cleanupPeriodDays == 365 && !(settings ? hooks);
+assert lib.all (
+  host:
+  lib.all (
+    file:
+    lib.all (dir: file.target != dir && !lib.hasPrefix "${dir}/" file.target) [
+      ".claude/hooks"
+      ".claude-work/hooks"
+    ]
+  ) (builtins.attrValues host.home-manager.users.tom.home.file)
+) [ n c s w ];
 assert !(settings ? model) && !(settings ? effortLevel) && !(settings ? modelSettings);
 assert lib.hasInfix "10.42.0.5" n.services.nfs.server.exports == workerActive;
 assert registry.strix-worker.dormant -> !workerActive;
 assert !n.services.k3s.enable && !s.services.k3s.enable;
 assert !n.services.dockerRegistry.enable;
 assert builtins.elem "user@1000.service" s.systemd.services.keyring-unlock-boot.wantedBy;
+assert builtins.elem "user@1000.service" s.systemd.services.keyring-unlock-boot.partOf;
 assert builtins.elem "user@1001.service" c.systemd.services.keyring-unlock-boot.wantedBy;
 assert builtins.elem "user@1001.service" c.systemd.services.keyring-unlock-boot.partOf;
 assert builtins.elem "sys-subsystem-net-devices-wlo1.device"
