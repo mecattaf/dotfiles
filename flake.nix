@@ -941,24 +941,6 @@
           cp "$TMPDIR/out" $out
         '';
 
-        # Offline replay must preserve partial/missing token windows and closed
-        # days. Gufo's uncalibrated live counts remain UNKNOWN, never zero.
-        util-row-closed-day =
-          pkgs.runCommand "util-row-closed-day" { nativeBuildInputs = [ pkgs.python3 ]; }
-            ''
-              set -euo pipefail
-              UTIL_ROW=${./home/dot_local/bin/util-row} \
-                bash ${./tests/util-row/test-closed-day-idempotent.sh} | tee $out
-            '';
-        util-01-token-windows =
-          pkgs.runCommand "util-01-token-windows" { nativeBuildInputs = [ pkgs.python3 ]; }
-            ''
-              set -euo pipefail
-              UTIL_SAMPLER=${./home/dot_local/bin/util-sampler} \
-              UTIL_ROW=${./home/dot_local/bin/util-row} \
-                bash ${./tests/util-01/test-token-windows.sh} | tee $out
-            '';
-
         gufo-demand = import ./tests/gufo-demand { inherit pkgs self inputs; };
 
         gufo-unit-policy =
@@ -1799,7 +1781,7 @@
           pkgs.runCommand "raw-dotfiles-guard" { } ''
             # stdenv runs with errexit; the stale fixture must be allowed to fail.
             set +e -u
-            progs="journal-day seats util-row util-sampler"
+            progs="journal-day seats hc-station runtime-test"
             mk() {
               mkdir -p "$1/.git" "$1/home/dot_local/bin"
               for p in $progs; do
@@ -1822,7 +1804,7 @@
             echo "$res"
             [ "$rc" -ne 0 ] || { echo "stale fixture: guard passed" >&2; exit 1; }
             case "$res" in *"bin/journal-day does not exist"*) ;; *) echo "stale fixture: journal-day not named" >&2; exit 1 ;; esac
-            case "$res" in *"bin/util-row does not exist"*) echo "stale fixture: named a present program" >&2; exit 1 ;; esac
+            case "$res" in *"bin/hc-station does not exist"*) echo "stale fixture: named a present program" >&2; exit 1 ;; esac
 
             res=$(${lib.getExe guard} "$TMPDIR/absent" $progs 2>&1)
             rc=$?
