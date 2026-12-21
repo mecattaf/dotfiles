@@ -211,15 +211,9 @@ in
       package = pkgs.mactahoe-icon-theme;
     };
     cursorTheme = {
-      name = if osConfig.myFleet.has "compute" then "Bibata-Modern-Amber" else "Bibata-Modern-Classic";
+      name = "Bibata-Modern-Classic";
       package = pkgs.bibata-cursors;
     };
-    # Photos gets a plain bookmark, not an XDG dir (see xdg.userDirs below):
-    # XDG_PICTURES_DIR is where screenshot tools save, and /mnt/nas/photos is
-    # Immich's library root — stray screenshots must not land inside it.
-    gtk3.bookmarks = lib.optionals (osConfig.myFleet.has "compute") [
-      "file:///mnt/nas/photos Photos"
-    ];
   };
 
   # Avoid creating NAS paths during activation. Nautilus needs the

@@ -87,6 +87,7 @@ in
 
   config.environment.systemPackages = [ keyring-seal ];
 
+  config.services.gnome.gnome-keyring.enable = true;
   config.systemd.services.keyring-unlock-boot = {
     description = "Unlock tom's gnome-keyring from the TPM-sealed password";
     wantedBy = [

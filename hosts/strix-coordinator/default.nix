@@ -1,7 +1,6 @@
 {
   inputs,
   pkgs,
-  lib,
   ...
 }:
 # Strix: permanent headless compute host, wired through BE550 to Freebox.
@@ -14,7 +13,6 @@
 
     ./nas-client.nix # /mnt/nas NFS view and the NAS reachability tripwire
     ./disk-floor.nix # disk floor tripwire and /tmp emptied at boot
-    ../client/audio.nix
     ../../modules/strix-compute.nix
     ../../modules/keyring-autounlock.nix
     ./impermanence.nix # tmpfs root, declared persistence (one-shot boot only)
@@ -24,14 +22,10 @@
   myFleet.roles = [
     "compute"
   ];
-  hardware.bluetooth.enable = lib.mkForce false;
 
   # No dotfiles checkout on the strix: raw dotfiles come from the Nix store.
   home-manager.users.tom.rawDotfiles.inStore = true;
 
-  # No physical seat (headless in the closet); the Zenbook is the seat.
-  # Agent services stay independent of any compositor.
-  myDisplay.enable = false;
   myStrixCompute.immichMl.enable = true;
 
   # Both Strix configurations inherit the held PC kernel from modules/strix.nix.

@@ -10,27 +10,17 @@ in
 {
   options.myHeadless.enable = lib.mkEnableOption "the fleet's minimal headless appliance profile";
   config = lib.mkIf cfg.enable {
-    # Keep a local recovery getty without a graphical or remote desktop session.
-    boot.plymouth.enable = lib.mkForce false;
-    myDisplay.enable = lib.mkForce false; # an appliance has no display by definition
-    # Belt and braces: ./common.nix already derives this from the option
-    # ./display.nix declares, and this force agrees with it rather than fights it.
-    services.greetd.enable = lib.mkForce false;
+    assertions = [
+      {
+        assertion = !config.myDisplay.enable;
+        message = "A headless appliance cannot be a physical seat.";
+      }
+    ];
     services.getty.autologinUser = "tom";
     users.users.tom.linger = lib.mkForce (config.myFleet.has "brain");
 
-    security.rtkit.enable = lib.mkForce false;
-    services.pipewire.enable = lib.mkForce false;
-    hardware.bluetooth.enable = lib.mkForce false;
-    services.gnome.gnome-keyring.enable = lib.mkForce false;
     security.polkit.enable = lib.mkForce false;
-    programs.dconf.enable = lib.mkForce false;
-    services.gvfs.enable = lib.mkForce false;
-    services.udisks2.enable = lib.mkForce false;
-    services.power-profiles-daemon.enable = lib.mkForce false;
-    services.fprintd.enable = lib.mkForce false;
     services.fwupd.enable = lib.mkForce false;
-    xdg.portal.enable = lib.mkForce false;
     virtualisation.podman.enable = lib.mkForce false;
 
     fonts.packages = lib.mkForce [ ];
