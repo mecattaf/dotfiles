@@ -104,13 +104,18 @@ os.execv(os.environ["FIXTURE_RSYNC"],tail)
         (self.source / name).write_bytes(b"new completed download")
         (self.destination / name).write_bytes(b"older NAS material")
         (self.destination / "NAS-only.txt").write_text("keep")
-        (self.source / "unfinished.crdownload").write_bytes(b"in progress")
+        scratch = ["unfinished.crdownload", ".org.chromium.123", ".com.google.Chrome.A1b2C3"]
+        for filename in scratch:
+            (self.source / filename).write_bytes(b"in progress")
+        (self.source / ".download-note").write_text("keep")
         (self.source / "unsafe-link").symlink_to("/etc/passwd")
         report = self.run_mirror()
         self.assertEqual(report["status"], "completed")
         self.assertEqual((self.destination / name).read_bytes(), b"new completed download")
         self.assertEqual((self.destination / "NAS-only.txt").read_text(), "keep")
-        self.assertFalse((self.destination / "unfinished.crdownload").exists())
+        for filename in scratch:
+            self.assertFalse((self.destination / filename).exists())
+        self.assertEqual((self.destination / ".download-note").read_text(), "keep")
         self.assertFalse((self.destination / "unsafe-link").exists())
         backup = self.home / "state/downloads-mirror/overwritten" / report["id"] / name
         self.assertEqual(backup.read_bytes(), b"older NAS material")

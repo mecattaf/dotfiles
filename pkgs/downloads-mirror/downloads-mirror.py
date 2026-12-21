@@ -147,7 +147,7 @@ def copy_command(source, source_directory, destination, state, run_id, dry_run=F
         "--backup", f"--backup-dir={state / 'overwritten' / run_id}",
         "--timeout=45", "--stats", "--human-readable",
         "--exclude=*.crdownload", "--exclude=*.part", "--exclude=*.partial",
-        "--exclude=*.tmp", "--exclude=.org.chromium.*",
+        "--exclude=*.tmp", "--exclude=.org.chromium.*", "--exclude=.com.google.Chrome.*",
         "--rsh=" + shlex.join([SSH, *SSH_OPTIONS]),
     ]
     if dry_run:
