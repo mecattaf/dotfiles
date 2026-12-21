@@ -9,7 +9,7 @@ The worker is the exact `frozen_local_compare.py --worker` implementation:
 219 bytes at most every 2 ms on row 20 when busy, with alternating Q/X echoes on
 row 10. All paths use the same worker interpreter, 120×40 cells and
 `TERM=xterm-256color`, matching the existing controller's child default.
-The observer incrementally parses output through the admitted Kitty 0.50 C
+The observer parses streaming output through the admitted Kitty 0.50 C
 screen and checks cell (9,0), rather than searching raw CSI/OSC payloads.
 DSH also must acknowledge each exact input sequence before another sample;
 acknowledgement wait is outside that sample's echo stop time.

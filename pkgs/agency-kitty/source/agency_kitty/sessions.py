@@ -235,7 +235,7 @@ class SessionStore:
         total = 0
         # The record and aggregate byte bounds apply before constructing a
         # response, including closed records that may later be filtered out.
-        # scandir yields entries incrementally; glob+sorted could allocate an
+        # scandir yields one entry at a time; glob+sorted could allocate an
         # unbounded directory listing before the catalogue checked its limit.
         with self._lock():
             fd = os.open(self.records, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)

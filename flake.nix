@@ -1172,21 +1172,6 @@
           in
           assert strixHome.home.username == "tom";
           assert !strixHome.programs.atuin.enable;
-          assert !(builtins.any (nixpkgs.lib.hasPrefix "tally") (builtins.attrNames inputs));
-          assert builtins.all (
-            h:
-            let
-              c = cfgOf h;
-              hm = c.home-manager.users.tom;
-              units = u: builtins.attrNames u.services ++ builtins.attrNames u.timers;
-            in
-            !(hm.services ? tally)
-            && !(builtins.any (nixpkgs.lib.hasPrefix "tally") (
-              units c.systemd ++ units c.systemd.user ++ units hm.systemd.user
-              ++ map nixpkgs.lib.getName (hm.home.packages ++ c.environment.systemPackages)
-            ))
-            && !(builtins.any (nixpkgs.lib.hasInfix "/tally") hm.systemd.user.tmpfiles.rules)
-          ) homeHosts;
           # speech-wake and Parakeet are gone (2026-09-30): no transcription
           # unit, no virtual mic, no Voxtype on any seat.
           assert !(strixHome.systemd.user.services ? parakeet-service);

@@ -28,8 +28,8 @@ or use a disposable VM. On SSH targets, invoke the wrapper on the target too.
 
 Never source a script fragment selected by an unbounded text range. Extract
 only the intended function and inspect it before execution. A September 2026
-test accidentally sourced a cleanup command and deleted the live systemd and
-D-Bus sockets, disrupting Herdr attachment and Tally.
+test inadvertently sourced a cleanup command and deleted the live systemd and
+D-Bus sockets, disrupting Herdr attachment and other user services.
 
 The wrapper is runtime isolation, not a full filesystem sandbox. Home, source
 files, `/tmp`, and networking remain accessible. Do not suppress unexpected

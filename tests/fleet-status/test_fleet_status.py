@@ -58,7 +58,7 @@ def healthy_report(profile: str = "strix-inference") -> dict:
             "health": m({"status": "ok", "model": "qwen3.8-flash-next", "busy": False, "in_flight": 0, "queued": 0}, "t"),
             "cache": m({"entries": 1}, "t"),
         },
-        "runs": {"tally": fs.by_design("profile roles", "no Tally plane")},
+        "runs": {"jobs": fs.by_design("profile roles", "no job collector")},
         "attention": {"herdr": fs.by_design("profile roles", "no Herdr server")},
     }
     return {"schema": 1, "kind": "node", "observed_at": fs.now_iso(), "hostname": "A", "profile": profile, "collect_ms": 5, "sections": s}
@@ -188,7 +188,7 @@ class Collector(unittest.TestCase):
         self.assertEqual(s["user_manager"]["failed_units"]["grade"], "missing-by-design")
         self.assertEqual(s["timers"]["user"]["grade"], "missing-by-design")
         self.assertEqual(s["inference"]["server"]["grade"], "missing-by-design")
-        self.assertEqual(s["runs"]["tally"]["grade"], "missing-by-design")
+        self.assertEqual(s["runs"]["jobs"]["grade"], "missing-by-design")
         self.assertEqual(s["attention"]["herdr"]["grade"], "missing-by-design")
         self.assertEqual([m["name"] for m in s["failure_markers"]["markers"]["value"]], ["coredump"])
 
@@ -200,7 +200,7 @@ class Collector(unittest.TestCase):
         for sec, name in (("systemd", "failed_units"), ("user_manager", "failed_units"), ("timers", "system"), ("events", "unit_failures"), ("inference", "health")):
             self.assertEqual(s[sec][name]["grade"], "unknown", f"{sec}.{name}: {s[sec][name]}")
             self.assertIsNone(s[sec][name]["value"])
-        for sec, name in (("runs", "tally"), ("attention", "herdr"), ("updates", "status"), ("events", "update_adopt")):
+        for sec, name in (("runs", "jobs"), ("attention", "herdr"), ("updates", "status"), ("events", "update_adopt")):
             self.assertEqual(s[sec][name]["grade"], "missing-by-design")
         self.assertEqual(s["pressure"]["memory"]["grade"], "measured")
 

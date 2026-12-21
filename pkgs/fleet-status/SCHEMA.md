@@ -46,7 +46,7 @@ All thirteen sections are always present and non-empty. The collector has a
 | timers | system, user: {timers, non_success[{unit,result,active}]} | list-timers joined with each triggered unit's Result |
 | events | coredumps, unit_failures, oom_kills: [{at, message, …}] ≤ 50 each, last 6 h | journalctl field matches only |
 | inference | Strix: gufo_units, health, models. An empty running list means the model is sleeping, not a failed server. Other hosts serve no model by design | systemd, llama-swap `/running` and `/v1/models` on loopback |
-| runs | tally | Retired, missing-by-design |
+| runs | jobs | Missing by design on hosts without a job collector |
 | attention | herdr | Retired, missing-by-design |
 
 The profile generation can differ from the running system before a switch. It does not identify the EFI boot target. The reboot comparison uses the running and booted kernel, modules and initrd. The legacy event field `update_adopt` is missing-by-design.

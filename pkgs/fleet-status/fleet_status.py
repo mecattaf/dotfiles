@@ -545,7 +545,7 @@ def c_updates(profile: dict) -> dict:
 
 
 def c_runs(profile: dict) -> dict:
-    return {"tally": by_design("profile roles", "Tally retired")}
+    return {"jobs": by_design("profile roles", "no job collector")}
 
 
 def c_attention(profile: dict) -> dict:
