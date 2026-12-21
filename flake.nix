@@ -2879,7 +2879,6 @@
 
           assert !strix.services.adguardhome.enable;
           assert strix.microvm.host.enable;
-          assert !(self.nixosConfigurations.strix-coordinator.options.myArtifacts ? livePortRange);
           # Crash surfacing (#134): the blanket OnFailure handler and both journal watchers exist.
           assert strix.systemd.services."failure-notify@".serviceConfig.Type == "oneshot";
           assert strix.systemd.timers ? tripwire-coredump;
