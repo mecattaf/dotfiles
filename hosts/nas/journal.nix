@@ -39,17 +39,15 @@
   # eMMC root at 75%. At the measured ~50MB/day the eMMC holds years of
   # journal, and after the /var move (./system-off-emmc.nix) the 1TB pool
   # holds it. Raising a limit deletes nothing on a switch.
-  services.journald.extraConfig = ''
-    SystemMaxUse=16T
-    SystemMaxFiles=1000000
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "16T";
+    SystemMaxFiles = 1000000;
+  };
 
   services.journald.remote = {
     enable = true;
-    # Plaintext HTTP is a settled #135 decision: nixpkgs systemd is built
-    # without GnuTLS (the module asserts if cert options are set) and the
-    # transport is the same point-to-point /30 that already carries NFSv4.
-    listen = "http";
+    # The 26.11 receiver uses HTTP on the systemd socket. The firewall
+    # below continues to restrict uploads to the named LAN senders.
     settings.Remote = {
       # No size cap, for the same reason as the local journal above (Tom,
       # 2026-11-10). This was 100G, with journal-remote's default of at most

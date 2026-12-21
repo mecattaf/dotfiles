@@ -76,10 +76,10 @@ in
   # 4 for journald): volatile storage would lose the final pre-lockup window
   # in an mt7925e-class hard freeze — the exact forensic case that motivates
   # the whole substrate. 4G ≈ 80 days at the measured ~50MB/day.
-  services.journald.storage = "persistent";
-  services.journald.extraConfig = ''
-    SystemMaxUse=4G
-  '';
+  services.journald.settings.Journal = {
+    Storage = "persistent";
+    SystemMaxUse = "4G";
+  };
 
   # No clock (D32, Tom 2026-09-30): the weekly Tally producer that started it
   # went with the Tally sunset. The unit is the whole workflow, so it stays

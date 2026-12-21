@@ -2749,7 +2749,8 @@
           # and the local ring is the forensic record.
           assert nas.services.journald.remote.enable;
           assert strix.services.journald.upload.settings.Upload.URL == "http://10.42.0.1:19532";
-          assert strix.services.journald.storage == "persistent";
+          assert strix.services.journald.settings.Journal.Storage == "persistent";
+          assert strix.services.journald.settings.Journal.SystemMaxUse == "4G";
 
           # A sender the receiver does not admit is a silent hole: journald-remote
           # would simply never see it. Assert the NAS's nftables ACL names both.

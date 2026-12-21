@@ -113,11 +113,11 @@ in
       # not GPU memory, and a framebuffer/desktop must not quietly take it.
       zramSwap.enable = lib.mkForce false;
       swapDevices = [ ];
-      services.journald.extraConfig = ''
-        Storage=persistent
-        SystemMaxUse=256M
-        RuntimeMaxUse=16M
-      '';
+      services.journald.settings.Journal = {
+        Storage = "persistent";
+        SystemMaxUse = "256M";
+        RuntimeMaxUse = "16M";
+      };
       systemd.services."serial-getty@ttyS0".enable = false;
 
       # Use the same source-pinned fleet packages with a focused home profile,
