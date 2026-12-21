@@ -60,7 +60,7 @@
     # (Tom, 2026-10-23, #584); ./hosts/nas/kernel.nix owns that exception.
     # Bump the stable userspace deliberately with
     # `nix flake update nixpkgs-stable`.
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # One Neovim 0.13 source on the NAS and client, without moving either
     # host's nixpkgs. It came in for the retired `:connect ssh://` editor; the
@@ -77,9 +77,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Stable Home Manager is isolated to the NAS's nixos-26.05 base.
+    # Stable Home Manager is isolated to the NAS's nixos-26.11 base.
     home-manager-nas = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
@@ -217,14 +217,14 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Head of upstream's `stable` branch (2026-12-15): the newest main whose
+    # Head of upstream's `stable` branch (2026-12-21): the newest main whose
     # engine-pin.nix picks the official (optimised) engine build, because
     # engine-official.nix and engine-release.nix carry the same identity.
     # A main revision where they differ would select the DCHECK build. The
     # upstream flake selects the matching SDK and prebuilt engine together.
     # Moving this pin changes the engine: it takes effect only in a fresh
     # physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/6158698c1501b93c6d9d0dedb0e840b6018c49c2";
+    domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
@@ -440,9 +440,7 @@
             # services.tailscale modules, agency-kitty's fish and
             # fleet-transport-check's tailscale. A changed Tailscale package
             # changes tailscaled.service, so the switch that brings it restarts
-            # tailscaled once on that host. The NAS's nixos-26.05 fish module
-            # needs the generateCompletions line in hosts/nas/default.nix for
-            # fish 4.8 or later.
+            # tailscaled once on that host.
             fish = fresh.fish;
             tailscale = fresh.tailscale;
           }
