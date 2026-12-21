@@ -4,81 +4,8 @@
   pkgs,
   ...
 }:
-# ─── The model Library tree: /mnt/nas/models ────────────────────────────────
-#
-# Renamed from `archive` 2026-08-21 (Tom's ruling on cutover day: the disk
-# should say what the tree IS — "Models (where i save LLMs)"), and broadened
-# from "cold archive for retired weights" to the Library's whole byte plane:
-#
-#   models/weights  the kept collection, laid out /weights/<artifactId>/<file>
-#                   mirroring the catalog. Since 2026-11-25 it holds only
-#                   Tom's keep set: Qwen3.8 Flash-Next GGUF and MiniMax H3,
-#                   plus the Library originals of what strix-coordinator
-#                   borrows (D3-Ultra, Qwen-Image, VibeVoice ASR, the Qwen3
-#                   embedder, Qwen3-ASR, both Qwen3-TTS builds, the TTS
-#                   tokenizer and the K-2SO voice). Retired rows leave by the
-#                   runbook in docs/nas/model-archive.md, with a receipt in
-#                   weights/RETIRED-<date>.tsv.
-#
-# THE FLOW (2026-08-21, decisive — same-day v2 of this header): "model
-# weights are static items, like a large pdf doc that we read." They are
-# NEVER store paths and never part of any closure — the first update-center
-# run proved the old FOD design impossible (three fleet builds dead on the
-# 57G eMMC). Instead:
-#   1. catalog rows (lib/local-models.nix) describe the collection;
-#   2. library-fetch (below, independently nightly or on demand) downloads
-#      missing files from Hugging Face ONCE, sha256-verified, into weights/;
-#   3. an operator may later run local-models-borrow on a device to loan a
-#      working copy over the LAN into /var/lib/local-models.
-# No NixOS build, activation, boot, or model-server start runs step 2 or 3.
-# (The transient models/cache idea — a static nix binary cache of weight
-# FODs — died with the FOD design and was never built.)
-#
-# Retiring a model is still the considered, manual procedure in
-# docs/nas/model-archive.md — there is deliberately no automation for it,
-# and library-fetch never deletes anything.
-#
-# History note (#130 ws4): the original problem this tree solved was that
-# "retiring" a model (dropping it from `services.local-models.allow`) made
-# its store paths unreferenced and the weekly nix-gc silently destroyed the
-# bytes ~14 days later. That protection is now total — weights never enter
-# any /nix/store at all.
-#
-# ── Why this is a separate gate rather than tmpfiles in storage.nix ─────────
-# storage.nix is LIVE and its NFS export list is load-bearing for the running
-# media stack. Adding an export entry for a path that doesn't exist yet risks
-# `exportfs` erroring on the next switch and taking NFS — hence Immich,
-# Navidrome and Plex — down with it. Gating keeps that failure impossible
-# until the subvolume is real.
-#
-# ── compress=none, and why it is a subvolume ────────────────────────────────
-# GGUF weights are already quantised; zstd:3 over them buys essentially
-# nothing and costs CPU on every write of a multi-GB file. Btrfs compression
-# is a per-subvolume property, so the tree is its own subvolume for the
-# setting to be inheritable and durable.
-#
-# ── In the LaCie mirror (2026-08-21 ruling, superseding #130's exclusion) ───
-# hosts/nas/lacie-mirror.nix mirrors this tree. #130 excluded the old archive
-# ("re-downloadable from HuggingFace; LaCie capacity is the constraint"), but
-# the tree now also holds unreproducible runtime-owned weights and Tom's
-# forever collection — insurance against the REPO disappearing, not just
-# against nix-gc. models/cache rides along; if LaCie capacity ever binds,
-# exclude cache/ first — it is the only regenerable part.
-#
-# ── NOT snapshotted, deliberately ───────────────────────────────────────────
-# Weights are immutable multi-GB files; btrbk would pin nothing that the
-# LaCie mirror doesn't already cover, and cache/ churns nightly. snapshots.nix
-# does not list this subvolume, and should not.
-#
-# RUNBOOK — rename migration (do ON THE NAS, BEFORE deploying this module):
-#   1. mv /mnt/nas/archive /mnt/nas/models          # subvolume rename
-#      mv /mnt/nas/models/models /mnt/nas/models/weights
-#   2. btrfs property get /mnt/nas/models compression   # -> none (inherited)
-#   3. Deploy the NAS (tmpfiles adjusts perms, exportfs re-exports fsid=6).
-#   4. From the strix: ls /mnt/nas/models/weights  # flm/… visible
-#   5. Next LaCie dump: the mirror sees `models` as a new tree — the old
-#      `archive` copy parks under .previous-versions/<date>/ and the 17G
-#      recopies. Expected, accepted (one extra hour of USB time).
+# Materialize weights only by explicit request. The monthly LaCie routine
+# excludes models. Check independent recovery copies before retiring any file.
 let
   cfg = config.myNas.models;
   storageRoot = "/mnt/nas";
