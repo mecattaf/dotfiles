@@ -123,6 +123,15 @@ def _number(value: Any, label: str) -> float:
     return float(value)
 
 
+def _clamped_to_edge(entry: dict[str, Any], reported_duration: float) -> bool:
+    """A segment Gufo clamped to nothing at either end of the recording.
+
+    Gufo moves a bound up to one second outside the audio to the nearest edge,
+    so a segment lying wholly outside keeps its text and speaker but no length.
+    """
+    return entry["start"] == entry["end"] and entry["end"] in (0, reported_duration)
+
+
 def validate_response(value: Any, duration: float) -> dict[str, Any]:
     if not isinstance(value, dict) or not isinstance(value.get("text"), str):
         raise ValueError("Gufo ASR response must contain the complete text string")
@@ -131,6 +140,8 @@ def validate_response(value: Any, duration: float) -> dict[str, Any]:
     reported_duration = _number(value.get("duration"), "duration")
     if abs(reported_duration - duration) > max(0.02, 1 / 16000):
         raise ValueError("Gufo ASR response duration does not match the whole recording")
+    # Gufo clamps bounds to its own duration, counted in resampled frames.
+    latest_end = max(duration, reported_duration) + 1e-6
     for name, text_key in (("segments", "text"), ("words", "word")):
         entries = value.get(name, [])
         if not isinstance(entries, list):
@@ -146,9 +157,12 @@ def validate_response(value: Any, duration: float) -> dict[str, Any]:
             # points; speech activity must still occupy a nonempty interval.
             event_point = (name == "segments" and value.get(provenance_key) == "native"
                            and entry[text_key].strip() in NON_SPEECH_EVENTS)
-            if (start < 0 or end < start or (name == "segments" and end == start and not event_point)
-                    or end > duration + 1e-6):
+            if (start < 0 or end < start or end > latest_end
+                    or (name == "segments" and end == start and not event_point
+                        and not _clamped_to_edge(entry, reported_duration))):
                 raise ValueError(f"Gufo {name} contain out-of-recording or reversed bounds")
+            if "id" in entry and (isinstance(entry["id"], bool) or not isinstance(entry["id"], int)):
+                raise ValueError(f"Gufo {name} IDs must be integers")
             if "speaker" in entry and (not isinstance(entry["speaker"], str) or not entry["speaker"].strip()):
                 raise ValueError("Gufo speaker IDs must be nonempty anonymous strings")
     unaligned = value.get("unaligned_words", 0)
@@ -252,6 +266,10 @@ def review_reasons(value: dict[str, Any]) -> list[str]:
         reasons.append("Alignment status: " + value["alignment_status"])
     if value["text"].strip() and not value.get("segments"):
         reasons.append("Native speaker/timestamp segments are unavailable for the transcript.")
+    if any(_clamped_to_edge(item, value["duration"])
+           and item["text"].strip() not in NON_SPEECH_EVENTS
+           for item in value.get("segments", [])):
+        reasons.append("A speech segment was clamped to the edge of the recording; its native time is lost.")
     if any(known_speaker(item.get("speaker")) is None
            and item.get("text", "").strip() not in NON_SPEECH_EVENTS
            for item in value.get("segments", [])):

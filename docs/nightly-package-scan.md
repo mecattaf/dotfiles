@@ -34,8 +34,7 @@ Refreshing `nixpkgs-fresh` advances uv, fish and Tailscale on every host
 (overlay leaves since 2026-12-08) and the packaging under the client's Chrome.
 It does not advance kitty's source recipe or the Chrome Stable pin in
 `pkgs/google-chrome-stable.nix`, and it cannot move a kernel: every PC host's
-kernel comes from a separate held input, `nixpkgs-kernel` (7.3.4) or, for
-strix-coordinator alone, `nixpkgs-kernel-coordinator` (7.4-rc6). Coverage gaps must
+kernel comes from a separate held input, `nixpkgs-kernel` (7.4). Coverage gaps must
 be reported and addressed explicitly. Incidental catalog/overlay leaves
 remain visible in closure review; they are not additional independently
 requested package families.

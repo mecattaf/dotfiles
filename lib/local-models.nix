@@ -193,10 +193,10 @@ let
           # per-host allowlists, so catalog candidates never download merely by
           # existing here.
           # gufo-models.json pins Gufo's collection and its Q8 options.
-          # Separately approved appliances, including D3-Ultra, have their
-          # own catalog files and runtime modules beside Gufo. The text
+          # decision-models.json keeps the D3-Ultra BF16 snapshot, REAX 1.4's
+          # D3 member; no module serves it on its own since 2026-12-10. The text
           # embedder (embedding-models.json) is served by its own Gufo
-          # embedding route (modules/gufo-embedding.nix). Bytes
+          # embedding route (hosts/strix-coordinator). Bytes
           # and sha256 come from the Hugging Face API at the pinned revisions.
           artifacts =
             (builtins.fromJSON (builtins.readFile ./speech-intake-models.json))
@@ -230,8 +230,8 @@ let
               };
 
               # ── original VibeVoice-ASR-Streaming-7B checkpoint ────────────
-              # Tom's 2026-09-16 selection is retained alongside the native
-              # NVIDIA/offline Microsoft bundle exception authorized 2026-12-10.
+              # Tom's 2026-09-16 selection is retained alongside the two native
+              # call-transcription models authorized 2026-12-10.
               # The September legacy call-diarize audition ran on coordinator.
               # Complete snapshot including its own streaming
               # tokenizer (<|text_chunk_end|> = 151665); never pair it with a

@@ -49,7 +49,7 @@ def backend(port, marker, model):
                             fields.setdefault(name, []).append(data.decode())
                     result.update(fields=fields, files=files)
                 if self.headers.get('X-Test-Hold'):
-                    Path(marker + '.upload-ready').touch()
+                    Path(marker + '.upload-ready').write_text(result['body_sha256'])
                     deadline = time.monotonic() + 10
                     while (not Path(marker + '.upload-release').exists()
                            and time.monotonic() < deadline):
@@ -279,7 +279,7 @@ class Lifecycle(unittest.TestCase):
         raised.exception.close()
         self.wait_upload_cleanup()
 
-    def test_large_multipart_retains_spill_until_cancel_then_cleans(self):
+    def test_large_multipart_cleans_spill_before_forwarding_and_after_cancel(self):
         _, body, content_type = self.large_upload()
         request = (f'POST /v1/audio/transcriptions HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n'
                    f'Content-Type: {content_type}\r\nContent-Length: {len(body)}\r\n'
@@ -288,8 +288,10 @@ class Lifecycle(unittest.TestCase):
         try:
             connection.sendall(request + body)
             self.wait(lambda: Path(str(self.marker) + '.upload-ready').exists())
-            self.assertTrue(list(self.proxy_tmp.glob('multipart-*')),
-                            'spill must stay available until downstream handling finishes')
+            ready = Path(str(self.marker) + '.upload-ready')
+            self.wait(lambda: ready.read_text() == hashlib.sha256(body).hexdigest())
+            self.assertFalse(list(self.proxy_tmp.glob('multipart-*')),
+                             'v280 restores the buffered body and releases the parsed form')
             connection.close()
             self.wait_upload_cleanup()
             self.assertFalse(Path(str(self.marker) + '.upload-release').exists())

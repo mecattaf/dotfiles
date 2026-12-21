@@ -122,8 +122,8 @@ assert lib.all (mount: lib.elem mount nas.myNas.storageAlerts.requiredMounts) [
 ];
 assert !(lib.elem "/" nas.myNas.storageAlerts.requiredMounts);
 # No journal size cap (Tom, 2026-11-10), local or remote.
-assert lib.hasInfix "SystemMaxUse=16T" nas.services.journald.extraConfig;
-assert lib.hasInfix "SystemMaxFiles=1000000" nas.services.journald.extraConfig;
+assert nas.services.journald.settings.Journal.SystemMaxUse == "16T";
+assert nas.services.journald.settings.Journal.SystemMaxFiles == 1000000;
 assert nas.services.journald.remote.settings.Remote.MaxUse == "16T";
 assert nas.services.journald.remote.settings.Remote.MaxFiles == 1000000;
 # O1 phase 2: the NAS runs with /var and /tmp on the 1TB pool.

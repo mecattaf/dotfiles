@@ -21,11 +21,8 @@
     # Typed model catalog, guarded store materialization, and host projections.
     ./local-models.nix
     ./gufo.nix
-    # The on-demand embedding route on Gufo v0.33.0 (host-enabled).
-    ./gufo-embedding.nix
-    # Disabled until the native post-call speech route is qualified.
+    # Call transcription routes on Tom's two published extensions (host-enabled).
     ./gufo-nemotron-speech.nix
-    ./d3-decision.nix
     # The utility-model seam (/print), independent of the engine.
     ./utility-model.nix
   ];
@@ -33,7 +30,7 @@
   config = {
     # Gufo deployment rows add their own complete model/sidecar/voice loans.
     services.local-models.artifacts = lib.optionals (config.myFleet.has "compute") [
-      # The one diarization model, outside Gufo (Tom, 2026-09-16).
+      # The legacy per-run call-diarize comparison, outside Gufo (Tom, 2026-09-16).
       "vibevoice-asr-streaming-7b-bf16"
     ];
 
@@ -117,13 +114,11 @@
     };
 
     # The held kernel input (flake.nix, nixpkgs-kernel), never nixpkgs-fresh.
-    # strix-coordinator overrides it with Linux 7.4-rc6 from its own held
-    # input (hosts/strix-coordinator/default.nix); strix-worker keeps this.
     boot.kernelPackages =
       (import inputs.nixpkgs-kernel {
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfree = true;
-      }).linuxPackages_7_3;
+      }).linuxPackages_7_4;
 
     # The NPU opt-in (./strix-npu.nix) replaces `amd_iommu=off` with
     # `iommu=pt`: amdxdna needs the IOMMU, the GPU keeps an identity mapping.

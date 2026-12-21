@@ -6,17 +6,8 @@
   osConfig,
   ...
 }:
-# home-manager.
-#
-# The RAW out-of-store symlinks below point at a *cloned checkout* of this repo at
-# `repoDir`, enabling hot-reload without a rebuild. A fresh machine must clone the
-# repo there BEFORE the first `home-manager switch`, else the symlinks dangle.
-# That checkout, not the flake switched from, supplies the raw half of every
-# switch: ./raw-dotfiles-guard.nix fails the activation, before writeBoundary,
-# when a user unit's %h/.local/bin/<program> is missing from it (#313), and
-# AGENTS.md carries the ordering rule. Exception: a host with
-# rawDotfiles.inStore (the client and the strix hosts) gets the same files from
-# the Nix store and has no checkout (./raw-dotfiles-guard.nix).
+# The NAS links raw files from ~/mecattaf/dotfiles. Fast-forward it
+# before activation. The client and Strix use in-store copies.
 let
   link = config.lib.rawDotfiles.link;
 
@@ -89,6 +80,7 @@ in
   ++ lib.optionals isSeat [
     ./client-apps.nix
     ./theme.nix
+    ./pods-linux.nix
   ];
 
   home.username = "tom";
@@ -230,23 +222,8 @@ in
     ];
   };
 
-  # ---------------------------------------------------------------------------
-  # NAS media in the Nautilus sidebar (strix only). Music/Videos become
-  # the REAL XDG user dirs pointing into the NFS automount, so Nautilus (and
-  # anything using g_get_user_special_dir) treats the NAS library as native
-  # local folders; first click triggers the automount. createDirectories stays
-  # off — the dirs live on the NAS and mkdir through a dead mount at HM
-  # activation would hang or spray errors.
-  #
-  # These entries (and the Photos bookmark above) only survive into the sidebar
-  # because hosts/strix/nas-client.nix warms the automount before
-  # graphical-session.target: a path that isn't there when the session starts is
-  # silently dropped, which is #139.
-  #
-  # The client keeps its browser downloads, saved screenshots and video work.
-  # Other XDG application defaults stay under its data directory. Nothing here
-  # eagerly creates a user directory during activation.
-  # ---------------------------------------------------------------------------
+  # Avoid creating NAS paths during activation. Nautilus needs the
+  # automount ready at session start to keep its sidebar entries.
   xdg.userDirs = lib.mkMerge [
     (lib.mkIf (osConfig.myFleet.has "brain") {
       enable = true;
@@ -305,7 +282,13 @@ in
       pythonForScripts
       yt-dlp
       aria2
-      ffmpeg-full
+      # Strix's AI overlay supplies llama-cpp 10063, whose CMake metadata
+      # cannot satisfy whisper-cpp 1.9.5. Keep the full FFmpeg feature set
+      # and its matching Whisper dependency together from the same base.
+      (if osConfig.myFleet.has "compute" then
+        inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
+      else
+        ffmpeg-full)
       bubblewrap
       uv
     ]

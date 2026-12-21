@@ -58,7 +58,7 @@ NAS brain tier, mode 400):
   Cohere (`cohere`; five trial keys, hand-declared on its OpenAI-compatible
   endpoint), NVIDIA NIM (`nvidia`, `nvidia-deepseek`; one key), Cloudflare
   Workers AI (`cloudflare`, `cloudflare-deepseek`; one token and its account
-  id), Hugging Face (`huggingface`; one token, 402 until credits), Cerebras
+  id; metered, off unless `mySecrets.cloudflareWorkersAi.enable`), Hugging Face (`huggingface`; one token, 402 until credits), Cerebras
   (`cerebras`, `cerebras-oss`; one key, the largest allowance) and Vercel AI
   Gateway (`vercel`; one key, 0 credits today). Eighteen more ciphertexts
   (`secrets/{groq,mistral,cohere}-api-key-N.age`, `nvidia-api-key-1`,
@@ -112,3 +112,8 @@ Check what is left with `curl -s https://openrouter.ai/api/v1/credits -H "Author
 # on a NixOS host
 sudo nixos-rebuild switch --flake .#<host>
 ```
+
+## History
+
+For earlier rulings, see the [decision log through December 21](https://github.com/mecattaf/dotfiles/blob/d663fa47b3059c0a0954197c6a0f070037a0600e/DECISIONS.md).
+Use `git log -p -- path/to/file` for the reasoning behind later changes.

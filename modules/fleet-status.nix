@@ -15,7 +15,6 @@
 # `ssh root@<name>` over the mesh (modules/mesh.nix already authorizes tom's
 # key for root on every host). The optional NAS observation service below
 # adds no timer, agent scheduler or database.
-# DECISIONS.md 2026-09-13 records why.
 #
 # Roles come from the configuration, not from hostnames, so a moved service
 # moves its facts with it:
@@ -60,7 +59,7 @@ let
   profile = {
     name = profileNames.${host} or "unprofiled";
     # The user manager is expected wherever Home Manager gives tom a session.
-    # The NAS uses its own release-26.05 Home Manager input.
+    # The NAS uses its own release-26.11 Home Manager input.
     user_manager = config ? home-manager;
     inherit roles;
     gufo_port = config.services.gufo.port or 8731;

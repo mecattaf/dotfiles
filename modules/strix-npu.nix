@@ -5,13 +5,13 @@
 }:
 # The XDNA2 NPU on strix-coordinator (Tom, 2026-12-12: "npu enablement can be
 # realized by bumping on the strix halo (and only the strix halo) to linux 7.4
-# rc6"). Only strix-coordinator opts in, and only it runs Linux 7.4-rc6
-# (flake.nix, nixpkgs-kernel-coordinator). strix-worker stays dormant with the
+# rc6"). Only strix-coordinator opts in. Both hosts now use the same
+# released kernel. strix-worker stays dormant with the
 # IOMMU off and amdxdna blacklisted, as decommissioned on 2026-08-29. This is
 # boot-time state: a switch alone changes nothing the running kernel sees.
 #
 # What the host provides, read in Linux 7.4-rc6:
-#   * The in-tree driver. amdxdna is built as a module in nixpkgs' 7.4-rc6
+#   * The in-tree driver. amdxdna is built as a module in nixpkgs' 7.4
 #     (kernel/drivers/accel/amdxdna/amdxdna.ko.xz in its modules output). Not
 #     blacklisted, it loads at boot by its PCI alias (1022:17f0; revision
 #     0x11 selects npu5, amdxdna_pci_drv.c).

@@ -1,8 +1,9 @@
 The SDK patch targets NVIDIA/NeMo-Speech.cpp commit
 `abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8` and its unchanged llama.cpp
 submodule `bd4f514db14d87fded667787a7a963bfbaa98e89`. It is independent of
-the reference CLI serialization patch. The production Nix package applies
-it to declared pinned source dependencies; compilation performs no downloads.
+the reference CLI serialization patch. The production Nix recipe, now in the
+call-diarization extension repository with this same patch, applies it to
+declared pinned source dependencies; compilation performs no downloads.
 
 The missing public contracts are concrete: expose the native speaker activity
 and overlap-retimed word streams already computed by SALM; expose alignment,

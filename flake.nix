@@ -5,62 +5,22 @@
     # Unstable: Strix Halo (gfx1151) wants fresh kernels + Mesa.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # nixpkgs-fresh — a second nixpkgs used ONLY to keep a handful of
-    # fast-moving user packages (currently google-chrome, uv, fish and
-    # tailscale, see overlays list below) current independent of the `nixpkgs`
-    # pin above. That pin is deliberately lagging — the exact-candidate fleet
-    # deploy keeps it as the only door Mesa/ROCm churn enters through, bumped
-    # manually. Leaf point releases shouldn't have to wait on it.
-    #
-    # It carried the kernel until 2026-12-08. The kernels now come from
-    # nixpkgs-kernel and nixpkgs-kernel-coordinator below, so moving this input
-    # cannot move a kernel, an initrd or a module tree.
-    #
-    # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
-    # gated by the same core Hydra jobs, minus the big-channel test set that
-    # had nixos-unstable sitting 4+ days behind. Everything this input feeds
-    # is an upstream binary (chrome), a leaf tool (uv, fish), one daemon
-    # (tailscale) or a build tool borrowed by the Kitty recipe.
-    #
-    # The lock entry is the reviewed revision. Lock bumps land as reviewed PRs
-    # and never deploy on their own (the nightly fleet update is disabled).
-    # rollingInputOverrides remains available to explicit fleet candidates.
+    # Keep fast-moving leaves separate from the reviewed Mesa and ROCm base.
+    # The unstable-small input also supplies Kitty build tools. Keep kernels out.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
-    # nixpkgs-kernel — the kernel package set of every PC host except
-    # strix-coordinator, held (Tom, 2026-12-08: release and kernel bumps wait
-    # while package leaves move). It is the nixpkgs-fresh revision all three
-    # hosts booted linuxPackages_7_3 7.3.4 from. hosts/client/default.nix,
-    # modules/strix.nix and hosts/nas/kernel.nix select the kernel from it and
-    # from nowhere else; strix-coordinator alone overrides modules/strix.nix
-    # with nixpkgs-kernel-coordinator below.
-    # The URL names a revision, so `nix flake update` cannot move it. Never add
-    # it to rollingInputOverrides. Moving it is a kernel change: edit this
-    # revision, the lock and the held revision in checks.flake-lock together,
-    # and take the result through a supervised reboot.
-    nixpkgs-kernel.url = "github:NixOS/nixpkgs/b8ce2154aa91238463c676b59f95d29c74c1f95d";
-
-    # nixpkgs-kernel-coordinator — strix-coordinator's kernel and no other
-    # host's: Linux 7.4-rc6 (linuxPackages_testing) for its XDNA2 NPU (Tom,
-    # 2026-12-12: "npu enablement can be realized by bumping on the strix
-    # halo (and only the strix halo) to linux 7.4 rc6"). It is the
-    # nixos-unstable-small revision nixpkgs-fresh was locked at that day;
-    # cache.nixos.org serves that kernel's out, modules and dev outputs.
-    # hosts/strix-coordinator/default.nix selects it. Held like
-    # nixpkgs-kernel: the URL names a revision, it is never in
-    # rollingInputOverrides, and moving it (an rc7, 7.4 final) is a kernel
-    # change of strix-coordinator: edit this revision, the lock and the held
-    # revision in checks.flake-lock together, update the version asserted in
-    # checks.fleet-connectivity, and take the result through a supervised
-    # reboot.
-    nixpkgs-kernel-coordinator.url = "github:NixOS/nixpkgs/9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea";
+    # All PC hosts use the same released kernel, held independently of
+    # userspace and rolling updates. Move this revision, checks.flake-lock
+    # and the version in checks.fleet-connectivity together. Supervise each
+    # reboot. The PS4 boots its own external kernel.
+    nixpkgs-kernel.url = "github:NixOS/nixpkgs/7beafaa6ea47239de3344326053a8e4208d1c327";
 
     # nixpkgs-stable — the NAS userspace base (issue #135 ruling).
     # Its kernel follows the fleet's current series from nixpkgs-kernel
     # (Tom, 2026-10-23, #584); ./hosts/nas/kernel.nix owns that exception.
     # Bump the stable userspace deliberately with
     # `nix flake update nixpkgs-stable`.
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # One Neovim 0.13 source on the NAS and client, without moving either
     # host's nixpkgs. It came in for the retired `:connect ssh://` editor; the
@@ -77,9 +37,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Stable Home Manager is isolated to the NAS's nixos-26.05 base.
+    # Stable Home Manager is isolated to the NAS's nixos-26.11 base.
     home-manager-nas = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
@@ -118,87 +78,22 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # TOMBSTONE — apple-fonts (Lyndeno/apple-fonts.nix), removed 2026-09-15.
-    # It locked Apple's CDN DMGs as `type = "file"` inputs, and Apple
-    # re-releases them in place, so the locked narHash rots. The old
-    # "containment" (only sf-pro is consumed, sibling locks sit inert) was
-    # false: `nix flake archive` in update-center-seed fetches EVERY lock
-    # node, and SF-Compact.dmg — never installed — failed it on 2026-09-15.
-    # SF Pro itself stays (2026-08-21 ruling: "it's too good to have") but is
-    # now pkgs/sf-pro.nix, pinned by sha256 to the fleet's own copy.
-    #
-    # ALL VENDOR FONT BYTES LIVE ON THE NAS M.2 (Tom, 2026-09-15: "i do not
-    # want to download the fonts again everytime i do an update"; "keep the
-    # fonts on the m2 ssd"): nas:/mnt/fast/fonts/<vendor>/ — apple/ since
-    # 2026-09-15, anthropic/ since 2026-09-17 — one tarball per package, exact
-    # bytes installed that day, requireFile-pinned: no flake input, no
-    # download, and no font binary in this repo (see .gitignore).
-    # (home/update-center-seed.nix, which seeded them into the NAS store
-    # nightly, was deleted 2026-09-30; seed by hand before a NAS build.) The
-    # press that produced the anthropic/ tarballs is pkgs/fontbuilder, which
-    # ships the recipe and no bytes. Do not re-add a URL-locked font input.
-    #
-    # TOMBSTONE — sfmono-liga input (shaunsingh/SFMono-Nerd-Font-Ligaturized),
-    # removed 2026-09-15 under the rule above; pkgs/sfmono-liga.nix. Liga SF
-    # Mono: SF Mono ligaturized AND nerd-patched upstream — a different
-    # derived font from apple-fonts' sf-mono-nerd (glyphs only, no
-    # ligatures). DELETED in the 2026-08-21 sweep, RESTORED the
-    # same evening: the sweep's premise ("no terminal ever used it") was
-    # false — kitty.conf had named the nonexistent family "Maple Mono
-    # Normal NF" since 2026-03-03 and silently rode the fontconfig
-    # monospace alias, which pointed HERE, so this was the terminal face
-    # the whole time (proven from the old kitty process's /proc maps).
-    # Tom, on seeing real Maple: "i like whatever font was in use before
-    # this afternoon's pushes." kitty.conf now names this family
-    # EXPLICITLY, so no future sweep can silently swap the terminal again.
-    #
-    # 2026-09-17: the terminal face moved to `AnthropicMono Nerd Font`
-    # (pkgs/anthropic-mono-nerd.nix, pressed by pkgs/fontbuilder). Deliberate,
-    # with the family named explicitly in kitty.conf AND verified through
-    # kitty's OWN resolver (`kitty +runpy` -> get_font_files), which is the
-    # check the 2026-08-21 incident lacked: fc-scan alone would not have caught
-    # it, because kitty does not consult fontconfig for an exact-name hit and
-    # falls through to fc_match SILENTLY when it misses. sfmono-liga and sf-pro
-    # remain INSTALLED and are the revert path — a four-line kitty.conf edit
-    # plus a switch. A future sweep that removes either of them kills that
-    # revert; do not remove them without replacing the revert plan.
+    # Seed requireFile fonts from nas:/mnt/fast/fonts/{apple,anthropic}.
+    # Vendor downloads can change in place. Keep SF Pro and Liga SF Mono
+    # for rollback, and verify any terminal font change in Kitty itself.
 
-    # git-ai — AI-authorship tracking CLI (github.com/git-ai-project/git-ai).
-    # Consume its flake package directly and pin it in flake.lock. The Home
-    # Manager profile installs upstream's `minimal` output, which provides
-    # `git-ai` and `git-og` without replacing the `git` binary already owned
-    # by programs.git. Following nixpkgs keeps the Rust build on our one package
-    # pin instead of adding another nixpkgs universe to the lock.
-    # `nix flake update git-ai` bumps to the latest pushed commit.
+    # Use the upstream minimal Git AI package. Only its commands enter PATH.
     git-ai = {
       url = "github:git-ai-project/git-ai";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };
 
-    # llm-agents.nix — numtide's daily-rebuilt catalog of ~100 AI coding agents
-    # and tooling (claude-code, codex, opencode, crush, goose, amp, ...). Its
-    # `overlays.default` exposes the whole set, prebuilt against its OWN
-    # fresh nixpkgs-unstable, under the namespaced `pkgs.llm-agents.*` — so it
-    # neither re-evaluates our nixpkgs nor collides with it. This is how we get
-    # newest claude-code DECOUPLED from our (deliberately lagging) nixpkgs pin.
-    # Explicit fleet candidates may re-resolve this input at HEAD via
-    # `rollingInputOverrides` (the nightly fleet update is disabled);
-    # `nix flake update llm-agents` updates the lock without touching kernel/Mesa.
-    # Deliberately NO inputs.nixpkgs.follows — following our pin would rebuild
-    # against stale deps and miss the numtide cache (substituter added in
-    # modules/common.nix). home/agent-tools.nix installs an allowlist of it
-    # (`keepFromLlmAgents`) via buildEnv.
-    # Codex comes from this input like every other agent tool (the 2026-11-25
-    # Codex pin was removed on 2026-12-08; see DECISIONS.md).
+    # Select agent tools in home/agent-tools.nix. Keep their own nixpkgs
+    # for upstream binary cache hits. Codex follows this input.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # OpenCode stays at 1.19.6 while the rest of llm-agents rolls (held
-    # 2026-12-08): the llm-agents revision locked then (d70dfebd). OpenCode 2.x
-    # removed `--pure`, `models --verbose --refresh` and `acp --cwd`, which
-    # home/dot_local/bin/zen needs. END THE HOLD when zen is ported to 2.x and
-    # checked against a real Zen account; then delete this input and the
-    # `opencode` line in the llm-agents overlay below. Never add this input to
-    # `rollingInputOverrides`.
+    # Hold OpenCode at 1.19.6 outside rolling updates until zen works
+    # against a real account without the CLI options removed in 2.x.
     llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
     # flake-utils — shared by git-ai and deploy-rs through `follows`. It used to
@@ -217,14 +112,9 @@
       inputs.utils.follows = "flake-utils";
     };
 
-    # Head of upstream's `stable` branch (2026-12-15): the newest main whose
-    # engine-pin.nix picks the official (optimised) engine build, because
-    # engine-official.nix and engine-release.nix carry the same identity.
-    # A main revision where they differ would select the DCHECK build. The
-    # upstream flake selects the matching SDK and prebuilt engine together.
-    # Moving this pin changes the engine: it takes effect only in a fresh
-    # physical Domicile session (docs/client-domicile.md).
-    domicile.url = "github:cprussin/domicile/6158698c1501b93c6d9d0dedb0e840b6018c49c2";
+    # Pin stable for the official optimized engine and matching SDK.
+    # A new engine needs a fresh physical Domicile session.
+    domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
     imagine = {
       url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
       flake = false;
@@ -234,55 +124,40 @@
       flake = false;
     };
 
-    # nix-amd-ai — the former strix NPU plane (hardware.amd-npu: amdxdna,
-    # XRT plugin discovery, udev/memlock, FastFlowLM) plus the one accelerator
-    # package nix-strix-halo does not expose: stable-diffusion-cpp-rocm.
-    # Its NPU plane stays disabled; strix-coordinator's NPU is the in-tree
-    # amdxdna driver with the IOMMU on (modules/strix-npu.nix). Deliberately
-    # NO inputs.nixpkgs.follows — the overlay is built against its OWN pinned
-    # nixpkgs so its Cachix (nix-amd-ai.cachix.org, substituter added in
-    # modules/common.nix) serves prebuilt XRT/FastFlowLM instead of source builds.
+    # Keep upstream nixpkgs for cached stable-diffusion-cpp-rocm.
+    # The coordinator uses in-tree amdxdna, with the AI overlay's NPU disabled.
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
 
-    # nix-strix-halo — the broad gfx1151 package plane for the Framework Desktop:
-    # llama.cpp ROCm/Vulkan, amdtop, MES firmware, and a buildable live ISO
-    # (its ds4/vLLM/MLX outputs exist upstream but nothing here consumes them:
-    # the resident model is served by Gufo). Consume its package
-    # outputs directly rather than applying its global overlay: that preserves its
-    # own TheRock/Python provider graph. The two flakes pin identical XRT +
-    # amdxdna revisions, so a second XRT in /run/current-system/sw would only create
-    # colliding binaries; neither is installed (the nix-amd-ai NPU plane is off,
-    # and Gufo links its own XRT). No nixpkgs.follows: upstream's Hydra artifacts are keyed to its
-    # own nixpkgs and provider pins (cache configured in common.nix).
+    # Consume the gfx1151 packages directly to preserve their provider graph
+    # and cache hits. Gufo links its own XRT.
     nix-strix-halo.url = "github:hellas-ai/nix-strix-halo";
 
-    # gufo — the fleet's native inference engine for Strix Halo (gfx1151).
-    # Its model collection is declared in lib/local-models.nix (#525).
-    # One native binary,
-    # no container (modules/gufo.nix). Pinned to the release the catalog matches
-    # and strix-coordinator runs (v0.41.0). No nixpkgs.follows: upstream
-    # qualifies its build against its own nixpkgs pin and ROCm 10.1.
-    gufo.url = "github:gufo-org/gufo/06aea4c2a05a199eb053e10a14ec6ee4b858673f";
+    # Gufo v0.44.0. Keep upstream's qualified nixpkgs and ROCm together.
+    gufo.url = "github:gufo-org/gufo/6162ae2b8e6a1368fa421eddf60ecca300c2869d";
 
-    # gufo-embedding: Gufo v0.33.0 for the one on-demand embedding route
-    # (modules/gufo-embedding.nix), built with the vendored Qwen3-Embedding-8B
-    # extension (pkgs/gufo-extensions/qwen3-embedding). Isolated from `gufo`
-    # (every other route) until the fleet engine is re-qualified on a newer
-    # release: v0.33.0 builds against ROCm 10.1. No nixpkgs.follows, for the
-    # same reason as `gufo`.
-    gufo-embedding.url = "github:gufo-org/gufo/77dff828be02a498e9951694f31b024e7ac87119";
+    # The 0.1.2 call-transcription candidates, loaded as modules by
+    # that Gufo (pkgs/gufo-with-extension.nix). To update one, change its
+    # revision here and run `nix flake lock`.
+    call-diarization-gufo-extension = {
+      url = "github:mecattaf/call-diarization-gufo-extension/3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e";
+      flake = false;
+    };
+    vibevoice-asr-gufo-extension = {
+      url = "github:mecattaf/vibevoice-asr-gufo-extension/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271";
+      flake = false;
+    };
+
+    # Tom's published embedding extension (release 0.2.0), loaded the same way
+    # for the one on-demand embedding route.
+    qwen3-embedding-8b-gufo-extension = {
+      url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
+      flake = false;
+    };
 
     # The canceled Donnerkeule/TP2 inputs and update mechanism are retired (#698).
 
-    # microvm.nix — declarative microVMs (astro → microvm-nix/microvm.nix). The
-    # instrument behind the /microvm skill: it exports nixosModules.{microvm,host}
-    # and, per guest, a `config.microvm.declaredRunner` package. DEFAULT USAGE is
-    # EPHEMERAL — `nix run <guest>.config.microvm.declaredRunner` needs only this
-    # input, no host module, so it works fleet-wide. The DURABLE path (the imperative
-    # `microvm` CLI + `microvm@<name>` systemd units) is opt-in via
-    # modules/microvm-host.nix, enabled on the strix alongside the local
-    # artifact front door. follows
-    # nixpkgs so the runner builds against our one pin.
+    # Ephemeral guests use declaredRunner. Persistent guests also need
+    # modules/microvm-host.nix.
     microvm = {
       url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -300,16 +175,7 @@
     let
       system = "x86_64-linux";
 
-      # Inputs whose PACKAGE CONTENT may move independently of the committed
-      # flake.lock in an explicit fleet candidate build (the nightly fleet
-      # update is disabled). The strix resolves each once and passes the same
-      # immutable URLs to every build and activation.
-      #
-      # This is intentionally NOT the main nixpkgs input: kernel/Mesa remain behind
-      # an explicit lock-file review. These inputs are isolated package catalogs or
-      # accelerator flakes that carry their own nixpkgs/provider pins and caches.
-      # nixpkgs-kernel and nixpkgs-kernel-coordinator are never listed here:
-      # they are the held kernels (checks.fleet-connectivity asserts that).
+      # Resolve each allowed input once per explicit candidate. Keep Mesa and kernels pinned.
       rollingInputOverrides = [
         {
           name = "nixpkgs-fresh";
@@ -433,16 +299,7 @@
             # the deliberately-lagging main pin (which exists only to gate kernel/
             # Mesa churn — uv carries none of that risk).
             uv = fresh.uv;
-            # fish and Tailscale (2026-12-08): explicit leaves on every host,
-            # no longer each host's base set (fish 4.7.1 on the NAS and 4.8.1
-            # elsewhere, Tailscale 1.98 everywhere). As overlay entries, every
-            # reference resolves to the one package: the programs.fish and
-            # services.tailscale modules, agency-kitty's fish and
-            # fleet-transport-check's tailscale. A changed Tailscale package
-            # changes tailscaled.service, so the switch that brings it restarts
-            # tailscaled once on that host. The NAS's nixos-26.05 fish module
-            # needs the generateCompletions line in hosts/nas/default.nix for
-            # fish 4.8 or later.
+            # A Tailscale bump also changes the running service on activation.
             fish = fresh.fish;
             tailscale = fresh.tailscale;
           }
@@ -547,18 +404,7 @@
       # explicit per-host deployment/artifact allowlists.
       lib.localModelCatalog = localModelCatalog;
 
-      # The reviewed rolling-input list, exposed the same evaluation-only way and
-      # for the same reason. It lost its last CONSUMER when
-      # hosts/strix/fleet-deploy.nix was deleted on 2026-08-21, but it did
-      # not lose its MEANING: it is the reviewed set of inputs allowed to move
-      # without a flake.lock review, and hosts/nas/default.nix cites it by name
-      # as the reason a single leaf TUI (amdtop) moves nightly while the
-      # appliance's stable base does not. Deleting it to satisfy deadnix would
-      # have orphaned that prose and thrown away the reviewed URLs; leaving it
-      # as a bare `let` binding failed the deadnix check, which had been red
-      # at build time since that deletion. Publishing it resolves both — the
-      # list stays reviewed, stays cited, and is now inspectable by whatever
-      # wires the rolling resolution.
+      # Expose the reviewed list to fleet tooling.
       lib.rollingInputOverrides = rollingInputOverrides;
 
       overlays.default = import ./overlays {
@@ -630,6 +476,17 @@
         let
           amdAi = inputs.nix-amd-ai.packages.${system};
           strixAi = inputs.nix-strix-halo.packages.${system};
+          gufo = inputs.gufo.packages.${system}.release;
+          gufoPkgs = inputs.gufo.inputs.nixpkgs.legacyPackages.${system};
+          gufoWithExtension =
+            args:
+            gufoPkgs.callPackage ./pkgs/gufo-with-extension.nix (
+              {
+                gufoSource = inputs.gufo;
+                inherit gufo;
+              }
+              // args
+            );
           ps4Platform = pkgs.callPackage ./pkgs/ps4-platform { };
           ps4AeoliaPhy = pkgs.callPackage ./pkgs/ps4-platform/aeolia-phy.nix { };
           ps4Image = self.nixosConfigurations.ps4-dummy.extendModules {
@@ -698,42 +555,41 @@
             strix-halo-mes-firmware
             ;
           # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
-          gufo = inputs.gufo.packages.${system}.release;
+          inherit gufo;
           call-diarize-reference = pkgs.call-diarize;
-          nemo-speech-cpp =
-            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage ./pkgs/nemo-speech-cpp
-              { };
-          gufo-call-diarization = pkgs.callPackage ./pkgs/gufo-call-diarization.nix {
-            gufo = inputs.gufo.packages.${system}.default;
-            nemo-speech-cpp = self.packages.${system}.nemo-speech-cpp;
-            aotriton = self.packages.${system}.call-diarization-aotriton;
-            # Identify the actual extension tree. Updating a benchmark report
-            # or a host option must not rebuild an unchanged inference binary.
-            extensionRevision = "nix-source:${
-              builtins.baseNameOf (
-                toString (
-                  builtins.path {
-                    path = ./pkgs/gufo-extensions/call-diarization;
-                    name = "call-diarization";
-                  }
-                )
-              )
-            }";
-          };
-          call-diarization-aotriton =
-            inputs.gufo.inputs.nixpkgs.legacyPackages.${system}.callPackage
-              ./pkgs/gufo-extensions/call-diarization/nix/aotriton-source.nix
-              {
-                hipRuntime = inputs.gufo.packages.${system}.default.rocmPackages.clr;
-                deviceLibs = inputs.gufo.packages.${system}.default.rocmPackages.rocm-device-libs;
+          # That engine with one extension per route. The extensions carry
+          # the recipes of their native libraries: the patched NeMo-Speech.cpp
+          # SDK (Vulkan) and AOTriton (HIP).
+          gufo-call-diarization =
+            let
+              extension = inputs.call-diarization-gufo-extension;
+              nemo-speech-cpp = gufoPkgs.callPackage "${extension}/nix/nemo-speech-cpp.nix" { };
+            in
+            gufoWithExtension {
+              inherit extension;
+              moduleAttrs = {
+                CMAKE_PREFIX_PATH = "${nemo-speech-cpp}";
               };
-          # Compatibility name for the existing NVIDIA route module.
-          gufo-nemotron-speech = self.packages.${system}.gufo-call-diarization;
-          d3-torch-rocm = strixAi.torch-rocm.override {
-            wheelSources = builtins.fromJSON (builtins.readFile ./pkgs/vllm-srun/rocm10-wheels.json);
-          };
-          vllm-srun = pkgs.callPackage ./pkgs/vllm-srun {
-            torchRocm = self.packages.${system}.d3-torch-rocm;
+              passthru = { inherit nemo-speech-cpp; };
+            };
+          gufo-vibevoice-asr =
+            let
+              extension = inputs.vibevoice-asr-gufo-extension;
+              aotriton = gufoPkgs.callPackage "${extension}/nix/aotriton-source.nix" {
+                hipRuntime = gufo.rocmPackages.clr;
+                deviceLibs = gufo.rocmPackages.rocm-device-libs;
+              };
+            in
+            gufoWithExtension {
+              inherit extension;
+              moduleAttrs = old: {
+                PKG_CONFIG_LIBDIR = "${aotriton}/lib/pkgconfig";
+                nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ gufoPkgs.pkg-config ];
+              };
+              passthru = { inherit aotriton; };
+            };
+          gufo-qwen3-embedding-8b = gufoWithExtension {
+            extension = inputs.qwen3-embedding-8b-gufo-extension;
           };
           live-iso = strixAi.live-iso;
           nas-installer-iso = nasInstaller.config.system.build.isoImage;
@@ -816,12 +672,11 @@
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
         # A merge can produce duplicate keys that ordinary JSON readers hide.
-        # --held: each kernel input stays locked at the revision named here
+        # --held: the kernel input stays locked at the revision named here
         # until a deliberate kernel change moves this line with the input URL.
         flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           python3 ${./tests/flake-lock/check.py} ${./flake.lock} \
-            --held nixpkgs-kernel=b8ce2154aa91238463c676b59f95d29c74c1f95d \
-            --held nixpkgs-kernel-coordinator=9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea
+            --held nixpkgs-kernel=7beafaa6ea47239de3344326053a8e4208d1c327
           touch "$out"
         '';
         ps4-installer = import ./tests/ps4-installer { inherit pkgs; };
@@ -909,10 +764,6 @@
         };
         gufo-rdma = import ./tests/gufo-rdma {
           inherit pkgs self inputs;
-          inherit (nixpkgs) lib;
-        };
-        d3-decision = import ./tests/d3-decision {
-          inherit pkgs self;
           inherit (nixpkgs) lib;
         };
         dsh-mnemon = import ./tests/dsh-mnemon {
@@ -2670,15 +2521,12 @@
             nas = self.nixosConfigurations.nas.config;
 
             client = self.nixosConfigurations.client.config;
-            heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_3.kernel;
-            coordinatorKernel =
-              inputs.nixpkgs-kernel-coordinator.legacyPackages.${system}.linuxPackages_testing.kernel;
+            heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_4.kernel;
             kernelOf = name: self.nixosConfigurations.${name}.config.boot.kernelPackages.kernel;
             # PC hosts boot a NixOS kernel; ps4-dummy boots its own psX kernel.
             pcHosts = builtins.filter (name: self.nixosConfigurations.${name}.config.boot.kernel.enable) (
               builtins.attrNames self.nixosConfigurations
             );
-            heldKernelHosts = builtins.filter (name: name != "strix-coordinator") pcHosts;
             meshRegistry = import ./modules/mesh-registry.nix;
             # `worker` is spelled by concatenation throughout this check for one
             # narrow reason that SURVIVES its reinstatement: the ripgrep sweep at
@@ -2778,7 +2626,8 @@
           # and the local ring is the forensic record.
           assert nas.services.journald.remote.enable;
           assert strix.services.journald.upload.settings.Upload.URL == "http://10.42.0.1:19532";
-          assert strix.services.journald.storage == "persistent";
+          assert strix.services.journald.settings.Journal.Storage == "persistent";
+          assert strix.services.journald.settings.Journal.SystemMaxUse == "4G";
 
           # A sender the receiver does not admit is a silent hole: journald-remote
           # would simply never see it. Assert the NAS's nftables ACL names both.
@@ -3069,45 +2918,21 @@
           # transition, which is exactly when a wedged box needs it.
           assert nixpkgs.lib.elem "watchdog.stop_on_reboot=0" strix.boot.kernelParams;
 
-          # PC fleet hosts other than strix-coordinator follow Linux 7.3,
-          # including the NAS's stable userspace; strix-coordinator alone runs
-          # Linux 7.4-rc6 (Tom, 2026-12-12). PS4 externally boots its pinned
-          # psX kernel, never a PC kernel. Compare major.minor so point
-          # releases pass but 7.30 cannot match.
-          assert
-            heldKernelHosts == [
-              "client"
-              "nas"
-              "strix-worker"
-            ];
-          assert builtins.all (
-            name: nixpkgs.lib.versions.majorMinor (kernelOf name).version == "7.3"
-          ) heldKernelHosts;
-          # Only the PS4 host is outside both holds. A PC host that turned
-          # boot.kernel.enable off would otherwise skip every kernel check.
+          # Check the host set as well as the derivation. A PC with its kernel
+          # disabled must fail even if all the remaining kernels match.
+          assert pcHosts == [
+            "client"
+            "nas"
+            "strix-coordinator"
+            "strix-worker"
+          ];
           assert
             builtins.filter (name: !self.nixosConfigurations.${name}.config.boot.kernel.enable) (
               builtins.attrNames self.nixosConfigurations
             ) == [ "ps4-dummy" ];
-          # The kernels are held (Tom, 2026-12-08; coordinator exception
-          # 2026-12-12). The NAS, the client and strix-worker build exactly the
-          # kernel derivation of the nixpkgs-kernel input, Linux 7.3.4;
-          # strix-coordinator builds exactly the linuxPackages_testing kernel
-          # of the nixpkgs-kernel-coordinator input, Linux 7.4-rc6. No fleet
-          # candidate may re-resolve either input. A kernel that reaches a host
-          # from nixpkgs-fresh, a base set or the other held input fails here.
-          assert builtins.all (name: (kernelOf name).drvPath == heldKernel.drvPath) heldKernelHosts;
-          assert heldKernel.version == "7.3.4";
-          assert (kernelOf "strix-coordinator").drvPath == coordinatorKernel.drvPath;
-          assert coordinatorKernel.version == "7.4-rc6";
-          assert
-            !(builtins.any (
-              override:
-              builtins.elem override.name [
-                "nixpkgs-kernel"
-                "nixpkgs-kernel-coordinator"
-              ]
-            ) rollingInputOverrides);
+          assert heldKernel.version == "7.4";
+          assert builtins.all (name: (kernelOf name).drvPath == heldKernel.drvPath) pcHosts;
+          assert !(builtins.any (override: override.name == "nixpkgs-kernel") rollingInputOverrides);
 
           # `assert !{strix,worker}.services.npu-llm.enable` stood here
           # until 2026-08-31 (#270): with modules/npu-llm.nix deleted the
@@ -3390,7 +3215,7 @@
         huggingface-cli-smoke =
           let
             hf = self.nixosConfigurations.nas.pkgs.huggingface-cli;
-            expectedVersion = "1.10.2"; # NAS stable userspace; same metadata/cache contract.
+            expectedVersion = "2.4.0"; # NixOS 26.11 on NAS.
             smokeRevision = "0123456789abcdef0123456789abcdef01234567";
             mockHub = pkgs.writeText "huggingface-metadata-mock.py" ''
               import json
@@ -3484,9 +3309,12 @@
               export HF_HOME="$TMPDIR/huggingface"
               mkdir -p "$HOME" "$HF_HOME"
 
-              # Suppress the CLI's unrelated PyPI update probe. This marker is
-              # included in both manifests, so any additional cache write fails.
-              touch "$HF_HOME/.check_for_update_done"
+              # Only the metadata call belongs on the one-request mock Hub.
+              export HF_HUB_DISABLE_UPDATE_CHECK=1
+              export HF_HUB_DISABLE_TELEMETRY=1
+              # v2.4 loads an agent registry before dispatching any command.
+              # Seed its native daily cache and include it in both manifests.
+              echo '{"standardEnvVars":[],"harnesses":{}}' > "$HF_HOME/.agent_harnesses.json"
               find "$HF_HOME" -mindepth 1 -printf '%P\t%y\t%s\n' \
                 | sort > "$TMPDIR/cache-before"
 

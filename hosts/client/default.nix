@@ -117,7 +117,7 @@
   #
   # ⚠ ensureProfiles never deletes: the hand-delivered thomas-6ghz keyfile in
   # /etc/NetworkManager/system-connections/ survives the switch beside this
-  # one until an operator removes it (DECISIONS.md, 2026-09-11).
+  # one until an operator removes it.
   networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (builtins.pathExists ../../secrets/wifi-lan.age) config.age.secrets.wifi-lan.path;
   networking.networkmanager.ensureProfiles.profiles.thomas-6ghz =
     lib.mkIf (builtins.pathExists ../../secrets/wifi-lan.age)
@@ -190,7 +190,7 @@
   # security "iommu+user", so a plugged dock may still need one enrolment
   # (`boltctl list`, then `boltctl enroll --policy auto <uuid>` once).
   # The fleet-wide bolt line left modules/common.nix on 2026-09-11 with the
-  # twins' Thunderbolt ban (DECISIONS.md, the "later the same day" entry):
+  # twins' Thunderbolt ban:
   # that ban is about the two Strix boxes never using the bus between
   # themselves again, and does not reach a laptop whose whole peripheral
   # plane sits behind a dock. Declared here, host-scoped, on purpose.
@@ -225,16 +225,8 @@
   hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
   environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
 
-  # Chrome on this box: VA-API hardware encode for Meet's outgoing camera.
-  # Decode is already hardware by default (2026-10-11, measured in a throwaway
-  # profile: AV1/VP9 playback on the video engine at ~5% of one core, WebRTC
-  # decoder "VaapiVideoDecoder"). Encode was libvpx in software (VP9 1280x720
-  # camera loopback 26.7% of one core); with AcceleratedVideoEncoder it is
-  # "VaapiVideoEncodeAccelerator" at 14.8%. VP8 stays software: Meteor Lake
-  # has no VP8 encoder. WaylandWindowDecorations is repeated because the
-  # wrapper's own NIXOS_OZONE_WL --enable-features comes earlier on the line.
-  # mkAfter: the override must wrap the nixpkgs-fresh google-chrome that the
-  # flake's overlay list installs, not be replaced by it.
+  # Wrap the fresh Chrome package last. Keep Wayland decorations when
+  # enabling VA-API encoding for Meet. Meteor Lake still encodes VP8 in software.
   nixpkgs.overlays = lib.mkAfter [
     (_final: prev: {
       google-chrome = prev.callPackage ../../pkgs/google-chrome-stable.nix {
@@ -245,15 +237,12 @@
     })
   ];
 
-  # Linux 7.3 like the NAS and strix-worker (Tom, 2026-10-23), sourced exactly
-  # as modules/strix.nix and hosts/nas/kernel.nix do: from the held
-  # nixpkgs-kernel input (7.3.4 since 2026-12-08), never from nixpkgs-fresh,
-  # whose leaves move. strix-coordinator alone runs 7.4-rc6 (2026-12-12).
+  # Use the held PC kernel independently of userspace and package leaves.
   boot.kernelPackages =
     (import inputs.nixpkgs-kernel {
       inherit (pkgs.stdenv.hostPlatform) system;
       config.allowUnfree = true;
-    }).linuxPackages_7_3;
+    }).linuxPackages_7_4;
 
   # Both panels come up at full brightness on every boot (Tom, 2026-09-14:
   # the saved level was 4/400 and the seat woke nearly black). systemd-backlight
@@ -292,25 +281,8 @@
   services.asusd.enable = true;
   systemd.tmpfiles.rules = [ "d /etc/asusd 0755 root root -" ];
 
-  # Quiet, on AC and on battery (Tom, 2026-10-11: "it really should not be in
-  # performance mode", then, after the measurement below, "sure re Quiet let's
-  # do that and i ll let you know if it's too slow or something, we'll move
-  # back to the other mode"; the other mode is Balanced). Same 1080p VP9
-  # playback: Balanced kept the fan at about 2250 rpm (62 C), Quiet at 0 rpm
-  # (54 C) with the video still on the video engine at about 11% of one core.
-  # This is a thin client: web, YouTube and Meet are the heaviest it ever
-  # runs. To go back, set both platform_profile lines to Balanced. Until now asusd's own
-  # undeclared default (platform_profile_on_ac: Performance, EPP performance)
-  # fired on boot and on every dock replug, so the box sat in Performance on
-  # the dock 24/7 and the fan ran at about 4000 rpm with a video playing.
-  # Declared here so a replug or a wiped /etc/asusd cannot bring it back.
-  # NixOS copies this as a 0644 file (not a store symlink), so asusd can still
-  # rewrite it at runtime; every activation puts this text back.
-  # profile_quiet_epp stays Power (what Quiet measured with). profile_balanced_epp
-  # is BalancePerformance, the EPP power-profiles-daemon
-  # applied with Balanced during the measurement, not asusd's BalancePower.
-  # asusd restores its base limit when external power disconnects. Keep both
-  # thresholds at 60 so a charger/USB-C monitor swap cannot restore 100.
+  # Keep Quiet on AC and battery across dock changes. Set both charge
+  # limits to 60 because asusd restores its base limit on disconnect.
   services.asusd.asusdConfig.text = ''
     (
         charge_control_end_threshold: 60,
