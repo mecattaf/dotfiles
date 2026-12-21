@@ -265,6 +265,29 @@ class NativeTransport(unittest.TestCase):
         self.assertEqual(self.execs, [])
         self.assertEqual(self.shell_calls, [])
 
+    def test_explicit_provider_is_separate_from_the_harness_and_optional(self):
+        def reply(method, params):
+            self.assertEqual((method, params), ("terminal.list", {}))
+            rows = [
+                {"address": "nas/t1", "state": "live", "labels": {"domicile.provider": "Groq",
+                 "floor.agent": "dsh-tui", "floor.ticket": "private"}},
+                {"address": "nas/t2", "state": "live", "labels": {"domicile.provider": "gufo"}},
+                {"address": "nas/t3", "state": "live", "labels": {"domicile.provider": "gufo", "seat": "other"}},
+            ]
+            for n, value in enumerate((None, "bad/path", "a" * 49, 42, "a b", "a\nb"), start=4):
+                rows.append({"address": f"nas/t{n}", "state": "live", "title": "OpenRouter",
+                             "labels": {"domicile.provider": value}, "argv": ["private"],
+                             "status": {"app": "codex", "msg": "private"}})
+            return {"machines": [dict(self.route, state="connected")], "terminals": rows}
+
+        self.assertEqual(self.launch(["--list-views"], reply), 0)
+        views = json.loads(self.out.getvalue())
+        self.assertEqual([(v["address"], v.get("provider"), v["agent"]) for v in views if "provider" in v],
+                         [("nas/t2", "gufo", None), ("nas/t1", "groq", "dsh-tui")])
+        self.assertEqual(len(views), 8)
+        self.assertNotIn("private", self.out.getvalue())
+        self.assertEqual(len(self.calls), 1)
+
     def test_list_views_omits_ambiguous_addresses_and_viewer_labels(self):
         def reply(method, params):
             scope = {"owner": "tester", "ui": "kitty", "kind": "shell", "seat": "zenbook"}

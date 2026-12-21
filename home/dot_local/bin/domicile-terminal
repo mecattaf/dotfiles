@@ -291,8 +291,13 @@ def view_rows(station, env, args):
             activity = None
         title = row.get("title") or row.get("name")
         text = "".join(c for c in title[:160] if c.isprintable()).strip() if isinstance(title, str) else ""
-        views.append(({"address": address, "title": text or PREFIX + address, "viewer": pids.get(label),
-                       "agent": agent, "activity": activity}, label))
+        view = {"address": address, "title": text or PREFIX + address, "viewer": pids.get(label),
+                "agent": agent, "activity": activity}
+        # Only a launcher-supplied public identifier. Never parse prompts, titles or argv.
+        provider = labels.get("domicile.provider")
+        if isinstance(provider, str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}", provider):
+            view["provider"] = provider.lower()
+        views.append((view, label))
     addresses = Counter(row["address"] for row, _ in views)
     return [row for row, label in reversed(views) if addresses[row["address"]] == 1
             and (label is None or viewers[label] == 1)]
