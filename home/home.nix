@@ -281,7 +281,6 @@ in
       google-cloud-sdk
       cloudflared
       wrangler
-      music-acquire
       artifact-render
       artifact-deck
     ]

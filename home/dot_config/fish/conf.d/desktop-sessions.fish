@@ -8,7 +8,6 @@ function domicile
     if test (count $argv) -eq 0
         set -e DOMICILE_CONFIG_FILE
         set -e DOMICILE_CONSOLE_TRIAL_PATH
-        set -e DOMICILE_DESKTOP_CLIENT_CONFIG
         set -e DOMICILE_ENGINE
         set -e DOMICILE_ENGINE_ARGS
         exec /run/current-system/sw/bin/domicile-physical-session

@@ -294,28 +294,6 @@ in
         };
       })
 
-      # soundcloud-cookies: consumed by the music-consolidation drain's yt-dlp
-      # invocations (systemd user units, strix-only).
-      (lib.mkIf (config.myFleet.has "brain") {
-        age.secrets.soundcloud-cookies = {
-          file = ../secrets/soundcloud-cookies.age;
-          owner = "tom";
-          group = "users";
-          mode = "400";
-        };
-      })
-
-      # youtube-music-cookies: parked for the music-consolidation YT-Music-fallback
-      # work (dotfiles secret only — no consumer wired up yet).
-      (lib.mkIf (config.myFleet.has "brain") {
-        age.secrets.youtube-music-cookies = {
-          file = ../secrets/youtube-music-cookies.age;
-          owner = "tom";
-          group = "users";
-          mode = "400";
-        };
-      })
-
       # BE550-LAN wifi credentials ($BE550_SSID/$BE550_PSK) — same shape and
       # guard as the Freebox PSK above. Minted at cutover phase 3 of the
       # 2026-08-20 NAS-router rewire. Delivered to the hosts whose

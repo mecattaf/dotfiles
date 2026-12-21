@@ -369,18 +369,6 @@
         "type": "github"
       }
     },
-    "dsh-domicile": {
-      "flake": false,
-      "locked": {
-        "path": "./pkgs/client-desktop/dsh-domicile",
-        "type": "path"
-      },
-      "original": {
-        "path": "./pkgs/client-desktop/dsh-domicile",
-        "type": "path"
-      },
-      "parent": []
-    },
     "ec-su-axb35": {
       "flake": false,
       "locked": {
@@ -673,23 +661,6 @@
         "owner": "nix-community",
         "ref": "release-26.11",
         "repo": "home-manager",
-        "type": "github"
-      }
-    },
-    "imagine": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796227457,
-        "narHash": "sha256-0+P7Cx5xLg8/1iSA6Pj0VR2ZQZ8dAywlqr7alxdqbSY=",
-        "owner": "agency-agency",
-        "repo": "imagine",
-        "rev": "3d1256729bcd55d8e1d0834d7259a050108b0f3e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "agency-agency",
-        "repo": "imagine",
-        "rev": "3d1256729bcd55d8e1d0834d7259a050108b0f3e",
         "type": "github"
       }
     },
@@ -1293,13 +1264,11 @@
         "deploy-rs": "deploy-rs",
         "disko": "disko",
         "domicile": "domicile",
-        "dsh-domicile": "dsh-domicile",
         "flake-utils": "flake-utils",
         "git-ai": "git-ai",
         "gufo": "gufo",
         "home-manager": "home-manager",
         "home-manager-nas": "home-manager-nas",
-        "imagine": "imagine",
         "llm-agents": "llm-agents",
         "llm-agents-opencode": "llm-agents-opencode",
         "microvm": "microvm",

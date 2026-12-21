@@ -39,29 +39,6 @@ in
       AGENCY_KITTY_EDITOR_KITTEN = cfg.editorKitten;
       AGENCY_KITTY_COMMAND = "${cfg.package}/bin/agency-kitty";
     };
-    xdg.desktopEntries = lib.mkIf isSeat {
-      agency-native-terminal = {
-        name = "NAS terminal";
-        exec = "${cfg.package}/bin/agency-kitty desktop terminal";
-        icon = "utilities-terminal";
-        categories = [ "System" "TerminalEmulator" ];
-        terminal = false;
-      };
-      agency-durable-terminal = {
-        name = "Resumable NAS terminal";
-        exec = "${cfg.package}/bin/agency-kitty open";
-        icon = "utilities-terminal";
-        categories = [ "System" "TerminalEmulator" ];
-        terminal = false;
-      };
-      agency-session-menu = {
-        name = "NAS sessions";
-        exec = "${cfg.package}/bin/agency-kitty menu";
-        icon = "utilities-terminal";
-        categories = [ "System" ];
-        terminal = false;
-      };
-    };
     # Kitty's raw configuration is a whole-directory link. Keep generated store
     # paths at a neutral destination, consumed by its optional include.
     xdg.configFile."agency-kitty/kitty.conf" = lib.mkIf isSeat {

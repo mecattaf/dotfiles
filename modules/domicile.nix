@@ -18,32 +18,6 @@ let
   home = config.home-manager.users.tom;
   domicile = config.programs.domicile.package;
   keyTable = config.programs.domicilePhysical.configSource;
-  # Keep the maintained package's relative imports together. Its reference
-  # baseline, tests and proof fixtures are never part of the production source.
-  imagineRoot = toString (builtins.toPath (toString inputs.imagine));
-  imagineSource = lib.cleanSourceWith {
-    name = "imagine-production";
-    src = inputs.imagine;
-    filter =
-      path: _type:
-      let
-        relative = if path == imagineRoot then "" else lib.removePrefix "${imagineRoot}/" path;
-        production = relative == "" || relative == "src" || lib.hasPrefix "src/" relative;
-      in
-      (
-        production
-        || builtins.elem relative [
-          "package.json"
-          "LICENSE"
-        ]
-      )
-      && !(lib.hasSuffix ".test.ts" path || lib.hasSuffix ".test.tsx" path);
-  };
-  snapshot = import ./domicile-snapshot.nix {
-    inherit pkgs domicile imagineSource;
-    sdkSource = inputs.domicile.rev;
-    source = inputs.dsh-domicile;
-  };
   # Validate the stock entry separately from the editable user config. `check-config`
   # refuses a module, so run the builder as upstream's configDirectory does, then
   # `check-config` on the JSON it evaluates. The file deployed is the file checked.
@@ -80,7 +54,6 @@ let
   trialVars = [
     "DOMICILE_CONFIG_FILE"
     "DOMICILE_CONSOLE_TRIAL_PATH"
-    "DOMICILE_DESKTOP_CLIENT_CONFIG"
   ];
   loginVars = lib.subtractLists trialVars (
     lib.unique (
@@ -306,7 +279,6 @@ in
   imports = [
     inputs.domicile.nixosModules.default
     ./domicile-apps.nix
-    ./imagine-helpers.nix
   ];
 
   options.programs.domicilePhysical = {
@@ -333,12 +305,6 @@ in
       default = trial;
       description = "Store-backed console trial on the running kernel, without activation.";
     };
-    snapshotClientPackage = lib.mkOption {
-      type = lib.types.package;
-      readOnly = true;
-      default = snapshot.package;
-      description = "Bounded read-only Imagine snapshot helper; no desktop listener or DSH Host.";
-    };
     recoveryPackage = lib.mkOption {
       type = lib.types.package;
       readOnly = true;
@@ -352,7 +318,6 @@ in
       session
       recovery
       trial
-      snapshot.package
     ];
 
     services.dbus.packages = [ pkgs.nautilus ];
@@ -383,18 +348,13 @@ in
         (umask 077; seedDomicileConfig)
       '';
     };
-    home-manager.users.tom.home.activation.stageImagineSnapshotConfig = {
-      before = [ "linkGeneration" ];
-      after = [ "writeBoundary" ];
-      data = "run ${snapshot.stage} ${lib.escapeShellArg "${home.home.homeDirectory}/.config/dsh-domicile"}";
-    };
 
     # Bash is the TTY login shell. Functions take precedence over the temporary
     # ~/bin first-pass launchers; arguments still reach the real CLI binaries.
     home-manager.users.tom.home.file.".bashrc.d/desktop-sessions.bash".text = ''
       domicile() {
         if [ "$#" -eq 0 ]; then
-          unset DOMICILE_CONFIG_FILE DOMICILE_CONSOLE_TRIAL_PATH DOMICILE_DESKTOP_CLIENT_CONFIG
+          unset DOMICILE_CONFIG_FILE DOMICILE_CONSOLE_TRIAL_PATH
           unset DOMICILE_ENGINE DOMICILE_ENGINE_ARGS
           exec ${session}/bin/domicile-physical-session
         fi

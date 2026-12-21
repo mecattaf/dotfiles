@@ -1,2 +1,0 @@
-#!/bin/sh
-exec /etc/profiles/per-user/tom/bin/python3 /home/tom/.local/lib/imagine-layout/layout_identity.py "$@"
