@@ -107,15 +107,6 @@
     # Pin stable for the official optimized engine and matching SDK.
     # A new engine needs a fresh physical Domicile session.
     domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
-    imagine = {
-      url = "github:agency-agency/imagine/3d1256729bcd55d8e1d0834d7259a050108b0f3e";
-      flake = false;
-    };
-    dsh-domicile = {
-      url = "path:./pkgs/client-desktop/dsh-domicile";
-      flake = false;
-    };
-
     # Keep upstream nixpkgs for cached stable-diffusion-cpp-rocm.
     # The coordinator uses in-tree amdxdna, with the AI overlay's NPU disabled.
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
@@ -541,7 +532,6 @@
             brother-print-text
             fleet-status
             mnemon
-            music-acquire
             paper-daemon
             scheduled
             ;
@@ -695,16 +685,6 @@
         '';
         domicile-config =
           self.nixosConfigurations.client.config.programs.domicilePhysical.checkedConfigPackage;
-        domicile-display-temperatures =
-          pkgs.runCommand "domicile-display-temperatures"
-            {
-              nativeBuildInputs = [ inputs.domicile.legacyPackages.${system}.bun ];
-            }
-            ''
-              bun test ${inputs.imagine}/src/imagine/display-temperatures.test.ts
-              touch "$out"
-            '';
-
         # #734: the client's exact greetd guard binary, with stub session and
         # rescue. initial_session starts Domicile; default_session hands back.
         domicile-greetd-guard =
@@ -887,8 +867,6 @@
           assert
             !(builtins.elem pkgs.qwentts self.nixosConfigurations.client.config.home-manager.users.tom.home.packages);
           pkgs.runCommand "qwen-speech-topology" { } ''touch "$out"'';
-
-        music-acquire = pkgs.music-acquire;
 
         claude-capacity = pkgs.runCommand "claude-capacity" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           set -euo pipefail
@@ -2742,6 +2720,9 @@
 
           assert !strix.services.adguardhome.enable;
           assert strix.microvm.host.enable;
+          assert strix.microvm.stateDir == "/var/lib/microvms";
+          assert strix.fileSystems.${strix.microvm.stateDir}.device == "/persist/var/lib/microvms";
+          assert builtins.elem "bind" strix.fileSystems.${strix.microvm.stateDir}.options;
           # Crash surfacing (#134): the blanket OnFailure handler and both journal watchers exist.
           assert strix.systemd.services."failure-notify@".serviceConfig.Type == "oneshot";
           assert strix.systemd.timers ? tripwire-coredump;

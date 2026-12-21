@@ -22,8 +22,6 @@ final: _prev: {
   };
   mactahoe-icon-theme = final.callPackage ../pkgs/mactahoe-icon-theme.nix { };
 
-  # Evidence-gated, resumable front door over the music acquisition campaign.
-  music-acquire = final.callPackage ../pkgs/music-acquire { };
 
   # Audit-first prune for /var/lib/local-models (dotfiles#296). Two binaries:
   # a pure oracle the boot-time sync service prints an AUDIT from, and the one

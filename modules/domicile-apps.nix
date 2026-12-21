@@ -78,12 +78,6 @@
         name = "ROG Control Center";
         noDisplay = true;
       };
-      audio-pairs = {
-        name = "Audio: output and microphone";
-        exec = "domicile send-shell agency audio menu";
-        icon = "audio-speakers";
-        terminal = false;
-      };
       kitty-nvim = {
         name = "Neovim in Kitty";
         comment = "Edit text and Markdown in a local Kitty terminal";
