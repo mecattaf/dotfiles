@@ -33,7 +33,9 @@ in
         assertion =
           config.myNas.homeDisk.enable
           && config.fileSystems."/mnt/fast".device == "${config.myNas.homeDisk.device}-part1"
-          && config.fileSystems."/mnt/fast".device != partition;
+          && config.fileSystems."/mnt/fast".device != partition
+          && config.fileSystems."/mnt/fast".fsType == "btrfs"
+          && lib.elem "subvol=@fast" config.fileSystems."/mnt/fast".options;
         message = "The 256GB Immich disk is free only once /mnt/fast lives on the shared home pool.";
       }
     ];

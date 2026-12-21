@@ -73,11 +73,12 @@ in
     fileSystems."/mnt/fast" = {
       device = pool;
       fsType = "btrfs";
-      # neededForBoot adds x-initrd.mount for the /nix bind on @fast.
-      options = [
+      # Preserve the booted option order. mkForce requires an explicit initrd mount.
+      options = lib.mkForce [
         "subvol=@fast"
         "compress=zstd:1"
         "noatime"
+        "x-initrd.mount"
       ];
       neededForBoot = true;
     };
