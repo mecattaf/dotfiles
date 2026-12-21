@@ -15,7 +15,6 @@
 # `ssh root@<name>` over the mesh (modules/mesh.nix already authorizes tom's
 # key for root on every host). The optional NAS observation service below
 # adds no timer, agent scheduler or database.
-# DECISIONS.md 2026-09-13 records why.
 #
 # Roles come from the configuration, not from hostnames, so a moved service
 # moves its facts with it:

@@ -4,16 +4,8 @@
   pkgs,
   ...
 }:
-# agenix secret DELIVERY on a host.
-#
-# Gated behind `mySecrets.enable` (default OFF) so a fresh flash can NEVER fail
-# activation because a host key wasn't delivered. Flip it on per host (or in
-# common.nix) once the first boot has proven the `nixos-anywhere --extra-files`
-# host-key delivery worked and `agenix` decrypts cleanly.
-#
-# Each host decrypts with its own /etc/ssh/ssh_host_ed25519_key (agenix default
-# identity). The recipient ACL lives in ../secrets.nix. Only secrets whose ciphertext
-# already exists are declared here; add the rest as they are encrypted.
+# Leave mySecrets off until the first boot proves host key delivery.
+# Declare only encrypted files and keep recipients in ../secrets.nix.
 let
   cfg = config.mySecrets;
   hfTokenCiphertext = ../secrets/huggingface-token.age;

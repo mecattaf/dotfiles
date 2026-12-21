@@ -8,7 +8,7 @@
 # presses the button for each new page, and opens the cover near this laptop;
 # the pages come off the notepad over Bluetooth and land on the strix.
 # The radio is on this box, so this file is the client's one deliberate
-# exception to "runs nothing" (DECISIONS.md, 2026-09-13).
+# exception to "runs nothing".
 #
 # Proven by hand on this metal on 2026-09-13 before a line of it was declared
 # (the handoff bundle, transcripts, frame traces and bluetoothd logs are in
