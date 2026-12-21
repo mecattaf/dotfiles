@@ -1,19 +1,18 @@
-**strix-coordinator on Linux 7.4-rc6 with its NPU (Tom, 2026-12-12, #865).** Tom:
-"npu enablement can be realized by bumping on the strix halo (and only the
-strix halo) to linux 7.4 rc6". strix-coordinator alone selects
-`linuxPackages_testing` (7.4-rc6) from its own held input
-`nixpkgs-kernel-coordinator`, pinned by revision like `nixpkgs-kernel`; the
-NAS, the client and the dormant strix-worker stay on 7.3.4 from
-`nixpkgs-kernel`. `myStrixCompute.npu.enable` (`modules/strix-npu.nix`,
-coordinator only) replaces `amd_iommu=off` with `iommu=pt` and stops
-blacklisting the in-tree `amdxdna`, which refuses to probe without an IOMMU
-group. The nix-amd-ai NPU plane (its XRT, FastFlowLM), `flm` units and NPU
-backend rows stay off; a user-space NPU runtime is separate work. Both changes
-are boot-time state and are live only after a supervised reboot of
-strix-coordinator; a build does not prove the NPU binds. This supersedes, for
-strix-coordinator only, the single-Strix correction's "never an RC, and keep
-the NPU disabled" and the 2026-08-29 decommission below; the ban on an
-NPU-backed `utility` deployment stands.
+**Fleet upgrade (Tom, 2026-12-21, #873).** The NAS uses NixOS 26.11 and
+matching Home Manager. The client and Strix use refreshed nixos-unstable.
+Keep existing system and home state versions. All PC hosts select the same
+released Linux 7.4 from the revision-pinned `nixpkgs-kernel`. Update the URL,
+lock, held revision check and exact version assertions together. Keep the
+kernel outside rolling updates. The worker stays dormant and the PS4 boots
+its own external kernel. This supersedes the December 8 hold and the
+coordinator-only testing kernel. Use supervised one-shot boots with the
+previous generation as fallback, coordinator first, client second, NAS last.
+Preserve live sessions and wait for Tom's go before each reboot.
+
+**Strix NPU (Tom, 2026-12-12, #865).** Only the coordinator sets
+`myStrixCompute.npu.enable` in `modules/strix-npu.nix`. It keeps `iommu=pt`
+and the in-tree amdxdna driver. The nix-amd-ai NPU plane, flm units and
+NPU backend rows stay off. Check the driver after boot.
 
 **Call diarization bundle (Tom, 2026-12-10, expanded directive).** Tom authorized
 one native Gufo `call-diarization` extension offering NVIDIA Nemotron 3.5
@@ -94,23 +93,6 @@ delete its GitHub repository on Tom's behalf. Kernel 7.4 is future work;
 keep the chosen stable series, never an RC, and keep the NPU disabled
 (superseded for strix-coordinator only on 2026-12-12: 7.4-rc6 and the NPU,
 see the first paragraph).
-
-**Kernel hold (Tom, 2026-12-08; coordinator exception 2026-12-12).** NixOS
-release and kernel bumps wait while package leaves move. The NAS, the client
-and strix-worker select their kernel from the flake input `nixpkgs-kernel`,
-pinned by revision at Linux 7.3.4 (`hosts/client/default.nix`,
-`modules/strix.nix`, `hosts/nas/kernel.nix`). strix-coordinator alone selects
-Linux 7.4-rc6 (`linuxPackages_testing`) from `nixpkgs-kernel-coordinator`,
-pinned by revision the same way (`hosts/strix-coordinator/default.nix`).
-`nixpkgs-fresh` carries package leaves only and may be refreshed without
-changing a kernel, initrd or module tree. Never add either kernel input to
-`rollingInputOverrides`, and never point a kernel selection at another input.
-Moving either is a kernel change: it needs Tom and a supervised reboot of the
-hosts it serves. `checks.flake-lock` fails when the lock leaves a held
-revision; `checks.fleet-connectivity` fails when a PC host's kernel is not its
-input's kernel (7.3.4, or 7.4-rc6 for strix-coordinator). `ps4-dummy` is the
-one host outside both: it sets `boot.kernel.enable = false` and boots its own
-pinned PS4 kernel.
 
 **Claude seats (2026-09-22; fleet target updated 2026-10-23).** Two Claude Code
 logins belong on the NAS agent host: `cc` is `~/.claude` (the personal Claude Max login, config file

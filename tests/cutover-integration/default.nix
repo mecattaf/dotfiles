@@ -2,16 +2,12 @@
 # No extendModules, invented filesystem identities or transport overrides.
 { flake }:
 let
-  inherit (flake.inputs.nixpkgs) lib;
   configs = flake.nixosConfigurations;
   kernel = host: configs.${host}.config.boot.kernelPackages.kernel;
-  # The NAS's kernel is the fleet's held 7.3 kernel (nixpkgs-kernel). Since
-  # 2026-12-12 strix-coordinator alone runs Linux 7.4-rc6 from
-  # nixpkgs-kernel-coordinator, and ps4-dummy boots no NixOS kernel.
+  # All PCs share one held kernel. The PS4 boots an external kernel.
   selected = kernel "nas";
-  coordinator = kernel "strix-coordinator";
   heldHosts = builtins.filter (
-    name: name != "strix-coordinator" && configs.${name}.config.boot.kernel.enable
+    name: configs.${name}.config.boot.kernel.enable
   ) (builtins.attrNames configs);
   nas = configs.nas.config;
   registry = import ../../modules/mesh-registry.nix;
@@ -35,18 +31,17 @@ let
       tp2BootTargets = c.systemd.services.gufo-tp2.wantedBy or [ ];
     };
 in
-assert lib.versions.majorMinor selected.version == "7.3";
+assert selected.version == "7.4";
 assert
   heldHosts == [
     "client"
     "nas"
+    "strix-coordinator"
     "strix-worker"
   ];
 assert builtins.all (
   name: (kernel name).version == selected.version && (kernel name).drvPath == selected.drvPath
 ) heldHosts;
-assert coordinator.version == "7.4-rc6";
-assert coordinator.drvPath != selected.drvPath;
 assert !(configs.strix-coordinator.config.hardware ? thunderbolt-ibverbs);
 assert !(configs.strix-coordinator.options.services.gufo ? tp2);
 assert !(configs.nas.options.myNas.homeDisk ? partUuid);

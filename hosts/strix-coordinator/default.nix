@@ -1,7 +1,5 @@
 {
-  inputs,
   lib,
-  pkgs,
   ...
 }:
 # Strix: permanent headless compute host, wired through BE550 to Freebox.
@@ -34,18 +32,8 @@
   myDisplay.enable = false;
   myStrixCompute.immichMl.enable = true;
 
-  # Linux 7.4-rc6 and the XDNA2 NPU on this host only (Tom, 2026-12-12: "npu
-  # enablement can be realized by bumping on the strix halo (and only the
-  # strix halo) to linux 7.4 rc6"). The kernel comes from the held
-  # nixpkgs-kernel-coordinator input (flake.nix), not from nixpkgs-kernel,
-  # which the NAS, the client and strix-worker keep at 7.3.4. Both changes
-  # are boot-time state: live only after a supervised reboot.
-  boot.kernelPackages =
-    lib.mkForce
-      (import inputs.nixpkgs-kernel-coordinator {
-        inherit (pkgs.stdenv.hostPlatform) system;
-        config.allowUnfree = true;
-      }).linuxPackages_testing;
+  # Both Strix configurations inherit the held PC kernel from modules/strix.nix.
+  # Only the coordinator enables the XDNA2 driver and IOMMU passthrough.
   myStrixCompute.npu.enable = true;
 
   # The NAS hosts Immich, Navidrome and every .internal front door (Caddy,

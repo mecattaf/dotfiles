@@ -182,10 +182,9 @@ assert builtins.all (name: name == "gufo-tp2-control-token") (builtins.attrNames
 assert !w.myDisplay.enable && !w.services.greetd.enable;
 assert !(w.systemd.sockets ? immich-ml-access);
 assert w.services.gufo.enable && w.services.qwen-tts.enable;
-# The dormant worker keeps the held fleet kernel with the NAS (7.3.4); only
-# the coordinator moved to 7.4-rc6 (Tom, 2026-12-12).
+# The dormant worker configuration shares the PC kernel.
 assert w.boot.kernelPackages.kernel.version == n.boot.kernelPackages.kernel.version;
-assert w.boot.kernelPackages.kernel.version != s.boot.kernelPackages.kernel.version;
+assert w.boot.kernelPackages.kernel.version == s.boot.kernelPackages.kernel.version;
 assert builtins.attrNames w.disko.devices.disk == [ "w1t" ];
 assert w.disko.devices.disk.w1t.device == "/dev/disk/by-id/nvme-WD_BLACK_SN7100_1TB_26051Y809195";
 assert

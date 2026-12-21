@@ -117,13 +117,11 @@
     };
 
     # The held kernel input (flake.nix, nixpkgs-kernel), never nixpkgs-fresh.
-    # strix-coordinator overrides it with Linux 7.4-rc6 from its own held
-    # input (hosts/strix-coordinator/default.nix); strix-worker keeps this.
     boot.kernelPackages =
       (import inputs.nixpkgs-kernel {
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfree = true;
-      }).linuxPackages_7_3;
+      }).linuxPackages_7_4;
 
     # The NPU opt-in (./strix-npu.nix) replaces `amd_iommu=off` with
     # `iommu=pt`: amdxdna needs the IOMMU, the GPU keeps an identity mapping.

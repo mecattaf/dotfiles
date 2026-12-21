@@ -13,7 +13,7 @@
     # manually. Leaf point releases shouldn't have to wait on it.
     #
     # It carried the kernel until 2026-12-08. The kernels now come from
-    # nixpkgs-kernel and nixpkgs-kernel-coordinator below, so moving this input
+    # the held nixpkgs-kernel input below, so moving this input
     # cannot move a kernel, an initrd or a module tree.
     #
     # nixos-unstable-SMALL since 2026-08-30 (#244): the same rolling resolver,
@@ -27,33 +27,11 @@
     # rollingInputOverrides remains available to explicit fleet candidates.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
-    # nixpkgs-kernel — the kernel package set of every PC host except
-    # strix-coordinator, held (Tom, 2026-12-08: release and kernel bumps wait
-    # while package leaves move). It is the nixpkgs-fresh revision all three
-    # hosts booted linuxPackages_7_3 7.3.4 from. hosts/client/default.nix,
-    # modules/strix.nix and hosts/nas/kernel.nix select the kernel from it and
-    # from nowhere else; strix-coordinator alone overrides modules/strix.nix
-    # with nixpkgs-kernel-coordinator below.
-    # The URL names a revision, so `nix flake update` cannot move it. Never add
-    # it to rollingInputOverrides. Moving it is a kernel change: edit this
-    # revision, the lock and the held revision in checks.flake-lock together,
-    # and take the result through a supervised reboot.
-    nixpkgs-kernel.url = "github:NixOS/nixpkgs/b8ce2154aa91238463c676b59f95d29c74c1f95d";
-
-    # nixpkgs-kernel-coordinator — strix-coordinator's kernel and no other
-    # host's: Linux 7.4-rc6 (linuxPackages_testing) for its XDNA2 NPU (Tom,
-    # 2026-12-12: "npu enablement can be realized by bumping on the strix
-    # halo (and only the strix halo) to linux 7.4 rc6"). It is the
-    # nixos-unstable-small revision nixpkgs-fresh was locked at that day;
-    # cache.nixos.org serves that kernel's out, modules and dev outputs.
-    # hosts/strix-coordinator/default.nix selects it. Held like
-    # nixpkgs-kernel: the URL names a revision, it is never in
-    # rollingInputOverrides, and moving it (an rc7, 7.4 final) is a kernel
-    # change of strix-coordinator: edit this revision, the lock and the held
-    # revision in checks.flake-lock together, update the version asserted in
-    # checks.fleet-connectivity, and take the result through a supervised
-    # reboot.
-    nixpkgs-kernel-coordinator.url = "github:NixOS/nixpkgs/9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea";
+    # All PC hosts use the same released kernel, held independently of
+    # userspace and rolling updates. Move this revision, checks.flake-lock
+    # and the version in checks.fleet-connectivity together. Supervise each
+    # reboot. The PS4 boots its own external kernel.
+    nixpkgs-kernel.url = "github:NixOS/nixpkgs/7beafaa6ea47239de3344326053a8e4208d1c327";
 
     # nixpkgs-stable — the NAS userspace base (issue #135 ruling).
     # Its kernel follows the fleet's current series from nixpkgs-kernel
@@ -308,8 +286,7 @@
       # This is intentionally NOT the main nixpkgs input: kernel/Mesa remain behind
       # an explicit lock-file review. These inputs are isolated package catalogs or
       # accelerator flakes that carry their own nixpkgs/provider pins and caches.
-      # nixpkgs-kernel and nixpkgs-kernel-coordinator are never listed here:
-      # they are the held kernels (checks.fleet-connectivity asserts that).
+      # checks.fleet-connectivity keeps the held kernel out of this list.
       rollingInputOverrides = [
         {
           name = "nixpkgs-fresh";
@@ -814,12 +791,11 @@
       # The RAW out-of-store dotfiles are never checked at switch, so check them here.
       checks.${system} = {
         # A merge can produce duplicate keys that ordinary JSON readers hide.
-        # --held: each kernel input stays locked at the revision named here
+        # --held: the kernel input stays locked at the revision named here
         # until a deliberate kernel change moves this line with the input URL.
         flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           python3 ${./tests/flake-lock/check.py} ${./flake.lock} \
-            --held nixpkgs-kernel=b8ce2154aa91238463c676b59f95d29c74c1f95d \
-            --held nixpkgs-kernel-coordinator=9aa2ed1cc2cd64eb23d046ac943f5fa9c95ac1ea
+            --held nixpkgs-kernel=7beafaa6ea47239de3344326053a8e4208d1c327
           touch "$out"
         '';
         ps4-installer = import ./tests/ps4-installer { inherit pkgs; };
@@ -2668,15 +2644,12 @@
             nas = self.nixosConfigurations.nas.config;
 
             client = self.nixosConfigurations.client.config;
-            heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_3.kernel;
-            coordinatorKernel =
-              inputs.nixpkgs-kernel-coordinator.legacyPackages.${system}.linuxPackages_testing.kernel;
+            heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_4.kernel;
             kernelOf = name: self.nixosConfigurations.${name}.config.boot.kernelPackages.kernel;
             # PC hosts boot a NixOS kernel; ps4-dummy boots its own psX kernel.
             pcHosts = builtins.filter (name: self.nixosConfigurations.${name}.config.boot.kernel.enable) (
               builtins.attrNames self.nixosConfigurations
             );
-            heldKernelHosts = builtins.filter (name: name != "strix-coordinator") pcHosts;
             meshRegistry = import ./modules/mesh-registry.nix;
             # `worker` is spelled by concatenation throughout this check for one
             # narrow reason that SURVIVES its reinstatement: the ripgrep sweep at
@@ -3067,45 +3040,21 @@
           # transition, which is exactly when a wedged box needs it.
           assert nixpkgs.lib.elem "watchdog.stop_on_reboot=0" strix.boot.kernelParams;
 
-          # PC fleet hosts other than strix-coordinator follow Linux 7.3,
-          # including the NAS's stable userspace; strix-coordinator alone runs
-          # Linux 7.4-rc6 (Tom, 2026-12-12). PS4 externally boots its pinned
-          # psX kernel, never a PC kernel. Compare major.minor so point
-          # releases pass but 7.30 cannot match.
-          assert
-            heldKernelHosts == [
-              "client"
-              "nas"
-              "strix-worker"
-            ];
-          assert builtins.all (
-            name: nixpkgs.lib.versions.majorMinor (kernelOf name).version == "7.3"
-          ) heldKernelHosts;
-          # Only the PS4 host is outside both holds. A PC host that turned
-          # boot.kernel.enable off would otherwise skip every kernel check.
+          # Check the host set as well as the derivation. A PC with its kernel
+          # disabled must fail even if all the remaining kernels match.
+          assert pcHosts == [
+            "client"
+            "nas"
+            "strix-coordinator"
+            "strix-worker"
+          ];
           assert
             builtins.filter (name: !self.nixosConfigurations.${name}.config.boot.kernel.enable) (
               builtins.attrNames self.nixosConfigurations
             ) == [ "ps4-dummy" ];
-          # The kernels are held (Tom, 2026-12-08; coordinator exception
-          # 2026-12-12). The NAS, the client and strix-worker build exactly the
-          # kernel derivation of the nixpkgs-kernel input, Linux 7.3.4;
-          # strix-coordinator builds exactly the linuxPackages_testing kernel
-          # of the nixpkgs-kernel-coordinator input, Linux 7.4-rc6. No fleet
-          # candidate may re-resolve either input. A kernel that reaches a host
-          # from nixpkgs-fresh, a base set or the other held input fails here.
-          assert builtins.all (name: (kernelOf name).drvPath == heldKernel.drvPath) heldKernelHosts;
-          assert heldKernel.version == "7.3.4";
-          assert (kernelOf "strix-coordinator").drvPath == coordinatorKernel.drvPath;
-          assert coordinatorKernel.version == "7.4-rc6";
-          assert
-            !(builtins.any (
-              override:
-              builtins.elem override.name [
-                "nixpkgs-kernel"
-                "nixpkgs-kernel-coordinator"
-              ]
-            ) rollingInputOverrides);
+          assert heldKernel.version == "7.4";
+          assert builtins.all (name: (kernelOf name).drvPath == heldKernel.drvPath) pcHosts;
+          assert !(builtins.any (override: override.name == "nixpkgs-kernel") rollingInputOverrides);
 
           # `assert !{strix,worker}.services.npu-llm.enable` stood here
           # until 2026-08-31 (#270): with modules/npu-llm.nix deleted the
