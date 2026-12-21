@@ -112,3 +112,8 @@ Check what is left with `curl -s https://openrouter.ai/api/v1/credits -H "Author
 # on a NixOS host
 sudo nixos-rebuild switch --flake .#<host>
 ```
+
+## History
+
+For earlier rulings, see the [decision log through December 21](https://github.com/mecattaf/dotfiles/blob/d663fa47b3059c0a0954197c6a0f070037a0600e/DECISIONS.md).
+Use `git log -p -- path/to/file` for the reasoning behind later changes.

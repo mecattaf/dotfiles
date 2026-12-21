@@ -67,7 +67,7 @@
       "versionAttributes": [
         "nixosConfigurations.{host}.pkgs.llm-agents.codex.version"
       ],
-      "updateMechanism": "Refresh llm-agents, build and switch affected host configurations. Codex has no separate pin since 2026-12-08 (DECISIONS.md).",
+      "updateMechanism": "Refresh llm-agents, build and switch affected host configurations. Codex has no separate pin since 2026-12-08.",
       "activationNotes": "Preserve running sessions; verify the normal command path for fresh launches.",
       "intentDates": [
         "2026-10-10",

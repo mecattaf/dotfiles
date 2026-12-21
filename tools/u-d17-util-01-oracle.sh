@@ -35,7 +35,7 @@ PR=314
 # Re-pointed 2026-09-13 (#380) at the digests flake.nix's util-sampler-topology
 # locks after #329 and #312. From then on these constants track the dotfiles
 # re-lock, not cards/UTIL-01.md's instrument_sha256: research-methods is
-# read-only from here and its card and kits/util stay drifted (DECISIONS.md).
+# read-only from here and its card and kits/util stay drifted.
 SHA_SAMPLER="7d3e97ad57e767b2002d7421384ceab6be9fadf05b75250917dd6743d460e338"
 SHA_ROW="13e6de94ae3f44f3a293701bc4baa9de10ec0d80ee95f40ea057562c9e212af9"
 
