@@ -345,15 +345,12 @@ assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
 assert production.services.gufo-nemotron-speech.enable;
 assert production.services.gufo-nemotron-speech.useForCalls;
-assert productionProxy.version == "240";
-assert productionProxy.src == proxy.package.src;
-assert builtins.elem ../../pkgs/llama-swap-multipart.patch productionProxy.patches;
-assert !(builtins.elem ../../pkgs/llama-swap-multipart.patch (proxy.package.patches or [ ]));
+# v280 releases multipart files while restoring the buffered request body.
+# Exercise that exact stock proxy in the lifecycle tests below.
+assert productionProxy.version == "280";
+assert productionProxy.drvPath == proxy.package.drvPath;
 assert speech.services.llama-swap.package.drvPath == productionProxy.drvPath;
-assert
-  !(builtins.elem ../../pkgs/llama-swap-multipart.patch (
-    worker.services.llama-swap.package.patches or [ ]
-  ));
+assert worker.services.llama-swap.package.drvPath == productionProxy.drvPath;
 assert production.services.llama-swap.settings.models.${speechModel} == speechRoute;
 assert
   builtins.attrNames production.services.llama-swap.settings.models == builtins.sort builtins.lessThan

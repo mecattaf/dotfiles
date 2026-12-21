@@ -260,11 +260,10 @@ model text. Candidate runs retain evidence but never publish. A Microsoft
 model selection must use that profile's configured revision rather than the
 NVIDIA default revision.
 
-The route uses the existing demand-loaded llama-swap supervisor. A guarded
-native v240 multipart-lifecycle patch releases upload spill files after the
-handler returns; upstream checks and eleven real-proxy lifecycle tests pass.
-The actual packaged proxy qualification left no temporary upload files.
-No cleanup service, extra model server or retry controller is introduced.
+The route uses the stock llama-swap v280 supervisor. It releases temporary
+multipart files when parsing finishes and forwards the buffered request.
+The proxy tests cover upload integrity, model rewriting, backend and routing
+errors, and cancellation while the backend is still handling the request.
 
 Native model installation follows Granite's directory-snapshot profiles and
 `models.lock.json`. The public SDK and dependency identities are checked.
