@@ -253,18 +253,6 @@ in
   ];
 
   # ---------------------------------------------------------------------------
-  # OBS Studio — the module wraps OBS so the plugin loads. obs-vkcapture is also
-  # in home.packages so its Vulkan/GL capture layer + `obs-gamecapture` helper
-  # land on the user profile for capturing other Wayland apps, not just OBS.
-  # ---------------------------------------------------------------------------
-  programs.obs-studio = {
-    enable = isSeat;
-    plugins = with pkgs.obs-studio-plugins; [
-      obs-vkcapture
-    ];
-  };
-
-  # ---------------------------------------------------------------------------
   # user packages.
   # ---------------------------------------------------------------------------
   home.packages =
@@ -326,7 +314,6 @@ in
       imv
       vlc
       ffmpegthumbnailer
-      obs-studio-plugins.obs-vkcapture
       nautilus
       nautilus-open-any-terminal
       xdg-terminal-exec
