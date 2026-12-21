@@ -1,4 +1,4 @@
-# Disabled on the seat. See docs/pods-linux.md before enabling speech input.
+# Disabled on the seat. See docs/client-domicile.md before enabling speech input.
 {
   config,
   lib,

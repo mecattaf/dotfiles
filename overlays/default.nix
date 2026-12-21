@@ -16,7 +16,7 @@ final: _prev: {
   # Icons: stock default (blue folders); GTK: light+dark grey, dark OLED-patched.
   mactahoe-gtk-theme = final.callPackage ../pkgs/mactahoe-gtk-theme.nix { };
   # the same source build recoloured to claude.ai's light/dark tokens, for the
-  # theme switcher's claude-dark / claude-light (home/themes/, docs/theme-switcher-2026-09-17.md)
+  # theme switcher's claude-dark / claude-light (home/themes/, docs/client-domicile.md)
   mactahoe-claude-gtk-theme = final.callPackage ../pkgs/mactahoe-gtk-theme.nix {
     variant = "claude";
   };

@@ -5,7 +5,7 @@
 # near-free, and they make an oops ("I deleted the wrong folder", "the scanner
 # rewrote every tag") a copy-out rather than a restore-from-backup. They are NOT
 # a backup — they live on the same disk as the data they snapshot and die with
-# it. The durable copies are the RAID 1 mirror (docs/nas/raid1-expansion.md)
+# it. The durable copies are the RAID 1 mirror (docs/nas/system-off-emmc.md)
 # and the LaCie cold dump (./lacie-mirror.nix). (The once-planned ws2b borg
 # layer was deleted unbuilt 2026-08-21 — ruled redundant.)
 #

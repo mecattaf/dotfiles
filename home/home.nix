@@ -125,7 +125,7 @@ in
 
   # gtk-theme / icon-theme / color-scheme are deliberately NOT pinned here any
   # more (2026-09-17): the theme switcher owns them at runtime (`theme apply`
-  # → gsettings, docs/theme-switcher-2026-09-17.md), and a pinned value would
+  # → gsettings, docs/client-domicile.md), and a pinned value would
   # snap a light session back to Dark on every switch. dconf keeps whatever
   # `theme` last wrote. Fonts stay.
   dconf.settings."org/gnome/desktop/interface" = lib.mkIf isSeat {

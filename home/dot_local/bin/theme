@@ -8,7 +8,7 @@
 #   theme apply            re-fire the reload hooks for the current theme
 #   theme icons            re-pick the icon theme (polarity × wallpaper accent)
 #
-# Design: docs/theme-switcher-2026-09-17.md. Home Manager renders every theme's
+# Design: docs/client-domicile.md. Home Manager renders every theme's
 # colour fragments under ~/.config/themes/<name>/ (home/theme.nix, palettes in
 # home/themes/*.nix). The RAW config files include ~/.config/theme/<fragment>,
 # where ~/.config/theme is a plain symlink this script retargets. A symlink
