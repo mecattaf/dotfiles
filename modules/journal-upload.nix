@@ -81,11 +81,7 @@ in
     SystemMaxUse = "4G";
   };
 
-  # No clock (D32, Tom 2026-09-30): the weekly Tally producer that started it
-  # went with the Tally sunset. The unit is the whole workflow, so it stays
-  # replicable by any caller: `sudo systemctl start journal-archive` by hand,
-  # or an agency scheduled item running that same command over ssh. Its
-  # exit code carries the liveness verdict described above.
+  # Run on demand with sudo systemctl start journal-archive.
   systemd.services.journal-archive = lib.mkIf (config.myFleet.has "brain") {
     description = "Move rotated remote journal files from NAS NVMe to HDD";
     serviceConfig = {

@@ -6,11 +6,6 @@
 }:
 # Fleet-wide surfacing of process crashes and unit failures — refs #134.
 #
-# The defect #134 records is not that things crashed; it is that nothing said
-# so. Two crash bursts (a voxtype config-debugging session and four unexplained
-# tally-daemon SIGABRTs at midnight) went unnoticed for weeks and were finally
-# found by running `du` on the coredump directory.
-#
 # Three nets, because one does not cover the ground:
 #
 #   1. A systemd top-level drop-in (systemd.unit(5), "Top level drop-ins")
@@ -20,9 +15,7 @@
 #   2. A journal tripwire on coredumps. systemd-coredump@ instances write a
 #      journal event rather than failing a unit, so no OnFailure can fire for
 #      them; the crashing process may not even be a service.
-#   3. A journal tripwire on user-manager unit failures. The top-level drop-in
-#      is a system-manager file and does not reach per-user units — which is
-#      exactly where #134's burst 2 (tally-daemon) lived.
+#   3. User-manager failures need their own journal tripwire.
 #
 # Everything lands in one marker directory, extending the fleet-deploy failure
 # marker that already exists rather than inventing a second channel: one file

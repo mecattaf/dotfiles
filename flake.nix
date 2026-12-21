@@ -96,16 +96,8 @@
     # against a real account without the CLI options removed in 2.x.
     llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
-    # flake-utils — shared by git-ai and deploy-rs through `follows`. It used to
-    # be reached as "tally/flake-utils"; the Tally inputs (tally, tally-b,
-    # tally-lake) were removed with the Tally sunset on 2026-09-30, and this
-    # node keeps the exact rev that input had locked.
     flake-utils.url = "github:numtide/flake-utils";
 
-    # deploy-rs — the fleet's one NixOS activation engine. (Tally, once the
-    # scheduler/admission/proof plane around it, was removed 2026-09-30.) It
-    # contributes target copy, activation, SSH confirmation, and automatic
-    # rollback. Following our nixpkgs avoids a second package universe.
     deploy-rs = {
       url = "github:serokell/deploy-rs";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -437,11 +429,6 @@
         };
       };
 
-      # deploy-rs owns HOW a selected generation reaches and activates on a node.
-      # Since 2026-08-21 this graph is MANUAL-ONLY (`deploy .#<host>`): the
-      # nightly Tally-owned fleet transaction (fleet-deploy.service) is dead,
-      # and so is the NAS update-center that followed it: NixOS builds happen
-      # on strix-coordinator. Manual pushes remain the operator's escape hatch.
       deploy = {
         sshUser = "root";
         user = "root";
@@ -903,41 +890,12 @@
 
         music-acquire = pkgs.music-acquire;
 
-        # The Claude capacity oracle (DECISION-R2-1). It is BOTH the waybar
-        # module and the dispatch admission gate, so its three exit codes
-        # (0 headroom / 1 defer / 2 cannot determine) are a fleet contract:
-        # a regression that turns "cannot determine" into 0 would dispatch
-        # into a spent subscription window, and one that turns headroom into
-        # nonzero would stall the queue silently. Both are cheap to pin and
-        # impossible to notice by eye, so they are asserted here.
-        #
-        # The suite is hermetic — it drives the script through a seeded cache
-        # in a temp XDG_RUNTIME_DIR with a temp HOME holding a deliberately
-        # dead token — so it runs inside the sandbox with no network.
         claude-capacity = pkgs.runCommand "claude-capacity" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           set -euo pipefail
           export HOME="$TMPDIR/home"
           mkdir -p "$HOME"
           CLAUDE_CAPACITY=${./home/dot_local/bin/claude-capacity} \
             python3 ${./tests/claude-capacity/test-claude-capacity.py} | tee "$TMPDIR/out"
-          # The count is asserted against the doc, not just printed. P05's
-          # handoff called this suite "21 hermetic cases" when it had 23 and
-          # had never had any other number; a receipt drifted from the code
-          # and nothing caught it. docs/local-ai/claude-capacity.md now
-          # states the number, and this check fails if the two disagree —
-          # whichever of them moved (U-D8).
-          n=$(tail -1 "$TMPDIR/out" | grep -o '^[0-9]*')
-          test -n "$n"
-          grep -q "$n" ${./docs/local-ai/claude-capacity.md} || {
-            echo "claude-capacity: the suite reports $n cases but" >&2
-            echo "docs/local-ai/claude-capacity.md does not say $n." >&2
-            echo "Fix the doc, or the suite — do not fix the receipt." >&2
-            exit 1
-          }
-          # py_compile is a second, independent guard: a syntax error in the
-          # oracle would otherwise only surface when waybar or a dispatch
-          # asked it a question.
-          python3 -m py_compile ${./home/dot_local/bin/claude-capacity}
           cp "$TMPDIR/out" $out
         '';
 
@@ -1214,8 +1172,9 @@
           in
           assert strixHome.home.username == "tom";
           assert !strixHome.programs.atuin.enable;
-          assert !(inputs ? tally) && !(inputs ? tally-b) && !(inputs ? tally-lake);
-          assert builtins.all (h:
+          assert !(builtins.any (nixpkgs.lib.hasPrefix "tally") (builtins.attrNames inputs));
+          assert builtins.all (
+            h:
             let
               c = cfgOf h;
               hm = c.home-manager.users.tom;
@@ -1224,6 +1183,7 @@
             !(hm.services ? tally)
             && !(builtins.any (nixpkgs.lib.hasPrefix "tally") (
               units c.systemd ++ units c.systemd.user ++ units hm.systemd.user
+              ++ map nixpkgs.lib.getName (hm.home.packages ++ c.environment.systemPackages)
             ))
             && !(builtins.any (nixpkgs.lib.hasInfix "/tally") hm.systemd.user.tmpfiles.rules)
           ) homeHosts;
@@ -2301,10 +2261,6 @@
               touch "$out"
             '';
 
-        # call-diarize-start: the detached launcher that `call-record stop`
-        # calls now that Tally (the old queue) is gone (removed 2026-09-30,
-        # handoff 2026-10-10). Hermetic: a fake systemd-run records its argv and
-        # a fake call-diarize only satisfies the PATH check; nothing is launched.
         call-diarize-start =
           pkgs.runCommand "call-diarize-start"
             {

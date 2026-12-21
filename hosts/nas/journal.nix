@@ -62,30 +62,7 @@
     };
   };
 
-  # Same admit pattern as SSH, and deliberately per-ADDRESS rather than
-  # per-interface: only named senders may write into the fleet's journal.
-  #
-  # The sender set is the two Strix Halo boxes (Tom's 2026-08-21 ruling): they
-  # live in the same room as this appliance, on this LAN, and never leave it.
-  # The rule was written to exclude the de-facto mobile zenbook-duo — a roaming
-  # laptop streaming its journal home over arbitrary networks is the wrong trade.
-  #
-  # That laptop is BACK, as `client` (10.42.0.16 on this LAN, 100.64.0.4 on the
-  # tailnet when it is not), and it is deliberately NOT admitted here: the
-  # reason the rule excluded it has not changed — it is the one fleet member
-  # that roams. See DEFERRED.md DF-CLIENT-6; the plan's Q-8 closed with that
-  # default and I-7 records it. So this is NOT "every member there is": it is
-  # exactly the two stationary Strix boxes, and the allowlist stays explicit
-  # rather than a subnet precisely so admitting a mobile member is a ruling
-  # somebody has to make, not a lease somebody happens to get.
-  #
-  # Both sender addresses are STATIC on their own side
-  # (hosts/strix/uplink-nas.nix, hosts/worker/default.nix) with dhcp-host
-  # pins in ./router.nix as the pool guard, so this ACL cannot be defeated by a
-  # lease shuffle.
-  #
-  # This renders because the NAS runs the nftables backend (see network.nix).
-  # A dormant worker (modules/mesh-registry.nix) is not admitted.
+  # Only stationary compute hosts may upload. The Zenbook roams between networks.
   networking.firewall.extraInputRules =
     lib.optionalString (config.myFleet.active "strix-worker") ''
       ip saddr 10.42.0.5 tcp dport 19532 accept comment "journald-remote upload from strix-worker"

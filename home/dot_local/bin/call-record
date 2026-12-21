@@ -266,11 +266,7 @@ stop)
         echo "warning: one track is empty; skipping mix" >&2
     fi
 
-    # call-diarize-start launches call-diarize as a detached transient user
-    # unit and returns at once (Tally, the former queue, was removed on
-    # 2026-09-30; see call-diarize-start's header). Start only after mix.wav is
-    # finalized. A missing diarizer or a refused launch must never turn a
-    # successfully closed recording into a failed `stop`.
+    # Finalize mix.wav first. A failed launch must leave the closed recording usable.
     if [[ "$mix_written" == true ]]; then
         if [[ "$HANDS_OFF" == false ]]; then
             if ! call-diarize-start "$dir"; then

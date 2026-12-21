@@ -191,13 +191,7 @@
   services.resolved.enable = true;
   networking.firewall.enable = true;
 
-  # --- coredumps: bounded, but generously (refs #133 item 5, #134) ---
-  # 3.5G accumulated in 26 days with no bound at all. Cores are *evidence* in the
-  # #133 taxonomy, not byproducts — a tight cap would have deleted the
-  # tally-daemon SIGABRT burst that #134 is still investigating — so this is a
-  # ceiling that stops unbounded growth rather than a retention policy. Default
-  # compression (zstd) is kept; the option is `settings.Coredump`, not the
-  # renamed-away `extraConfig`.
+  # Keep enough evidence to investigate crash bursts while bounding disk use.
   systemd.coredump.settings.Coredump = {
     MaxUse = "10G";
     KeepFree = "20G";

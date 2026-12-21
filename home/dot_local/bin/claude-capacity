@@ -34,20 +34,6 @@ is served instead of an error — a fifteen-minute-old utilization number is a f
 better admission input than "unknown", because these windows move in hours.
 Waybar's `interval` is set correspondingly long in the module definition.
 
-WHY ONE SCRIPT. (History: Tally, the dispatcher this was written for, was
-removed on 2026-09-30; `--check` stays for any caller.) DECISION-R2-1 moved
-Claude-specific capacity knowledge OUT of tally and INTO dotfiles: tally keeps a generic admission preflight hook
-(configured command, nonzero exit = defer), and this file is the thing that
-knows what a Claude Max window is. The bar and the dispatcher must never be
-able to disagree about headroom, so they read the same rows from the same call.
-
-FAIL-CLOSED, DELIBERATELY. `--check` distinguishes 1 (measured: no headroom)
-from 2 (unmeasurable) so a caller MAY choose to fail open. Tally's generic hook
-treats every nonzero exit as "defer", so wired to tally this oracle fails
-CLOSED: an unreachable API defers dispatch rather than flooding a spent window.
-That is the safe direction at 3 a.m.; if it ever proves too conservative the
-fix is a `|| exit 0` in the wrapper, not a change here.
-
 Provenance: the waybar half is Tom's, supplied verbatim 2026-09-02;
 --check/--json were added in round 2 without touching its output.
 """

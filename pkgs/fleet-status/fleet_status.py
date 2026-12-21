@@ -906,14 +906,6 @@ def render_node(n: dict, color: bool) -> list[str]:
         if units["grade"] == "measured":
             lines[-1] += "  " + " ".join(f"{k.replace('.service', '')}={v}" for k, v in units["value"].items())
 
-    if F.has("runs", "kernel_unit"):
-        kl = F("runs", "kernel_leases")
-        jobs = F("runs", "daemon_running_jobs")
-        lines.append(
-            f"  runs      tally-kernel {val(F('runs', 'kernel_unit'))} open leases {val(kl, lambda v: ','.join(v['open_lease_ids'][:3]) if v['open_lease_ids'] else 0)}"
-            f"  tally-daemon {val(F('runs', 'daemon_unit'))} running jobs {val(jobs, lambda v: len(v['job_ids']))}"
-        )
-
     if F.has("attention", "server"):
         srv = F("attention", "server")
         ag = F("attention", "agents")

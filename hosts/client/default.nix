@@ -23,12 +23,7 @@
 # Meta+Return opens a fresh NAS terminal through domicile-apps.
 #
 # WHAT IT IS NOT:
-#   * not an agent host — no hc core (home/herdr-core.nix is brain-
-#     gated), no Claude/Codex credential (secrets.nix: brainOnly, the
-#     jul12 "own session" ruling stands), no tally clocks, no voxtype, no
-#     transcript mirror, no paper timers. Every one of those
-#     is brain-role-gated in home/; the flake's home-profiles
-#     check asserts their absence here.
+#   * Credentials and agent sessions stay on the NAS.
 #   * Huion capture/upload is disabled (Tom, 2026-12-03). Its module remains
 #     available for a future deliberate requalification; no trigger or daemon.
 #   * not a server of anything — no wayvnc (no VNC in the fleet since the

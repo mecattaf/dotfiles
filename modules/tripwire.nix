@@ -20,10 +20,6 @@
 # Emission is structured: every poll writes journald fields (SENSOR_KIND=,
 # THRESHOLD=, HELD_FOR=, DECISION=, and a per-instance value field) rather than
 # a sentence, so `journalctl TEMP_C=93` answers a forensic question as data.
-#
-# tally is deliberately NOT a dependency. Observation is plain systemd; a
-# tripwire that wants to enqueue work says so inside its own `onFire`, which is
-# the single place a tally-shaped change can reach.
 let
   cfg = config.myTripwire;
 

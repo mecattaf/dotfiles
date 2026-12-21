@@ -68,7 +68,7 @@ printf '%s\n' '2026-08-10 — 1 new coredump(s)' >"$marker_dir/coredump"
 printf '%s\n' 'unreachable.service failed at 2026-09-16 11:04 — journalctl' >"$marker_dir/unreachable.service"
 printf '%s\n' 'empty.service failed at 2026-09-16 11:04 — journalctl' >"$marker_dir/empty.service"
 
-FAKE_USER_FAILED=tally-campaign-poll.service bash "$reconciler"
+FAKE_USER_FAILED=example-campaign-poll.service bash "$reconciler"
 test -e "$marker_dir/user-unit-failure"
 test ! -e "$marker_dir/recovered.service"
 test -e "$marker_dir/broken.service"
