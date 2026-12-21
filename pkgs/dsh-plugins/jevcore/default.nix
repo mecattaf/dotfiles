@@ -30,7 +30,7 @@
 let
   version = "0.4.2";
   tsc = dir: ''
-    (cd ${dir} && tsc --noCheck --noResolve --target ES2023 --module NodeNext \
+    (cd ${dir} && tsc --ignoreConfig --noCheck --noResolve --target ES2023 --module NodeNext \
       --moduleResolution NodeNext --verbatimModuleSyntax --rootDir src --outDir lib \
       $(find src -name '*.ts' ! -name '*.d.ts'))
   '';
