@@ -15,9 +15,12 @@
 #     not today's work; the intermittent VMD boot stall (a ~5 min wait, not a
 #     brick) is accepted until the upstream ordering fix reaches a stable the
 #     fleet pin already carries. Follow-up, not a footnote.
-#   * hardware.cpu.intel.npu.enable — AGENTS.md's NPU decommission is worded
-#     for the XDNA2 twins, but a thin client with all inference on Strix
-#     has no consumer for Intel NPU firmware either; the surface stays closed.
+#
+# hardware.cpu.intel.npu.enable stood on that list until 2026-12-21, when Tom
+# lifted the ruling ("my rulings gate are lifted, i don't want them to hinder
+# your work"). The scope is this laptop's Intel NPU, for an OpenVINO
+# feasibility test he codes himself; ./npu.nix carries it. The XDNA2
+# decommission on the Strix hosts is a separate matter and stands as written.
 {
   imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
 

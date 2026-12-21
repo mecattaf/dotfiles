@@ -2376,6 +2376,7 @@
             nas = self.nixosConfigurations.nas.config;
 
             client = self.nixosConfigurations.client.config;
+            clientPkgs = self.nixosConfigurations.client.pkgs;
             heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_4.kernel;
             kernelOf = name: self.nixosConfigurations.${name}.config.boot.kernelPackages.kernel;
             # PC hosts boot a NixOS kernel; ps4-dummy boots its own psX kernel.
@@ -2767,6 +2768,25 @@
           assert nixpkgs.lib.elem "amd_iommu=off" strixWorker.boot.kernelParams;
           assert !(nixpkgs.lib.elem "iommu=pt" strixWorker.boot.kernelParams);
           assert nixpkgs.lib.elem "amdxdna" strixWorker.boot.blacklistedKernelModules;
+
+          # ── Intel NPU on the client, 2026-12-21 (hosts/client/npu.nix) ────
+          # Tom lifted the closed-surface ruling for the Zenbook's Intel NPU
+          # only, for an OpenVINO feasibility test. The nixpkgs option puts
+          # the user-space driver where the Level Zero loader looks.
+          # linux-firmware stays first in hardware.firmware, where the first
+          # package wins a file name, so the kernel's NPU firmware does not
+          # change. The compute runtime is OpenVINO's GPU baseline. No other
+          # host opts in.
+          assert client.hardware.cpu.intel.npu.enable;
+          assert builtins.elem clientPkgs.intel-npu-driver client.hardware.graphics.extraPackages;
+          assert builtins.elem clientPkgs.intel-compute-runtime client.hardware.graphics.extraPackages;
+          assert
+            builtins.head (
+              builtins.concatLists self.nixosConfigurations.client.options.hardware.firmware.definitions
+            ) == clientPkgs.linux-firmware;
+          assert !strix.hardware.cpu.intel.npu.enable;
+          assert !strixWorker.hardware.cpu.intel.npu.enable;
+          assert !nas.hardware.cpu.intel.npu.enable;
 
           # #244 checklist: sp5100_tco must stay armed through the reboot
           # transition, which is exactly when a wedged box needs it.

@@ -20,6 +20,7 @@
 #
 # The physical Domicile seat owns Kitty, Chrome and the dock peripherals.
 # hc terminals and agent sessions run on NAS; builds and inference run on compute.
+# The one local exception is the Intel NPU feasibility test (./npu.nix).
 # Meta+Return opens a fresh NAS terminal through domicile-apps.
 #
 # WHAT IT IS NOT:
@@ -32,7 +33,7 @@
 #     caddy, no immich or
 #     navidrome relay, no journal upload to the NAS (hosts/nas/journal.nix
 #     admits the twins only), no printing queue (forced off below), no
-#     microVM host, no model tooling.
+#     microVM host, no model tooling beyond the NPU check (./npu.nix).
 #   * not a twin — modules/fleet-hosts.nix and modules/strix.nix are not
 #     imported; the two LAN names it dials are pinned below instead, and the
 #     stock 127.0.0.2 self-mapping stays because nothing here binds by
@@ -64,6 +65,7 @@
     ./disko.nix
     ./audio.nix # prefer the USB camera microphone over the laptop microphone
     ./airpods.nix # on-demand battery JSON for Imagine, no fixed AirPods address
+    ./npu.nix # Intel NPU user space for an OpenVINO feasibility test (Tom, 2026-12-21)
     ./lid.nix # the lid does nothing to logind; Domicile owns the backlights
     ./strix-reachability.nix
     ./trackpad.nix
