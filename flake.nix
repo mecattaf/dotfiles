@@ -3338,7 +3338,7 @@
         huggingface-cli-smoke =
           let
             hf = self.nixosConfigurations.nas.pkgs.huggingface-cli;
-            expectedVersion = "1.10.2"; # NAS stable userspace; same metadata/cache contract.
+            expectedVersion = "2.4.0"; # NixOS 26.11 on NAS.
             smokeRevision = "0123456789abcdef0123456789abcdef01234567";
             mockHub = pkgs.writeText "huggingface-metadata-mock.py" ''
               import json
