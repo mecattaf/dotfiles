@@ -3435,6 +3435,9 @@
               # Only the metadata call belongs on the one-request mock Hub.
               export HF_HUB_DISABLE_UPDATE_CHECK=1
               export HF_HUB_DISABLE_TELEMETRY=1
+              # v2.4 loads an agent registry before dispatching any command.
+              # Seed its native daily cache and include it in both manifests.
+              echo '{"standardEnvVars":[],"harnesses":{}}' > "$HF_HOME/.agent_harnesses.json"
               find "$HF_HOME" -mindepth 1 -printf '%P\t%y\t%s\n' \
                 | sort > "$TMPDIR/cache-before"
 
