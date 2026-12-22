@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -37,7 +38,7 @@
 #   This loop is the ladder's one clock: dispatcher-started, bounded to the
 #   fallback state, no timer and no OnCalendar (AGENTS.md "Scheduled work").
 let
-  haveLanSecret = builtins.pathExists ../../secrets/wifi-lan.age;
+  haveLanSecret = config.age.secrets ? wifi-lan;
 
   ladder = pkgs.writeShellApplication {
     name = "wifi-ladder";

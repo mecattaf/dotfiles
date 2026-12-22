@@ -22,7 +22,6 @@ final: _prev: {
   };
   mactahoe-icon-theme = final.callPackage ../pkgs/mactahoe-icon-theme.nix { };
 
-
   # Audit-first prune for /var/lib/local-models (dotfiles#296). Two binaries:
   # a pure oracle the boot-time sync service prints an AUDIT from, and the one
   # verb that deletes — and only when its set matches a recorded dry-run.
@@ -65,8 +64,6 @@ final: _prev: {
   # fgp-browser: intentionally NOT packaged here — picked up as part of the
   # agency agency browser project (custom Chromium surface). Tracked in issue #45.
 
-  # Hugging Face Hub CLI — the Python package comes from the locked nixpkgs
-  # input; this wrapper reads the coordinator's agenix token only at runtime.
   huggingface-cli = final.callPackage ../pkgs/huggingface-cli.nix { };
 
   # Direct Brother JetDirect path for trivial text. CUPS remains the rendered

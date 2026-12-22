@@ -41,31 +41,10 @@ let
 in
 lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
   home.packages = [ llmAgentsSelected ];
-  # Claude Code rules in the standard user config directory, deployed as
-  # individual out-of-store symlinks — NOT a whole-dir link — so ~/.claude
-  # stays a real, writable directory that modules/secrets.nix can seed
-  # .credentials.json into (a whole-dir symlink would push the credential into
-  # the PUBLIC repo tree).
-  #
-  # No agent skills are delivered from here (Tom, 2026-12-08: "remove the
-  # skills from dotfiles - those will be managed externally moving fwd").
-  # ~/.claude/skills, ~/.claude-work/skills and ~/.agents/skills are not
-  # declared on any host; whatever is there belongs to that external manager.
+  # Keep both account directories writable. Link only individual rules.
   home.file.".claude/rules/runtime-tests.md".source = link "agent-runtime-rules.md";
   home.file.".claude/rules/ultracode-workflows.md".source = link "agent-workflow-rules.md";
   home.file.".codex/AGENTS.md".source = link "agent-runtime-rules.md";
-
-  # NO hook is delivered here any more. The SessionEnd harvest hook (MEM-2,
-  # dotfiles#339) was removed 2026-09-23: it blocked session exit for up to 57 s
-  # on the runs that actually harvested, and Claude Code reported the abort as
-  # "SessionEnd hook [...] failed: Hook cancelled" on every close. Of its last
-  # 101 logged runs, 54 were skips. The harvest verb and the drain were
-  # retired with the skills (2026-12-08).
-  #
-  # ~/.claude/hooks is deliberately left as a real, writable directory owned by
-  # nobody: a hook that is not delivered from this repository can still live
-  # there (the dead SessionStart hook that once named herdr-agent-state.sh was
-  # removed the same way, 2026-09-13).
 
   # Second Claude account (work): `cc2`/`cac2` in fish set CLAUDE_CONFIG_DIR to
   # ~/.claude-work. Same rules + settings, separate .credentials.json/.claude.json.

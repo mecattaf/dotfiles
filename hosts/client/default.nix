@@ -58,9 +58,11 @@
   # ⚠ ensureProfiles never deletes: the hand-delivered thomas-6ghz keyfile in
   # /etc/NetworkManager/system-connections/ survives the switch beside this
   # one until an operator removes it.
-  networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (builtins.pathExists ../../secrets/wifi-lan.age) config.age.secrets.wifi-lan.path;
+  networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (
+    config.age.secrets ? wifi-lan
+  ) config.age.secrets.wifi-lan.path;
   networking.networkmanager.ensureProfiles.profiles.thomas-6ghz =
-    lib.mkIf (builtins.pathExists ../../secrets/wifi-lan.age)
+    lib.mkIf (config.age.secrets ? wifi-lan)
       {
         connection = {
           id = "thomas-6ghz";
