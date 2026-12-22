@@ -68,6 +68,7 @@ in
     scheduled
     ;
 
+  npu-check = self.nixosConfigurations.client.pkgs.callPackage ./npu-check { };
   podpower = self.nixosConfigurations.client.pkgs.callPackage ./podpower { };
 
   stable-diffusion-cpp-rocm = amdAi.stable-diffusion-cpp-rocm;

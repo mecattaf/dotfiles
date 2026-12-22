@@ -14,6 +14,7 @@
       nas = self.nixosConfigurations.nas.config;
 
       client = self.nixosConfigurations.client.config;
+      clientPkgs = self.nixosConfigurations.client.pkgs;
       heldKernel = inputs.nixpkgs-kernel.legacyPackages.${system}.linuxPackages_7_4.kernel;
       kernelOf = name: self.nixosConfigurations.${name}.config.boot.kernelPackages.kernel;
       pcHosts = builtins.filter (name: self.nixosConfigurations.${name}.config.boot.kernel.enable) (
@@ -276,6 +277,25 @@
     assert lib.elem "amd_iommu=off" strixWorker.boot.kernelParams;
     assert !(lib.elem "iommu=pt" strixWorker.boot.kernelParams);
     assert lib.elem "amdxdna" strixWorker.boot.blacklistedKernelModules;
+    assert client.hardware.cpu.intel.npu.enable;
+    assert builtins.elem clientPkgs.intel-npu-driver client.hardware.graphics.extraPackages;
+    assert builtins.elem clientPkgs.intel-compute-runtime client.hardware.graphics.extraPackages;
+    assert
+      let
+        priorityOf =
+          name:
+          (lib.findFirst (
+            output: lib.hasPrefix name (builtins.head output.paths).name
+          ) (throw "no ${name} in the client's hardware.firmware") client.hardware.firmware.chosenOutputs)
+          .priority;
+      in
+      priorityOf "linux-firmware-intel-vpu" < priorityOf clientPkgs.intel-npu-driver.name;
+    assert lib.hasInfix "${builtins.unsafeDiscardStringContext clientPkgs.intel-npu-driver.outPath}/lib"
+      self.devShells.${system}.npu.shellHook;
+    assert !strix.hardware.cpu.intel.npu.enable;
+    assert !strixWorker.hardware.cpu.intel.npu.enable;
+    assert !nas.hardware.cpu.intel.npu.enable;
+
     assert lib.elem "watchdog.stop_on_reboot=0" strix.boot.kernelParams;
 
     assert

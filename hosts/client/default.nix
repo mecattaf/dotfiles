@@ -14,6 +14,7 @@
     ./disko.nix
     ./audio.nix # prefer the USB camera microphone over the laptop microphone
     ./airpods.nix # on-demand battery JSON for Imagine, no fixed AirPods address
+    ./npu.nix
     ./lid.nix # the lid does nothing to logind; Domicile owns the backlights
     ./strix-reachability.nix
     ./trackpad.nix

@@ -158,17 +158,19 @@
 
       formatter.${system} = pkgs.nixfmt;
 
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [
-          inputs.agenix.packages.${system}.default # `agenix -e/-r`
-        ]
-        ++ (with pkgs; [
-          nixfmt
-          deadnix
-          statix
-          nil
-          git
-        ]);
+      devShells.${system} = (import ./lib/npu-shells.nix { inherit pkgs; }) // {
+        default = pkgs.mkShell {
+          packages = [
+            inputs.agenix.packages.${system}.default # `agenix -e/-r`
+          ]
+          ++ (with pkgs; [
+            nixfmt
+            deadnix
+            statix
+            nil
+            git
+          ]);
+        };
       };
 
       # External PS4 boot and VM builds stay opt-in.
