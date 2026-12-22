@@ -151,8 +151,6 @@
     {
       self,
       nixpkgs,
-      home-manager,
-      nixos-hardware,
       ...
     }@inputs:
     let
@@ -217,78 +215,8 @@
         "/run/agenix/ssh-user-key"
       ];
 
-      # One overlay list everywhere (top-level pkgs + every host).
-      overlays = [
-        self.overlays.default
-        (final: _prev: {
-          # home/nvim.nix keeps its existing Home Manager wrapper, plugins and
-          # tools; only the unwrapped editor comes from this shared leaf pin.
-          neovim-unwrapped = inputs.neovim-nightly.packages.${system}.default.overrideAttrs (_: {
-            # Upstream's package version is only the Git hash. Keep a semantic
-            # version for Home Manager and the existing minimum-version checks;
-            # this matches the nightly recipe's compiled version marker.
-            version = "0.13.0-nightly+${inputs.neovim-nightly.inputs.neovim-src.shortRev}";
-            src = inputs.neovim-nightly.inputs.neovim-src;
-          });
-          # Whole llm-agents catalog under `pkgs.llm-agents.*` (prebuilt from its
-          # own nixpkgs — no second eval of ours). home/home.nix pulls an
-          # allowlisted set out of this namespace. See the input comment above.
-          llm-agents =
-            let
-              agents = inputs.llm-agents.packages.${system};
-            in
-            agents
-            // (import ./pkgs/agent-cli-updates.nix {
-              inherit (final) lib fetchurl;
-              inherit agents;
-            })
-            // {
-              # Held at 1.19.6: see the llm-agents-opencode input.
-              inherit (inputs.llm-agents-opencode.packages.${system}) opencode;
-            };
-          # Native terminal consolidation: advance only Kitty, preserving the
-          # host nixpkgs/Mesa/kernel pins. The recipe uses the prior package as
-          # its build definition, avoiding an overlay self-reference.
-          kitty = import ./pkgs/kitty.nix {
-            pkgs = _prev;
-            # Kitty 0.51.1 requests go1.26.11. The main and NAS stable package
-            # definitions still supply 1.26.5; borrow only this build tool from
-            # the existing fresh input, keeping runtime libraries on each pin.
-            go = inputs.nixpkgs-fresh.legacyPackages.${system}.go_1_26;
-            shaderSlang = inputs.nixpkgs-fresh.legacyPackages.${system}.shader-slang;
-          };
-          sfmono-liga = final.callPackage ./pkgs/sfmono-liga.nix { };
-          sf-pro = final.callPackage ./pkgs/sf-pro.nix { };
-          anthropic-mono-nerd = final.callPackage ./pkgs/anthropic-mono-nerd.nix { };
-          anthropic-ui = final.callPackage ./pkgs/anthropic-ui.nix { };
-          anthropic-webfonts = final.callPackage ./pkgs/anthropic-webfonts.nix { };
-          fontbuilder = final.callPackage ./pkgs/fontbuilder { };
-        })
-        # Pin-decoupled "hot" packages — see the nixpkgs-fresh input comment above.
-        # Cherry-picked, not a wholesale pkgs swap: only packages named here track
-        # nixos-unstable HEAD independent of the main nixpkgs pin.
-        (
-          _final: _prev:
-          let
-            fresh = import inputs.nixpkgs-fresh {
-              inherit system;
-              config.allowUnfree = true;
-            };
-          in
-          {
-            google-chrome = fresh.google-chrome;
-            # uv — Astral's Python package/project manager. Point releases land
-            # weekly; riding nixpkgs-fresh HEAD keeps it current without waiting on
-            # the deliberately-lagging main pin (which exists only to gate kernel/
-            # Mesa churn — uv carries none of that risk).
-            uv = fresh.uv;
-            # A Tailscale bump also changes the running service on activation.
-            fish = fresh.fish;
-            tailscale = fresh.tailscale;
-          }
-        )
-      ];
-
+      overlays = import ./overlays/fleet.nix { inherit inputs system; };
+      mkHost = import ./lib/mk-host.nix { inherit inputs system overlays; };
       pkgs = import nixpkgs {
         inherit system overlays;
         config.allowUnfree = true; # google-chrome
@@ -309,72 +237,6 @@
 
       localModelCatalog = import ./lib/local-models.nix { lib = nixpkgs.lib; };
 
-      # Single host-wiring point; roles keep desktop modules off headless hosts.
-      mkHost =
-        {
-          hostModule,
-          withHomeManager ? true,
-          hostHomeManager ? home-manager,
-          # The nixpkgs universe this host's system closure evaluates from.
-          # Interactive hosts ride the main unstable pin; the NAS passes
-          # inputs.nixpkgs-stable (see that input's comment).
-          hostNixpkgs ? nixpkgs,
-        }:
-        hostNixpkgs.lib.nixosSystem {
-          inherit system;
-          specialArgs = {
-            # rollingInputOverrides/fleetDeploySshOpts left this set 2026-08-21
-            # with hosts/strix/fleet-deploy.nix, their only consumer;
-            # both still exist at flake level (deploy nodes use the SSH opts,
-            # and lib.rollingInputOverrides publishes the reviewed list).
-            inherit inputs;
-          };
-          modules = [
-            {
-              nixpkgs.overlays = overlays;
-              nixpkgs.config.allowUnfree = true;
-            }
-            ./modules/common.nix
-            hostModule
-            inputs.agenix.nixosModules.default
-            inputs.disko.nixosModules.default
-          ]
-          ++ nixpkgs.lib.optionals withHomeManager [
-            hostHomeManager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = { inherit inputs; };
-              home-manager.users.tom = import ./home/home.nix;
-              # A pre-existing unmanaged dotfile (e.g. atuin's 14 KB first-run
-              # config.toml) otherwise makes HM activation HARD-FAIL the whole
-              # switch (exit 4) — which silently broke the daily auto-upgrade
-              # fleet-wide. Back the stray file aside instead of aborting.
-              home-manager.backupFileExtension = "hm-bak";
-            }
-          ];
-        };
-
-      # DHCP + operator-key installer used only to put the NAS on 10.77.0.2 so
-      # nixos-anywhere can perform the reviewed eMMC installation over Ethernet.
-      nasInstaller = nixpkgs.lib.nixosSystem {
-        inherit system;
-        modules = [
-          (nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix")
-          {
-            nixpkgs.overlays = overlays;
-            nixpkgs.config.allowUnfree = true;
-            networking.hostName = "nas-installer";
-            services.openssh.enable = true;
-            services.openssh.settings.PermitRootLogin = "prohibit-password";
-            users.users.root.openssh.authorizedKeys.keys = [
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHuyYcI6TtVr2UBvyFXySczeRX+1tnaU3lJ8BdyVvw9s flasher@harness-20260427"
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINwxGJ4IgTFfdMI+A2SDJO/E3jsZ7M/5McAioO87VX8Z tom@mesh-20260729"
-            ];
-            image.baseName = nixpkgs.lib.mkForce "nixos-nas-installer";
-          }
-        ];
-      };
     in
     {
       lib.localModelCatalog = localModelCatalog;
@@ -398,27 +260,7 @@
         torchRocm = inputs.nix-strix-halo.packages.${system}.torch-rocm;
       };
 
-      nixosConfigurations = {
-        strix-coordinator = mkHost { hostModule = ./hosts/strix-coordinator; };
-        strix-worker = mkHost { hostModule = ./hosts/strix-worker; };
-        nas = mkHost {
-          hostModule = ./hosts/nas;
-          withHomeManager = true;
-          hostHomeManager = inputs.home-manager-nas;
-          hostNixpkgs = inputs.nixpkgs-stable;
-        };
-        # The ASUS Zenbook Duo, Tom's thin client since 2026-09-11 (its second
-        # tenure here; `zenbook-duo` left on 2026-08-30 and came back from
-        # omarchy-fleet under this name). Plain mkHost: it rides the unstable
-        # pin like the twins and keeps Home Manager, because it is the box Tom
-        # sits at — Domicile, Kitty and Chrome are real here, nothing else is.
-        client = mkHost { hostModule = ./hosts/client; };
-        # PS4 uses its external psX boot set and focused, credential-free home.
-        ps4-dummy = mkHost {
-          hostModule = ./hosts/ps4-dummy;
-          withHomeManager = false;
-        };
-      };
+      nixosConfigurations = builtins.mapAttrs mkHost (import ./hosts { inherit inputs; });
 
       deploy = {
         sshUser = "root";
@@ -454,185 +296,7 @@
             });
       };
 
-      packages.${system} =
-        let
-          amdAi = inputs.nix-amd-ai.packages.${system};
-          strixAi = inputs.nix-strix-halo.packages.${system};
-          gufo = inputs.gufo.packages.${system}.release;
-          gufoPkgs = inputs.gufo.inputs.nixpkgs.legacyPackages.${system};
-          gufoWithExtension =
-            args:
-            gufoPkgs.callPackage ./pkgs/gufo-with-extension.nix (
-              {
-                gufoSource = inputs.gufo;
-                inherit gufo;
-              }
-              // args
-            );
-          ps4Platform = pkgs.callPackage ./pkgs/ps4-platform { };
-          ps4AeoliaPhy = pkgs.callPackage ./pkgs/ps4-platform/aeolia-phy.nix { };
-          ps4Image = self.nixosConfigurations.ps4-dummy.extendModules {
-            modules = [
-              (import ./pkgs/ps4-installer/image.nix { })
-            ];
-          };
-        in
-        {
-          domicile-test = pkgs.buildEnv {
-            name = "domicile-test";
-            paths = [
-              self.nixosConfigurations.client.config.programs.domicile.package
-              pkgs.kitty
-              pkgs.wl-clipboard
-              pkgs.dbus
-            ];
-            pathsToLink = [
-              "/bin"
-              "/libexec/domicile/shells"
-            ];
-          };
-
-          # Flake-level builds: the same derivations the hosts on the main
-          # nixpkgs pin install. `utility-model` is the strix hosts' build;
-          # the NAS installs one of its own as well.
-          inherit (pkgs)
-            qwentts
-            qwen-speech
-            speech-session
-            paper-render
-            utility-model
-            call-diarize
-            # `nix build .#dsh -o .demo/dsh` is how a PR worktree runs dsh; its
-            # passthru carries `.runner`, `.smoke` and `.unwrapped` for the gate.
-            dsh
-            # `nix run .#fontbuilder -- <capture-dir> <out-dir>` — the press for
-            # the Anthropic suite. Exported because that IS the invocation. The
-            # three anthropic-* font packages stay UNEXPORTED (matching sf-pro):
-            # nothing needs to `nix build` a requireFile derivation by name, and
-            # exporting them only gives `nix flake check` more ways to trip over
-            # a tarball that is not in this machine's store. To build one anyway:
-            #   nix build --impure --expr '(builtins.getFlake "'"$DOT"'").nixosConfigurations.strix.pkgs.anthropic-mono-nerd'
-            fontbuilder
-            land
-            # `nix build .#local-models-prune` — the ONLY verb on this fleet
-            # that deletes a working copy. Exposed so the guard suite can be
-            # pointed at a built path (LOCAL_MODELS_PRUNE_BIN) instead of
-            # requiring the binaries to be installed on the caller's PATH.
-            local-models-prune
-            mactahoe-gtk-theme
-            mactahoe-claude-gtk-theme
-            mactahoe-icon-theme
-            sfmono-liga
-            ;
-          # What the NAS installs comes from the NAS's package set: it
-          # evaluates from nixpkgs-stable (mkHost hostNixpkgs), so the
-          # flake-level `pkgs` builds a different derivation under the same
-          # name. checks.packages-host-drv holds every export to this.
-          inherit (self.nixosConfigurations.nas.pkgs)
-            brother-print-text
-            fleet-status
-            mnemon
-            paper-daemon
-            scheduled
-            ;
-
-          podpower = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/podpower { };
-
-          # Explicit accelerator escape hatches. The host module installs the
-          # operational subset safely; these aliases also make every requested
-          # upstream output directly buildable with `nix build .#<name>` without
-          # applying either upstream overlay to the fleet's global pkgs fixpoint.
-          stable-diffusion-cpp-rocm = amdAi.stable-diffusion-cpp-rocm;
-          inherit (strixAi)
-            ec-su-axb35-monitor
-            llama-cpp-rocm
-            llama-cpp-vulkan
-            strix-halo-mes-firmware
-            ;
-          # `nix build .#gufo` — the engine modules/gufo.nix runs (#525).
-          inherit gufo;
-          call-diarize-reference = pkgs.call-diarize;
-          # That engine with one extension per route. The extensions carry
-          # the recipes of their native libraries: the patched NeMo-Speech.cpp
-          # SDK (Vulkan) and AOTriton (HIP).
-          gufo-call-diarization =
-            let
-              extension = inputs.call-diarization-gufo-extension;
-              nemo-speech-cpp = gufoPkgs.callPackage "${extension}/nix/nemo-speech-cpp.nix" { };
-            in
-            gufoWithExtension {
-              inherit extension;
-              moduleAttrs = {
-                CMAKE_PREFIX_PATH = "${nemo-speech-cpp}";
-              };
-              passthru = { inherit nemo-speech-cpp; };
-            };
-          gufo-vibevoice-asr =
-            let
-              extension = inputs.vibevoice-asr-gufo-extension;
-              aotriton = gufoPkgs.callPackage "${extension}/nix/aotriton-source.nix" {
-                hipRuntime = gufo.rocmPackages.clr;
-                deviceLibs = gufo.rocmPackages.rocm-device-libs;
-              };
-            in
-            gufoWithExtension {
-              inherit extension;
-              moduleAttrs = old: {
-                PKG_CONFIG_LIBDIR = "${aotriton}/lib/pkgconfig";
-                nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ gufoPkgs.pkg-config ];
-              };
-              passthru = { inherit aotriton; };
-            };
-          gufo-qwen3-embedding-8b = gufoWithExtension {
-            extension = inputs.qwen3-embedding-8b-gufo-extension;
-          };
-          live-iso = strixAi.live-iso;
-          nas-installer-iso = nasInstaller.config.system.build.isoImage;
-          # PS4 is not a PC UEFI target. These outputs share the pinned psX
-          # source, matched modules and external loader/initramfs contract.
-          ps4-mesa = self.nixosConfigurations.ps4-dummy.config.hardware.graphics.package;
-          ps4-kernel = ps4Platform.kernel;
-          ps4-universal-kernel = ps4Platform.universalKernel;
-          # Separate experiment; ordinary kernel/image outputs retain their selection.
-          ps4-universal-aeolia-phy-kernel = ps4AeoliaPhy.kernel;
-          ps4-aeolia-phy-compile-check = ps4AeoliaPhy.compileCheck;
-          ps4-universal-aeolia-phy-boot-files = ps4Platform.universalAeoliaPhyBootFiles;
-          ps4-universal-boot-files = ps4Platform.universalBootFiles;
-          ps4-reference-kernel = ps4Platform.referenceKernel;
-          ps4-loader = ps4Platform.loader;
-          ps4-loader-diagnostic = ps4Platform.diagnosticLoader;
-          ps4-initramfs = ps4Platform.initramfs;
-          ps4-boot-files = self.nixosConfigurations.ps4-dummy.config.system.build.ps4BootFiles;
-          ps4-installer = pkgs.callPackage ./pkgs/ps4-installer { };
-          ps4-host-check = pkgs.callPackage ./pkgs/ps4-host-check { };
-          ps4-memory-probe = pkgs.callPackage ./pkgs/ps4-memory-probe { };
-          ps4-dummy-usb-image = ps4Image.config.system.build.sdImage;
-          ps4-dummy-universal-usb-image =
-            (ps4Image.extendModules {
-              modules = [ { myPs4.kernelVariant = "universal"; } ];
-            }).config.system.build.sdImage;
-          ps4-dummy-aeolia-phy-usb-image =
-            (ps4Image.extendModules {
-              modules = [ { myPs4.kernelVariant = "universal-aeolia-phy"; } ];
-            }).config.system.build.sdImage;
-          ps4-dummy-fleet-usb-image =
-            (ps4Image.extendModules {
-              modules = [ { myPs4.fleetSuite.enable = true; } ];
-            }).config.system.build.sdImage;
-          # Fresh worker install while its SSD is the coordinator's inactive
-          # secondary. The generated script never mounts over the live /mnt.
-          strix-worker-disko-offline =
-            (self.nixosConfigurations.strix-worker.extendModules {
-              modules = [ { disko.rootMountPoint = "/mnt/strix-worker-install"; } ];
-            }).config.system.build.diskoScript;
-          nas-home-migrate = self.nixosConfigurations.nas.config.system.build.nas-home-migrate;
-        };
-
-      # `nix build .#models.<id>` retired with the 2026-08-21 "weights leave
-      # nix" ruling: weights are no longer derivations, so there is nothing to
-      # build — the NAS Library and library-fetch own materialization now.
-      # (The binding this comment replaced read localModelStore.packages, an
-      # attribute the same ruling's model-store rewrite deleted.)
+      packages.${system} = import ./pkgs { inherit self inputs system pkgs overlays; };
 
       formatter.${system} = pkgs.nixfmt;
 
