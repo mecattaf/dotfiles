@@ -44,8 +44,6 @@
   system.nixos.distroName = "bionix";
   boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
   boot.loader.systemd-boot.enable = lib.mkDefault true;
-  # Match the generation retention limit in gc-retention.nix.
-  boot.loader.systemd-boot.configurationLimit = lib.mkDefault 3;
   boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
   # Many long-lived per-user watchers (persistent terminal sessions, file
   # watchers, dev tooling) exhaust the default 128 inotify instances; raise it.
