@@ -3,7 +3,7 @@
 NixOS and Home Manager for the NAS, Strix compute host, Zenbook and PS4.
 
 Start with [AGENTS.md](AGENTS.md) and the [task index](docs/README.md).
-The [flake](flake.nix) defines hosts, packages and checks. The model gallery is evaluated directly from it.
+The [flake](flake.nix) connects [hosts](hosts/default.nix), [profiles](profiles/), [packages](pkgs/default.nix) and [checks](checks/default.nix). Evaluate the model gallery directly from it.
 
 ```sh
 nix eval --json .#lib.modelGallery

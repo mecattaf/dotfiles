@@ -1,15 +1,9 @@
 { lib, ... }:
 let
   registry = import ../modules/mesh-registry.nix;
-  targets = {
-    strix-coordinator = "strix-coordinator";
-    strix-worker = "strix-worker";
-    strix = "strix-coordinator"; # temporary compatibility alias
-    nas = "nas";
-    client = "client";
+  targets = lib.mapAttrs (name: _: name) (lib.filterAttrs (_: h: h.hostKey != "") registry) // {
+    strix = "strix-coordinator";
   };
-  # Friends' Macs: `ssh marwan-mac`, `ssh frank-mac`. Host keys are pinned
-  # system-wide by modules/mesh.nix from the same file.
   macs = import ../modules/managed-macs.nix;
 in
 assert builtins.all (name: builtins.hasAttr name registry) (builtins.attrValues targets);

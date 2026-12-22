@@ -21,7 +21,7 @@
       );
       meshRegistry = import ../modules/mesh-registry.nix;
       retiredWorker = "work" + "er";
-      activeHostSets = [
+      hostSets = [
         (builtins.attrNames self.nixosConfigurations)
         (builtins.attrNames meshRegistry)
       ];
@@ -39,7 +39,7 @@
       removedModel = "qwo" + "pus";
     in
 
-    assert lib.all (hosts: hosts == expectedHosts) activeHostSets;
+    assert lib.all (hosts: hosts == expectedHosts) hostSets;
 
     assert
       meshRegistry.strix-coordinator.aliases == [
