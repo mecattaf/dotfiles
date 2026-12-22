@@ -50,6 +50,8 @@ import time
 
 VERSION = re.compile(r"[0-9]+(\.[0-9]+)*")
 LABEL_KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+# hc 0.1.23 drops a first paint over 4 MiB whole (wire.rs MAX_PENDING). Measured
+# with --observe: 1000 densely coloured lines painted 1 MB, and 20000 painted none.
 HISTORY = 2000
 IDENTITY = {"TERM": "xterm-kitty", "TERM_PROGRAM": "kitty", "COLORTERM": "truecolor"}
 # What `hc attach` keeps: enough to find the same core, and nothing a core

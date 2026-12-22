@@ -53,8 +53,9 @@ headless = "120x40"
 
 history_mb = 32
 # Scrollback per live terminal: about 38,000 lines at 100 columns. Not more: one
-# core holds every station and its memory grows with what each one fills; an
-# attach paints at most 4 MiB of history anyway (beyond that, `hc read --lines`).
+# core holds every station and its memory grows with what each one fills. An
+# attach paints only the lines its --history asks for (hc-station's HISTORY);
+# the rest is `hc read --lines`. A full-screen program's screen keeps none.
 
 restore_screen = true
 # Only for kept terminals whose program was lost. Nothing here is kept; this is

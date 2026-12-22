@@ -48,7 +48,9 @@ require("lazy").setup({
     cmd = { 'KittyScrollbackGenerateKittens', 'KittyScrollbackCheckHealth' },
     event = { 'User KittyScrollbackLaunch' },
     config = function()
-      require('kitty-scrollback').setup()
+      require('kitty-scrollback').setup({
+        alternate_scrollback = { kitty_get_text = { extent = 'alternate_scrollback' } },
+      })
     end,
   },
   {
