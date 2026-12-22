@@ -1,5 +1,3 @@
-# Regression policy for the canceled second Strix (#698). Evaluation must
-# prove retirement without constructing a Donnerkeule driver or TP2 binary.
 { pkgs, lib, self, inputs }:
 let
   c = self.nixosConfigurations.strix-coordinator.config;
@@ -31,6 +29,7 @@ let
   ];
 in
 assert retired c && retired w;
+assert !(self.nixosConfigurations.strix-coordinator.options.services.gufo ? tp2);
 assert !(catalog.artifacts ? qwen38-flash-next-q8-gguf);
 assert !(self.nixosConfigurations.strix-coordinator.options.services ? ds4) && !(c.systemd.services ? ds4);
 assert !(lib.hasInfix "9911" c.networking.firewall.extraInputRules);
