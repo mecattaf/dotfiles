@@ -10,17 +10,7 @@ let
 
 in
 {
-  imports = [
-    ./strix.nix
-    ./microvm-host.nix
-    ./cli-anything.nix
-    ./fleet-hosts.nix
-    ./fleet-transport.nix
-    ./journal-upload.nix
-    ./library-client.nix
-    ./qwen-tts.nix
-    ./immich-ml.nix
-  ];
+  imports = import ../profiles/strix-compute.nix;
 
   assertions = [
     {
@@ -36,12 +26,6 @@ in
   environment.systemPackages = lib.optionals coordinator [ pkgs.paper-render ];
   # No mDNS on compute: the printer queue lives on the NAS (modules/printing.nix).
   services.avahi.enable = lib.mkForce false;
-
-  # Tom canceled the second Strix (#698). The pair-only driver/profile,
-  # metadata interface and credential are archived rather than imported.
-
-  # Tom permanently retired the local DeepSeek bundle on 2026-11-08; its
-  # disabled ds4 module was removed on 2026-11-13 (#536).
 
   services.power-profiles-daemon.enable = lib.mkForce false;
   systemd.services.power-profile-balanced = {
