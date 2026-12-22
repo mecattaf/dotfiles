@@ -10,6 +10,6 @@ For live state, read [the endpoint](../lib/local-model.nix) and query `/health`,
 
 ## Change a route
 
-Keep one NixOS-managed llama-swap on the coordinator and Gufo children on loopback. Use the latest stable Gufo with compatible pinned extensions. Inspect [host selections](../hosts/strix-coordinator/default.nix), [shared defaults](../modules/strix.nix), [rendering](../modules/gufo.nix) and [call providers](../modules/gufo-nemotron-speech.nix). Preserve the single-backend policy, timeouts, LAN boundary and served IDs. Check `gufo-demand`, `gufo-unit-policy` and `fleet-connectivity`.
+Keep one NixOS-managed llama-swap on the coordinator and Gufo children on loopback. Use the latest stable Gufo with compatible pinned extensions. Inspect [host selections](../hosts/strix-coordinator/default.nix), [shared defaults](../modules/strix.nix), [service wiring](../modules/gufo.nix), [options](../modules/gufo-options.nix), [direct units](../modules/gufo-units.nix), [demand rendering](../modules/gufo-models.nix) and [call providers](../modules/gufo-nemotron-speech.nix). Preserve the single-backend policy, timeouts, LAN boundary and served IDs. Check `gufo-demand`, `gufo-unit-policy` and `fleet-connectivity`.
 
 Keep [weight transactions](nas/model-archive.md) separate. Registration upstream does not add a route. Qualify new memory budgets and actual GPU behavior in an idle window. Never infer co-residency from file sizes.
