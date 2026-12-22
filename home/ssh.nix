@@ -17,22 +17,34 @@ assert builtins.all (name: builtins.hasAttr name registry) (builtins.attrValues 
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    settings = lib.mapAttrs (_: target: {
-      HostName = target;
-      User = "tom";
-      IdentityFile = "~/.ssh/id_ed25519";
-      IdentitiesOnly = true;
-      StrictHostKeyChecking = "yes";
-    }) targets
-    // lib.mapAttrs' (
-      name: m:
-      lib.nameValuePair "${name}-mac" {
-        HostName = builtins.head m.aliases;
-        User = m.user;
+    settings =
+      lib.mapAttrs (_: target: {
+        HostName = target;
+        User = "tom";
+        AddressFamily = "inet";
+        BatchMode = true;
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+        IdentityAgent = "none";
+        ForwardAgent = false;
+        UserKnownHostsFile = "/etc/ssh/ssh_known_hosts";
+        ConnectTimeout = 10;
+        ConnectionAttempts = 1;
+        ServerAliveInterval = 15;
+        ServerAliveCountMax = 3;
         IdentityFile = "~/.ssh/id_ed25519";
         IdentitiesOnly = true;
         StrictHostKeyChecking = "yes";
-      }
-    ) macs;
+      }) targets
+      // lib.mapAttrs' (
+        name: m:
+        lib.nameValuePair "${name}-mac" {
+          HostName = builtins.head m.aliases;
+          User = m.user;
+          IdentityFile = "~/.ssh/id_ed25519";
+          IdentitiesOnly = true;
+          StrictHostKeyChecking = "yes";
+        }
+      ) macs;
   };
 }

@@ -23,7 +23,6 @@
       retiredWorker = "work" + "er";
       activeHostSets = [
         (builtins.attrNames self.nixosConfigurations)
-        (builtins.attrNames self.deploy.nodes)
         (builtins.attrNames meshRegistry)
       ];
       expectedHosts = [
@@ -66,9 +65,7 @@
 
     assert client.networking.hosts."10.42.0.1" == [ "nas" ];
     assert client.networking.hosts."127.0.0.2" == [ "client" ];
-    assert self.deploy.nodes.client.hostname == "client";
-    assert self.deploy.nodes.strix-coordinator.hostname == "strix-coordinator";
-    assert self.deploy.nodes.nas.hostname == "nas";
+    assert client.networking.hostName == "client";
     assert !client.services.journald.upload.enable;
     assert client.services.tailscale.enable;
     assert !(client.age.secrets ? tailscale-authkey);
@@ -94,7 +91,28 @@
     assert lib.hasInfix "ip saddr 10.42.0.2 tcp dport 19532 accept"
       nas.networking.firewall.extraInputRules;
 
-    assert lib.elem "AddressFamily=inet" self.deploy.sshOpts;
+    assert builtins.all
+      (
+        name:
+        let
+          ssh = nas.home-manager.users.tom.programs.ssh.settings.${name}.data;
+          pin = nas.programs.ssh.knownHosts.${name};
+        in
+        ssh.HostName == name
+        && ssh.AddressFamily == "inet"
+        && ssh.IdentitiesOnly
+        && ssh.IdentityAgent == "none"
+        && !ssh.ForwardAgent
+        && ssh.StrictHostKeyChecking == "yes"
+        && builtins.elem name pin.hostNames
+        && pin.publicKey == meshRegistry.${name}.hostKey
+        && pin.publicKey != ""
+      )
+      [
+        "client"
+        "nas"
+        "strix-coordinator"
+      ];
     assert strix.services.tailscale.enable;
     assert
       strix.services.tailscale.extraUpFlags == [

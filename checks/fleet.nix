@@ -136,3 +136,6 @@ in
         touch "$out"
       '';
 }
+// lib.mapAttrs' (
+  name: host: lib.nameValuePair "system-${name}" host.config.system.build.toplevel
+) (lib.filterAttrs (name: host: host.config.myFleet.active name) self.nixosConfigurations)
