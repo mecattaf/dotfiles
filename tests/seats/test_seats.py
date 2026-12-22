@@ -21,6 +21,10 @@ What it pins:
   * --check returns 0 headroom / 1 spent / 2 unmeasurable
   * a seat whose store is missing still produces a row and never changes the
     exit code
+  * the provider fields repeated beside the windows (the unrounded percentage,
+    a model's share of the weekly row, the breakdown, the meter marks, the
+    overage money) are optional and additive: absent when the payload lacks
+    them, and no field that existed before moves when it has them
 """
 
 import importlib.machinery
@@ -589,6 +593,231 @@ class CodexLivePayloadTest(unittest.TestCase):
         windows = self.mod.codex_windows_from_live(payload)
         self.assertEqual([w["id"] for w in windows], ["codex:primary"])
         self.assertTrue(windows[0]["binding"])
+
+
+def provider_detail(usage):
+    """Add what the Claude usage payload states beyond its windows.
+
+    The key names are the provider's, as read from a cached payload on
+    2026-12-22; every number is made up. window_cache() writes `limits` as
+    session, weekly_all, scoped, so the scoped row is index 2.
+    """
+    usage["seven_day"]["utilization_precise"] = 76.5
+    for entry in usage["limits"]:
+        if entry["kind"] == "weekly_all":
+            entry["percent_precise"] = 76.5
+        if entry["kind"] == "weekly_scoped":
+            entry["percent_precise"] = 87.6
+    usage["weekly_scoped_shares"] = [{"limit_index": 2, "used_percent_of_weekly": 44,
+                                      "allowance_percent_of_weekly": 50}]
+    usage["seven_day_breakdown"] = {
+        # The provider writes microseconds and an offset; seats writes seconds and Z.
+        "as_of": (NOW - timedelta(minutes=5)).isoformat(),
+        "window_started_at": (NOW - timedelta(days=5)).isoformat(),
+        "rows": [
+            {"key": "claude_code", "display_name": "Claude Code", "percent": 86,
+             "percent_of_limit": 66},
+            {"key": "chat", "display_name": "Chats", "percent": 9, "percent_of_limit": 7},
+            {"key": "cowork", "display_name": "Cowork", "percent": 5, "percent_of_limit": 4},
+            {"key": "other", "display_name": "Other", "percent": 0, "percent_of_limit": 0}]}
+    usage["meter"] = {"show_from": 70.0, "warning": 75.0, "critical": 90.0}
+    usage["extra_usage"].update({"monthly_limit": 5000, "used_credits": 1250.0, "currency": "USD",
+                                 "decimal_places": 2, "disabled_reason": None,
+                                 "user_disabled": False})
+
+
+PASSED_THROUGH = {"used_pct_precise", "share_of_weekly", "breakdown", "provider_meter",
+                  "monthly_limit", "used_credits", "currency", "decimal_places",
+                  "disabled_reason"}
+# Two runs a second apart may disagree on these and on nothing else.
+CLOCK_RELATIVE = {"resets_in_seconds", "pace_pct_per_hour", "projected_pct_at_reset",
+                  "wall_eta", "reading_age_seconds"}
+
+
+def without(node, drop):
+    if isinstance(node, dict):
+        return {key: without(value, drop) for key, value in node.items() if key not in drop}
+    if isinstance(node, list):
+        return [without(value, drop) for value in node]
+    return node
+
+
+def keys_at_every_depth(node):
+    if isinstance(node, dict):
+        return set(node).union(*(keys_at_every_depth(value) for value in node.values()))
+    if isinstance(node, list):
+        return set().union(*(keys_at_every_depth(value) for value in node))
+    return set()
+
+
+def fields_others_read(report):
+    """What a dispatcher takes off a row. None of it may move."""
+    return [{"id": seat["id"], "state": seat["state"],
+             "windows": [{key: entry[key]
+                          for key in ("id", "binding", "scope", "used_pct", "resets_at")}
+                         for entry in seat["windows"]]}
+            for seat in report["seats"]]
+
+
+class ClaudePassthroughTest(unittest.TestCase):
+    """The provider fields seats repeats beside its own.
+
+    They are additive and optional: a payload that states them gains keys, a
+    payload that does not gains none, and no field that existed before changes
+    either way. Nothing is computed from them, the share least of all.
+    """
+
+    def setUp(self):
+        self.assertTrue(SCRIPT, "SEATS_SCRIPT must be set")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.box = SeatsFixture(pathlib.Path(self.tmp.name))
+        self.addCleanup(self.tmp.cleanup)
+        # cc: weekly at 77 and Fable at 88 of its own cap, graded by the provider.
+        self.box.claude("cc", ".claude", 10.0, 77.0, scoped=88.0, severity="normal")
+        self.box.claude("cc2", ".claude-work", 0.0, 20.0)
+        self.box.codex(40.0, NOW + timedelta(days=4),
+                       totals=[(NOW - timedelta(days=1), (10, 5, 0))])
+
+    def rewrite(self, seat, change):
+        """Edit one seat's cached payload in place, keeping its age."""
+        path = self.box.cache / f"claude-{seat}.json"
+        blob = json.loads(path.read_text())
+        change(blob["data"])
+        path.write_text(json.dumps(blob))
+
+    def test_the_provider_fields_are_repeated_under_seats_names(self):
+        self.rewrite("cc", provider_detail)
+        report, seats = self.box.report("--no-spend")
+        self.assertEqual(report["schema_version"], "seat-capacity/1")
+        cc = seats["cc"]
+        windows = {entry["id"]: entry for entry in cc["windows"]}
+        self.assertEqual(windows["seven_day"]["used_pct"], 77.0)
+        self.assertEqual(windows["seven_day"]["used_pct_precise"], 76.5)
+        self.assertEqual(windows["weekly:fable"]["used_pct_precise"], 87.6)
+        self.assertNotIn("used_pct_precise", windows["five_hour"],
+                         "the session row stated no unrounded figure")
+
+        row = cc["model_budget"]["models"][0]
+        self.assertEqual(row["used_pct"], 88.0, "Fable's own percentage is untouched")
+        self.assertEqual(row["share_of_weekly"],
+                         {"used_pct_of_weekly": 44, "allowance_pct_of_weekly": 50})
+
+        breakdown = cc["breakdown"]
+        self.assertEqual(len(breakdown["rows"]), 4)
+        self.assertEqual(breakdown["rows"][0], {"key": "claude_code", "label": "Claude Code",
+                                                "pct": 86, "pct_of_limit": 66})
+        self.assertEqual([r["label"] for r in breakdown["rows"]],
+                         ["Claude Code", "Chats", "Cowork", "Other"])
+        self.assertEqual(breakdown["as_of"], iso(NOW - timedelta(minutes=5)))
+        self.assertEqual(breakdown["window_started_at"], iso(NOW - timedelta(days=5)))
+
+        self.assertEqual(cc["provider_meter"], {"show_from": 70, "warning": 75, "critical": 90})
+        # The provider's marks sit beside the local thresholds and replace neither.
+        mod = load_seats_module()
+        self.assertEqual(report["thresholds"],
+                         {"warn_pct": mod.WARN_PCT, "wall_pct": mod.WALL_PCT})
+
+        overage = cc["overage"]
+        self.assertEqual(overage["monthly_limit"], 5000)
+        self.assertEqual(overage["used_credits"], 1250)
+        self.assertEqual(overage["currency"], "USD")
+        self.assertEqual(overage["decimal_places"], 2)
+        self.assertIn("disabled_reason", overage)
+        self.assertIsNone(overage["disabled_reason"], "a null the provider wrote stays a null")
+        self.assertNotIn("user_disabled", overage, "only the five named keys pass")
+
+    def test_no_existing_field_moves(self):
+        before, old = self.box.report("--no-spend")
+        self.rewrite("cc", provider_detail)
+        after, new = self.box.report("--no-spend")
+
+        self.assertEqual(fields_others_read(after), fields_others_read(before))
+        for key in ("schema_version", "thresholds", "recommend"):
+            self.assertEqual(after[key], before[key], key)
+
+        # The row whose payload changed: strip what was added and the rest is
+        # the row as it was.
+        self.assertEqual(without(new["cc"], PASSED_THROUGH | CLOCK_RELATIVE),
+                         without(old["cc"], CLOCK_RELATIVE))
+        # And what was added is exactly this, each in its place.
+        self.assertEqual(set(new["cc"]) - set(old["cc"]), {"breakdown", "provider_meter"})
+        self.assertEqual(set(new["cc"]["overage"]) - set(old["cc"]["overage"]),
+                         {"monthly_limit", "used_credits", "currency", "decimal_places",
+                          "disabled_reason"})
+        for was, got in zip(old["cc"]["windows"], new["cc"]["windows"]):
+            added = set() if was["id"] == "five_hour" else {"used_pct_precise"}
+            self.assertEqual(set(got) - set(was), added, was["id"])
+        self.assertEqual(set(new["cc"]["model_budget"]["models"][0])
+                         - set(old["cc"]["model_budget"]["models"][0]), {"share_of_weekly"})
+        # Every other row has the keys it had.
+        for seat_id, seat in new.items():
+            if seat_id != "cc":
+                self.assertEqual(keys_at_every_depth(seat), keys_at_every_depth(old[seat_id]),
+                                 seat_id)
+
+    def test_a_payload_without_them_adds_no_key(self):
+        _, seats = self.box.report("--no-spend")
+        for seat_id in ("cc", "cc2", "codex"):
+            self.assertFalse(keys_at_every_depth(seats[seat_id]) & PASSED_THROUGH, seat_id)
+        self.assertEqual(set(seats["cc"]["overage"]),
+                         {"extra_usage_enabled", "extra_usage_utilization",
+                          "credits_enabled", "can_purchase_credits"})
+        # Absent, not null: an absent key is how a reader knows to fall back.
+        self.assertNotIn("share_of_weekly", seats["cc"]["model_budget"]["models"][0])
+        # A Codex row never gains them, whatever the Claude payloads state.
+        self.rewrite("cc", provider_detail)
+        _, seats = self.box.report("--no-spend")
+        self.assertTrue(seats["codex"]["windows"])
+        self.assertFalse(keys_at_every_depth(seats["codex"]) & PASSED_THROUGH)
+
+    def test_a_share_goes_to_the_limit_it_names_or_to_none(self):
+        # limit_index is a position in limits[]. Pointing at the all-models
+        # row, past the end, or nowhere must not land a share on Fable.
+        for index in (1, 9, -1, None, True, "2"):
+            def misdirected(usage, index=index):
+                provider_detail(usage)
+                usage["weekly_scoped_shares"][0]["limit_index"] = index
+            self.rewrite("cc", misdirected)
+            _, seats = self.box.report("--no-spend")
+            row = seats["cc"]["model_budget"]["models"][0]
+            self.assertNotIn("share_of_weekly", row, f"limit_index {index!r}")
+            self.assertEqual(row["used_pct"], 88.0)
+        # The provider's two numbers are repeated, not worked out: they need
+        # not agree with Fable's percentage times the documented cap.
+        def odd(usage):
+            provider_detail(usage)
+            usage["weekly_scoped_shares"][0].update(
+                {"used_percent_of_weekly": 41, "allowance_percent_of_weekly": 60})
+        self.rewrite("cc", odd)
+        _, seats = self.box.report("--no-spend")
+        self.assertEqual(seats["cc"]["model_budget"]["models"][0]["share_of_weekly"],
+                         {"used_pct_of_weekly": 41, "allowance_pct_of_weekly": 60})
+
+    def test_a_null_in_the_payload_is_not_a_reading(self):
+        # The shape of a seat with extra usage switched off: the breakdown and
+        # the money keys are there and null.
+        def nulls(usage):
+            provider_detail(usage)
+            usage["seven_day"]["utilization_precise"] = None
+            usage["seven_day_breakdown"] = None
+            usage["meter"] = None
+            usage["extra_usage"].update({"monthly_limit": None, "used_credits": None,
+                                         "currency": None, "decimal_places": None,
+                                         "disabled_reason": "user_disabled"})
+        self.rewrite("cc", nulls)
+        _, seats = self.box.report("--no-spend")
+        cc = seats["cc"]
+        self.assertNotIn("breakdown", cc)
+        self.assertNotIn("provider_meter", cc)
+        windows = {entry["id"]: entry for entry in cc["windows"]}
+        self.assertNotIn("used_pct_precise", windows["seven_day"])
+        self.assertEqual(windows["seven_day"]["used_pct"], 77.0)
+        self.assertEqual(windows["weekly:fable"]["used_pct_precise"], 87.6)
+        for key in ("monthly_limit", "used_credits", "currency", "decimal_places"):
+            self.assertIn(key, cc["overage"])
+            self.assertIsNone(cc["overage"][key], key)
+        self.assertEqual(cc["overage"]["disabled_reason"], "user_disabled")
+        self.assertEqual(cc["state"], "open")
 
 
 if __name__ == "__main__":

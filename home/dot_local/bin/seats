@@ -110,6 +110,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
+import math
 import os
 import re
 import subprocess
@@ -694,18 +695,26 @@ def add_model_budget(seat):
     it, and scoped usage draws the account row down too. That much is sourced
     and is recorded as a plan term.
 
-    WHAT IS NOT DOCUMENTED is the conversion between the two percentages —
-    whether "Fable at 100%" always means exactly 50 points of the weekly row.
-    It is the natural reading of a 50% cap, but Anthropic never states it, and
-    two clauses above make a token-level check impossible from here: Fable
+    THE CONVERSION between the two percentages — whether "Fable at 100%"
+    always means exactly 50 points of the weekly row — is not in that article,
+    and two clauses above make a token-level check impossible from here: Fable
     "use[s] them faster than other Claude models" (so tokens are weighted, and
     counting tokens per model proves nothing about points), and usage on
     claude.ai and Claude Desktop counts against the same limits (so this box
-    cannot see all of it anyway). An earlier version of this function published
-    a derived points figure as if it were measured. It no longer does: the two
-    percentages are repeated exactly as the API states them, the documented cap
-    is carried as a cited plan term, and the arithmetic joining them is left
-    undone rather than guessed.
+    cannot see all of it anyway).
+
+    This docstring used to call the conversion undocumented. The usage payload
+    now states it: `weekly_scoped_shares` gives, for each scoped limit, what
+    the model has used and what it may use in points of the weekly row
+    (used_percent_of_weekly and allowance_percent_of_weekly, read 2026-12-22).
+    read_claude() repeats those two numbers as `share_of_weekly` on the model
+    row when the payload carries them, and leaves the key off when it does not.
+
+    Nothing here computes a share. An earlier version of this function
+    published a derived points figure as if it were measured. It no longer
+    does: the two percentages are repeated exactly as the API states them, the
+    documented cap is carried as a cited plan term, and the provider's own
+    conversion is passed through or absent, never worked out.
 
     What a scoped row means operationally is the one thing worth saying: it
     caps THAT model, so the model is done while the account still has room —
@@ -748,13 +757,20 @@ def classify(seat):
     Anthropic's payload carries a `severity` per limit (normal / warning /
     critical) which this box has observed directly — 45% graded normal, 97%
     graded critical. It is a real field and it is the provider describing its
-    own product, so it is used. But the threshold at which it flips is
-    documented NOWHERE, and a sibling field on the same entries (`is_active`)
+    own product, so it is used.
+
+    This docstring used to say the threshold at which severity flips is
+    documented nowhere. The payload now states the marks of the provider's own
+    meter (`meter`: show_from 70, warning 75, critical 90, read 2026-12-22),
+    and read_claude() publishes them as `provider_meter`. They decide nothing
+    here: whether severity flips exactly at those marks has not been checked,
+    the marks can move, and a sibling field on the same entries (`is_active`)
     turned out to mean something other than the obvious reading. So severity is
     allowed to make the answer MORE conservative and never less: a seat is as
-    spent as the worse of the provider's grade and the local threshold.
+    spent as the worse of the provider's grade and the local threshold, and the
+    local thresholds stay WARN_PCT and WALL_PCT.
 
-    That way an undocumented field whose semantics might shift can cost some
+    That way a provider field whose semantics might shift can cost some
     caution, never a flooded window.
 
     open   both say fine
@@ -841,6 +857,10 @@ def claude_windows(usage):
     list but is no longer rendered anywhere; null means "no legacy bucket
     applies to this account", NOT "no per-model data available" — the per-model
     data is in `limits[]`, which is what this reads.
+
+    Each row also carries `used_pct_precise` when the payload states the
+    unrounded figure: `utilization_precise` beside `utilization` on the account
+    windows, `percent_precise` beside `percent` on the scoped rows.
     """
     graded = {}
     for entry in usage.get("limits") or []:
@@ -854,22 +874,147 @@ def claude_windows(usage):
         if not isinstance(entry, dict) or entry.get("utilization") is None:
             continue
         mark = graded.get(kind) or {}
-        out.append(window(key, label, minutes, entry.get("utilization"),
-                          parse_ts(entry.get("resets_at")),
-                          severity=str(mark.get("severity") or ""),
-                          is_active=mark.get("is_active")))
+        out.append(_with_precise(
+            window(key, label, minutes, entry.get("utilization"),
+                   parse_ts(entry.get("resets_at")),
+                   severity=str(mark.get("severity") or ""),
+                   is_active=mark.get("is_active")),
+            entry.get("utilization_precise")))
     for entry in usage.get("limits") or []:
         if not isinstance(entry, dict) or entry.get("kind") != "weekly_scoped":
             continue
-        scope = entry.get("scope") or {}
-        model = ((scope.get("model") or {}).get("display_name")
-                 or (scope.get("model") or {}).get("id") or "scoped")
-        out.append(window(f"weekly:{str(model).lower()}", f"weekly · {model}", 10080,
-                          entry.get("percent"), parse_ts(entry.get("resets_at")),
-                          scope=str(model), binding=False,
-                          severity=str(entry.get("severity") or ""),
-                          is_active=entry.get("is_active")))
+        model = _scoped_model(entry)
+        out.append(_with_precise(
+            window(f"weekly:{str(model).lower()}", f"weekly · {model}", 10080,
+                   entry.get("percent"), parse_ts(entry.get("resets_at")),
+                   scope=str(model), binding=False,
+                   severity=str(entry.get("severity") or ""),
+                   is_active=entry.get("is_active")),
+            entry.get("percent_precise")))
     return out
+
+
+# ── provider: Claude, the fields passed through ─────────────────────────────
+# The usage payload states more than the windows: an unrounded percentage, each
+# scoped model's share of the weekly row, the week's usage by product, the marks
+# of the provider's own meter, and the money behind extra usage. Each is
+# repeated under a seats name and nothing is derived from any of them: state,
+# thresholds and the recommendation read none of these keys. A field the payload
+# lacks is a key left off the row, so a reader can tell "the provider sent
+# nothing" from "the provider sent null". Inside an object that is present, a
+# part the provider left out or wrote in another type is null.
+
+def _stated(value):
+    """A number exactly as the provider wrote it, else None. Never a bool or a NaN."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        return value if math.isfinite(value) else None
+    except OverflowError:
+        return None
+
+
+def _stated_text(value):
+    return one_line(value) if isinstance(value, str) else None
+
+
+def _stated_int(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _with_precise(entry, value):
+    """Put the provider's unrounded percentage beside a window's used_pct."""
+    number = _stated(value)
+    if number is not None:
+        entry["used_pct_precise"] = pct(number)
+    return entry
+
+
+def _scoped_model(entry):
+    """The model a weekly_scoped limit names; its window id is weekly:<name, lowered>."""
+    scope = entry.get("scope") or {}
+    return ((scope.get("model") or {}).get("display_name")
+            or (scope.get("model") or {}).get("id") or "scoped")
+
+
+def claude_scoped_shares(usage):
+    """{window id: share} for the scoped rows whose share the payload states.
+
+    `weekly_scoped_shares[]` points at its limit by position (`limit_index` into
+    `limits[]`) and gives what the model has used, and may use, in points of the
+    weekly all-models row. An entry that points anywhere but a weekly_scoped
+    limit is dropped: a share is attached to the row the provider named or to
+    none.
+    """
+    limits, shares = usage.get("limits"), usage.get("weekly_scoped_shares")
+    if not isinstance(limits, list) or not isinstance(shares, list):
+        return {}
+    out = {}
+    for share in shares:
+        index = share.get("limit_index") if isinstance(share, dict) else None
+        if _stated_int(index) is None or not 0 <= index < len(limits):
+            continue
+        entry = limits[index]
+        if not isinstance(entry, dict) or entry.get("kind") != "weekly_scoped":
+            continue
+        used = _stated(share.get("used_percent_of_weekly"))
+        allowance = _stated(share.get("allowance_percent_of_weekly"))
+        if used is None and allowance is None:
+            continue
+        out.setdefault(f"weekly:{str(_scoped_model(entry)).lower()}",
+                       {"used_pct_of_weekly": used, "allowance_pct_of_weekly": allowance})
+    return out
+
+
+def add_share_of_weekly(seat, shares):
+    """Attach each stated share to its model row. The provider's figure, repeated."""
+    for row in (seat.get("model_budget") or {}).get("models") or []:
+        if row["window"] in shares:
+            row["share_of_weekly"] = shares[row["window"]]
+    return seat
+
+
+def claude_breakdown(usage):
+    """This week's usage by product, as the payload splits it, or None.
+
+    `pct` is the product's part of the week's usage; `pct_of_limit` is the same
+    usage in points of the weekly limit. Both are the provider's numbers.
+    """
+    stated = usage.get("seven_day_breakdown")
+    if not isinstance(stated, dict) or not isinstance(stated.get("rows"), list):
+        return None
+    return {
+        "as_of": iso(parse_ts(stated.get("as_of"))),
+        "window_started_at": iso(parse_ts(stated.get("window_started_at"))),
+        "rows": [{"key": _stated_text(row.get("key")),
+                  "label": _stated_text(row.get("display_name")),
+                  "pct": _stated(row.get("percent")),
+                  "pct_of_limit": _stated(row.get("percent_of_limit"))}
+                 for row in stated["rows"] if isinstance(row, dict)],
+    }
+
+
+def claude_provider_meter(usage):
+    """The percentages at which the provider's own meter shows, warns and turns
+    critical, or None. Published beside `thresholds`, which stay this program's
+    own (WARN_PCT, WALL_PCT) and are the only ones classify() reads."""
+    stated = usage.get("meter")
+    if not isinstance(stated, dict):
+        return None
+    marks = {name: _stated(stated.get(name)) for name in ("show_from", "warning", "critical")}
+    return marks if any(mark is not None for mark in marks.values()) else None
+
+
+def claude_overage_detail(extra):
+    """The money behind extra usage: only the keys the payload has, null kept.
+
+    monthly_limit and used_credits are in minor units as the provider states
+    them (divide by ten to the power of decimal_places). Not converted here.
+    """
+    readers = (("monthly_limit", _stated), ("used_credits", _stated),
+               ("currency", _stated_text), ("decimal_places", _stated_int),
+               ("disabled_reason", _stated_text))
+    return {key: read(extra[key]) for key, read in readers if key in extra}
 
 
 def read_claude(spec, opts):
@@ -919,6 +1064,11 @@ def read_claude(spec, opts):
         "credits_enabled": spend.get("enabled"),
         "can_purchase_credits": spend.get("can_purchase_credits"),
     }
+    seat["overage"].update(claude_overage_detail(extra))
+    for key, stated in (("breakdown", claude_breakdown(usage)),
+                        ("provider_meter", claude_provider_meter(usage))):
+        if stated is not None:
+            seat[key] = stated
     # The cloud credit (`claude --cloud`) rides in the same payload under an
     # undocumented key, `iguana_necktie` (read 2026-11-03: limit_dollars,
     # used_dollars, remaining_dollars, resets_at, locked_reason). It is
@@ -944,7 +1094,7 @@ def read_claude(spec, opts):
     if not seat["windows"]:
         seat["state"], seat["detail"] = "unknown", "payload carried no windows"
         return seat
-    return classify(seat)
+    return add_share_of_weekly(classify(seat), claude_scoped_shares(usage))
 
 
 # ── provider: Codex ─────────────────────────────────────────────────────────
