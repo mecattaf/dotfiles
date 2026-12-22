@@ -53,7 +53,6 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [
       (pkgs.dsh.override {
-        qwenKeyFile = null;
         keyFiles = {
           GEMINI_API_KEY = slotFiles "gemini-api-key" 3;
           OPENCODE_ZEN_FREE_API_KEY = slotFiles "opencode-zen-key" 4;

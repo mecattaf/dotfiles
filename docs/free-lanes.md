@@ -1,6 +1,6 @@
 # Provider access and seats
 
-Inspect [dsh profiles](../pkgs/dsh/config.nix), [Home Manager](../home/dsh.nix), [secret delivery](../modules/secrets.nix) and [seat selection](../home/dot_local/bin/seats). Verify the effective login, provider, model and slot before changing a route. Use explicit dsh profiles for plugins. Keep Claude and Codex accounts, home directories and writable preferences isolated. Preserve Rony's temporary seat.
+Inspect [dsh policy](../pkgs/dsh/config.nix), [route selection](../pkgs/dsh/routes.nix), [provider declarations](../pkgs/dsh/cloud-providers.nix), [Home Manager](../home/dsh.nix), [secret delivery](../modules/secrets.nix) and [seat selection](../home/dot_local/bin/seats). Verify the effective login, provider, model and slot before changing a route. Use explicit dsh profiles for plugins. Keep Claude and Codex accounts, home directories and writable preferences isolated. Preserve Rony's temporary seat.
 
 - Sensitive inputs stay on [local Gufo](gufo-demand.md). Hosted tiers can retain inputs. Never send private recordings or notes as test prompts.
 - A free allowance can become billable. Get Tom's explicit consent before enabling metered credentials. Leave `mySecrets.cloudflareWorkersAi.enable` off by default. Check actual provider limits when needed. A historical price table or missing balance is insufficient.

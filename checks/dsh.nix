@@ -1,11 +1,10 @@
 { pkgs, self }:
 let
   dsh = self.nixosConfigurations.nas.pkgs.dsh;
-  dshNoKey = dsh.override { qwenKeyFile = null; };
   base = {
-    inherit (dshNoKey) localProviders cloudProviders defaultRoute;
-    disabled = dshNoKey.disabledIds;
-    runner = "${dshNoKey.runner}/bin/dsh-bwrap";
+    inherit (dsh) localProviders cloudProviders defaultRoute;
+    disabled = dsh.disabledIds;
+    runner = "${dsh.runner}/bin/dsh-bwrap";
   };
 in
 {
@@ -26,8 +25,8 @@ in
           builtins.toJSON (
             base
             // {
-              defaultRoute = dshNoKey.routes.${name};
-              acpRoute = dshNoKey.defaultRoute;
+              defaultRoute = dsh.routes.${name};
+              acpRoute = dsh.defaultRoute;
             }
           )
         );
@@ -64,9 +63,9 @@ in
         mkdir -p "$HOME" "$build/cwd" "$TMPDIR" "$build/homes/tom"
         mkdir -m 700 "$DSH_HOME"
         cd "$build/cwd"
-        dsh=${dshNoKey}/bin/dsh
+        dsh=${dsh}/bin/dsh
 
-        test "$($dsh --version)" = ${dshNoKey.unwrapped.version}
+        test "$($dsh --version)" = ${dsh.unwrapped.version}
 
         dump() {
           name="$1"
@@ -136,7 +135,7 @@ in
 
   dsh-plugins =
     let
-      plugins = dshNoKey.plugins;
+      plugins = dsh.plugins;
       retiredRows = [
         "herdr-guard"
         "dsh-herdr-toolkit"
@@ -169,11 +168,11 @@ in
           }
         )
       );
-      semver = "${dshNoKey.unwrapped}/lib/node_modules/@deepseek-ai/dsh/node_modules/semver";
+      semver = "${dsh.unwrapped}/lib/node_modules/@deepseek-ai/dsh/node_modules/semver";
     in
     assert !(plugins ? dsh-herdr);
     assert !(plugins ? herdr-guard);
-    assert !(builtins.elem "herdr" dshNoKey.profiles);
+    assert !(builtins.elem "herdr" dsh.profiles);
     pkgs.runCommand "dsh-plugins"
       {
         nativeBuildInputs = [
@@ -192,13 +191,13 @@ in
           if (m.version !== "0.4.2" || m.dependencies.jevcore !== "0.4.2") throw new Error("not 0.4.2")
           if (!require(semver).satisfies(dsh, m.engines.dsh, { includePrerelease: true }))
             throw new Error("engines.dsh " + m.engines.dsh + " refuses " + dsh)
-        ' "$j/package.json" ${semver} ${dshNoKey.unwrapped.version}
+        ' "$j/package.json" ${semver} ${dsh.unwrapped.version}
         test -f "$j/lib/index.js"
         test -f "$j/skills/typesafe-ai-dsh/SKILL.md"
         test -f "$j/node_modules/jevcore/lib/index.js"
         test ! -e "$j/node_modules/@typesafe-ai"
 
-        u=${dshNoKey.unwrapped}/lib/node_modules
+        u=${dsh.unwrapped}/lib/node_modules
         test ! -e "$u/@mecattaf"
         test ! -e "$u/@deepseek-ai/dsh/node_modules/@mecattaf"
         if grep -rnE 'fetch\(|node:https?' "$j/lib" "$j/node_modules/jevcore/lib"; then
@@ -213,7 +212,7 @@ in
         mkdir -p "$HOME" "$build/cwd" "$TMPDIR"
         mkdir -m 700 "$DSH_HOME"
         cd "$build/cwd"
-        dsh=${dshNoKey}/bin/dsh
+        dsh=${dsh}/bin/dsh
         if grep -qF qwencloud-token "$dsh" || grep -qF /run/agenix "$dsh"; then
           echo "dsh-plugins: the check's wrapper reads a key file" >&2
           exit 1
