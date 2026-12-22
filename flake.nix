@@ -2848,8 +2848,10 @@
           # Tom lifted the closed-surface ruling for the Zenbook's Intel NPU
           # only, for an OpenVINO feasibility test. The nixpkgs option puts
           # the user-space driver where the Level Zero loader looks.
-          # linux-firmware stays first in hardware.firmware, where the first
-          # package wins a file name, so the kernel's NPU firmware does not
+          # The firmware buildEnv settles a shared file name by priority
+          # before list order, and the driver's older firmware (5) would beat
+          # linux-firmware (6). The high-priority copy of linux-firmware's
+          # intel/vpu must outrank it, so the kernel's NPU firmware does not
           # change. The compute runtime is OpenVINO's GPU baseline. The `npu`
           # dev shell must load the driver the client installs. No other host
           # opts in.
@@ -2857,9 +2859,15 @@
           assert builtins.elem clientPkgs.intel-npu-driver client.hardware.graphics.extraPackages;
           assert builtins.elem clientPkgs.intel-compute-runtime client.hardware.graphics.extraPackages;
           assert
-            builtins.head (
-              builtins.concatLists self.nixosConfigurations.client.options.hardware.firmware.definitions
-            ) == clientPkgs.linux-firmware;
+            let
+              priorityOf =
+                name:
+                (nixpkgs.lib.findFirst (
+                  output: nixpkgs.lib.hasPrefix name (builtins.head output.paths).name
+                ) (throw "no ${name} in the client's hardware.firmware") client.hardware.firmware.chosenOutputs)
+                .priority;
+            in
+            priorityOf "linux-firmware-intel-vpu" < priorityOf clientPkgs.intel-npu-driver.name;
           assert nixpkgs.lib.hasInfix
             "${builtins.unsafeDiscardStringContext clientPkgs.intel-npu-driver.outPath}/lib"
             self.devShells.${system}.npu.shellHook;

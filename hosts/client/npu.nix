@@ -25,7 +25,7 @@
 #     opens openvino-intel-npu-compiler by store path: on this NPU OpenVINO
 #     compiles a model in the driver, not in its own plugin.
 #   * npu-umd-test and npu-kmd-test on PATH.
-#   * The driver's bundled firmware in hardware.firmware. Reordered below.
+#   * The driver's bundled firmware in hardware.firmware. Outranked below.
 #
 # Not here: a service, a model, a Gufo route, or the conversion toolchain,
 # which is the flake's `npu` dev shell (docs/client-npu.md). npu-check is the
@@ -33,16 +33,28 @@
 {
   hardware.cpu.intel.npu.enable = true;
 
-  # The first package wins a firmware file name, and the option lists the
-  # driver's copy of intel/vpu/vpu_37xx_v1.bin ahead of linux-firmware's.
+  # The option's firmware package carries its own intel/vpu/vpu_37xx_v1.bin,
+  # and that copy would win. The firmware buildEnv settles a shared file name
+  # by meta.priority before list order (nixpkgs
+  # pkgs/build-support/buildenv/builder.pl): linux-firmware sets 6, the
+  # driver's firmware output has the default 5, and the lower number wins.
   # nixpkgs pairs driver 1.38.0, whose copy Intel released as build 20260820,
   # with compiler npu_ud_2026_44, which Intel verified against build 20261028:
   # the copy in linux-firmware 20261124. The driver refuses a compiled model
   # newer than the loaded firmware's interface (npu_compiler_elf,
-  # Version::checkVersionCompatibility), so the newer copy stays first and
-  # this change leaves the kernel's firmware alone. Remove once
+  # Version::checkVersionCompatibility). So linux-firmware's intel/vpu goes in
+  # a second time at high priority, and this change leaves the kernel's
+  # firmware alone. Only that directory: lib.hiPrio on all of linux-firmware
+  # would also outrank rtl8761b-firmware's Bluetooth files. Remove once
   # intel-npu-driver ships firmware as new as linux-firmware's.
-  hardware.firmware = lib.mkBefore [ pkgs.linux-firmware ];
+  hardware.firmware = [
+    (lib.hiPrio (
+      pkgs.runCommand "linux-firmware-intel-vpu" { } ''
+        mkdir -p $out/lib/firmware/intel
+        cp -r ${pkgs.linux-firmware}/lib/firmware/intel/vpu $out/lib/firmware/intel/
+      ''
+    ))
+  ];
 
   environment.systemPackages = [ (pkgs.callPackage ../../pkgs/npu-check { }) ];
 }

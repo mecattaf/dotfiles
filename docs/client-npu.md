@@ -1,6 +1,6 @@
 # Zenbook Intel NPU
 
-Tom lifted the closed-surface ruling on 2026-12-21 for one thing: the Zenbook's Intel NPU (Meteor Lake, NPU 3720), for an OpenVINO feasibility test he codes himself. Start with [the host file](../hosts/client/npu.nix). It turns on `hardware.cpu.intel.npu`, keeps linux-firmware's NPU firmware first and installs `npu-check`. The kernel side (`intel_vpu`, `/dev/accel/accel0`) was already live. Check `fleet-connectivity`.
+Tom lifted the closed-surface ruling on 2026-12-21 for one thing: the Zenbook's Intel NPU (Meteor Lake, NPU 3720), for an OpenVINO feasibility test he codes himself. Start with [the host file](../hosts/client/npu.nix). It turns on `hardware.cpu.intel.npu`, keeps the kernel on linux-firmware's NPU firmware instead of the driver's older copy, and installs `npu-check`. The kernel side (`intel_vpu`, `/dev/accel/accel0`) was already live. Check `fleet-connectivity`.
 
 ## Enter the toolchain
 
@@ -19,7 +19,7 @@ Run `npu-check`; `-v` adds every NPU property. It prints one PASS or FAIL per la
 ## Limits
 
 - Static shapes only. On this NPU the driver's compiler builds the model, and dynamic shapes need NPU 4000 or later. Reshape before `compile_model`.
-- The firmware must be as new as the compiler. `MAPPED_INFERENCE_VERSION is NOT compatible` in the driver's output means it is older. The July generation loaded build 20260505; linux-firmware 20261124 carries 20261028, the build Intel verified with this compiler. The running kernel read its firmware when the driver loaded, so the newer build needs a boot: follow [fleet](fleet.md) step 5.
+- The firmware must be as new as the compiler. `MAPPED_INFERENCE_VERSION is NOT compatible` in the driver's output means it is older. The July generation loaded build 20260505. linux-firmware 20261124 carries 20261028, the build Intel verified with this compiler, and the host file ranks it above the driver's own 20260820 copy. The running kernel read its firmware when the driver loaded, so the newer build needs a boot: follow [fleet](fleet.md) step 5.
 - nixpkgs pairs driver 1.38.0 with the compiler Intel released for 1.39.1, and Intel verified neither on Linux 7.3 or 7.4. As of 2026-12-22 nothing here has run on the NPU, and `#npu-wheels` has not been entered at all.
 - The driver caches compiled models under `~/.cache/ze_intel_npu_cache`, up to 1 GB. `ZE_INTEL_NPU_CACHE_DIR=""` disables it.
 
