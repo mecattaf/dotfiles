@@ -1,8 +1,14 @@
-{ pkgs, lib, self, inputs }:
+{
+  pkgs,
+  lib,
+  self,
+  inputs,
+}:
 let
   c = self.nixosConfigurations.strix-coordinator.config;
   w = self.nixosConfigurations.strix-worker.config;
-  retired = host:
+  retired =
+    host:
     !(host.hardware ? thunderbolt-ibverbs)
     && !(host.services.gufo ? tp2)
     && !(host.systemd.services ? thunderbolt-ibverbs-check)
@@ -31,20 +37,29 @@ in
 assert retired c && retired w;
 assert !(self.nixosConfigurations.strix-coordinator.options.services.gufo ? tp2);
 assert !(catalog.artifacts ? qwen38-flash-next-q8-gguf);
-assert !(self.nixosConfigurations.strix-coordinator.options.services ? ds4) && !(c.systemd.services ? ds4);
+assert
+  !(self.nixosConfigurations.strix-coordinator.options.services ? ds4) && !(c.systemd.services ? ds4);
 assert !(lib.hasInfix "9911" c.networking.firewall.extraInputRules);
 assert builtins.all (id: !(catalog.artifacts ? ${id})) retiredDeepseek;
-assert builtins.all (host:
-  !(host.environment.etc ? "ds4/wanted.json")
-  && builtins.all (id: !(builtins.elem id host.services.local-models.artifacts)) retiredDeepseek
-) [ c w ];
+assert builtins.all
+  (
+    host:
+    !(host.environment.etc ? "ds4/wanted.json")
+    && builtins.all (id: !(builtins.elem id host.services.local-models.artifacts)) retiredDeepseek
+  )
+  [
+    c
+    w
+  ];
 assert !(localModel ? ds4);
 assert !(dsh.localProviders ? ds4);
 assert dsh.localProviders ? gufo;
 assert dsh.routes.nvidia-deepseek.provider == "nvidia";
 assert dsh.routes.cloudflare-deepseek.provider == "cloudflare-workers-ai";
 assert dsh.routes.zen-deepseek.provider == dsh.zenProvider;
-assert builtins.any (model: model.id == "deepseek-ai/DeepSeek-V4.1-Flash") dsh.cloudProviders.huggingface.models;
+assert builtins.any (
+  model: model.id == "deepseek-ai/DeepSeek-V4.1-Flash"
+) dsh.cloudProviders.huggingface.models;
 assert c.services.gufo.enable && c.services.llama-swap.enable;
 assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 assert c.services.gufo.lanInterface == "enp191s0";
