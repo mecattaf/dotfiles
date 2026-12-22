@@ -1,11 +1,4 @@
-# `nix build .#<name>` builds the derivation a host installs, not a lookalike.
-# For every flake package that some host installs (environment.systemPackages,
-# fonts.packages, a Home Manager user's home.packages, or a system or user
-# unit's ExecStart), the export must be that host's own derivation. The NAS
-# evaluates from nixpkgs-stable (mkHost hostNixpkgs) and the flake-level
-# `pkgs` from nixpkgs, so the same name is two derivations there. Where
-# installing hosts disagree, the export must be one of theirs, and the comment
-# in flake.nix says whose. A package only a unit's `script` uses is not seen.
+# Stable NAS exports must match an installed derivation. Unit scripts are opaque.
 {
   pkgs,
   lib,

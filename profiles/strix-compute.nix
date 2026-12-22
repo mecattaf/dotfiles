@@ -1,0 +1,11 @@
+[
+  ../modules/strix.nix
+  ../modules/microvm-host.nix
+  ../modules/cli-anything.nix
+  ../modules/fleet-hosts.nix
+  ../modules/fleet-transport.nix
+  ../modules/journal-upload.nix
+  ../modules/library-client.nix
+  ../modules/qwen-tts.nix
+  ../modules/immich-ml.nix
+]

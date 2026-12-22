@@ -136,15 +136,7 @@
       "render"
       "networkmanager"
     ];
-    # Login shell is bash, fleet-wide — fish is a terminal UI choice (made
-    # explicit at the kitty layer via `shell fish` in kitty.conf), not a
-    # fleet execution substrate. `ssh <host> '<cmd>'` as tom used to be
-    # parsed by fish: no error, no exit code, just wrong answers for `$PATH`
-    # splatting, `export`, `VAR=x cmd`, heredocs, `[[ ]]`, arrays (#236).
-    # deploy-rs and journal-upload ssh as root, whose shell was always bash —
-    # unaffected by this. `bashInteractive` (not the minimal `bash`) so
-    # readline/completion behave for the rare bare `ssh host` interactive
-    # fallback session.
+    # SSH commands rely on Bash syntax. Kitty chooses Fish interactively.
     shell = pkgs.bashInteractive;
     linger = true;
   };
@@ -153,11 +145,7 @@
   # longer tom's login shell, but kitty.conf's `shell fish` still runs it for
   # every terminal window.
   programs.fish.enable = true;
-  # tom's password is delivered declaratively by ./user-password.nix (#54), but
-  # sudo stays passwordless on purpose: the mesh is key-only, unattended
-  # deploy-rs activations and the nightly auto-upgrade sudo without a tty, and a
-  # host whose secret delivery is off (the NAS) would otherwise have no root
-  # path at all.
+  # Key-only maintenance over SSH must work without a TTY.
   security.sudo.wheelNeedsPassword = false;
 
   # Local recovery must work even when the greeter fails.
