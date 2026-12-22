@@ -105,6 +105,10 @@ def discover(graph, paired=(), include_fallback=False):
             continue
         inputs = [entry for entry in nodes if props(entry).get("media.class") == "Audio/Source"
                   and props(entry).get("device.id") == p.get("device.id")]
+        # Where pods owns the AirPods (hosts/client/airpods-pods.nix) the card
+        # stays on A2DP and has no source of its own: the microphone is pods' node.
+        inputs = inputs or [entry for entry in nodes if props(entry).get("media.class") == "Audio/Source"
+                            and props(entry).get("node.name", "").startswith("pods_input.")]
         if not inputs:
             continue
         model_id = f"{((product & 255) << 8) | (product >> 8):04X}" if product else None

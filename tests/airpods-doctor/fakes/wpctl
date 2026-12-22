@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+case "$1" in
+  settings)
+    [ "$#" -eq 2 ] || { echo "the fake wpctl only reads a setting" >&2; exit 2; }
+    cat "$DOCTOR_CASE/autoswitch"
+    ;;
+  inspect)
+    printf 'id 71, type PipeWire:Interface:Node\n    media.class = "Audio/Source"\n  * node.name = "%s"\n' \
+      "$(cat "$DOCTOR_CASE/default-source")"
+    ;;
+  *) exit 2 ;;
+esac

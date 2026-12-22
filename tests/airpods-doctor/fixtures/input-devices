@@ -1,0 +1,10 @@
+I: Bus=0003 Vendor=0b05 Product=1b2c Version=0111
+N: Name="ASUS Zenbook Duo Keyboard"
+P: Phys=usb-0000:00:14.0-8/input0
+H: Handlers=sysrq kbd event5
+
+I: Bus=0005 Vendor=004c Product=2014 Version=f05d
+N: Name="AirPods Pro (AVRCP)"
+P: Phys=00:11:22:33:44:55
+H: Handlers=kbd event23
+

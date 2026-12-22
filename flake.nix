@@ -537,6 +537,13 @@
             ;
 
           podpower = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/podpower { };
+          # What hosts/client/airpods-pods.nix installs, called the same way.
+          # `pods` here is superultrainc's AirPods daemon, not nixpkgs' `pods`.
+          pods = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/pods { };
+          voxtype-openvino = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/voxtype-openvino { };
+          airpods-doctor = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/airpods-doctor {
+            inherit (self.packages.${system}) pods;
+          };
 
           # Explicit accelerator escape hatches. The host module installs the
           # operational subset safely; these aliases also make every requested
@@ -838,6 +845,14 @@
             cmp ${daemon.src}/Cargo.lock ${./pkgs/zenbook-duo-daemon.Cargo.lock}
             touch "$out"
           '';
+        # The same for pods (pkgs/pods/Cargo.lock).
+        pods-lock = pkgs.runCommand "pods-lock-check" { } ''
+          cmp ${self.packages.${system}.pods.src}/Cargo.lock ${./pkgs/pods/Cargo.lock}
+          touch "$out"
+        '';
+        # airpods-doctor's PASS and FAIL lines against fake BlueZ, PipeWire and
+        # pods answers; it must record to a file it deletes and set nothing.
+        airpods-doctor = import ./tests/airpods-doctor { inherit pkgs; };
 
         qwen-speech =
           pkgs.runCommand "qwen-speech-tests"
@@ -1479,14 +1494,54 @@
             !(builtins.any (a: nixpkgs.lib.hasInfix "/home/tom/mecattaf" a.data) (
               builtins.attrValues clientHome.home.activation
             ));
-          # No transcription model, wake listener or Voxtype on the client
-          # (speech-wake and Parakeet removed 2026-09-30).
-          assert
-            !(builtins.any (
+          # Speech input on the client is opt-in (Tom, 2026-12-21, for the
+          # AirPods work; speech-wake and Parakeet were removed 2026-09-30).
+          # hosts/client/airpods-pods.nix may install the OpenVINO Voxtype and
+          # its config. Nothing starts it: no unit, no evdev hotkey and no
+          # Domicile binding. Whisper runs on the NPU with a pinned language,
+          # under 30 s a take, and the text goes to a file in the runtime
+          # directory. Still no wake listener, Parakeet or hold helper.
+          assert builtins.all (p: nixpkgs.lib.getName p == "voxtype-openvino") (
+            builtins.filter (
               p: nixpkgs.lib.hasPrefix "voxtype" (nixpkgs.lib.getName p)
-            ) clientHome.home.packages);
-          assert !(clientHome.xdg.configFile ? "voxtype/config.toml");
+            ) clientHome.home.packages
+          );
+          assert
+            (clientHome.xdg.configFile ? "voxtype/config.toml")
+            -> (
+              let
+                voxtype = (cfgOf "client").myAirpods.dictation.settings;
+              in
+              !voxtype.hotkey.enabled
+              && voxtype.engine == "openvino"
+              && voxtype.openvino.device == "NPU"
+              && voxtype.openvino.language != "auto"
+              && voxtype.audio.max_duration_secs < 30
+              && voxtype.output.mode == "file"
+              && nixpkgs.lib.hasPrefix "/run/user/" voxtype.output.file_path
+              && !voxtype.output.fallback_to_clipboard
+            );
           assert !(clientHome.systemd.user.services ? voxtype);
+          assert !((cfgOf "client").systemd.user.services ? voxtype);
+          assert builtins.all (file: !(nixpkgs.lib.hasInfix "voxtype" (builtins.readFile file))) [
+            ./modules/domicile-session/stock.tsx
+            ./modules/domicile-session/rescue.tsx
+          ];
+          # One owner of the AirPods control link: podsd or podpower.
+          assert
+            let
+              client = cfgOf "client";
+              has = name: builtins.any (p: nixpkgs.lib.getName p == name) client.environment.systemPackages;
+            in
+            if client.myAirpods.pods.enable then
+              has "pods"
+              && !(has "podpower")
+              && client.systemd.user.services.podsd.wantedBy == [ "graphical-session.target" ]
+              &&
+                client.services.pipewire.wireplumber.extraConfig."52-airpods"."wireplumber.settings"."bluetooth.autoswitch-to-headset-profile"
+                == false
+            else
+              has "podpower" && !(has "pods");
           assert !(clientHome.systemd.user.services ? parakeet-service);
           assert !(clientHome.systemd.user.services ? speech-wake);
           assert !(builtins.any (p: nixpkgs.lib.getName p == "dictate-hold") clientHome.home.packages);

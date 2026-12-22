@@ -56,6 +56,18 @@ class Routes(unittest.TestCase):
         choices = route["discover"]([n for n in graph() if n.get("id") != 91])
         self.assertEqual([entry["id"] for entry in choices], ["internal"])
 
+    def test_airpods_kept_on_a2dp_by_pods_use_the_pods_microphone(self):
+        # No call profile, so no bluez_input node: pods publishes the microphone.
+        on_a2dp = [n for n in graph() if n.get("id") != 92]
+        self.assertEqual([entry["id"] for entry in route["discover"](on_a2dp)], ["internal"])
+        choices = route["discover"](on_a2dp + [node(93, "Audio/Source", "pods_input.a2618")])
+        self.assertEqual([entry["source"] for entry in choices], [4, 93])
+        self.assertEqual(choices[1]["id"], "airpods:AA:BB:CC:11:22:33")
+        self.assertEqual(choices[1]["sourceName"], "pods_input.a2618")
+        # A card that has its own source keeps it.
+        both = route["discover"](graph() + [node(93, "Audio/Source", "pods_input.a2618")])
+        self.assertEqual([entry["source"] for entry in both], [4, 92])
+
     def test_paired_airpods_remain_available_for_reconnection(self):
         current = [n for n in graph() if n.get("id") != 91]
         paired = [{"address": "11:22:33:44:55:66", "name": "AirPods", "modelId": "1420"}]
@@ -176,6 +188,42 @@ class Battery(unittest.TestCase):
         readings, calls = self.readings({}, [route["discover"](graph())[0]])
         self.assertEqual(readings, [])
         self.assertEqual(len(calls), 1)
+
+    def pods_readings(self, state, choices=None):
+        choices = choices if choices is not None else route["discover"](graph())
+        calls = []
+        def run(*args, **kwargs):
+            calls.append(args)
+            if args[0] == "audio-route":
+                return json.dumps({"choices": choices})
+            if args[0] == "pods":
+                return json.dumps(state)
+            raise FileNotFoundError("podpower")
+        with patch.dict(control["battery_readings"].__globals__, run=run):
+            return control["battery_readings"](), calls
+
+    def test_pods_answers_where_it_owns_the_link_and_podpower_is_not_called(self):
+        readings, calls = self.pods_readings({"connected": True,
+            "left": {"available": True, "charging": False, "level": 85},
+            "right": {"available": True, "charging": True, "level": 84},
+            "case": {"available": False, "charging": False, "level": -1}})
+        self.assertEqual(readings[0]["detail"], "Left 85% · Right 84% charging · Case not reported")
+        self.assertEqual(readings[0]["source"], "device")
+        self.assertEqual([call[:2] for call in calls], [("audio-route", "list"), ("pods", "status")])
+
+    def test_pods_without_a_link_reports_no_percentages(self):
+        readings, calls = self.pods_readings({"connected": False,
+            "left": {"available": False, "charging": False, "level": -1}})
+        self.assertIn("Waiting for battery", readings[0]["detail"])
+        self.assertNotIn("sampledAt", readings[0])
+
+    def test_pods_state_names_no_address_so_two_pairs_are_not_given_one_reading(self):
+        choices = route["discover"](graph())
+        extra = copy.deepcopy(choices[-1]); extra["id"] = "airpods:12:34:56:78:90:AB"; choices.append(extra)
+        readings, calls = self.pods_readings({"connected": True,
+            "left": {"available": True, "charging": False, "level": 85}}, choices)
+        self.assertFalse(any(call[0] == "pods" for call in calls))
+        self.assertTrue(all("Waiting for battery" in entry["detail"] for entry in readings))
 
     def test_paired_but_disconnected_airpods_do_not_receive_nearby_battery(self):
         choices = route["discover"](graph())
