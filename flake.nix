@@ -678,7 +678,7 @@
             entryPoint =
               name: module:
               pkgs.writeShellScriptBin name ''
-                exec ${python}/bin/python -c 'import sys; from ${module} import main; sys.argv[0] = "${name}"; sys.exit(main())' "$@"
+                exec ${python}/bin/python -P -c 'import sys; from ${module} import main; sys.argv[0] = "${name}"; sys.exit(main())' "$@"
               '';
           in
           pkgs.mkShell {
