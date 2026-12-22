@@ -5,6 +5,7 @@
   ...
 }:
 let
+  lan = import ../../lib/lan.nix;
   registry = import ../../modules/mesh-registry.nix;
   handOverToNetworkManager =
     config.networking.networkmanager.enable && !config.systemd.network.enable;
@@ -38,8 +39,8 @@ in
   # the NIC to enp1s0) is copied into the initrd too, so either name works.
   boot.initrd.systemd.network.networks."10-lan" = {
     matchConfig.MACAddress = "ec:1a:c3:04:9d:54";
-    address = [ "10.42.0.1/24" ];
-    gateway = [ "10.42.0.3" ];
+    address = [ "${lan.nas}/24" ];
+    gateway = [ lan.be550 ];
   };
 
   # Hand the NIC to stage 2 bare, as gen 89 did. networkd leaves static

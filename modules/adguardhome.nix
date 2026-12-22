@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 # NAS DNS policy. AdGuard owns loopback + LAN; resolved owns its own loopback
@@ -9,7 +10,7 @@
 # AdGuard from starting. Filter history and the retired workaround live in Git.
 let
   isLanResolver = config.networking.hostName == "nas";
-  frontDoorAddr = if isLanResolver then "10.42.0.1" else "127.0.0.1";
+  frontDoorAddr = if isLanResolver then lan.nas else "127.0.0.1";
   internalNames = [
     "photos.internal"
     "music.internal"
@@ -17,21 +18,19 @@ let
     "handwriting.internal"
   ];
 
-
 in
 {
   services.adguardhome = {
     enable = true;
     mutableSettings = false;
-    host = "127.0.0.1";
-    port = 3000;
     openFirewall = false;
     settings = {
+      http.address = "127.0.0.1:3000";
       dns = {
         bind_hosts = [
           "127.0.0.1"
         ]
-        ++ lib.optionals isLanResolver [ "10.42.0.1" ];
+        ++ lib.optionals isLanResolver [ lan.nas ];
         port = 53;
         upstream_dns = [
           "https://1.1.1.1/dns-query"
@@ -64,9 +63,9 @@ in
           "127.0.0.1"
         ]
         ++ lib.optionals isLanResolver [
-          "10.42.0.1"
-          "10.42.0.2" # strix-coordinator
-          "10.42.0.5" # strix-worker
+          lan.nas
+          lan.strix-coordinator
+          lan.strix-worker
         ];
       };
 
@@ -141,7 +140,7 @@ in
     wants = [ "NetworkManager-ensure-profiles.service" ];
     serviceConfig.ExecStartPre = pkgs.writeShellScript "wait-adguard-lan" ''
       for _ in $(${pkgs.coreutils}/bin/seq 30); do
-        if ${pkgs.iproute2}/bin/ip -4 addr show dev enp1s0 | ${pkgs.gnugrep}/bin/grep -q '10\.42\.0\.1/'; then
+        if ${pkgs.iproute2}/bin/ip -4 addr show dev enp1s0 | ${pkgs.gnugrep}/bin/grep -q '${lib.escapeRegex lan.nas}/'; then
           exit 0
         fi
         ${pkgs.coreutils}/bin/sleep 1

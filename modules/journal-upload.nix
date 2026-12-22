@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 # Fleet journald substrate, sender side (issue #135, workstream 1). Star
@@ -59,7 +60,7 @@ in
     # reachable at this same address over both the /30 cable and the BE550
     # LAN, so the physical move never touched this line; the cable retired
     # 2026-08-21 (#264).
-    settings.Upload.URL = "http://10.42.0.1:19532";
+    settings.Upload.URL = "http://${lan.nas}:19532";
   };
 
   # journald-remote drops the upload connection whenever it rotates its

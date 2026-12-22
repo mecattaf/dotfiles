@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 let
@@ -131,7 +132,7 @@ in
         valueField = "NAS_DARK";
         sensorPath = [ pkgs.iputils ];
         sensor = ''
-          if ping -c 2 -W 3 10.42.0.1 >/dev/null 2>&1; then
+          if ping -c 2 -W 3 ${lan.nas} >/dev/null 2>&1; then
             echo "0 nas 1"
           else
             echo "1 nas 1"

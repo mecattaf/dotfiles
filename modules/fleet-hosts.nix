@@ -1,17 +1,12 @@
 { config, lib, ... }:
+let
+  registry = import ./mesh-registry.nix;
+  hosts = lib.filterAttrs (_: h: h.address != null) registry;
+in
 {
-  # Pin self resolution to the wired LAN on compute. Preserve the stock
-  # loopback self pins for the NAS and the mobile physical seat.
-  networking.hosts = {
-    "10.42.0.1" = [ "nas" ];
-    "10.42.0.2" = [
-      "strix-coordinator"
-      "strix"
-    ]; # temporary old-name alias
-    "10.42.0.5" = [ "strix-worker" ];
-    "10.42.0.16" = [ "client" ];
-  }
-  // lib.optionalAttrs (config.myFleet.has "compute") {
-    "127.0.0.2" = lib.mkForce [ ];
-  };
+  networking.hosts =
+    lib.mapAttrs' (_: h: lib.nameValuePair h.address h.names) hosts
+    // lib.optionalAttrs (config.myFleet.has "compute") {
+      "127.0.0.2" = lib.mkForce [ ];
+    };
 }

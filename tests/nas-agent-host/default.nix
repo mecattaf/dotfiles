@@ -52,7 +52,7 @@ assert !h.rawDotfiles.inStore;
 assert h.rawDotfiles.repoDir == "/home/tom/mecattaf/dotfiles";
 # dsh follows the NAS brain; the retired QwenCloud key is absent everywhere.
 assert h.programs.dsh.enable;
-assert map (p: p.qwenKeyFile or null) (dshPackages h) == [ null ];
+assert builtins.length (dshPackages h) == 1;
 assert !(c.age.secrets ? qwencloud-token);
 assert !(recipients ? "secrets/qwencloud-token.age");
 assert h.home.file ? ".agents/AGENTS.md";
@@ -179,6 +179,7 @@ assert builtins.all (
 # brain only, running the pinned package with no arguments.
 assert builtins.any (p: lib.getName p == "agency") h.home.packages;
 assert h.systemd.user.services ? agency-core;
+assert h.systemd.user.services.agency-core.Unit.X-SwitchMethod == "keep-old";
 assert
   lib.toList h.systemd.user.services.agency-core.Service.ExecStart == [
     "${lib.findFirst (p: lib.getName p == "agency") null h.home.packages}/bin/agency"

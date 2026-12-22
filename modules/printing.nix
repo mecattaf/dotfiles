@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 
@@ -17,33 +18,24 @@ lib.mkIf (config.myFleet.has "brain") {
   services.printing = {
     enable = true;
     drivers = [ pkgs.brlaser ];
-    # cups-browsed OFF (2026-09-12). It discovered the same Brother over mDNS,
-    # matched it to the persistent queue by name, and rewrote that queue's
-    # DeviceURI from the pinned ipp://10.42.0.4 below to
-    # implicitclass://Brother_HL_L2445DW/ — the exact .local dependency the
-    # pin exists to avoid. MEASURED 2026-09-11 22:12: job 303 went to the
-    # implicitclass backend, cupsd logged "Job completed" with 10 pages, the
-    # printer (idle, reachable at 10.42.0.4 the whole time) received nothing,
-    # and cups-browsed's journal has no entry at all. The queue is permanent
-    # and driverless, so there is nothing for discovery to add; Repaired live with
-    # `lpadmin -p Brother_HL_L2445DW -v ipp://10.42.0.4:631/ipp/print`.
+    # cups-browsed rewrites the fixed IPP queue to an unreliable implicitclass backend.
     browsed.enable = false;
     # Chrome runs on the Zenbook. Share the persistent queue with its
     # DHCP-reserved LAN address, while paper-daemon keeps using loopback.
     # No discovery or public/tailnet listener is needed.
     listenAddresses = [
       "localhost:631"
-      "10.42.0.1:631"
+      "${lan.nas}:631"
     ];
     allowFrom = [
       "localhost"
-      "10.42.0.16"
+      lan.client
     ];
     openFirewall = false;
   };
 
   networking.firewall.extraInputRules = ''
-    iifname "enp1s0" ip saddr 10.42.0.16 ip daddr 10.42.0.1 tcp dport 631 accept comment "Zenbook printing"
+    iifname "enp1s0" ip saddr ${lan.client} ip daddr ${lan.nas} tcp dport 631 accept comment "Zenbook printing"
   '';
 
   # sockets.target can precede the static LAN address at boot.
@@ -70,7 +62,7 @@ lib.mkIf (config.myFleet.has "brain") {
         name = "Brother_HL_L2445DW";
         description = "Brother HL-L2445DW";
         location = "Home";
-        deviceUri = "ipp://10.42.0.4:631/ipp/print";
+        deviceUri = "ipp://${lan.printer}:631/ipp/print";
         model = "everywhere";
         ppdOptions = {
           PageSize = "A4";
@@ -145,12 +137,12 @@ lib.mkIf (config.myFleet.has "brain") {
       # a louder failure.
       ExecStartPre = "-${pkgs.writeShellScript "wait-printer-reachable" ''
         for _ in $(${pkgs.coreutils}/bin/seq 90); do
-          if ${pkgs.bash}/bin/bash -c 'exec 3<>/dev/tcp/10.42.0.4/631' 2>/dev/null; then
+          if ${pkgs.bash}/bin/bash -c 'exec 3<>/dev/tcp/${lan.printer}/631' 2>/dev/null; then
             exit 0
           fi
           ${pkgs.coreutils}/bin/sleep 1
         done
-        echo "printer 10.42.0.4:631 unreachable after 90s; letting lpadmin try anyway" >&2
+        echo "printer ${lan.printer}:631 unreachable after 90s; letting lpadmin try anyway" >&2
       ''}";
     };
   };

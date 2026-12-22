@@ -10,7 +10,10 @@ name:
 }:
 nixpkgs.lib.nixosSystem {
   inherit system;
-  specialArgs = { inherit inputs; };
+  specialArgs = {
+    inherit inputs;
+    lan = import ./lan.nix;
+  };
   modules = [
     {
       nixpkgs.overlays = overlays;

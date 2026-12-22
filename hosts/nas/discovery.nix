@@ -1,4 +1,4 @@
-{ ... }:
+{ lan, ... }:
 # ─── Network-neighborhood discovery: make the NAS show up in Nautilus ───────
 #
 # Tom's ask (2026-08-21, cutover day): "I want the NAS to actually show its
@@ -36,13 +36,13 @@
 {
   services.avahi = {
     enable = true;
-    # Announce only on the BE550 LAN.
-    allowInterfaces = [ "enp1s0" ];
-    publish = {
-      enable = true;
-      addresses = true;
-      # Publishes the static service records below (the SMB announcement).
-      userServices = true;
+    settings = {
+      server.allow-interfaces = [ "enp1s0" ];
+      publish = {
+        disable-publishing = false;
+        disable-user-service-publishing = false;
+        publish-addresses = true;
+      };
     };
     openFirewall = false; # scoped by hand in extraInputRules below
     extraServiceFiles.smb = ''
@@ -113,6 +113,6 @@
   # media.nix, attic.nix …).
   networking.firewall.extraInputRules = ''
     iifname "enp1s0" udp dport 5353 accept
-    ip saddr 10.42.0.0/24 tcp dport 445 accept
+    ip saddr ${lan.subnet} tcp dport 445 accept
   '';
 }

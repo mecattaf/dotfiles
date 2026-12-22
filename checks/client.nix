@@ -15,6 +15,33 @@
   domicile-config =
     self.nixosConfigurations.client.config.programs.domicilePhysical.checkedConfigPackage;
 
+  desktop-fixtures =
+    pkgs.runCommand "desktop-fixtures"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+        src = lib.fileset.toSource {
+          root = ../.;
+          fileset = lib.fileset.unions [
+            ../home/dot_config/kitty/agency_editor.py
+            ../home/dot_config/kitty/agency_editor_watch.py
+            ../home/dot_local/bin/domicile-perf
+            ../home/dot_local/bin/domicile-route
+            ../modules/domicile-session/recover.py
+            ../tests/domicile-perf
+            ../tests/domicile-session
+            ../tests/dsh-editor/test_kitty_editor.py
+          ];
+        };
+      }
+      ''
+        cd "$src"
+        python3 -B -m unittest \
+          tests/domicile-perf/test_perf.py \
+          tests/domicile-session/test_routes.py \
+          tests/dsh-editor/test_kitty_editor.py
+        touch "$out"
+      '';
+
   domicile-greetd-guard =
     let
       words = lib.splitString " " self.nixosConfigurations.client.config.services.greetd.settings.initial_session.command;

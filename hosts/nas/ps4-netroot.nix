@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 # The NAS side of the original-2013 PS4 (CUH-1003A, FW 13.52) running NixOS
@@ -18,9 +19,8 @@
 # Opt-in: myNas.ps4NetRoot.enable defaults to false, so a NAS built without it
 # has no export line, no firewall rule, no WebKitty fetch and no unit.
 let
-  lan = "enp1s0";
-  nas = "10.42.0.1";
-  ps4Linux = "10.42.0.201";
+  interface = "enp1s0";
+  inherit (lan) nas ps4Linux;
   rootPath = "/var/lib/ps4-roots/cuh1003a-20261204";
 
   # The page that loads GoldHEN from the PS4 browser at every relaunch.
@@ -45,8 +45,8 @@ in
     '';
 
     networking.firewall.extraInputRules = ''
-      iifname "${lan}" ip saddr ${ps4Linux} ip daddr ${nas} tcp dport { 2049, 20048 } accept comment "PS4 NixOS NFSv3 root"
-      iifname "${lan}" ip saddr 10.42.0.0/24 ip daddr ${nas} tcp dport 8000 accept comment "PS4 GoldHEN page (WebKitty)"
+      iifname "${interface}" ip saddr ${ps4Linux} ip daddr ${nas} tcp dport { 2049, 20048 } accept comment "PS4 NixOS NFSv3 root"
+      iifname "${interface}" ip saddr ${lan.subnet} ip daddr ${nas} tcp dport 8000 accept comment "PS4 GoldHEN page (WebKitty)"
     '';
 
     systemd.services.ps4-goldhen-page = {

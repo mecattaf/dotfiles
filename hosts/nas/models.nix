@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 # Materialize weights only by explicit request. The monthly LaCie routine
@@ -134,26 +135,18 @@ in
       "d ${modelsRoot}/weights 0755 tom users -"
     ];
 
-    # fsid=6, continuing storage.nix's explicit-per-subvolume export list. A
-    # subvolume with no entry is invisible to NFSv4 clients (that is how
-    # .snapshots and backups stay contained); this one is exported ON PURPOSE:
-    # read-only and root-squashed for both compute hosts. Archive/restore
-    # procedures now run on the NAS; compute's
-    # explicit local-models-borrow transactions read weights from here (mounted
-    # at /mnt/library, hosts/worker/default.nix). The ACL still names hosts, per
-    # the storage.nix doctrine; the nftables admission below is its twin.
-    # NB the worker line carries fsid=0: NFSv4 clients resolve mount paths
-    # against THEIR OWN pseudo-root. Until 2026-09-25 the worker had no entry
-    # on the storage-root export, so the models tree WAS its pseudo-root
-    # (fsid=0 here) and it mounted `nas:/` (found live at first worker deploy:
-    # "nas:/models failed: No such file or directory"). storage.nix now admits
-    # the worker read-only on the storage root (its fsid=0) and on documents,
-    # for the academic-drain corpus, so this line is fsid=6 for both clients
-    # and the worker mounts `nas:/models` (hosts/worker/default.nix).
-    # The worker's half follows its registry row: none while it is dormant.
-    services.nfs.server.exports = ''
-      ${modelsRoot} 10.42.0.2(ro,sync,fsid=6,no_subtree_check,root_squash)${lib.optionalString (config.myFleet.active "strix-worker") " 10.42.0.5(ro,sync,fsid=6,no_subtree_check,root_squash)"}
-    '';
+    # Per-client NFSv4 pseudo-roots are in storage.nix. Models always use fsid=6.
+    services.nfs.server.exports =
+      let
+        clients = [
+          lan.strix-coordinator
+        ]
+        ++ lib.optional (config.myFleet.active "strix-worker") lan.strix-worker;
+        readOnly = address: "${address}(ro,sync,fsid=6,no_subtree_check,root_squash)";
+      in
+      ''
+        ${modelsRoot} ${lib.concatMapStringsSep " " readOnly clients}
+      '';
     networking.firewall.extraInputRules = "";
 
     # ── library-fetch: the ONLY thing that ever talks to Hugging Face ───────

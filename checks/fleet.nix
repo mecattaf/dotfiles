@@ -34,6 +34,18 @@ in
     inherit pkgs self lib;
   };
 
+  strix-home-prune =
+    pkgs.runCommand "strix-home-prune"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+        HOME_PRUNE_EXEC =
+          self.nixosConfigurations.strix-coordinator.config.systemd.services.home-prune.serviceConfig.ExecStart;
+      }
+      ''
+        python3 ${../tests/strix-home-prune/test_home_prune.py}
+        touch "$out"
+      '';
+
   strix-reachability =
     pkgs.runCommand "strix-reachability"
       {

@@ -3,6 +3,7 @@
   inputs,
   lib,
   pkgs,
+  lan,
   ...
 }:
 # Zenbook Duo UX8406MA. The seat opens terminals on the NAS.
@@ -58,9 +59,11 @@
   # ⚠ ensureProfiles never deletes: the hand-delivered thomas-6ghz keyfile in
   # /etc/NetworkManager/system-connections/ survives the switch beside this
   # one until an operator removes it.
-  networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (builtins.pathExists ../../secrets/wifi-lan.age) config.age.secrets.wifi-lan.path;
+  networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (
+    config.age.secrets ? wifi-lan
+  ) config.age.secrets.wifi-lan.path;
   networking.networkmanager.ensureProfiles.profiles.thomas-6ghz =
-    lib.mkIf (builtins.pathExists ../../secrets/wifi-lan.age)
+    lib.mkIf (config.age.secrets ? wifi-lan)
       {
         connection = {
           id = "thomas-6ghz";
@@ -86,7 +89,7 @@
         # Prefer the direct home LAN over accepted Tailscale subnet routes.
         # NetworkManager removes this rule when this Wi-Fi profile goes down,
         # so roaming still uses the NAS subnet route without manual toggles.
-        ipv4.routing-rule1 = "priority 2500 to 10.42.0.0/24 table 254";
+        ipv4.routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
         ipv6.method = "ignore";
       };
   # Same INFO reasoning as the twins: wifi incidents on this fleet were once

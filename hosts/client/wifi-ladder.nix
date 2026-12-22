@@ -1,6 +1,8 @@
 {
+  config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 # The home Wi-Fi ladder (Tom, 2026-10-25: "i want to put in a rule for it to
@@ -37,7 +39,7 @@
 #   This loop is the ladder's one clock: dispatcher-started, bounded to the
 #   fallback state, no timer and no OnCalendar (AGENTS.md "Scheduled work").
 let
-  haveLanSecret = builtins.pathExists ../../secrets/wifi-lan.age;
+  haveLanSecret = config.age.secrets ? wifi-lan;
 
   ladder = pkgs.writeShellApplication {
     name = "wifi-ladder";
@@ -101,15 +103,15 @@ lib.mkIf haveLanSecret {
     };
     ipv4 = {
       method = "manual";
-      address1 = "10.42.0.16/24";
-      gateway = "10.42.0.3";
+      address1 = "${lan.client}/24";
+      gateway = lan.be550;
       # The BE550's resolver answers on .3 (measured 2026-10-25); Quad9 behind
       # it in case it does not. No AdGuard here, by construction: this rung
       # exists for when the NAS is gone. Fleet names come from /etc/hosts.
-      dns = "10.42.0.3;9.9.9.9;";
+      dns = "${lan.be550};9.9.9.9;";
       # Same reason as rung 1: the LAN stays direct, never via the (dead) NAS
       # subnet route that tailscale0's table 52 would otherwise pick.
-      routing-rule1 = "priority 2500 to 10.42.0.0/24 table 254";
+      routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
     };
     ipv6.method = "ignore";
   };

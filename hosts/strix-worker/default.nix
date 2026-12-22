@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  lan,
+  ...
+}:
 # Returning Framework Desktop, adapted from 135e0ff9^:hosts/worker.
 # Confirm the wired NIC MAC and interface name at installation.
 {
@@ -9,13 +14,8 @@
   ];
   networking.hostName = "strix-worker";
   myFleet.roles = [ "compute" ];
-  # Not on the tailnet (Tom, 2026-10-25: "worker's tailnet login: fine, and i
-  # was thinking let's not"). The NAS reaches it over the house LAN
-  # (10.42.0.5, modules/fleet-hosts.nix), so no tailscaled, no tailscaled-set
-  # and no login to keep alive. modules/fleet-transport.nix leaves it out.
+  # Dormant and LAN-only. Verify the replacement MAC before enrollment.
   services.tailscale.enable = false;
-  # The worker is dormant; its former TP2-only Flash-Next Q8 loan is retired
-  # with the canceled replacement (#698). Keep single-host model definitions.
   mySecrets.enable = false;
   # First boot must use the reviewed closure's helpers, not the retired
   # worker's checkout (or a network bootstrap of main).
@@ -41,15 +41,15 @@
     };
     ipv4 = {
       method = "manual";
-      address1 = "10.42.0.5/24";
-      gateway = "10.42.0.3";
-      dns = "10.42.0.1";
+      address1 = "${lan.strix-worker}/24";
+      gateway = lan.be550;
+      dns = lan.nas;
       ignore-auto-dns = true;
       route-metric = 100;
       # Keep 10.42.0.0/24 on the main table ahead of any Tailscale table 52;
       # same rule as the coordinator's LAN profile
       # (hosts/strix-coordinator/uplink-nas.nix). Inert without Tailscale.
-      routing-rule1 = "priority 2500 to 10.42.0.0/24 table 254";
+      routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
     };
     ipv6.method = "disabled";
   };

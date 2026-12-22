@@ -1,6 +1,5 @@
 {
   inputs,
-  lib,
   pkgs,
   ...
 }:
@@ -89,22 +88,8 @@
   # After the boot migration, the eMMC holds only /etc, /root
   # and the host identity since the 2026-11-25 reclaim.
   myNas.storageAlerts.rootThreshold = 25;
-  # ws5 Attic (the fleet binary cache) is retired (Tom, 2026-11-25: "attic
-  # cache: delete it"). Nothing was pushed to it after 24 Sep; every system is
-  # built on strix-coordinator and copied to its host. Its signing key is kept
-  # in the 10 Sep fleet-identities capture.
-  # No update center: the NAS builds nothing for the fleet. Its nightly build
-  # was parked on 2026-09-28 (it peaked at 15.5G + 1.4G swap on this 24G
-  # router), update-adopt left the devices on 2026-09-30, and NixOS builds
-  # happen on strix-coordinator. The candidates vhost and its firewall rule
-  # on 10.42.0.1:8734 went with it.
 
-  # ── /nix on the NVMe pool (#232) ────────────────────────────────────────
-  # Flipped after the runbook in ./nix-on-nvme.nix was walked on the real
-  # hardware: store rsync'd with -aHAX, verified, `nixos-rebuild boot`, and a
-  # SUPERVISED reboot with a console on the HDMI corner. Never flip this
-  # remotely — /nix is a neededForBoot mount and a mistake does not degrade,
-  # it means the house router does not come up.
+  # Changes to these boot-critical mounts need a supervised console.
   myNas.nixOnNvme.enable = true;
   myNas.homeDisk.enable = true;
   myNas.systemOffEmmc.enable = true; # O1 phase 2 (REBOOT-ONLY, see ./system-off-emmc.nix)

@@ -132,7 +132,7 @@
     assert nas.services.printing.enable;
     assert !nas.services.printing.browsed.enable;
     assert nas.services.avahi.enable;
-    assert nas.services.avahi.allowInterfaces == [ "enp1s0" ];
+    assert nas.services.avahi.settings.server.allow-interfaces == [ "enp1s0" ];
     assert
       (lib.sort builtins.lessThan nas.networking.firewall.interfaces.tailscale0.allowedTCPPorts) == [
         22
