@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Writes five seconds of a 440 Hz tone at the case's amplitude.
+touch "$DOCTOR_CASE/recording"
+printf '%s\n' "$*" >"$DOCTOR_CASE/pw-record-args"
+exec python3 -I -c '
+import array, math, sys, wave
+amplitude = int(sys.argv[1])
+with wave.open(sys.argv[2], "wb") as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+    w.writeframes(array.array("h", (round(amplitude * math.sin(i * 2 * math.pi * 440 / 16000)) for i in range(80000))).tobytes())
+' "$(cat "$DOCTOR_CASE/amplitude")" "${@: -1}"

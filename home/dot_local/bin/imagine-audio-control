@@ -27,15 +27,36 @@ def audio_routes():
     return json.loads(run("audio-route", "list", timeout=7))["choices"]
 
 
+def pods_battery():
+    """Battery from podsd where it owns the AirPods link (hosts/client/airpods-pods.nix).
+
+    podpower is not installed there: one process may hold that link. pods' state
+    names no address, so the caller asks only when one pair is connected.
+    """
+    state = json.loads(run("pods", "status", timeout=3))
+    if state.get("connected") is not True:
+        raise ValueError("pods has no link")
+    return {"type": "in_ear", "components": [
+        {"name": name, "battery": state[name]["level"] if state[name].get("available") else None,
+         "charging": state[name].get("charging") is True}
+        for name in ("left", "right", "case") if isinstance(state.get(name), dict)]}
+
+
 def battery_readings():
     readings = []
-    for route in [r for r in audio_routes() if r["id"].startswith("airpods:") and r.get("connected")][:4]:
-        entry = {"id": route["id"], "label": route["label"].removesuffix(" input + output")}
+    routes = [r for r in audio_routes() if r["id"].startswith("airpods:") and r.get("connected")][:4]
+    for route in routes:
+        entry = {"id": route["id"], "label": route.get("name") or route["label"].removesuffix(" input + output")}
         try:
-            command = ["podpower", "--address", route["id"].removeprefix("airpods:")]
-            if route.get("modelId"):
-                command += ["--model-id", route["modelId"]]
-            result = json.loads(run(*command, timeout=7))
+            try:
+                if len(routes) != 1:
+                    raise ValueError("pods reads one pair")
+                result = pods_battery()
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError):
+                command = ["podpower", "--address", route["id"].removeprefix("airpods:")]
+                if route.get("modelId"):
+                    command += ["--model-id", route["modelId"]]
+                result = json.loads(run(*command, timeout=7))
             components = {item["name"]: item for item in result["components"]}
             names = ("headphones",) if result["type"] == "over_ear" else ("left", "right", "case")
             parts = []

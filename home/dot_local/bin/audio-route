@@ -105,13 +105,31 @@ def discover(graph, paired=(), include_fallback=False):
             continue
         inputs = [entry for entry in nodes if props(entry).get("media.class") == "Audio/Source"
                   and props(entry).get("device.id") == p.get("device.id")]
-        if not inputs:
-            continue
+        # Where pods owns the AirPods (hosts/client/airpods-pods.nix) the card
+        # stays on A2DP and has no source of its own: the microphone is pods' node.
+        inputs = inputs or [entry for entry in nodes if props(entry).get("media.class") == "Audio/Source"
+                            and props(entry).get("node.name", "").startswith("pods_input.")]
         model_id = f"{((product & 255) << 8) | (product >> 8):04X}" if product else None
-        entry = route("airpods:" + address, str(name) + " input + output", node, inputs[0],
-                      modelId=model_id, connected=True,
-                      detail="Connected · " + str(p.get("api.bluez5.codec", "Bluetooth")).upper())
-        routes.append(entry)
+        extra = {"modelId": model_id, "connected": True, "name": str(name),
+                 "detail": "Connected · " + str(p.get("api.bluez5.codec", "Bluetooth")).upper()}
+        if inputs:
+            routes.append(route("airpods:" + address, str(name) + " input + output", node, inputs[0], **extra))
+            continue
+        # pods publishes its node only while a bud is worn and the AirPods have
+        # answered its microphone request. The output works before that. This
+        # route moves the output alone and names the microphone that stays in
+        # use: pods makes its node the default once a link, and a microphone
+        # set here would override that.
+        current = next((entry for entry in nodes if props(entry).get("media.class") == "Audio/Source"
+                        and props(entry).get("node.name") == defaults.get("default.audio.source")), None)
+        if current is None:
+            continue
+        kept = ("USB camera mic" if current in webcam else "laptop mic" if current in microphones
+                else str(props(current).get("node.description") or "current mic"))
+        extra["detail"] += " · AirPods microphone not present"
+        routes.append({"id": "airpods:" + address, "label": f"{name} output + {kept}", "sink": node["id"],
+                       "sinkName": p["node.name"],
+                       "selected": defaults.get("default.audio.sink") == p["node.name"], **extra})
     available = {entry["id"] for entry in routes}
     for device in paired:
         identity = "airpods:" + device["address"]
@@ -144,20 +162,27 @@ def select(route):
             run("bluetoothctl", "--timeout", "8", "connect", address, timeout=10)
             if not re.search(r"Connected:\s+yes", run("bluetoothctl", "info", address)):
                 raise ValueError("AirPods are not connected. Open their case nearby and select them again.")
-        deadline = time.monotonic() + 6
+        deadline, output_seen = time.monotonic() + 6, False
         while time.monotonic() < deadline:
             connected = next((entry for entry in discover(json.loads(run("pw-dump")))
                               if entry["id"] == route["id"]), None)
             if connected is not None:
                 route = connected
-                break
+                if "source" in route:
+                    break
+                if not output_seen:
+                    # The output is there. Its own microphone can follow a moment later.
+                    deadline, output_seen = min(deadline, time.monotonic() + 2), True
             time.sleep(0.2)
-        else:
+        if "sink" not in route:
             raise ValueError("AirPods connected but their audio output is not ready. Reopen F9 to retry.")
+    # A route without "source" leaves the microphone as it is (see discover).
     run("wpctl", "set-mute", str(route["sink"]), "0")
-    run("wpctl", "set-mute", str(route["source"]), "0")
+    if "source" in route:
+        run("wpctl", "set-mute", str(route["source"]), "0")
     run("wpctl", "set-default", str(route["sink"]))
-    run("wpctl", "set-default", str(route["source"]))
+    if "source" in route:
+        run("wpctl", "set-default", str(route["source"]))
     return route["label"]
 
 

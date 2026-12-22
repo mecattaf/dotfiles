@@ -4,6 +4,15 @@
   lib,
 }:
 {
+  pods-lock = pkgs.runCommand "pods-lock-check" { } ''
+    cmp ${
+      self.packages.${pkgs.stdenv.hostPlatform.system}.pods.src
+    }/Cargo.lock ${../pkgs/pods/Cargo.lock}
+    touch "$out"
+  '';
+
+  airpods-doctor = import ../tests/airpods-doctor { inherit pkgs; };
+
   audio-controls = pkgs.runCommand "audio-controls" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     export PYTHONDONTWRITEBYTECODE=1
     export AUDIO_ROUTE_SCRIPT=${../home/dot_local/bin/audio-route}

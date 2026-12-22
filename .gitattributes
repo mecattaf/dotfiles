@@ -1,5 +1,6 @@
 # Unified-diff context represents an empty source line with one space.
 tools/diarization-bench/*.patch -whitespace
+pkgs/voxtype-openvino/*.patch -whitespace
 
 # Keep source-pinned PS4 Mesa unified diffs byte-for-byte.
 pkgs/ps4-mesa/patches/*.patch -whitespace

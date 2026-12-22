@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# One read only: the doctor must never call a BlueZ method that changes state.
+if [ "$*" != "--system --json=short call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects" ]; then
+  echo "the doctor called busctl $*" >>"$DOCTOR_CASE/forbidden"
+  exit 1
+fi
+cat "$DOCTOR_CASE/bluez.json"

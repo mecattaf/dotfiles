@@ -1,0 +1,1 @@
+[{"id":40,"type":"PipeWire:Interface:Device","info":{"props":{"device.name":"bluez_card.AA_BB_CC_11_22_33"}}},{"id":70,"type":"PipeWire:Interface:Node","info":{"props":{"node.name":"alsa_input.usb-Camera","priority.session":3000}}},{"id":70,"type":"PipeWire:Interface:Node","info":{"props":{"node.name":"pods_input.a2618","priority.session":3100}}}]

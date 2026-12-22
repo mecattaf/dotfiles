@@ -6,6 +6,7 @@
   overlays,
 }:
 let
+  clientPkgs = self.nixosConfigurations.client.pkgs;
   amdAi = inputs.nix-amd-ai.packages.${system};
   strixAi = inputs.nix-strix-halo.packages.${system};
   gufo = inputs.gufo.packages.${system}.release;
@@ -68,8 +69,13 @@ in
     scheduled
     ;
 
-  npu-check = self.nixosConfigurations.client.pkgs.callPackage ./npu-check { };
-  podpower = self.nixosConfigurations.client.pkgs.callPackage ./podpower { };
+  npu-check = clientPkgs.callPackage ./npu-check { };
+  podpower = clientPkgs.callPackage ./podpower { };
+  pods = clientPkgs.callPackage ./pods { };
+  voxtype-openvino = clientPkgs.callPackage ./voxtype-openvino { };
+  airpods-doctor = clientPkgs.callPackage ./airpods-doctor {
+    inherit (self.packages.${system}) pods;
+  };
 
   stable-diffusion-cpp-rocm = amdAi.stable-diffusion-cpp-rocm;
   inherit (strixAi)

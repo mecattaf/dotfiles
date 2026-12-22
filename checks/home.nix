@@ -290,8 +290,41 @@
       !(builtins.any (a: lib.hasInfix "/home/tom/mecattaf" a.data) (
         builtins.attrValues clientHome.home.activation
       ));
-    assert !(builtins.any (p: lib.hasPrefix "voxtype" (lib.getName p)) clientHome.home.packages);
-    assert !(clientHome.xdg.configFile ? "voxtype/config.toml");
+    assert
+      let
+        client = cfgOf "client";
+        inherit (client.myAirpods) pods dictation;
+        has = name: builtins.any (p: lib.getName p == name) client.environment.systemPackages;
+        tools = builtins.filter (p: lib.hasPrefix "voxtype" (lib.getName p)) clientHome.home.packages;
+        cfg = dictation.settings;
+      in
+      has "pods" == pods.enable
+      && has "airpods-doctor" == pods.enable
+      && has "podpower" != pods.enable
+      && (client.systemd.user.services ? podsd) == pods.enable
+      && (
+        pods.enable
+        -> (
+          client.systemd.user.services.podsd.wantedBy == [ "graphical-session.target" ]
+          && !client.systemd.user.services.podsd.restartIfChanged
+          && !client.services.pipewire.wireplumber.extraConfig."52-airpods"."wireplumber.settings"."bluetooth.autoswitch-to-headset-profile"
+        )
+      )
+      && (clientHome.xdg.configFile ? "voxtype/config.toml") == dictation.enable
+      && (map lib.getName tools == lib.optional dictation.enable "voxtype-openvino")
+      && !(client.systemd.user.services ? voxtype)
+      && !cfg.hotkey.enabled
+      && cfg.engine == "openvino"
+      && cfg.openvino.device == "NPU"
+      && cfg.openvino.language != "auto"
+      && cfg.audio.max_duration_secs < 30
+      && cfg.output.mode == "file"
+      && lib.hasPrefix "/run/user/" cfg.output.file_path
+      && !cfg.output.fallback_to_clipboard;
+    assert builtins.all (file: !(lib.hasInfix "voxtype" (builtins.readFile file))) [
+      ../modules/domicile-session/stock.tsx
+      ../modules/domicile-session/rescue.tsx
+    ];
     assert !(clientHome.systemd.user.services ? voxtype);
     assert !(clientHome.systemd.user.services ? parakeet-service);
     assert !(clientHome.systemd.user.services ? speech-wake);
