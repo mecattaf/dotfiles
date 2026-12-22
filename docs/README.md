@@ -10,7 +10,7 @@ Read the matching row. Open the linked code for exact options and check names. F
 | Debug a terminal, SSH attachment or editor | [Herdr and Kitty](herdr-core.md) |
 | Change the Zenbook shell, input, appearance or audio | [Domicile and Imagine](client-domicile.md) · [Fonts](fonts/README.md) |
 | Configure accounts, plugins, credentials or billing | [Provider access](free-lanes.md) · [Capacity check](local-ai/claude-capacity.md) |
-| Schedule an agent or inspect a missed occurrence | [Heartbeat and floor](scheduled.md) |
+| Manage Agency plugins or scheduled work | [Heartbeat and floor](scheduled.md) |
 | Inspect the gallery, serve a model or change weights | [Gufo and routing](gufo-demand.md) · [Model storage](nas/model-archive.md) |
 | Handle recordings, speech or handwriting | [Speech and calls](speech-operations.md) · [Handwriting](handwriting-intake.md) |
 | Prepare or recover the external PS4 system | [Attended installation](ps4-dummy-install.md) |

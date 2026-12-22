@@ -179,6 +179,7 @@ assert builtins.all (
 # brain only, running the pinned package with no arguments.
 assert builtins.any (p: lib.getName p == "agency") h.home.packages;
 assert h.systemd.user.services ? agency-core;
+assert h.systemd.user.services.agency-core.Unit.X-SwitchMethod == "keep-old";
 assert
   lib.toList h.systemd.user.services.agency-core.Service.ExecStart == [
     "${lib.findFirst (p: lib.getName p == "agency") null h.home.packages}/bin/agency"
