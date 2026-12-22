@@ -15,6 +15,8 @@ Read the matching row. Open the linked code for exact options and check names. F
 | Handle recordings, speech or handwriting | [Speech and calls](speech-operations.md) · [Handwriting](handwriting-intake.md) |
 | Prepare or recover the external PS4 system | [Attended installation](ps4-dummy-install.md) |
 
+See [manual tests](../tests/README.md) for checks that need runtime isolation, hardware or a VM.
+
 ## Historical evidence
 
 For an old incident, measurement, receipt or procedure, use `git show 2bbdefe4dcedd80ec36b298144d45bfe16af4f4c:docs/<path>`. Browse the [frozen tree](https://github.com/mecattaf/dotfiles/tree/2bbdefe4dcedd80ec36b298144d45bfe16af4f4c/docs) or search it with `git grep -in -e 'term' 2bbdefe4dcedd80ec36b298144d45bfe16af4f4c -- docs`. Check the current module before reusing a command. The earlier archive is at `74d76a53:docs/old`.
