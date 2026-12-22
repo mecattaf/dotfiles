@@ -23,10 +23,9 @@ in
   services.adguardhome = {
     enable = true;
     mutableSettings = false;
-    host = "127.0.0.1";
-    port = 3000;
     openFirewall = false;
     settings = {
+      http.address = "127.0.0.1:3000";
       dns = {
         bind_hosts = [
           "127.0.0.1"

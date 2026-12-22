@@ -36,13 +36,13 @@
 {
   services.avahi = {
     enable = true;
-    # Announce only on the BE550 LAN.
-    allowInterfaces = [ "enp1s0" ];
-    publish = {
-      enable = true;
-      addresses = true;
-      # Publishes the static service records below (the SMB announcement).
-      userServices = true;
+    settings = {
+      server.allow-interfaces = [ "enp1s0" ];
+      publish = {
+        disable-publishing = false;
+        disable-user-service-publishing = false;
+        publish-addresses = true;
+      };
     };
     openFirewall = false; # scoped by hand in extraInputRules below
     extraServiceFiles.smb = ''

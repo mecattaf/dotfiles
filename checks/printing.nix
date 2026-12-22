@@ -80,7 +80,7 @@
     assert lib.all (host: host.services.printing.enable) activeHosts;
     assert lib.all (host: !host.services.printing.enable && !host.services.avahi.enable) computeHosts;
     assert nasCfg.services.avahi.enable;
-    assert nasCfg.services.avahi.allowInterfaces == [ "enp1s0" ];
+    assert nasCfg.services.avahi.settings.server.allow-interfaces == [ "enp1s0" ];
     assert !nasCfg.services.avahi.openFirewall;
     assert !nasCfg.services.printing.openFirewall;
     assert
