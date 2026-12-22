@@ -25,7 +25,9 @@ let
   settings = builtins.fromJSON (builtins.readFile ../../home/dot_claude/settings.json);
 in
 assert builtins.attrNames self.nixosConfigurations == names;
-assert builtins.attrNames self.deploy.nodes == names;
+assert builtins.all (
+  name: self.nixosConfigurations.${name}.config.networking.hostName == name
+) names;
 assert builtins.attrNames registry == names;
 # Keep at most 3 NixOS generations on every host (common.nix mkDefault, #639).
 assert builtins.all (h: h.boot.loader.systemd-boot.configurationLimit == 3) [
@@ -52,10 +54,12 @@ assert
 assert s.networking.networkmanager.ensureProfiles.profiles.lan.ipv4.address1 == "10.42.0.2/24";
 assert s.networking.networkmanager.ensureProfiles.profiles.lan.ipv4.gateway == "10.42.0.3";
 assert builtins.elem "mt7925e" s.boot.blacklistedKernelModules;
-assert builtins.all (host: host.hardware.graphics.enable && host.systemd.defaultUnit == "multi-user.target") [
-  s
-  w
-];
+assert builtins.all
+  (host: host.hardware.graphics.enable && host.systemd.defaultUnit == "multi-user.target")
+  [
+    s
+    w
+  ];
 assert !s.myDisplay.enable && !s.services.greetd.enable;
 assert s.services.tailscale.enable;
 assert builtins.elem "--accept-dns=false" s.services.tailscale.extraSetFlags;
@@ -137,16 +141,23 @@ assert builtins.all
   ];
 assert !(s.home-manager.users.tom.systemd.user.paths ? paper-daemon);
 assert settings.cleanupPeriodDays == 365 && !(settings ? hooks);
-assert lib.all (
-  host:
-  lib.all (
-    file:
-    lib.all (dir: file.target != dir && !lib.hasPrefix "${dir}/" file.target) [
-      ".claude/hooks"
-      ".claude-work/hooks"
-    ]
-  ) (builtins.attrValues host.home-manager.users.tom.home.file)
-) [ n c s w ];
+assert lib.all
+  (
+    host:
+    lib.all (
+      file:
+      lib.all (dir: file.target != dir && !lib.hasPrefix "${dir}/" file.target) [
+        ".claude/hooks"
+        ".claude-work/hooks"
+      ]
+    ) (builtins.attrValues host.home-manager.users.tom.home.file)
+  )
+  [
+    n
+    c
+    s
+    w
+  ];
 assert !(settings ? model) && !(settings ? effortLevel) && !(settings ? modelSettings);
 assert lib.hasInfix "10.42.0.5" n.services.nfs.server.exports == workerActive;
 assert registry.strix-worker.dormant -> !workerActive;

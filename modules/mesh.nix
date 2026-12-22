@@ -1,14 +1,15 @@
-{ lib, ... }:
-# SSH mesh trust, derived from the single-source registry. Every host with a
-# recorded host key is pre-seeded into known_hosts (no TOFU prompt); every recorded
-# user key is authorized for tom on every remaining host (any box → any box).
-#
-# Deterministic host *identity* (so known_hosts can be trusted before a host's first
-# boot) comes from the secrets layer wiring the private host keys — see the agenix
-# work. Until a host's keys are recorded here, it is simply omitted, keeping the
-# config valid.
+{ lib, lan, ... }:
 let
   registry = import ./mesh-registry.nix;
+  macs = import ./managed-macs.nix;
+  aliases =
+    lib.concatMap (host: host.aliases) (lib.attrValues registry ++ lib.attrValues macs)
+    ++ map (name: "${name}-mac") (lib.attrNames macs)
+    ++ [
+      lan.be550
+      lan.printer
+      lan.ps4Linux
+    ];
   nonEmpty = s: s != "";
 
   # Operator keys that may also log in as tom (used to reach freshly-flashed hosts
@@ -22,6 +23,12 @@ let
   );
 in
 {
+  assertions = [
+    {
+      assertion = lib.allUnique (map lib.toLower aliases);
+      message = "Each mesh name, alias and reserved LAN address must identify exactly one device.";
+    }
+  ];
   programs.ssh.knownHosts =
     lib.mapAttrs (_: h: {
       hostNames = h.aliases;
@@ -44,7 +51,7 @@ in
         hostNames = m.aliases;
         publicKey = m.hostKey;
       }
-    ) (import ./managed-macs.nix);
+    ) macs;
 
   users.users.tom.openssh.authorizedKeys.keys = meshKeys;
 

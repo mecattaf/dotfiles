@@ -155,7 +155,7 @@ connector[512]: eDP-1
             fake_ssh = fake_bin / 'ssh'
             fake_ssh.write_text('#!/bin/sh\necho "test remote unavailable" >&2\nexit 17\n')
             fake_ssh.chmod(0o755)
-            result = subprocess.run([str(SCRIPT), 'record', '--label', 'test'],
+            result = subprocess.run([sys.executable, str(SCRIPT), 'record', '--label', 'test'],
                                     env={**os.environ, 'XDG_STATE_HOME': str(state),
                                          'PATH': str(fake_bin) + ':' + os.environ['PATH']},
                                     text=True, capture_output=True)

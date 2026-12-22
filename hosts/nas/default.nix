@@ -1,41 +1,31 @@
 {
   inputs,
-  lib,
   pkgs,
   ...
 }:
 {
+  # Splice the lists in place to preserve the order of merged firewall rules.
   imports = [
     ./agent-host.nix
     ./unstable-pkgs.nix
-    ./kernel.nix # retain the validated kernel series during the network move
+    ./kernel.nix
     ./hardware.nix
     ./disko.nix
-    ./tailscale.nix
-    ./network.nix
-    ./initrd-ssh.nix # stage-1 SSH on 10.42.0.1:2222 for headless boot failures
-    ./router.nix # Gateway, DHCP and DNS; Ethernet upstream through BE550
-    # printer-keepalive.nix DELETED same-day it was born (Tom: "there has to
-    # be a smarter way"): with the CUPS queue dialing the printer's pinned IP
-    # (modules/printing.nix), a print job itself wakes the Brother from Deep
-    # Sleep — the timer was belt-and-suspenders for a failure mode the IP
-    # queue already killed. VERIFIED 2026-08-21: after ~4h idle in Deep
-    # Sleep, CUPS job 88 (model census) woke the printer via the pinned-IP
-    # queue and printed — no keepalive anywhere.
-    ./nix-builds.nix # 2026-08-22: build scratch off the eMMC + in-build auto-GC
-    ./nix-on-nvme.nix # /nix on the NVMe pool, gate ON since 2026-08-22; reboot-only (#232)
-    ./system-off-emmc.nix # 2026-11-10: /var and /tmp onto the 1TB pool — GATE OFF, reboot-only (O1)
+  ]
+  ++ import ../../profiles/router.nix
+  ++ [
+    ./nix-builds.nix
+    ./nix-on-nvme.nix
+    ./system-off-emmc.nix
     ./journal.nix
     ./storage.nix
-    ./storage-alerts.nix # O1 2026-11-10: per-mount usage + mount-presence tripwires
-    ./home-disk.nix # #599, bench-prepared home; stage before the fleet power-off
-    ./immich-disk.nix # 256GB secondary SSD: Immich fast tier (PostgreSQL + generated media)
-    ./discovery.nix # Avahi + read-only SMB so the NAS shows up in Nautilus (2026-08-21)
-    ./media.nix
-    ./front-door.nix
-    ./handwriting.nix
-    ./models.nix
-    ./ps4-netroot.nix # original-2013 PS4: NFSv3 root, its firewall rules, GoldHEN page
+    ./storage-alerts.nix
+    ./home-disk.nix
+    ./immich-disk.nix
+  ]
+  ++ import ../../profiles/brain.nix
+  ++ [
+    ./ps4-netroot.nix
     ../../modules/adguardhome.nix
     inputs.nixos-hardware.nixosModules.common-cpu-amd
     inputs.nixos-hardware.nixosModules.common-pc
@@ -98,22 +88,8 @@
   # After the boot migration, the eMMC holds only /etc, /root
   # and the host identity since the 2026-11-25 reclaim.
   myNas.storageAlerts.rootThreshold = 25;
-  # ws5 Attic (the fleet binary cache) is retired (Tom, 2026-11-25: "attic
-  # cache: delete it"). Nothing was pushed to it after 24 Sep; every system is
-  # built on strix-coordinator and copied to its host. Its signing key is kept
-  # in the 10 Sep fleet-identities capture.
-  # No update center: the NAS builds nothing for the fleet. Its nightly build
-  # was parked on 2026-09-28 (it peaked at 15.5G + 1.4G swap on this 24G
-  # router), update-adopt left the devices on 2026-09-30, and NixOS builds
-  # happen on strix-coordinator. The candidates vhost and its firewall rule
-  # on 10.42.0.1:8734 went with it.
 
-  # ── /nix on the NVMe pool (#232) ────────────────────────────────────────
-  # Flipped after the runbook in ./nix-on-nvme.nix was walked on the real
-  # hardware: store rsync'd with -aHAX, verified, `nixos-rebuild boot`, and a
-  # SUPERVISED reboot with a console on the HDMI corner. Never flip this
-  # remotely — /nix is a neededForBoot mount and a mistake does not degrade,
-  # it means the house router does not come up.
+  # Changes to these boot-critical mounts need a supervised console.
   myNas.nixOnNvme.enable = true;
   myNas.homeDisk.enable = true;
   myNas.systemOffEmmc.enable = true; # O1 phase 2 (REBOOT-ONLY, see ./system-off-emmc.nix)

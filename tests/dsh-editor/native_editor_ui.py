@@ -19,9 +19,9 @@ import zlib
 
 
 ROOT = Path(__file__).resolve().parents[2]
-KITTY = os.environ.get('KITTY_EDITOR_KITTY', '/nix/store/jvhn8sy84klkfkd4az26m5nkjbma7ni3-kitty-0.48.0/bin/kitty')
+KITTY = os.environ['KITTY_EDITOR_KITTY']
 KITTEN = str(Path(KITTY).with_name('kitten'))
-DOMICILE = os.environ.get('KITTY_EDITOR_DOMICILE', '/nix/store/qvjsa1g98hhwllzhyhflafi9cmh74n4k-domicile/bin/domicile')
+DOMICILE = os.environ['KITTY_EDITOR_DOMICILE']
 HELPER = ROOT / 'home/dot_config/kitty/agency_editor.py'
 
 

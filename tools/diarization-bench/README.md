@@ -8,10 +8,7 @@ Nemotron 3.5 Transcribe and Microsoft VibeVoice-ASR, plus feasible live audio
 through the separate Streaming-7B checkpoint. Post-call diarization quality is
 central. Functional live support and four-speaker quality have separate gates.
 
-The original GPU check time was 2026-12-10 03:50:37 UTC. Tom explicitly allowed
-an earlier check at 02:05 UTC after the SVG progress update. Reference jobs now
-use the existing shared SVG lock on compute. Never interrupt another session
-or change its lock path. CPU preparation continues independently.
+For the original NVIDIA build receipts, precision comparisons and VibeVoice pilot, use the [frozen measurements](https://github.com/mecattaf/dotfiles/tree/0144c9a049e4ad4589074177057d9dc33df202c8/tools/diarization-bench).
 
 ## Common evidence
 
@@ -23,7 +20,7 @@ and identity continuity. These overlapping crops are not independent samples.
 
 The scorer's structural checks and reference self-check validate the metric
 pipeline. Actual retained inference results, their limits, and the packaged
-Gufo qualification are described in [the integration report](../../docs/nemotron-call-transcription.md).
+Gufo qualification are described in [the integration report](https://github.com/mecattaf/dotfiles/blob/2bbdefe4dcedd80ec36b298144d45bfe16af4f4c/docs/nemotron-call-transcription.md).
 The structural self-checks are separate from those measurements.
 
 ## Models and runtimes

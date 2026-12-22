@@ -2,6 +2,11 @@
 
 Run `scheduled schema` on NAS for the installed item format. Inspect [the schema](../pkgs/scheduled/src/lib/schema.mjs), [tick](../pkgs/scheduled/src/lib/tick.mjs) and [units](../home/scheduled.nix) for behavior. Keep skills outside dotfiles.
 
+## Agency
+
+Nix supplies [the NAS core and supervisor](../home/agency.nix). Use `agency list_bundles` and `agency tree` for the running profile. Install plugins with `agency install_bundle` from a checkout or pinned repository. Keep plugin settings and updates outside Nix. The hourly timer hands off due records through `floor.nudge`. A changed core stays running until an attended restart when idle, so the profile CLI can be newer than the running core.
+Factory Floor and [fleet status](../modules/fleet-status.nix) both read `seats --json --no-spend`. Before retiring [seats](../home/dot_local/bin/seats), verify that the Usage plugin supplies complete `seat-capacity/1` rows for both consumers. Missing rows can look like spare capacity.
+
 ## Everyday commands
 
 1. Inspect `scheduled ls` and `scheduled show ID`. Use `<agency>:<item>` when names overlap. Jobs live under `<agency>/.agency/scheduled/<item>.jsonc`. The master agency is `~`.

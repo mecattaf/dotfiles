@@ -15,6 +15,8 @@ One process may hold the control link. While `myAirpods.pods.enable` is true, [p
 
 pods offers its microphone only while a bud is worn and the AirPods have answered its microphone request. Without it F9 still lists the connected AirPods, as `<name> output + <the microphone in use>`: selecting that row moves the output and leaves the microphone alone. When the microphone appears, pods makes it the default once per link and the row reads `<name> input + output`. The battery line needs only the connection.
 
+The separate silent motion test needs exclusive access to the same link. Run it with no other owner. If podsd owns the link, defer the motion test until an attended session.
+
 ## Activate
 
 Build and stage the client per [fleet](fleet.md). After the switch, on the Zenbook:
@@ -47,7 +49,7 @@ Listening modes are set with `pods set noise off|anc|transparency|adaptive`. `po
 
 ## Dictation
 
-Off by default. Enable the NPU first (`hardware.cpu.intel.npu.enable`): without it Voxtype falls back to GPU or CPU and says so only in its log. Then set `myAirpods.dictation.enable = true;` in [the client](../hosts/client/default.nix) and switch. Nothing starts it. Download the model once: `voxtype setup --download --model base.en-int8 --no-post-install`. Then check `voxtype setup npu --status`: it must show the NPU device and "openvino-whisper feature compiled in".
+Off by default. Enable the NPU first (`hardware.cpu.intel.npu.enable`): without it Voxtype falls back to GPU or CPU and says so only in its log. Then set `myAirpods.dictation.enable = true;` in [the client](../hosts/client/default.nix) and switch. Nothing starts it. Only with explicit permission to acquire the model, run `voxtype setup --download --model base.en-int8 --no-post-install`. Then check `voxtype setup npu --status`: it must show the NPU device and "openvino-whisper feature compiled in".
 
 ```sh
 voxtype -v daemon                    # in one terminal; the first start compiles the model for the NPU
@@ -60,7 +62,7 @@ A take is cut at 29 s and the language is pinned to English: on OpenVINO 2026.4 
 
 ## Roll back
 
-Set `myAirpods.pods.enable = false;` in [the client](../hosts/client/default.nix) and switch. That removes podsd, pods, the doctor, Voxtype and its config, and restores podpower and `autoswitch = true`. The switch stops podsd because its unit is gone, so roll back outside a take. Then `systemctl --user restart wireplumber` (a logout does not do it). To keep pods and drop only dictation, set `myAirpods.dictation.enable = false;`. Booting the previous generation does the same without a commit. pods keeps its own state in `~/.local/state/pods/`; the transcript file is gone at logout.
+Set both `myAirpods.dictation.enable = false;` and `myAirpods.pods.enable = false;` in [the client](../hosts/client/default.nix) and switch. That removes podsd, pods, the doctor, Voxtype and its config, and restores podpower and `autoswitch = true`. The switch stops podsd because its unit is gone, so roll back outside a take. Then `systemctl --user restart wireplumber` (a logout does not do it). To keep pods and drop only dictation, set `myAirpods.dictation.enable = false;`. Booting the previous generation does the same without a commit. pods keeps its own state in `~/.local/state/pods/`; the runtime transcript can persist across logout while the user manager lingers.
 
 ## Bump pods
 

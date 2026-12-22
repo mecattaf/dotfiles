@@ -3,6 +3,7 @@
   inputs,
   lib,
   pkgs,
+  lan,
   ...
 }:
 let
@@ -85,7 +86,7 @@ in
         allowedTCPPorts = lib.mkForce [ ];
         interfaces.tailscale0.allowedTCPPorts = [ 22 ];
         extraInputRules = ''
-          ip saddr 10.42.0.0/24 tcp dport 22 accept comment "PS4 attended LAN bootstrap"
+          ip saddr ${lan.subnet} tcp dport 22 accept comment "PS4 attended LAN bootstrap"
         '';
       };
       # psX disables unqualified suspend/hibernate and display power/profile

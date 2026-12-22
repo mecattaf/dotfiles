@@ -5,6 +5,7 @@ Start with [the client](../hosts/client/default.nix), [launcher](../modules/domi
 ## The shell
 
 Domicile owns the session. Imagine ships independently under `~/.local/share/imagine-shell/releases/<rev>`. Inspect the resolved `current` symlink and the loaded shell separately. Build Imagine on Strix. Only during an agreed live test, load the explicit release directory with `domicile load-shell`. Change `current` after that release passes on the desk. Keep the prior directory for rollback. Manganese is the stock fallback. `domicile-recover rescue` changes the session.
+Keep the planned Cordis shell and its plugins independently releasable. Nix owns the desktop launcher. Check compatibility with the NAS core before promoting a shell release.
 
 ## Diagnose input
 

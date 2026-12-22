@@ -4,13 +4,6 @@
   pkgs,
   ...
 }:
-# AirPods on the seat through pods (docs/client-airpods.md). No address is
-# configured: pods takes any paired and bonded AirPods.
-#
-# One process may hold the AirPods control link (L2CAP PSM 0x1001). Here it is
-# podsd: battery, listening modes, ear detection and a microphone that leaves
-# playback on A2DP. podpower opens the same link, so ./airpods.nix installs it
-# only while myAirpods.pods.enable is false.
 let
   cfg = config.myAirpods;
   pods = pkgs.callPackage ../../pkgs/pods { };
@@ -26,11 +19,7 @@ in
       description = "Run podsd as the owner of the AirPods control link. false restores podpower and the automatic call profile (./airpods.nix).";
     };
     dictation = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Install Voxtype with its OpenVINO engine and the config below. Nothing starts it and no key is bound. Off until asked for: turn it on once the NPU is enabled, or Voxtype falls back to GPU or CPU and only its log says so.";
-      };
+      enable = lib.mkEnableOption "manual OpenVINO dictation with Voxtype";
       settings = lib.mkOption {
         inherit (toml) type;
         description = "Voxtype's config.toml. checks.home-profiles holds the opt-in limits.";
@@ -53,9 +42,6 @@ in
         hotkey.enabled = false; # no key is bound here; evdev hotkeys stay off
         osd.enabled = false;
         audio = {
-          # The PipeWire default source. pods makes its own source
-          # (pods_input.<model>, 64 kHz) the default on every link, and the
-          # camera microphone takes over when the AirPods are away.
           device = "default";
           sample_rate = 16000;
           # Whisper on the NPU returns empty text past 30 s on OpenVINO 2026.4.
@@ -92,10 +78,7 @@ in
     }
 
     (lib.mkIf cfg.pods.enable {
-      # No recorder may move the AirPods to the call profile (HFP): playback
-      # would drop to 16 or 24 kHz mono for as long as it records. A start-up
-      # setting; it takes effect when WirePlumber next starts. bluez5.codecs
-      # stays unset: a list there also removes the call codecs.
+      # Keep playback on A2DP while pods provides the microphone.
       services.pipewire.wireplumber.extraConfig."52-airpods" = {
         "wireplumber.settings"."bluetooth.autoswitch-to-headset-profile" = false;
       };
@@ -105,13 +88,7 @@ in
         doctor
       ];
 
-      # Upstream's unit and hardening, as shipped. ExecStart holds the pods
-      # store path, so most nixpkgs bumps change the unit, and a switch
-      # restarts a changed user unit of a running user manager. A restart
-      # during a take can lose the AirPods (superultrainc/pods#127), hence
-      # restartIfChanged: a new build runs from the next login or
-      # `systemctl --user restart podsd`. A switch that removes the unit (the
-      # rollback) still stops it.
+      # Restarting podsd during a take can disconnect the buds (upstream #127).
       systemd.packages = [ pods ];
       systemd.user.services.podsd = {
         wantedBy = [ "graphical-session.target" ];

@@ -1,21 +1,17 @@
-"""home-prune keeps exactly the declared paths of a home and removes the rest.
-
-Run: python3 -m unittest tests/strix-home-prune/test_home_prune.py
-"""
+"""Use the generated boot helper and keep list against a disposable home."""
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[2] / 'hosts/strix-coordinator/home-prune.sh'
-KEEP = ['.ssh', '.local/share/keyrings', '.local/state/home-manager', '.local/state/nix',
-        '.nix-profile', '.bash_history', '.local/share/fish', '.local/share/atuin', '.terminfo']
+SCRIPT, CONFIGURED_ROOT, *KEEP = shlex.split(os.environ['HOME_PRUNE_EXEC'])
 
 
 def run(root, *keep, dry=False):
     env = dict(os.environ, HOME_PRUNE_DRY_RUN='1' if dry else '0')
-    return subprocess.run(['bash', str(SCRIPT), str(root), *keep], env=env,
+    return subprocess.run([SCRIPT, str(root), *keep], env=env,
                           capture_output=True, text=True)
 
 
@@ -29,7 +25,8 @@ class HomePrune(unittest.TestCase):
             '.local/share/keyrings/Default_Keyring.keyring',
             '.local/share/fish/fish_history', '.local/share/atuin/history.db',
             '.local/share/hf/extensions/x', '.local/share/tacit-fonts/a.ttf',
-            '.local/state/home-manager/gcroots/keep', '.local/state/nix/profiles/x',
+            '.local/state/fleet-deploy/marker', '.local/state/home-manager/gcroots/keep',
+            '.local/state/nix/profiles/x',
             '.local/state/call-diarize/venv/bin/python', '.local/state/herdr/x',
             '.bash_history', '.terminfo/x/xterm-kitty',
             'compute/domicile/src/main.rs', '.wt/rawa/README.md', '.cache/nix/eval-cache',
@@ -41,27 +38,35 @@ class HomePrune(unittest.TestCase):
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(f)
         (self.home / '.nix-profile').symlink_to(self.home / '.local/state/nix/profiles/x')
-        # A link named like a kept parent must not be followed into its target.
         outside = Path(self.temp.name) / 'outside'
         (outside / 'share').mkdir(parents=True)
         (outside / 'share/precious').write_text('outside')
-        (self.home / '.local/share-link').symlink_to(outside / 'share')
+        self.outside = outside
 
     def tree(self):
         return sorted(str(p.relative_to(self.home)) for p in self.home.rglob('*')
                       if p.is_file() or p.is_symlink())
 
     def test_keeps_exactly_the_declared_paths(self):
+        self.assertEqual(CONFIGURED_ROOT, '/persist/home/tom')
         result = run(self.home, *KEEP)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.tree(), sorted([
             '.bash_history', '.local/share/atuin/history.db',
             '.local/share/fish/fish_history', '.local/share/keyrings/Default_Keyring.keyring',
-            '.local/state/home-manager/gcroots/keep', '.local/state/nix/profiles/x',
+            '.local/state/fleet-deploy/marker', '.local/state/home-manager/gcroots/keep',
+            '.local/state/nix/profiles/x',
             '.nix-profile', '.ssh/authorized_keys', '.ssh/id_ed25519', '.ssh/known_hosts',
             '.terminfo/x/xterm-kitty',
         ]))
-        self.assertEqual((Path(self.temp.name) / 'outside/share/precious').read_text(), 'outside')
+
+    def test_kept_parent_symlink_cannot_escape_the_fixture(self):
+        (self.home / '.local').rename(self.home / 'old-local')
+        (self.home / '.local').symlink_to(self.outside)
+        result = run(self.home, *KEEP)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.home / '.local').is_symlink())
+        self.assertEqual((self.outside / 'share/precious').read_text(), 'outside')
 
     def test_dry_run_changes_nothing(self):
         before = self.tree()

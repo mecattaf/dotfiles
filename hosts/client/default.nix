@@ -3,84 +3,30 @@
   inputs,
   lib,
   pkgs,
+  lan,
   ...
 }:
-# client — the ASUS Zenbook Duo UX8406MA (Meteor Lake, two 2880x1800 eDP
-# panels, detachable keyboard), Tom's main input device since 2026-09-11.
-#
-# The machine's third life in this house: `zenbook-duo` in this tree from the
-# jul5 flash to 2026-08-30 (removed in 77eac406/22eebdc0), then Marwan's
-# Omarchy laptop in omarchy-fleet for three days, then reclaimed the same
-# afternoon it was ready — "i want to see my omarchy-less asus zenbook ready
-# for action asap now". The return is an IN-PLACE SWITCH onto the fleet's
-# install, not a reflash: the disk layout (./disko.nix), the ssh host key
-# (modules/mesh-registry.nix — reused, never minted), /var/lib/tailscale* and
-# the NetworkManager profiles all stay, and the Omarchy generation stays in
-# the boot menu as the rollback.
-#
-# The physical Domicile seat owns Kitty, Chrome and the dock peripherals.
-# hc terminals and agent sessions run on NAS; builds and inference run on compute.
-# Meta+Return opens a fresh NAS terminal through domicile-apps.
-#
-# WHAT IT IS NOT:
-#   * Credentials and agent sessions stay on the NAS.
-#   * Huion capture/upload is disabled (Tom, 2026-12-03). Its module remains
-#     available for a future deliberate requalification; no trigger or daemon.
-#   * not a server of anything — no wayvnc (no VNC in the fleet since the
-#     2026-09-11 headless flip: home/remote.nix and its Remmina viewer
-#     profile went with the strix's session), no atuin server, no
-#     caddy, no immich or
-#     navidrome relay, no journal upload to the NAS (hosts/nas/journal.nix
-#     admits the twins only), no printing queue (forced off below), no
-#     microVM host, no model tooling.
-#   * not a twin — modules/fleet-hosts.nix and modules/strix.nix are not
-#     imported; the two LAN names it dials are pinned below instead, and the
-#     stock 127.0.0.2 self-mapping stays because nothing here binds by
-#     hostname.
-#   * official tailscale.com membership with its own login, friendly to
-#     roaming: the NAS subnet route and MagicDNS (nas.tail8dd1.ts.net), no
-#     exit node (D-55 "no-exit-client": a NAS outage must not take the
-#     internet on the Freebox; Tom can pick the NAS exit by hand on the go),
-#     with direct LAN access retained. Enrollment and non-expiring node keys
-#     use the admin-console procedure in docs/nas-agent-transport.md.
-#   * not a builder: updates are evaluated and built on the strix and pushed
-#     (Tom, 2026-10-11: "can't that be done on the strix side of things?
-#     since it's a much more powerful device"). From the strix:
-#       deploy github:mecattaf/dotfiles/<rev>#client   (deploy.nodes.client)
-#     A local `sudo nixos-rebuild switch --flake github:mecattaf/dotfiles/main#client`
-#     still works but evaluates and builds here, which ran one core at
-#     101 C and the fan at 3400 rpm on 2026-10-11.
-#
-# The hardware layer below is omarchy-fleet's profiles/zenbook-duo.nix +
-# hosts/zenbook-duo/hardware.nix merged with 77eac406^'s host module; each
-# omission is recorded where it would have gone.
+# Zenbook Duo UX8406MA. The seat opens terminals on the NAS.
 {
-  # Domicile desktop (the seat role enables myDisplay); hardware
-  # stays host-specific.
-
   imports = [
     ../../modules/local-models.nix
     ./hardware.nix
     ./disko.nix
     ./audio.nix # prefer the USB camera microphone over the laptop microphone
-    ./airpods-pods.nix # pods owns the AirPods link; myAirpods.pods.enable = false restores the next line
-    ./airpods.nix # on-demand battery JSON for Imagine, no fixed AirPods address
+    ./airpods.nix
+    ./npu.nix
     ./lid.nix # the lid does nothing to logind; Domicile owns the backlights
     ./strix-reachability.nix
     ./trackpad.nix
     ./huion.nix # retained implementation; myHuion.enable defaults off
     ./wifi-ladder.nix # thomas-6ghz -> thomas-6ghz-direct -> Freebox and back (Tom, 2026-10-25)
     ./home-printing.nix # offer the NAS printer only on NAS-managed thomas-6ghz
-    # No dedicated nixos-hardware module for the UX8406; compose the generics.
-    # common-pc-laptop does NOT enable bolt — modules/common.nix does, fleet-
-    # wide, and this docking host is exactly what that line is for.
     inputs.nixos-hardware.nixosModules.common-cpu-intel
     inputs.nixos-hardware.nixosModules.common-pc-laptop
     inputs.nixos-hardware.nixosModules.common-pc-laptop-ssd
     ../../modules/zenbook-duo-daemon.nix
-    ../../modules/keyring-autounlock.nix # TPM-sealed keyring unlock; greetd autologin types no password
-    ../../modules/domicile.nix
-  ];
+  ]
+  ++ import ../../profiles/seat.nix;
 
   networking.hostName = "client";
   myFleet.roles = [ "seat" ];
@@ -114,9 +60,11 @@
   # ⚠ ensureProfiles never deletes: the hand-delivered thomas-6ghz keyfile in
   # /etc/NetworkManager/system-connections/ survives the switch beside this
   # one until an operator removes it.
-  networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (builtins.pathExists ../../secrets/wifi-lan.age) config.age.secrets.wifi-lan.path;
+  networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (
+    config.age.secrets ? wifi-lan
+  ) config.age.secrets.wifi-lan.path;
   networking.networkmanager.ensureProfiles.profiles.thomas-6ghz =
-    lib.mkIf (builtins.pathExists ../../secrets/wifi-lan.age)
+    lib.mkIf (config.age.secrets ? wifi-lan)
       {
         connection = {
           id = "thomas-6ghz";
@@ -142,7 +90,7 @@
         # Prefer the direct home LAN over accepted Tailscale subnet routes.
         # NetworkManager removes this rule when this Wi-Fi profile goes down,
         # so roaming still uses the NAS subnet route without manual toggles.
-        ipv4.routing-rule1 = "priority 2500 to 10.42.0.0/24 table 254";
+        ipv4.routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
         ipv6.method = "ignore";
       };
   # Same INFO reasoning as the twins: wifi incidents on this fleet were once

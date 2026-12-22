@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  lib,
+  lan,
+  ...
+}:
 # NAS front door for the plain-HTTP `.internal` sites. Caddy remains the
 # media/browser/handwriting front door after private artifact hosting was
 # retired on 2026-11-08; those vhosts are added here and by their host files.
@@ -14,7 +19,7 @@
     enable = true;
     globalConfig = ''
       auto_https disable_redirects
-      default_bind 10.42.0.1 127.0.0.1
+      default_bind ${lan.nas} 127.0.0.1
     '';
   };
 
@@ -30,12 +35,12 @@
     serviceConfig.ExecStartPre = [
       (pkgs.writeShellScript "wait-caddy-lan" ''
         for _ in $(${pkgs.coreutils}/bin/seq 30); do
-          if ${pkgs.iproute2}/bin/ip -4 addr show dev enp1s0 | ${pkgs.gnugrep}/bin/grep -q '10\.42\.0\.1/'; then
+          if ${pkgs.iproute2}/bin/ip -4 addr show dev enp1s0 | ${pkgs.gnugrep}/bin/grep -q '${lib.escapeRegex lan.nas}/'; then
             exit 0
           fi
           ${pkgs.coreutils}/bin/sleep 1
         done
-        echo "NAS LAN address 10.42.0.1 not on enp1s0 after 30 s" >&2
+        echo "NAS LAN address ${lan.nas} not on enp1s0 after 30 s" >&2
         exit 1
       '')
     ];
@@ -62,7 +67,7 @@
   # for internal sites. The tailnet :443 closed with herdr-web-ui (Herdr v1
   # removal); nothing listens there now.
   networking.firewall.extraInputRules = ''
-    iifname "enp1s0" ip saddr 10.42.0.0/24 tcp dport { 80, 443 } accept comment "Caddy front door (LAN)"
+    iifname "enp1s0" ip saddr ${lan.subnet} tcp dport { 80, 443 } accept comment "Caddy front door (LAN)"
   '';
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 80 ];
 }
