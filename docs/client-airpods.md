@@ -25,7 +25,7 @@ systemctl --user start podsd             # later logins start it
 airpods-doctor --no-mic
 ```
 
-The WirePlumber restart is required: the setting is read at start-up and the user manager lingers, so logging out and in does not load it (a reboot does). A later login starts `podsd` by itself. Do not restart `podsd` while it records: the AirPods can drop off the adapter until they are reconnected (superultrainc/pods#127). A later switch must list `podsd.service` under "would NOT restart" in its `dry-activate`.
+The WirePlumber restart is required: the setting is read at start-up and the user manager lingers, so logging out and in does not load it (a reboot does). A later login starts `podsd` by itself. Do not restart `podsd` while it records: the AirPods can drop off the adapter until they are reconnected (superultrainc/pods#127). A later switch that changes the unit prints `NOT restarting the following user units: podsd.service`. `dry-activate` stops before the user units, so check the new system instead: `grep X-RestartIfChanged <toplevel>/etc/systemd/user/podsd.service.d/overrides.conf` must print `X-RestartIfChanged=false`.
 
 ## Verify
 
