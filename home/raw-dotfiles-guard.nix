@@ -53,9 +53,11 @@ let
     if m == null then [ ] else [ (builtins.head m) ];
   commandsOf =
     unit:
-    lib.concatMap (
-      k: map toString (lib.toList ((unit.Service or { }).${k} or [ ]))
-    ) [ "ExecStart" "ExecStartPre" "ExecStartPost" ];
+    lib.concatMap (k: map toString (lib.toList ((unit.Service or { }).${k} or [ ]))) [
+      "ExecStart"
+      "ExecStartPre"
+      "ExecStartPost"
+    ];
   guard = pkgs.callPackage ../pkgs/raw-dotfiles-guard.nix { };
 in
 {
@@ -105,7 +107,7 @@ in
     };
 
     # Before checkLinkTargets as well as writeBoundary: with
-    # home-manager.backupFileExtension set (flake.nix), checkLinkTargets already
+    # home-manager.backupFileExtension set (lib/mk-host.nix), checkLinkTargets already
     # moves colliding files aside, which is a write. An in-store host has no
     # checkout to check: its programs are in the generation itself.
     home.activation.rawDotfilesGuard = lib.mkIf (!cfg.inStore) (
