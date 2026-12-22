@@ -22,5 +22,6 @@ assert suite.users.users.tom.linger;
 pkgs.runCommand "ps4-host-checks" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   export PYTHONDONTWRITEBYTECODE=1
   python3 ${./test_checks.py} ${../../pkgs/ps4-host-check/check.py}
+  python3 ${../ps4-boot}/test_overlay.py
   touch "$out"
 ''
