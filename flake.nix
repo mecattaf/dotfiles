@@ -701,13 +701,15 @@
         # native code finds libstdc++, zlib, the Level Zero loader and OpenCL
         # through LD_LIBRARY_PATH. That path would also reach every other
         # program started from the `npu` shell, hence a second shell.
+        # `uv venv` takes the interpreter from PATH. UV_PYTHON is left unset:
+        # uv applies it to `uv pip` as well, which then targets the store
+        # interpreter instead of the venv and refuses to install.
         npu-wheels = pkgs.mkShell {
           packages = [
             pkgs.python313
             pkgs.uv
           ];
           env = {
-            UV_PYTHON = pkgs.python313.interpreter;
             UV_NO_MANAGED_PYTHON = "1";
             UV_TORCH_BACKEND = "cpu";
           };
