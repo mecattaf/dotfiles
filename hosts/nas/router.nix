@@ -1,4 +1,7 @@
-{ ... }:
+{ lan, ... }:
+let
+  lease = name: mac: "${mac},${name},${lan.${name}},infinite";
+in
 {
   # Clients use .1 for gateway + DNS. The NAS filters and returns internet
   # traffic through the same Ethernet port to BE550 .3, whose WAN is Freebox.
@@ -20,24 +23,16 @@
       bind-dynamic = true;
       dhcp-range = "10.42.0.10,10.42.0.200,255.255.255.0,12h";
       dhcp-option = [
-        "option:router,10.42.0.1"
-        "option:dns-server,10.42.0.1"
+        "option:router,${lan.nas}"
+        "option:dns-server,${lan.nas}"
       ];
       dhcp-authoritative = true;
       dhcp-host = [
-        "9c:bf:0d:00:f6:73,strix-coordinator,10.42.0.2,infinite"
-        # strix-worker is dormant (modules/mesh-registry.nix). This is the
-        # Framework's MAC; the replacement box brings its own.
-        "9c:bf:0d:01:cc:65,strix-worker,10.42.0.5,infinite" # TODO(Tom): verify MAC on arrival
-        "98:03:8e:6b:61:e2,be550,10.42.0.3,infinite"
-        "08:f9:7e:55:f3:96,printer,10.42.0.4,infinite"
-        # The thin client (2026-09-11): the lease it already held on return
-        # day, made permanent so the registry alias and the twins' /etc/hosts
-        # line (modules/fleet-hosts.nix) stay true. Inside the pool on
-        # purpose — a dhcp-host reservation withdraws the address from
-        # dynamic allocation, and moving the box would have meant touching
-        # its profile on the day it came back.
-        "a0:b3:39:06:75:a7,client,10.42.0.16,infinite"
+        (lease "strix-coordinator" "9c:bf:0d:00:f6:73")
+        (lease "strix-worker" "9c:bf:0d:01:cc:65") # Verify the replacement MAC before enrollment.
+        (lease "be550" "98:03:8e:6b:61:e2")
+        (lease "printer" "08:f9:7e:55:f3:96")
+        (lease "client" "a0:b3:39:06:75:a7")
       ];
     };
   };
@@ -55,7 +50,7 @@
     content = ''
       chain postrouting {
         type nat hook postrouting priority srcnat; policy accept;
-        iifname "enp1s0" oifname "enp1s0" ip saddr 10.42.0.0/24 ip daddr != 10.42.0.0/24 counter snat to 10.42.0.1
+        iifname "enp1s0" oifname "enp1s0" ip saddr ${lan.subnet} ip daddr != ${lan.subnet} counter snat to ${lan.nas}
       }
     '';
   };
@@ -68,14 +63,14 @@
       chain prerouting {
         type nat hook prerouting priority dstnat; policy accept;
         iifname != "enp1s0" return
-        ip daddr 10.42.0.1 return
-        ip saddr 10.42.0.0/24 udp dport 53 dnat ip to 10.42.0.1
-        ip saddr 10.42.0.0/24 tcp dport 53 dnat ip to 10.42.0.1
+        ip daddr ${lan.nas} return
+        ip saddr ${lan.subnet} udp dport 53 dnat ip to ${lan.nas}
+        ip saddr ${lan.subnet} tcp dport 53 dnat ip to ${lan.nas}
       }
       chain forward {
         type filter hook forward priority filter; policy accept;
-        iifname "enp1s0" ip saddr 10.42.0.0/24 tcp dport 853 drop
-        iifname "enp1s0" ip saddr 10.42.0.0/24 ip daddr {
+        iifname "enp1s0" ip saddr ${lan.subnet} tcp dport 853 drop
+        iifname "enp1s0" ip saddr ${lan.subnet} ip daddr {
           8.8.8.8, 8.8.4.4,
           1.1.1.1, 1.0.0.1,
           9.9.9.9, 149.112.112.112,

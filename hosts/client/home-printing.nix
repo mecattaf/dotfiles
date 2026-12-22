@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lan, ... }:
 let
   gate = pkgs.writeShellApplication {
     name = "home-printing-gate";
@@ -17,8 +17,8 @@ let
       }
       chain output {
         type filter hook output priority -50; policy accept;
-        ip daddr 10.42.0.1 tcp dport 631 oifname @wifi_interfaces accept
-        ip daddr 10.42.0.1 tcp dport 631 reject with tcp reset
+        ip daddr ${lan.nas} tcp dport 631 oifname @wifi_interfaces accept
+        ip daddr ${lan.nas} tcp dport 631 reject with tcp reset
       }
     }
   '';

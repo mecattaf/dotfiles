@@ -1,4 +1,4 @@
-{ ... }:
+{ lan, ... }:
 {
   # Permanent cupboard installation. Stage with `nixos-rebuild boot`: do not
   # move .2 off the live Wi-Fi interface during an attached agent session.
@@ -15,11 +15,11 @@
     };
     ipv4 = {
       method = "manual";
-      address1 = "10.42.0.2/24";
-      gateway = "10.42.0.3";
+      address1 = "${lan.strix-coordinator}/24";
+      gateway = lan.be550;
       # Internal names come from the NAS; public DNS remains available when
       # the NAS is unavailable. Internet routing goes directly through BE550.
-      dns = "10.42.0.1";
+      dns = lan.nas;
       dns-search = "~internal";
       ignore-auto-dns = true;
       route-metric = 100;
@@ -31,7 +31,7 @@
       # this box went dark on the LAN (measured 2026-10-25, 05:54-06:06).
       # This box now runs --accept-routes=false (modules/fleet-transport.nix);
       # the rule stays as a guard against a hand `tailscale set`.
-      routing-rule1 = "priority 2500 to 10.42.0.0/24 table 254";
+      routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
     };
     ipv6.method = "disabled";
   };

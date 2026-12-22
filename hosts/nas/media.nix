@@ -4,6 +4,7 @@
   lib,
   pkgs,
   unstablePkgs,
+  lan,
   ...
 }:
 let
@@ -74,18 +75,7 @@ in
       database.user = "tom";
       database.name = "tom";
       machine-learning.enable = false;
-      # Keep Smart Search and Face Detection off this appliance and on a Strix
-      # Halo box. That box is the WORKER since 2026-08-21 (#229): it is the same
-      # silicon as the strix and nobody is typing on it, so the ML batches
-      # land where they cost nothing. `worker` resolves through the
-      # networking.hosts pin in ./network.nix (-> 10.42.0.5, the worker's static
-      # LAN identity, guarded by the dhcp-host pin in ./router.nix) — pinned on
-      # THIS host since #277 moved it out of the fleet-wide modules/common.nix,
-      # where it was also answering on the twins and sending them over wifi; the
-      # endpoint itself is hosts/worker/immich-ml.nix, socket activated, waking
-      # on the first request and retiring after 15 idle minutes. It admits only
-      # its LAN interface and has no tailnet door, so the reachable path is this
-      # segment — the same trust boundary the old private link gave it.
+      # Socket-activated on the coordinator. Keep the NAS free of inference jobs.
       environment.IMMICH_MACHINE_LEARNING_URL = lib.mkForce "http://strix-coordinator:3003";
       accelerationDevices = [ "/dev/dri/renderD128" ];
     };
@@ -289,7 +279,7 @@ in
     ];
 
     networking.firewall.extraInputRules = ''
-      iifname "enp1s0" ip saddr 10.42.0.0/24 tcp dport { 2283, 4533, 32400 } accept comment "media port URLs from the LAN"
+      iifname "enp1s0" ip saddr ${lan.subnet} tcp dport { 2283, 4533, 32400 } accept comment "media port URLs from the LAN"
     '';
   };
 }

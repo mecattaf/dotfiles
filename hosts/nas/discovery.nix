@@ -1,4 +1,4 @@
-{ ... }:
+{ lan, ... }:
 # ─── Network-neighborhood discovery: make the NAS show up in Nautilus ───────
 #
 # Tom's ask (2026-08-21, cutover day): "I want the NAS to actually show its
@@ -113,6 +113,6 @@
   # media.nix, attic.nix …).
   networking.firewall.extraInputRules = ''
     iifname "enp1s0" udp dport 5353 accept
-    ip saddr 10.42.0.0/24 tcp dport 445 accept
+    ip saddr ${lan.subnet} tcp dport 445 accept
   '';
 }

@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 let
@@ -10,10 +11,8 @@ let
   # Their databases contain media paths, so preserving /mnt/nas makes the
   # restore a data move rather than an in-database path rewrite.
   storageRoot = "/mnt/nas";
-  # The worker's read-only admission, absent while it is dormant
-  # (modules/mesh-registry.nix): nothing else may borrow 10.42.0.5.
   workerActive = config.myFleet.active "strix-worker";
-  worker = opts: lib.optionalString workerActive " 10.42.0.5(${opts})";
+  worker = opts: lib.optionalString workerActive " ${lan.strix-worker}(${opts})";
 in
 {
   options.myNas.storage = {
@@ -113,82 +112,28 @@ in
       };
     };
 
-    # ── Subvolume layout (the #130 "decide before data lands" decision) ──────
-    # The four data roots are BTRFS SUBVOLUMES, not plain directories, created
-    # by the Day-2 runbook right after mkfs:
-    #
-    #   btrfs subvolume create /mnt/nas/photos     # 0700 tom
-    #   btrfs subvolume create /mnt/nas/music      # 0750 tom
-    #   btrfs subvolume create /mnt/nas/documents  # 0750 tom
-    #   btrfs subvolume create /mnt/nas/videos     # 0750 tom (added Day 2: the
-    #                                              # LaCie's 545 GiB library, now
-    #                                              # served by NAS-local Plex)
-    #   btrfs subvolume create /mnt/nas/services   # 0711 root
-    #   btrfs subvolume create /mnt/nas/.snapshots # 0700 root, NEVER exported
-    #
-    # Why: snapshots are per-subvolume, so future btrbk retention (#130 §2a)
-    # needs these boundaries to exist before the LaCie data arrives — cheap
-    # now, a full re-migration later. .snapshots stays containment-safe with
-    # zero effort: NFSv4 does not cross a subvolume boundary without its own
-    # export entry, and it never gets one.
-    #
-    # NFSv4 exports use EXPLICIT UNIQUE fsids per #131: subvolumes below a
-    # lone fsid=0 export are a known sharp edge (each subvolume has its own
-    # st_dev), so every crossing point is exported deliberately. The
-    # strix is admitted at its pinned LAN lease 10.42.0.2, and
-    # since 2026-09-25 the worker read-only at 10.42.0.5 (storage root and
-    # documents only; the models line lives in models.nix). Before that only
-    # the strix was admitted (the
-    # legacy /30 address was admitted beside it through the 2026-08-20
-    # cutover and left with the tether, #264); other clients reach the relays
-    # over Tailscale and the filesystem itself never leaves that one client.
-    # No hostName bind: nfsd listens on the wildcard. In the /30-cable era,
-    # binding 10.77.0.2 raced address assignment at boot even behind
-    # network-online.target (NM reports online before the static address
-    # exists — hit live on the first two post-cutover reboots: "nfsdctl:
-    # Cannot assign requested address"), and a specific bind would race the
-    # same way today. The nftables rule below (`ip saddr 10.42.0.2 tcp dport
-    # 2049 accept`) is the actual access control.
+    # Give each exported subvolume its own fsid. Never cross into services or backups.
+    # The wildcard listener avoids racing NetworkManager. Scope access in nftables below.
     services.nfs.server = {
       enable = true;
       exports =
         let
-          # The strix's pinned LAN lease (hosts/nas/router.nix
-          # dhcp-host). Nothing else — the export ACL stays exactly as narrow
-          # as the nftables rule below. The legacy /30 client that sat beside
-          # it through the 2026-08-20 cutover was removed with the tether (#264).
-          clients = opts: "10.42.0.2(${opts})";
+          coordinator = opts: "${lan.strix-coordinator}(${opts})";
         in
-        # The NAS now owns operator credentials and migration/recovery packs.
-        # Never export services to either compute host. Its Btrfs subvolume
-        # stays behind the explicit-export boundary, like backups/.snapshots.
-        # Keep the historical coordinator media views read-only and root-
-        # squashed. Documents retain Tom's writes for the existing manual
-        # handwriting backups; those jobs run as tom, not remote root.
-        # The worker (10.42.0.5, hosts/nas/router.nix dhcp-host) is a full
-        # fleet member again (Tom, 2026-09-25: "the worker loan is mine, and a
-        # full part of the nixos fleet"; "nas is where the pdf files are"). It
-        # reads the academic-papers corpus under documents/ for the
-        # academic-drain lanes (mecattaf/academic-drain, all on the worker),
-        # READ-ONLY and root-squashed. The storage root is its NFSv4
-        # pseudo-root (fsid=0 for this client), so `nas:/documents` and
-        # `nas:/models` both resolve; models.nix carries the models line for
-        # the same client (fsid=6, no longer fsid=0). Every other subvolume
-        # stays invisible to it: no entry, no crossing (#131).
         ''
-          ${storageRoot} ${clients "ro,sync,fsid=0,no_subtree_check,root_squash"}${worker "ro,sync,fsid=0,no_subtree_check,root_squash"}
-          ${storageRoot}/photos ${clients "ro,sync,fsid=1,no_subtree_check,root_squash"}
-          ${storageRoot}/music ${clients "ro,sync,fsid=2,no_subtree_check,root_squash"}
-          ${storageRoot}/documents ${clients "rw,sync,fsid=3,no_subtree_check,root_squash"}${worker "ro,sync,fsid=3,no_subtree_check,root_squash"}
-          ${storageRoot}/videos ${clients "ro,sync,fsid=5,no_subtree_check,root_squash"}
+          ${storageRoot} ${coordinator "ro,sync,fsid=0,no_subtree_check,root_squash"}${worker "ro,sync,fsid=0,no_subtree_check,root_squash"}
+          ${storageRoot}/photos ${coordinator "ro,sync,fsid=1,no_subtree_check,root_squash"}
+          ${storageRoot}/music ${coordinator "ro,sync,fsid=2,no_subtree_check,root_squash"}
+          ${storageRoot}/documents ${coordinator "rw,sync,fsid=3,no_subtree_check,root_squash"}${worker "ro,sync,fsid=3,no_subtree_check,root_squash"}
+          ${storageRoot}/videos ${coordinator "ro,sync,fsid=5,no_subtree_check,root_squash"}
         '';
     };
     networking.firewall.extraInputRules =
       lib.optionalString workerActive ''
-        ip saddr 10.42.0.5 tcp dport 2049 accept comment "NFSv4 from strix-worker"
+        ip saddr ${lan.strix-worker} tcp dport 2049 accept comment "NFSv4 from strix-worker"
       ''
       + ''
-        ip saddr 10.42.0.2 tcp dport 2049 accept comment "NFSv4 from strix (LAN; /30 retired 2026-08-21)"
+        ip saddr ${lan.strix-coordinator} tcp dport 2049 accept comment "NFSv4 from strix (LAN; /30 retired 2026-08-21)"
       '';
 
     # With the wildcard bind the address race is gone, but nfsd must still not

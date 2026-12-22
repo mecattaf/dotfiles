@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  lan,
   ...
 }:
 let
@@ -46,7 +47,7 @@ let
   ++ (
     if router then
       [
-        "--advertise-routes=10.42.0.0/24"
+        "--advertise-routes=${lan.subnet}"
         "--advertise-exit-node"
         "--accept-routes=false"
       ]
@@ -66,7 +67,7 @@ let
         exitNode
         exitNodeClients
         ;
-      subnet = "10.42.0.0/24";
+      inherit (lan) subnet;
     }
   );
 in

@@ -1,12 +1,11 @@
 { lib, ... }:
 let
   registry = import ../modules/mesh-registry.nix;
-  targets = lib.mapAttrs (name: _: name) (lib.filterAttrs (_: h: h.hostKey != "") registry) // {
-    strix = "strix-coordinator";
-  };
+  targets = lib.concatMapAttrs (name: h: lib.genAttrs h.names (_: name)) (
+    lib.filterAttrs (_: h: h.hostKey != "") registry
+  );
   macs = import ../modules/managed-macs.nix;
 in
-assert builtins.all (name: builtins.hasAttr name registry) (builtins.attrValues targets);
 {
   programs.ssh = {
     enable = true;
