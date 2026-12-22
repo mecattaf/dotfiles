@@ -536,14 +536,14 @@
             scheduled
             ;
 
-          podpower = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/podpower { };
-          # What hosts/client/airpods-pods.nix installs, called the same way.
+          # What hosts/client/airpods-pods.nix installs, called like podpower below.
           # `pods` here is superultrainc's AirPods daemon, not nixpkgs' `pods`.
           pods = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/pods { };
           voxtype-openvino = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/voxtype-openvino { };
           airpods-doctor = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/airpods-doctor {
             inherit (self.packages.${system}) pods;
           };
+          podpower = self.nixosConfigurations.client.pkgs.callPackage ./pkgs/podpower { };
 
           # Explicit accelerator escape hatches. The host module installs the
           # operational subset safely; these aliases also make every requested
