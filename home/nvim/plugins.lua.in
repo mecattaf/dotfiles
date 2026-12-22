@@ -267,6 +267,13 @@ require("lazy").setup({
         end,
         extension = "png",
         prompt_for_file_name = true,
+        formats = { "jpeg", "jpg", "png", "gif", "webp" },
+        -- img-clip takes every short normal-mode paste for a drop; quiet stops
+        -- its "Content is not an image." warning on plain text.
+        drag_and_drop = {
+          copy_images = true,
+          verbose = false,
+        },
       },
       filetypes = {
         markdown = {
