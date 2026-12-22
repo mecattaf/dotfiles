@@ -51,6 +51,18 @@
         touch "$out"
       '';
 
+  kitty-scrollback-title =
+    let
+      client = self.nixosConfigurations.client.pkgs;
+    in
+    pkgs.runCommand "kitty-scrollback-title" { } ''
+      export HOME=$TMPDIR
+      ${client.kitty}/bin/kitty +launch ${../tests/kitty-scrollback/title.py} \
+        ${client.vimPlugins.kitty-scrollback-nvim}/python/kitty_scrollback_nvim.py \
+        ${client.neovim-unwrapped}/bin/nvim
+      touch "$out"
+    '';
+
   domicile-greetd-guard =
     let
       words = lib.splitString " " self.nixosConfigurations.client.config.services.greetd.settings.initial_session.command;

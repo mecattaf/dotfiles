@@ -28,6 +28,16 @@
       go = inputs.nixpkgs-fresh.legacyPackages.${system}.go_1_26;
       shaderSlang = inputs.nixpkgs-fresh.legacyPackages.${system}.shader-slang;
     };
+    # kitty-scrollback.nvim 9.3.1 runs a `]]` in the window title as Lua on the
+    # seat, and an hc window's title is set by NAS programs. Upstream fix, open
+    # as mikesmithgh/kitty-scrollback.nvim#378 (0ad084fc); drop it once released.
+    vimPlugins = prev.vimPlugins.extend (
+      _: vprev: {
+        kitty-scrollback-nvim = vprev.kitty-scrollback-nvim.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ../pkgs/kitty-scrollback-nvim-title.patch ];
+        });
+      }
+    );
     sfmono-liga = final.callPackage ../pkgs/sfmono-liga.nix { };
     sf-pro = final.callPackage ../pkgs/sf-pro.nix { };
     anthropic-mono-nerd = final.callPackage ../pkgs/anthropic-mono-nerd.nix { };
