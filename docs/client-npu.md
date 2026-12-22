@@ -14,14 +14,14 @@ nixpkgs has no `nncf` or `optimum-intel`. For those, enter `#npu-wheels` (uv, Py
 
 ## Verify
 
-Run `npu-check`; `-v` adds every NPU property. It prints one PASS or FAIL per layer: kernel driver, firmware, device node, Level Zero discovery, OpenVINO's device list, NPU properties, then [one small static model](../pkgs/npu-check/check.py) on CPU, GPU and NPU. The NPU run must raise `npu_busy_time_us`. Fix the first FAIL. Exit 1 means an NPU layer failed, exit 2 only a CPU or GPU baseline. Run it outside `runtime-test`, which hides `/dev/accel`. `npu-umd-test` exercises the driver without OpenVINO; without `--config` its `Umd.ConfigurationCheck` is expected to fail.
+Run `npu-check`; `-v` adds every NPU property. It prints one PASS or FAIL per layer: kernel driver, firmware, device node, Level Zero discovery, OpenVINO's device list, NPU properties, then [one small static model](../pkgs/npu-check/check.py) on CPU, GPU and NPU. The NPU run must raise `npu_busy_time_us`. That counter is device-wide, so run the check while nothing else uses the NPU: another job raises it too. Fix the first FAIL. Exit 1 means an NPU layer failed, exit 2 only a CPU or GPU baseline. Run it outside `runtime-test`, which hides `/dev/accel`. `npu-umd-test` exercises the driver without OpenVINO; without `--config` its `Umd.ConfigurationCheck` is expected to fail.
 
 ## Limits
 
 - Static shapes only. On this NPU the driver's compiler builds the model, and dynamic shapes need NPU 4000 or later. Reshape before `compile_model`.
 - The firmware must be as new as the compiler. `MAPPED_INFERENCE_VERSION is NOT compatible` in the driver's output means it is older. The July generation loaded build 20260505. linux-firmware 20261124 carries 20261028, the build Intel verified with this compiler, and the host file ranks it above the driver's own 20260820 copy. The running kernel read its firmware when the driver loaded, so the newer build needs a boot: follow [fleet](fleet.md) step 5.
-- nixpkgs pairs driver 1.38.0 with the compiler Intel released for 1.39.1, and Intel verified neither on Linux 7.3 or 7.4. As of 2026-12-22 nothing here has run on the NPU, and `#npu-wheels` has not been entered at all.
-- The driver caches compiled models under `~/.cache/ze_intel_npu_cache`, up to 4 GiB. `ZE_INTEL_NPU_CACHE_SIZE=0` disables it; the OpenVINO property `NPU_BYPASS_UMD_CACHE` skips it for one model.
+- nixpkgs pairs driver 1.38.0 with the compiler Intel released for 1.39.1, and Intel verified neither on Linux 7.3 or 7.4. On 2026-12-22 `npu-check` passed every layer on the laptop from the staged `#npu` shell, before activation, on Linux 7.3.4 with firmware 20260505: its small model compiled in 0.13 s and ran on the NPU at a 0.80 ms median. This change ran nothing larger, and nothing on Linux 7.4 or firmware 20261028. `#npu-wheels` ran only on the coordinator: the install above completes there and nncf, optimum-intel, PyTorch and OpenVINO import on its CPU. Its wheels have not met the laptop's GPU or NPU.
+- The driver caches compiled models under `~/.cache/ze_intel_npu_cache`, up to 4 GiB. `ZE_INTEL_NPU_CACHE_SIZE=0` disables it; the OpenVINO property `NPU_BYPASS_UMD_CACHING` skips it for one model.
 
 ## Out of scope
 
