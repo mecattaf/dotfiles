@@ -28,9 +28,8 @@ in
     dictation = {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = cfg.pods.enable;
-        defaultText = lib.literalExpression "config.myAirpods.pods.enable";
-        description = "Install Voxtype with its OpenVINO engine and the config below. Nothing starts it and no key is bound.";
+        default = false;
+        description = "Install Voxtype with its OpenVINO engine and the config below. Nothing starts it and no key is bound. Off until asked for: turn it on once the NPU is enabled, or Voxtype falls back to GPU or CPU and only its log says so.";
       };
       settings = lib.mkOption {
         inherit (toml) type;
@@ -106,12 +105,18 @@ in
         doctor
       ];
 
-      # Upstream's unit and hardening, as shipped. A system-level user unit on
-      # purpose: a switch does not restart it, and a restart during a take can
-      # lose the AirPods (superultrainc/pods#127). A new build runs from the
-      # next login or `systemctl --user restart podsd`.
+      # Upstream's unit and hardening, as shipped. ExecStart holds the pods
+      # store path, so most nixpkgs bumps change the unit, and a switch
+      # restarts a changed user unit of a running user manager. A restart
+      # during a take can lose the AirPods (superultrainc/pods#127), hence
+      # restartIfChanged: a new build runs from the next login or
+      # `systemctl --user restart podsd`. A switch that removes the unit (the
+      # rollback) still stops it.
       systemd.packages = [ pods ];
-      systemd.user.services.podsd.wantedBy = [ "graphical-session.target" ];
+      systemd.user.services.podsd = {
+        wantedBy = [ "graphical-session.target" ];
+        restartIfChanged = false;
+      };
     })
 
     (lib.mkIf cfg.dictation.enable {

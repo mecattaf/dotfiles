@@ -1,6 +1,8 @@
 # airpods-doctor: read-only checks of the AirPods stack on the seat.
-# One PASS or FAIL line per step, with the evidence. It changes no setting,
-# sends no command to the AirPods and connects nothing. Addresses are masked.
+# One PASS or FAIL line per step, with the evidence. It changes no setting
+# and connects nothing. Its one effect on the AirPods: the microphone step
+# records from pods' source, so podsd starts the AirPods microphone for the
+# take and keeps it on for about a minute after. Addresses are masked.
 
 usage() {
   cat <<'USAGE'
@@ -10,6 +12,7 @@ Usage: airpods-doctor [--no-mic] [--hands]
              battery, noise mode, ear detection, stem device, microphone.
              The microphone step records 5 s from the AirPods to a temporary
              file, prints the level and deletes the file. Speak during it.
+             It does not record while the autoswitch step fails.
   --no-mic   skip the recording.
   --hands    also wait 20 s each for you to take a bud out and to long-press
              a stem, and report what pods saw.
@@ -120,11 +123,15 @@ else
 fi
 
 # ── 4. autoswitch: no recorder may move the AirPods to the call profile ──────
+# A start-up setting: WirePlumber reads it when it starts, and with lingering
+# it outlives a logout.
 autoswitch=$(wpctl settings bluetooth.autoswitch-to-headset-profile 2>&1 | tr '\n' ' ' || true)
 if grep -q 'Value: false' <<<"$autoswitch"; then
+  autoswitch_off=1
   pass autoswitch "bluetooth.autoswitch-to-headset-profile: $autoswitch"
 else
-  fail autoswitch "bluetooth.autoswitch-to-headset-profile is not false: $autoswitch"
+  autoswitch_off=0
+  fail autoswitch "bluetooth.autoswitch-to-headset-profile is not false: ${autoswitch}(systemctl --user restart wireplumber loads the new value; a logout does not)"
 fi
 
 # ── 5. pods: the AAP handshake, read through the daemon ──────────────────────
@@ -229,8 +236,11 @@ fi
 
 if [ "$mic" = 0 ]; then
   skip microphone "--no-mic"
+elif [ "$autoswitch_off" = 0 ]; then
+  # With autoswitch on, a take might move the card to the call profile.
+  fail microphone "not run: autoswitch is on (see the autoswitch step)"
 elif [ -z "$source" ]; then
-  fail microphone "not run: pods offers no source (mic state: $(state '.mic // "?"'), setting: $(state '.microphone // "?"'))"
+  fail microphone "not run: pods offers no source (mic state: $(state '.mic // "?"'), setting: $(state '.microphone // "?"'); pods offers it only while a bud is worn)"
 else
   tmp=$(mktemp --tmpdir="${XDG_RUNTIME_DIR:-/tmp}" airpods-doctor.XXXXXX.wav)
   echo "Recording 5 s from $source. Speak now..." >&2

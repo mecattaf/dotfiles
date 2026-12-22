@@ -46,7 +46,7 @@ def battery_readings():
     readings = []
     routes = [r for r in audio_routes() if r["id"].startswith("airpods:") and r.get("connected")][:4]
     for route in routes:
-        entry = {"id": route["id"], "label": route["label"].removesuffix(" input + output")}
+        entry = {"id": route["id"], "label": route.get("name") or route["label"].removesuffix(" input + output")}
         try:
             try:
                 if len(routes) != 1:

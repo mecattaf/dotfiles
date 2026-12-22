@@ -10,7 +10,7 @@ Domicile owns the session. Imagine ships independently under `~/.local/share/ima
 
 Use `domicile status --json` and the journal first. Never blank, suspend or reload a working desktop to reproduce a fault. Isolate synthetic tests on the target. For a supervised Shift+F10 / F10 trial time screen return, pointer movement, first unassisted letter and first click separately. Compare the same engine with both shells. A headless test cannot establish physical wake latency. Check `domicile-config`.
 
-Speech input is opt-in and manual: [AirPods and dictation](client-airpods.md) installs it and starts nothing. Keep wake listeners, hotkeys and the draft [pods-linux service](../home/pods-linux.nix) off. Preserve the distinction between local clipboard history and any NAS copy. For appearance, inspect `theme list`, [rendered fragments](../home/theme.nix) and the [switch command](../home/dot_local/bin/theme). The symlink change needs the application reload hooks.
+Speech input is off by default, opt-in and manual: [AirPods and dictation](client-airpods.md) installs it only when `myAirpods.dictation.enable` is set, and starts nothing. Keep wake listeners, hotkeys and the draft [pods-linux service](../home/pods-linux.nix) off. Preserve the distinction between local clipboard history and any NAS copy. For appearance, inspect `theme list`, [rendered fragments](../home/theme.nix) and the [switch command](../home/dot_local/bin/theme). The symlink change needs the application reload hooks.
 
 ## Reproduce on Strix
 

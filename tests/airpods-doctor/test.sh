@@ -83,16 +83,27 @@ expect '^FAIL  battery '
 expect '^FAIL  noise '
 expect '^FAIL  ear '
 expect "^FAIL  mic-default +pods source 'none', default source 'alsa_input.usb-Camera'"
-expect '^FAIL  microphone +not run: pods offers no source \(mic state: idle, setting: auto\)$'
+expect '^FAIL  microphone +not run: pods offers no source \(mic state: idle, setting: auto; pods offers it only while a bud is worn\)$'
 [ ! -e "$DOCTOR_CASE/pw-record-args" ]
 read_only
 
-# Today's setup: autoswitch on, the card in the call profile, a silent take.
-new_case headset connected headset linked true pods_input.a2618 0
+# Today's setup: autoswitch on, the card in the call profile. No take: with
+# autoswitch on, a recorder might move the card to the call profile.
+new_case headset connected headset linked true pods_input.a2618 8000
 run
 exit_is 1
 expect '^FAIL  codec .*profile=headset-head-unit codec=msbc'
-expect '^FAIL  autoswitch .*Value: true'
+expect '^FAIL  autoswitch .*Value: true .*restart wireplumber'
+expect '^FAIL  microphone +not run: autoswitch is on '
+[ ! -e "$DOCTOR_CASE/pw-record-args" ]
+read_only
+
+# Autoswitch off but the card still in the call profile: a silent take.
+new_case silent connected headset linked false pods_input.a2618 0
+run
+exit_is 1
+expect '^FAIL  codec .*profile=headset-head-unit codec=msbc'
+expect '^PASS  autoswitch '
 expect '^FAIL  microphone +16000 Hz, 5\.0 s, peak silent, rms silent; '
 read_only
 

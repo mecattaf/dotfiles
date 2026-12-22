@@ -35,6 +35,24 @@ def graph():
                 {"key": "default.audio.source", "value": {"name": "bluez_input.AA:BB:CC:11:22:33"}}]}]
 
 
+def on_a2dp(default_source="alsa_input.usb-iContact_Camera_Pro_NEW_SERIAL"):
+    """AirPods held on A2DP (pods owns them): no bluez_input node, another default source."""
+    current = [n for n in graph() if n.get("id") != 92]
+    current[-1]["metadata"][1]["value"]["name"] = default_source
+    return current
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
 class Routes(unittest.TestCase):
     def test_camera_is_used_for_laptop_mode_and_airpods_use_their_own_mic(self):
         choices = route["discover"](graph())
@@ -58,15 +76,40 @@ class Routes(unittest.TestCase):
 
     def test_airpods_kept_on_a2dp_by_pods_use_the_pods_microphone(self):
         # No call profile, so no bluez_input node: pods publishes the microphone.
-        on_a2dp = [n for n in graph() if n.get("id") != 92]
-        self.assertEqual([entry["id"] for entry in route["discover"](on_a2dp)], ["internal"])
-        choices = route["discover"](on_a2dp + [node(93, "Audio/Source", "pods_input.a2618")])
+        choices = route["discover"](on_a2dp() + [node(93, "Audio/Source", "pods_input.a2618")])
         self.assertEqual([entry["source"] for entry in choices], [4, 93])
         self.assertEqual(choices[1]["id"], "airpods:AA:BB:CC:11:22:33")
         self.assertEqual(choices[1]["sourceName"], "pods_input.a2618")
+        self.assertEqual(choices[1]["label"], "Tom's earbuds input + output")
         # A card that has its own source keeps it.
         both = route["discover"](graph() + [node(93, "Audio/Source", "pods_input.a2618")])
         self.assertEqual([entry["source"] for entry in both], [4, 92])
+
+    def test_connected_airpods_without_a_microphone_keep_an_output_route(self):
+        # pods publishes its node only while a bud is worn and the AirPods answer
+        # its microphone request. Until then the output is still a choice.
+        choices = route["discover"](on_a2dp())
+        self.assertEqual([entry["id"] for entry in choices], ["internal", "airpods:AA:BB:CC:11:22:33"])
+        entry = choices[1]
+        self.assertEqual(entry["label"], "Tom's earbuds output + USB camera mic")
+        self.assertEqual(entry["detail"], "Connected · AAC · AirPods microphone not present")
+        self.assertEqual((entry["sink"], entry["connected"], entry["selected"]), (91, True, True))
+        self.assertNotIn("source", entry)
+        self.assertFalse(choices[0]["selected"])
+        laptop = route["discover"](on_a2dp("alsa_input.pci-test.HiFi__Mic1__source"))[1]
+        self.assertEqual(laptop["label"], "Tom's earbuds output + laptop mic")
+
+    def test_output_route_needs_a_microphone_in_use(self):
+        # The default source names a node that is gone: nothing to pair the output with.
+        choices = route["discover"](on_a2dp("bluez_input.AA:BB:CC:11:22:33"))
+        self.assertEqual([entry["id"] for entry in choices], ["internal"])
+
+    def test_output_route_moves_the_output_and_leaves_the_microphone(self):
+        calls = []
+        with patch.dict(route["select"].__globals__, run=lambda *args: calls.append(args)):
+            label = route["select"](route["discover"](on_a2dp())[1])
+        self.assertEqual(calls, [("wpctl", "set-mute", "91", "0"), ("wpctl", "set-default", "91")])
+        self.assertEqual(label, "Tom's earbuds output + USB camera mic")
 
     def test_paired_airpods_remain_available_for_reconnection(self):
         current = [n for n in graph() if n.get("id") != 91]
@@ -135,6 +178,37 @@ class Routes(unittest.TestCase):
         self.assertFalse(any("connect" in args for args in calls))
         self.assertIn(("wpctl", "set-default", "91"), calls)
         self.assertIn(("wpctl", "set-default", "92"), calls)
+
+    def reconnect(self, graphs):
+        """Select the disconnected pair; each pw-dump answers with the next graph, the last one repeating."""
+        calls, clock, pending = [], FakeClock(), list(graphs)
+        def run(*args, **kwargs):
+            calls.append(args)
+            if args[0] == "bluetoothctl": return "Connected: yes"
+            if args[0] == "pw-dump": return json.dumps(pending.pop(0) if len(pending) > 1 else pending[0])
+            return ""
+        with patch.dict(route["select"].__globals__, run=run, time=clock):
+            label = route["select"]({"id": "airpods:AA:BB:CC:11:22:33", "connected": False})
+        return label, calls, clock.now
+
+    def test_reconnect_without_an_airpods_microphone_moves_the_output_after_a_short_wait(self):
+        label, calls, waited = self.reconnect([on_a2dp()])
+        self.assertEqual(label, "Tom's earbuds output + USB camera mic")
+        self.assertEqual([call for call in calls if call[0] == "wpctl"],
+                         [("wpctl", "set-mute", "91", "0"), ("wpctl", "set-default", "91")])
+        self.assertAlmostEqual(waited, 2.0, delta=0.3)
+
+    def test_reconnect_waits_for_a_microphone_that_follows_the_output(self):
+        # With the call profile allowed, bluez_input can appear just after the sink.
+        label, calls, waited = self.reconnect([on_a2dp(), on_a2dp(), graph()])
+        self.assertEqual(label, "Tom's earbuds input + output")
+        self.assertIn(("wpctl", "set-default", "92"), calls)
+        self.assertLess(waited, 1.0)
+
+    def test_reconnect_without_any_audio_node_reports_and_changes_nothing(self):
+        gone = [n for n in graph() if n.get("id") not in (91, 92)]
+        with self.assertRaisesRegex(ValueError, "not ready"):
+            self.reconnect([gone])
 
     def test_failed_bluetooth_connection_never_changes_audio_defaults(self):
         calls = []
@@ -210,6 +284,15 @@ class Battery(unittest.TestCase):
         self.assertEqual(readings[0]["detail"], "Left 85% · Right 84% charging · Case not reported")
         self.assertEqual(readings[0]["source"], "device")
         self.assertEqual([call[:2] for call in calls], [("audio-route", "list"), ("pods", "status")])
+
+    def test_battery_does_not_wait_for_the_airpods_microphone(self):
+        # Connected and not worn: no pods microphone node, but pods has the levels.
+        readings, calls = self.pods_readings({"connected": True,
+            "left": {"available": True, "charging": True, "level": 100},
+            "right": {"available": True, "charging": True, "level": 100},
+            "case": {"available": True, "charging": False, "level": 62}}, route["discover"](on_a2dp()))
+        self.assertEqual(readings[0]["label"], "Tom's earbuds")
+        self.assertEqual(readings[0]["detail"], "Left 100% charging · Right 100% charging · Case 62%")
 
     def test_pods_without_a_link_reports_no_percentages(self):
         readings, calls = self.pods_readings({"connected": False,

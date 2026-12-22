@@ -1,2 +1,7 @@
 #!/usr/bin/env bash
+# One read only: the doctor must never start, stop or restart a unit.
+if [ "$*" != "--user is-active podsd.service" ]; then
+  echo "the doctor called systemctl $*" >>"$DOCTOR_CASE/forbidden"
+  exit 1
+fi
 cat "$DOCTOR_CASE/unit"

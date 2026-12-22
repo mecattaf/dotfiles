@@ -1495,8 +1495,9 @@
               builtins.attrValues clientHome.home.activation
             ));
           # Speech input on the client is opt-in (Tom, 2026-12-21, for the
-          # AirPods work; speech-wake and Parakeet were removed 2026-09-30).
-          # hosts/client/airpods-pods.nix may install the OpenVINO Voxtype and
+          # AirPods work; speech-wake and Parakeet were removed 2026-09-30):
+          # off until myAirpods.dictation.enable is set. Then
+          # hosts/client/airpods-pods.nix installs the OpenVINO Voxtype and
           # its config. Nothing starts it: no unit, no evdev hotkey and no
           # Domicile binding. Whisper runs on the NPU with a pinned language,
           # under 30 s a take, and the text goes to a file in the runtime
@@ -1527,7 +1528,9 @@
             ./modules/domicile-session/stock.tsx
             ./modules/domicile-session/rescue.tsx
           ];
-          # One owner of the AirPods control link: podsd or podpower.
+          # One owner of the AirPods control link: podsd or podpower. A switch
+          # must not restart podsd: a restart during a take can lose the
+          # AirPods (superultrainc/pods#127).
           assert
             let
               client = cfgOf "client";
@@ -1537,6 +1540,7 @@
               has "pods"
               && !(has "podpower")
               && client.systemd.user.services.podsd.wantedBy == [ "graphical-session.target" ]
+              && !client.systemd.user.services.podsd.restartIfChanged
               &&
                 client.services.pipewire.wireplumber.extraConfig."52-airpods"."wireplumber.settings"."bluetooth.autoswitch-to-headset-profile"
                 == false
