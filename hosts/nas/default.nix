@@ -10,6 +10,7 @@
     ./unstable-pkgs.nix
     ./kernel.nix
     ./hardware.nix
+    ./front-panel-leds.nix
     ./disko.nix
   ]
   ++ import ../../profiles/router.nix
