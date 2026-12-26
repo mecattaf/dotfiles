@@ -124,15 +124,28 @@ in
 
     services.llama-swap = {
       enable = true;
-      package = pkgs.llama-swap.override { withUI = false; };
+      package = import ../pkgs/llama-swap.nix {
+        inherit lib;
+        llama-swap = pkgs.llama-swap.override { withUI = false; };
+      };
       listenAddress = cfg.host;
       inherit (cfg) port;
       openFirewall = false;
+      # `llama-swap -validate` needs store.path's directory to be writable,
+      # which no build sandbox is. system.checks below keeps the validation.
+      validateConfigFile = false;
       settings = {
         healthCheckTimeout = 1200;
         logLevel = "info";
         logTimeFormat = "rfc3339";
         logToStdout = "both";
+        # One row per metered request: model, status, duration and token
+        # counts, read through /api/metrics/*. Prompt and response bodies stay
+        # out (captureBuffer = 0). Without a path the store lives in memory,
+        # keeps 1000 rows and is lost at every restart; the file is never
+        # pruned. StateDirectory in gufo-units.nix makes it writable, and
+        # DynamicUser keeps it under /var/lib/private.
+        store.path = "/var/lib/llama-swap/activity.sqlite";
         captureBuffer = 0;
         performance.disabled = true;
         startPort = cfg.demand.startPort;
@@ -141,6 +154,24 @@ in
         # backend at a time, including across text, speech and image routes.
       };
     };
+
+    # The module's own validation, run on a copy whose store sits in the
+    # build directory.
+    system.checks = [
+      (pkgs.runCommandLocal "llama-swap-config-validated"
+        {
+          nativeBuildInputs = [ config.services.llama-swap.package ];
+          configFile = (pkgs.formats.yaml { }).generate "llama-swap-config.yaml" (
+            lib.recursiveUpdate config.services.llama-swap.settings { store.path = "@store@"; }
+          );
+        }
+        ''
+          substitute "$configFile" config.yaml --replace-fail @store@ "$PWD/activity.sqlite"
+          llama-swap -validate -config config.yaml
+          touch "$out"
+        ''
+      )
+    ];
 
     systemd.services = import ./gufo-units.nix {
       inherit
