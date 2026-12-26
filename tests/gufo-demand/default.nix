@@ -132,9 +132,9 @@ assert builtins.all (model: usesFleetGufo (model.serve.gufoPackage or fleetGufo)
 );
 # Nemotron has its own launcher. Account for it and reject untested routes.
 assert usesFleetGufo production.services.gufo-nemotron-speech.package;
-assert builtins.attrNames production.services.llama-swap.settings.models == builtins.attrNames (
-  productionModels // { ${speechModel} = { }; }
-);
+assert
+  builtins.attrNames production.services.llama-swap.settings.models
+  == builtins.attrNames (productionModels // { ${speechModel} = { }; });
 # Models outside Tom's 2026-11-25 keep set have no route and no loan: no 27B
 # alternate or ARA route, no abliterated SuperROC route, no Hy-Memory route.
 assert builtins.all (id: !(models ? ${id})) [
@@ -279,9 +279,9 @@ assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
 assert production.services.gufo-nemotron-speech.enable;
 assert production.services.gufo-nemotron-speech.useForCalls;
-# v280 releases multipart files while restoring the buffered request body.
-# Exercise that exact stock proxy in the lifecycle tests below.
-assert productionProxy.version == "280";
+# Since v280 the proxy releases multipart files while restoring the buffered
+# request body. Exercise the deployed proxy in the lifecycle tests below.
+assert productionProxy.version == "286";
 assert productionProxy.drvPath == proxy.package.drvPath;
 assert speech.services.llama-swap.package.drvPath == productionProxy.drvPath;
 assert worker.services.llama-swap.package.drvPath == productionProxy.drvPath;

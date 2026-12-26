@@ -124,7 +124,10 @@ in
 
     services.llama-swap = {
       enable = true;
-      package = pkgs.llama-swap.override { withUI = false; };
+      package = import ../pkgs/llama-swap.nix {
+        inherit lib;
+        llama-swap = pkgs.llama-swap.override { withUI = false; };
+      };
       listenAddress = cfg.host;
       inherit (cfg) port;
       openFirewall = false;
