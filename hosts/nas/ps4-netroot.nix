@@ -21,7 +21,7 @@
 let
   interface = "enp1s0";
   inherit (lan) nas ps4Linux;
-  rootPath = "/var/lib/ps4-roots/cuh1003a-20261204";
+  inherit (import ../../lib/ps4-netroot.nix) rootPath;
 
   # The page that loads GoldHEN from the PS4 browser at every relaunch.
   # Pinned to the revision used for the first successful boot; served as

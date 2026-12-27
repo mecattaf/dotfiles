@@ -141,6 +141,10 @@ in
   ps4-boot-files = self.nixosConfigurations.ps4-dummy.config.system.build.ps4BootFiles;
   ps4-installer = pkgs.callPackage ./ps4-installer { };
   ps4-host-check = pkgs.callPackage ./ps4-host-check { };
+  ps4-remote = self.nixosConfigurations.nas.pkgs.callPackage ./ps4-remote { };
+  ps4-chiaki = self.nixosConfigurations.nas.pkgs.callPackage ./ps4-remote/chiaki.nix {
+    inherit (self.packages.${system}) ps4-remote;
+  };
   ps4-memory-probe = pkgs.callPackage ./ps4-memory-probe { };
   ps4-dummy-usb-image = ps4Image.config.system.build.sdImage;
   ps4-dummy-universal-usb-image =

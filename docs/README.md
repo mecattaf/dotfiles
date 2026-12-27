@@ -16,6 +16,7 @@ Read the matching row. Open the linked code for exact options and check names. F
 | Inspect the gallery, serve a model or change weights | [Gufo and routing](gufo-demand.md) · [Model storage](nas/model-archive.md) |
 | Handle recordings, speech or handwriting | [Speech and calls](speech-operations.md) · [Handwriting](handwriting-intake.md) |
 | Prepare or recover the external PS4 system | [Attended installation](ps4-dummy-install.md) |
+| Check a PS4 boot or request clean shutdown from the NAS | [Remote operation](ps4-remote.md) |
 
 See [manual tests](../tests/README.md) for checks that need runtime isolation, hardware or a VM.
 
