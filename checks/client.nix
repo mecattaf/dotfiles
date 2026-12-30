@@ -110,6 +110,11 @@
         touch "$out"
       '';
 
+  floor-tell = import ../tests/floor-tell {
+    inherit pkgs;
+    configurations = self.nixosConfigurations;
+  };
+
   downloads-mirror =
     let
       fixtureSsh = pkgs.writeShellScriptBin "ssh" ''

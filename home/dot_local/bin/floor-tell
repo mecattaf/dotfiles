@@ -1,0 +1,56 @@
+#!/bin/sh
+# floor-tell: a desk notification when work on the Agency floor starts waiting
+# on a person. home/floor-tell.nix runs it (off by default); docs/floor-tell.md.
+#
+# It follows the herdr-core document floor.threads. FLOOR_TELL_MACHINE is this
+# core's name for the machine that holds it; empty means this core.
+# The first `hc` call starts a core when none runs: the unit checks for one.
+set -u
+
+doc=floor.threads
+machine=${FLOOR_TELL_MACHINE:-}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/floor-tell
+seen=$state/seen
+umask 077
+{ mkdir -p "$state" && touch "$seen"; } || exit 1
+
+# Reads the document and tells what is new. Fails only when a notification or
+# the seen file did, so that a restart tries again.
+tell() {
+  reply=$(jq -nc --arg doc "$doc" --arg on "$machine" '
+    {jsonrpc: "2.0", id: 1, method: "doc.get",
+     params: ({name: $doc} + if $on == "" then {} else {on: $on} end)}' | hc connect)
+  # One JSON line per thread that waits on a person, nothing for another version.
+  if ! waiting=$(printf '%s\n' "$reply" | jq -ce '
+    .result.value | select(.version? == 1) | [.threads[]
+      | select(.state | startswith("person/") and . != "person/review" and . != "person/delivery")
+      | {key: (if .rev == null then [.id, .state, .line] else [.id, .rev] end | tojson),
+         summary: "Floor: \(.state) \(.title)", line}]'); then
+    # Not fatal: the brain may be away. hc sends `missed` when it is back.
+    printf 'floor-tell: no version 1 %s: %s\n' "$doc" \
+      "$(printf '%s\n' "$reply" | jq -r '.error.message // "absent or another version"' 2>/dev/null)" >&2
+    return 0
+  fi
+
+  # Forget the threads that no longer wait, then add each new one once told.
+  printf '%s\n' "$waiting" | jq -r --rawfile seen "$seen" '
+    ($seen | split("\n")) as $seen | .[].key | select(IN($seen[]))' >"$seen.new" || return 1
+  mv "$seen.new" "$seen" || return 1
+  printf '%s\n' "$waiting" | jq -c --rawfile seen "$seen" '
+    ($seen | split("\n")) as $seen | .[] | select(.key | IN($seen[]) | not)' |
+    while IFS= read -r thread; do
+      field() { printf '%s\n' "$thread" | jq -r ".$1"; }
+      notify-send -- "$(field summary)" "$(field line)" || exit 1
+      field key >>"$seen" || exit 1
+    done
+}
+
+# The stream opens with a snapshot line, so the first read comes after the
+# subscription and no change falls between them. Then `event` lines for the
+# document, and `missed` after a gap: read again on every line but a heartbeat.
+hc events --doc "$doc" --json | while IFS= read -r event; do
+  case $event in *'"method":"heartbeat"'*) continue ;; esac
+  tell || exit 1
+done
+echo "floor-tell: stopped following $doc" >&2
+exit 1

@@ -70,6 +70,7 @@
 
   shell-launchers = pkgs.runCommand "shell-launchers" { } ''
     ${pkgs.shellcheck}/bin/shellcheck \
+      ${../home/dot_local/bin/floor-tell} \
       ${../home/dot_local/bin/theme} \
       ${../home/dot_local/bin/runtime-test}
     touch "$out"
