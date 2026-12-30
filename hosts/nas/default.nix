@@ -116,6 +116,9 @@
     # authenticated here for the same reason and by the same mechanism as the
     # nightly, with no login flow and nothing written into $HF_HOME.
     pkgs.huggingface-cli
+
+    # `ant`: Claude API CLI. Its Console sign-in lives in ~/.config/anthropic.
+    pkgs.anthropic-cli
   ];
 
   system.stateVersion = "26.05";
