@@ -21,10 +21,11 @@ case "$*" in
   *) echo "unexpected: hc $*" >&2; exit 2 ;;
 esac
 """
+# Like libnotify's notify-send, it expands backslash escapes in the body only.
 NOTIFY = """#!/bin/sh
 [ ! -e "$STUB/notify-fails" ] || exit 1
 [ "$1" != -- ] || shift
-printf '%s|%s\\n' "$1" "$2" >>"$STUB/told"
+printf '%s|%b\\n' "$1" "$2" >>"$STUB/told"
 """
 SNAPSHOT = {"seq": 1, "terminals": []}
 HEARTBEAT = {"jsonrpc": "2.0", "method": "heartbeat", "params": {"seq": 1}}
@@ -128,9 +129,13 @@ class FloorTell(unittest.TestCase):
         self.run_docs(document(), machine="nas")
         self.assertEqual(self.requests, [{**request, "params": {"name": "floor.threads", "on": "nas"}}])
 
-    def test_text_reaches_notify_send_unchanged(self):
+    def test_text_is_shown_unchanged(self):
         odd = thread(title='a "b" $(c) \\n', line="-x 'y' `z`")
         self.assertEqual(self.run_docs(document(odd)), ['Floor: person/answer a "b" $(c) \\n|-x \'y\' `z`'])
+
+    def test_backslashes_in_the_line_are_shown_not_expanded(self):
+        odd = thread(line="C:\\temp or \\\\nas\\new?")
+        self.assertEqual(self.run_docs(document(odd)), ["Floor: person/answer Pick a name|C:\\temp or \\\\nas\\new?"])
 
     def test_a_failed_notification_is_tried_again(self):
         doc = document(thread())

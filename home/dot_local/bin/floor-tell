@@ -25,7 +25,9 @@ tell() {
     .result.value | select(.version? == 1) | [.threads[]
       | select(.state | startswith("person/") and . != "person/review" and . != "person/delivery")
       | {key: (if .rev == null then [.id, .state, .line] else [.id, .rev] end | tojson),
-         summary: "Floor: \(.state) \(.title)", line}]'); then
+         summary: "Floor: \(.state) \(.title)",
+         # notify-send expands C escapes in the body, and exits 1 on some.
+         line: ("\(.line)" | split("\\") | join("\\\\"))}]'); then
     # Not fatal: the brain may be away. hc sends `missed` when it is back.
     printf 'floor-tell: no version 1 %s: %s\n' "$doc" \
       "$(printf '%s\n' "$reply" | jq -r '.error.message // "absent or another version"' 2>/dev/null)" >&2
