@@ -130,6 +130,20 @@ in
         }
       ];
     }
+    # With the call route off, call-diarize still talks to this endpoint only.
+    # Its package default is the older Python reference, which would put ROCm
+    # and PyTorch in the host closure; `.#call-diarize` keeps that one.
+    (lib.mkIf (config.services.gufo.enable && !cfg.useForCalls) {
+      nixpkgs.overlays = lib.mkAfter [
+        (_final: prev: {
+          call-diarize = prev.call-diarize.override {
+            defaultAsrBackend = "gufo";
+            defaultAsrEndpoint = endpoint;
+            includePythonReference = false;
+          };
+        })
+      ];
+    })
     (lib.mkIf cfg.enable {
       assertions = [
         {
