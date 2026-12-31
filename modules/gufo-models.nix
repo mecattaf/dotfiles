@@ -14,7 +14,13 @@ let
   modelStore = import ../lib/model-store.nix { inherit catalog lib; };
   artifactType = lib.types.enum (builtins.attrNames modelStore.materialized);
   dirOf = id: modelStore.materialized.${id}.directory;
-  primaryOf = id: modelStore.materialized.${id}.primary;
+  # What Gufo opens: a GGUF by its file, a safetensors snapshot by its folder.
+  pathOf =
+    id:
+    let
+      inherit (modelStore.materialized.${id}) directory primary;
+    in
+    if lib.hasSuffix ".gguf" primary then primary else directory;
   bundleCheck = import ../lib/model-bundle-check.nix { inherit lib pkgs modelStore; };
   required =
     m:
@@ -95,6 +101,12 @@ let
           default = null;
           description = "Vision sidecar relative to this deployment's artifact directory.";
         };
+        imageInput = lib.mkOption {
+          type = lib.types.bool;
+          default = m.mmproj != null;
+          defaultText = lib.literalExpression "mmproj != null";
+          description = "Whether a text route advertises image input. Set it for a model whose folder holds its own vision encoder.";
+        };
         mtp = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           default = null;
@@ -117,6 +129,13 @@ let
           type = lib.types.attrsOf voiceType;
           default = { };
         };
+        command = lib.mkOption {
+          type = lib.types.str;
+          readOnly = true;
+          internal = true;
+          default = commandFor m;
+          description = "The Gufo command this row runs.";
+        };
       };
     }
   );
@@ -127,16 +146,7 @@ let
       // {
         gufo = cfg.package;
         inherit (m) modality servedModelName;
-        model =
-          if
-            builtins.elem m.modality [
-              "llm"
-              "embedding"
-            ]
-          then
-            primaryOf m.artifact
-          else
-            dirOf m.artifact;
+        model = pathOf m.artifact;
         host = "127.0.0.1";
         port = "$GUFO_DEMAND_PORT";
         extraArgs =
@@ -156,11 +166,11 @@ let
       }
       // lib.optionalAttrs (m.dflashArtifact != null) {
         speculative = "dflash2";
-        dflashModel = primaryOf m.dflashArtifact;
+        dflashModel = pathOf m.dflashArtifact;
       }
       // lib.optionalAttrs (m.dsparkArtifact != null) {
         speculative = "dspark";
-        dsparkModel = primaryOf m.dsparkArtifact;
+        dsparkModel = pathOf m.dsparkArtifact;
       }
     );
   launcher =
@@ -169,7 +179,7 @@ let
       set -eu
       GUFO_DEMAND_PORT="$1"
       ${bundleCheck (required m)}
-      exec ${commandFor m}
+      exec ${m.command}
     '';
 in
 {
@@ -203,7 +213,7 @@ in
       }
       // lib.optionalAttrs (m.modality == "llm") {
         capabilities = {
-          "in" = [ "text" ] ++ lib.optional (m.mmproj != null) "image";
+          "in" = [ "text" ] ++ lib.optional m.imageInput "image";
           out = [ "text" ];
           tools = true;
         }

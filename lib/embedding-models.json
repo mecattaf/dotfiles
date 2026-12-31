@@ -2,6 +2,7 @@
   "qwen3-embedding-8b-q8-gguf": {
     "kind": "model",
     "maker": "Qwen",
+    "task": "embedding",
     "baseCheckpoint": {
       "url": "https://huggingface.co/Qwen/Qwen3-Embedding-8B",
       "revision": "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af"

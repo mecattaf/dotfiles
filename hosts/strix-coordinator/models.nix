@@ -5,8 +5,11 @@
   # A line is a route on :8731 and the loan of its weights, by API model ID.
   services.gufo.roster = [
     # "qwen3.8-flash-next" # 115 GB: the text model every client asks for
+    # "muse-glimmer-1.5-30b-int4" # 18 GB: Meta's text and image model, with its draft
     # "qwen3-embedding-8b" # 8 GB: embeddings
     # "qwen3-asr-1.7b" # 4.7 GB: transcription, no speaker labels
+    # "dots-scribe-mini" # 4.7 GB: transcription with speakers, up to 20 minutes
+    # "dots-scribe" # 63 GB: the larger one, slower than the recording itself
     # "qwen3-tts-12hz-1.7b-base" # 4.5 GB: speech in the K-2SO voice
     # "Qwen-Image-2.1" # 33 GB: images
   ];

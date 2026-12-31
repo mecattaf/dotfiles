@@ -4,7 +4,7 @@
 nix eval --json .#lib.modelGallery
 ```
 
-`artifacts` maps each pinned ID to its kind, logical bytes and whether the coordinator selects it. `routes` lists configured llama-swap IDs. A draft, voice or tokenizer can support another model. A selected checkpoint can have no endpoint. For file hashes and provenance evaluate `.#lib.localModelCatalog.artifacts`. No model is downloaded by evaluation.
+`artifacts` maps each pinned ID to its name, maker, task, kind, logical bytes, route and whether the coordinator selects it. `route` is the API model ID its line in `models.nix` gives it, or null when no route serves it. `routes` lists the llama-swap IDs configured now. A draft, voice or tokenizer can support another model. A selected checkpoint can have no endpoint. For file hashes and provenance evaluate `.#lib.localModelCatalog.artifacts`. No model is downloaded by evaluation.
 
 For live state, read [the endpoint](../lib/local-model.nix) and query `/health`, `/v1/models` and `/running`. The last two distinguish advertised routes from loaded processes. An empty running list can be healthy. Avoid inference requests, `/upstream/` probes or reloads during inspection. Compare the running generation with the checkout before diagnosing a mismatch.
 

@@ -2,6 +2,7 @@
   "d3-ultra-bf16": {
     "kind": "model",
     "maker": "vllm-sr",
+    "task": "decision",
     "baseCheckpoint": {
       "url": "https://huggingface.co/vllm-sr/d3-ultra",
       "revision": "52ba9e7a00402f9560c7fba8c039608e7ddee7fb"

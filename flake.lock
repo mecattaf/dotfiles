@@ -711,6 +711,23 @@
         "type": "github"
       }
     },
+    "muse-glimmer-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798087669,
+        "narHash": "sha256-OZ0dMuFsXsKAAK7cO/2NqslbCmaWSwsKGNPTIrhnB4A=",
+        "owner": "franzmoca",
+        "repo": "muse-glimmer-gufo-extension",
+        "rev": "d13081140a96c32a291b989871da3e7aee9a6361",
+        "type": "github"
+      },
+      "original": {
+        "owner": "franzmoca",
+        "repo": "muse-glimmer-gufo-extension",
+        "rev": "d13081140a96c32a291b989871da3e7aee9a6361",
+        "type": "github"
+      }
+    },
     "neovim-nightly": {
       "inputs": {
         "flake-parts": "flake-parts_4",
@@ -1167,6 +1184,7 @@
         "llm-agents-opencode": "llm-agents-opencode",
         "microvm": "microvm",
         "multi-gufo": "multi-gufo",
+        "muse-glimmer-gufo-extension": "muse-glimmer-gufo-extension",
         "neovim-nightly": "neovim-nightly",
         "nix-amd-ai": "nix-amd-ai",
         "nix-strix-halo": "nix-strix-halo",
@@ -1977,17 +1995,17 @@
     "vibevoice-asr-gufo-extension": {
       "flake": false,
       "locked": {
-        "lastModified": 1797449771,
-        "narHash": "sha256-EurnTTtAX4wa8OW8pRoe7OOwiW3+9l/7S3jBLViTQ20=",
+        "lastModified": 1798398809,
+        "narHash": "sha256-S5WXuMRgykTKV2a9sFN9GwecLPp3Sn7Qmdywii9XTdE=",
         "owner": "mecattaf",
         "repo": "vibevoice-asr-gufo-extension",
-        "rev": "d4c86e3c0c9773f72d202eb168bf90c6c7f9e271",
+        "rev": "9c5b3e296efa90d17ae62c91b8ae27511163d766",
         "type": "github"
       },
       "original": {
         "owner": "mecattaf",
         "repo": "vibevoice-asr-gufo-extension",
-        "rev": "d4c86e3c0c9773f72d202eb168bf90c6c7f9e271",
+        "rev": "9c5b3e296efa90d17ae62c91b8ae27511163d766",
         "type": "github"
       }
     },

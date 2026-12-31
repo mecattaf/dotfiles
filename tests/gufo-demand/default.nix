@@ -154,8 +154,13 @@ let
         port = "$GUFO_DEMAND_PORT";
       }
     );
+  commandOf = id: productionModels.${id}.command;
+  gallery = builtins.attrValues self.lib.modelGallery.artifacts;
   ids = [
     "Qwen-Image-2.1"
+    "dots-scribe"
+    "dots-scribe-mini"
+    "muse-glimmer-1.5-30b-int4"
     "qwen3-asr-1.7b"
     "qwen3-embedding-8b"
     "qwen3-tts-12hz-1.7b-base"
@@ -222,6 +227,34 @@ assert embPackage.gufo.drvPath == c.services.gufo.package.drvPath;
 assert embPackage.extension == inputs.qwen3-embedding-8b-gufo-extension;
 assert (providerOf embPackage "qwen3-embedding-8b").capability == "embeddings";
 assert !(builtins.elem embPackage c.environment.systemPackages);
+# A GGUF is passed by its file, a safetensors snapshot by its folder.
+assert pkgs.lib.hasInfix
+  " --model /var/lib/local-models/qwen3-embedding-8b-q8-gguf/Qwen3-Embedding-8B-Q8_0.gguf "
+  (commandOf "qwen3-embedding-8b");
+assert pkgs.lib.hasInfix " --model /var/lib/local-models/muse-glimmer-1.5-30b-int4 " (
+  commandOf "muse-glimmer-1.5-30b-int4"
+);
+assert pkgs.lib.hasInfix
+  " --speculative dflash2 --dflash-model /var/lib/local-models/muse-glimmer-1.5-30b-int4-assistant"
+  (commandOf "muse-glimmer-1.5-30b-int4");
+assert builtins.elem "muse-glimmer-1.5-30b-int4-assistant" c.services.local-models.artifacts;
+assert
+  models."muse-glimmer-1.5-30b-int4".capabilities."in" == [
+    "text"
+    "image"
+  ];
+assert pkgs.lib.hasInfix
+  " asr --model /var/lib/local-models/dots.scribe-mini-bf16 --served-model-name dots-scribe-mini --context 40960"
+  (commandOf "dots-scribe-mini");
+assert pkgs.lib.hasInfix
+  " asr --model /var/lib/local-models/dots.scribe-30b-bf16 --served-model-name dots-scribe --context 49152"
+  (commandOf "dots-scribe");
+# The gallery names every route there is, selected or not, and a task for
+# every model.
+assert
+  builtins.sort builtins.lessThan (builtins.filter (route: route != null) (map (a: a.route) gallery))
+  == builtins.attrNames production.services.llama-swap.settings.models;
+assert builtins.all (a: a.kind != "model" || a.task != null) gallery;
 # The fleet runs upstream's own unmodified build.
 assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 # The worker has no embedding route and no loan.

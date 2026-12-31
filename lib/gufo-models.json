@@ -1,7 +1,8 @@
 {
   "qwen38-flash-next-gguf": {
     "kind": "model",
-    "maker": "unsloth",
+    "maker": "Qwen",
+    "task": "text",
     "baseCheckpoint": {
       "url": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next",
       "revision": "main"
@@ -56,6 +57,7 @@
   "qwen3-asr-1.7b": {
     "kind": "model",
     "maker": "Qwen",
+    "task": "transcription",
     "notes": "Gufo speech to text (gufo transcribe / gufo-asr). Per job only: speech input stays out (Tom, 2026-09-30), so nothing keeps it resident.",
     "source": {
       "hfUrl": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B",
@@ -129,6 +131,7 @@
   "qwen3-tts-12hz-1.7b-base": {
     "kind": "model",
     "maker": "Qwen",
+    "task": "speech",
     "notes": "Gufo speech synthesis (gufo-tts), BF16 Base with reference-voice cloning. Revision pinned to the Hugging Face head on 2026-10-13 (Gufo's docs pin none). The live voice path stays qwentts.cpp with qwen3-tts-1.7b-base-q8-0 until Tom has listened to this one with the K-2SO bank.",
     "source": {
       "hfUrl": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
@@ -208,6 +211,7 @@
   "qwen-image-2.1": {
     "kind": "model",
     "maker": "Qwen",
+    "task": "image",
     "notes": "Gufo image generation and editing (gufo-image). Non-commercial Qwen Research License (LICENSE in the snapshot).",
     "source": {
       "hfUrl": "https://huggingface.co/Qwen/Qwen-Image-2.1",
@@ -371,6 +375,7 @@
   "minimax-h3-fl2va": {
     "kind": "model",
     "maker": "MiniMaxAI",
+    "task": "video",
     "notes": "Gufo text to video with audio (gufo video), upstream still in progress. BF16 FL2VA family plus the root LICENSE, README and model_index.json Gufo's manifest verifies.",
     "source": {
       "hfUrl": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
@@ -888,6 +893,7 @@
   "hy-memory-30b-a3b-bf16": {
     "kind": "model",
     "maker": "Tencent",
+    "task": "text",
     "quantization": "BF16",
     "notes": "Original Hy-Memory 30B-A3B BF16 snapshot, revived by Tom on 2026-12-04 for the native Gufo community extension. Coordinator working copy only; the catalog and keep set do not select a production route. Includes the original license, model card, tokenizer and chat template.",
     "source": {
@@ -1243,6 +1249,173 @@
           "bytes": 295,
           "oid": "eb5b3c220423c254911058959222600c621bd41d9c8383a02d00db6405d5420d",
           "hash": "sha256-61s8IgQjwlSREFiVkiJgDGIb1B2cg4OgLQDbZAXVQg0="
+        }
+      ]
+    }
+  },
+  "muse-glimmer-1.5-30b-int4": {
+    "kind": "model",
+    "maker": "Meta",
+    "task": "text",
+    "quantization": "INT4",
+    "notes": "Meta's packed INT4 weights with the vision encoder, tokenizer and chat template; Apache-2.0 with a usage policy. Served by the muse_glimmer Gufo extension at the revision it pins.",
+    "source": {
+      "hfUrl": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4",
+      "revision": "a40eef960bfbb0afd41ced4ba1fc168f46d968bf",
+      "layout": "snapshot",
+      "primary": "config.json",
+      "files": [
+        {
+          "path": "LICENSE",
+          "bytes": 11358,
+          "oid": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "hash": "sha256-z8d0m5b2O9McPEK1xHG/dWgUBT6EfBDz6wA0F7xSPTA="
+        },
+        {
+          "path": "README.md",
+          "bytes": 17727,
+          "oid": "55c83ad5da45e9824a60fd99d86aca1cd255a137717f616bed3e48099972f05c",
+          "hash": "sha256-Vcg61dpF6YJKYP2Z2GrKHNJVoTdxf2Fr7T5ICZly8Fw="
+        },
+        {
+          "path": "USAGE_POLICY.md",
+          "bytes": 5238,
+          "oid": "d04f6dc1bba1bdef906c089b0e1b773dbdcc2189165f8ee776ba8f54081056af",
+          "hash": "sha256-0E9twbuhve+QbAibDht3Pb3MIYkWX47ndrqPVAgQVq8="
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 17034,
+          "oid": "ea996e9c9830d740c1527fbd51a3dd88ef2633bbfce9a6e969b2d617af5f5be3",
+          "hash": "sha256-6plunJgw10DBUn+9UaPdiO8mM7v86abpabLWF69fW+M="
+        },
+        {
+          "path": "config.json",
+          "bytes": 5428,
+          "oid": "b528fab55c1add21d3620bd6cb65b5e84d132db9930d1be86ad51563885f2711",
+          "hash": "sha256-tSj6tVwa3SHTYgvWy2W16E0TLbmTDRvoatUVY4hfJxE="
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 178,
+          "oid": "2d4f50d0d337945659503d0f6398e624cb38b7d43f9efb61272dac9851c6cff9",
+          "hash": "sha256-LU9Q0NM3lFZZUD0PY5jmJMs4t9Q/nvthJy2smFHGz/k="
+        },
+        {
+          "path": "model-00001-of-00004.safetensors",
+          "bytes": 5365367904,
+          "oid": "86f1da0b23f94cb766313474d805bf10638b0e6fe5506bc3a3562404023b84c5",
+          "hash": "sha256-hvHaCyP5TLdmMTR02AW/EGOLDm/lUGvDo1YkBAI7hMU="
+        },
+        {
+          "path": "model-00002-of-00004.safetensors",
+          "bytes": 5325425088,
+          "oid": "2c2ada974242d0d6b67197770fcbe385422a58d6cd1aaa1277f98f2827b3d926",
+          "hash": "sha256-LCral0JC0Na2cZd3D8vjhUIqWNbNGqoSd/mPKCez2SY="
+        },
+        {
+          "path": "model-00003-of-00004.safetensors",
+          "bytes": 3674087016,
+          "oid": "f2e095e0014e501e72918e99f9c3dbd87198326778285f4b4df0ee9c051a0b03",
+          "hash": "sha256-8uCV4AFOUB5ykY6Z+cPb2HGYMmd4KF9LTfDunAUaCwM="
+        },
+        {
+          "path": "model-00004-of-00004.safetensors",
+          "bytes": 1655356584,
+          "oid": "6508c18bc571cbda27c20d9108741641b9ac0cf4bc180efc1cf032512650acd5",
+          "hash": "sha256-ZQjBi8Vxy9onwg2RCHQWQbmsDPS8GA78HPAyUSZQrNU="
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 270425,
+          "oid": "c1dc3841b27efd919ea124e048b4222a1091caa250a2caf1ade50bc515a804c0",
+          "hash": "sha256-wdw4QbJ+/ZGeoSTgSLQiKhCRyqJQosrxreULxRWoBMA="
+        },
+        {
+          "path": "packed_quant_config.json",
+          "bytes": 4524,
+          "oid": "063f279b034c50326929bfde66c07a1ca3303e14388c5ba735f97a87d63bf791",
+          "hash": "sha256-Bj8nmwNMUDJpKb/eZsB6HKMwPhQ4jFunNfl6h9Y795E="
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 1119,
+          "oid": "784f0c92dc2a04ba1656d5b7f76be180d3d53a28eb20be83d1b11f8bee6849f8",
+          "hash": "sha256-eE8MktwqBLoWVtW392vhgNPVOijrIL6D0bEfi+5oSfg="
+        },
+        {
+          "path": "qat_quantization_spec.json",
+          "bytes": 4856,
+          "oid": "2b69af0930bc4a62cf8756f9c9e586fe32a20131d05e2e65ce07030e583fd87a",
+          "hash": "sha256-K2mvCTC8SmLPh1b5yeWG/jKiATHQXi5lzgcDDlg/2Ho="
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 28129897,
+          "oid": "c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d",
+          "hash": "sha256-ydvuZpZ7WPMafCf3I8N2DaNSbM0EJ1eOiQWwq7ADHE0="
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 79967,
+          "oid": "69a5398d64dd4b539c8dda2cd66a36397950241d6846acd3e24c75ef3586137f",
+          "hash": "sha256-aaU5jWTdS1Ocjdos1mo2OXlQJB1oRqzT4kx17zWGE38="
+        }
+      ]
+    }
+  },
+  "muse-glimmer-1.5-30b-int4-assistant": {
+    "kind": "draft",
+    "maker": "Meta",
+    "quantization": "INT4",
+    "notes": "Meta's DFlash2 draft for Muse-Glimmer-1.5-30B-INT4; Apache-2.0 with a usage policy.",
+    "source": {
+      "hfUrl": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4-assistant",
+      "revision": "1966a87abdb368b106ae19d1382667ecf6d0b928",
+      "layout": "snapshot",
+      "primary": "config.json",
+      "files": [
+        {
+          "path": "LICENSE",
+          "bytes": 11358,
+          "oid": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "hash": "sha256-z8d0m5b2O9McPEK1xHG/dWgUBT6EfBDz6wA0F7xSPTA="
+        },
+        {
+          "path": "README.md",
+          "bytes": 17585,
+          "oid": "801b8d43e959f79812c3264a656b6c481e23f6e6b27eeb183a86b58522b71c1b",
+          "hash": "sha256-gBuNQ+lZ95gSwyZKZWtsSB4j9uayfusYOoa1hSK3HBs="
+        },
+        {
+          "path": "USAGE_POLICY.md",
+          "bytes": 5238,
+          "oid": "d04f6dc1bba1bdef906c089b0e1b773dbdcc2189165f8ee776ba8f54081056af",
+          "hash": "sha256-0E9twbuhve+QbAibDht3Pb3MIYkWX47ndrqPVAgQVq8="
+        },
+        {
+          "path": "config.json",
+          "bytes": 1356,
+          "oid": "f513e471699003d152b5bebebe8c79eae13847deb014818500339fa0d6b6cf34",
+          "hash": "sha256-9RPkcWmQA9FStb6+vox56uE4R96wFIGFADOfoNa2zzQ="
+        },
+        {
+          "path": "model.safetensors",
+          "bytes": 1750416504,
+          "oid": "65247c973f2469b9766c89d3792a57f58977aef0231b0509dab86810ba5d962e",
+          "hash": "sha256-ZSR8lz8kabl2bInTeSpX9Yl3rvAjGwUJ2rhoELpdli4="
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 10047,
+          "oid": "7878963f57d684a9d35d4f8685e4af302aa9bdbf9f814bc0b403348ee5af37a4",
+          "hash": "sha256-eHiWP1fWhKnTXU+GheSvMCqpvb+fgUvAtAM0juWvN6Q="
+        },
+        {
+          "path": "packed_quant_config.json",
+          "bytes": 1503,
+          "oid": "825d068c2cc2506fb5ad0335a963bf6013ee655392c0dea5016e8aa65359714d",
+          "hash": "sha256-gl0GjCzCUG+1rQM1qWO/YBPuZVOSwN6lAW6KplNZcU0="
         }
       ]
     }

@@ -59,12 +59,18 @@
       flake = false;
     };
     vibevoice-asr-gufo-extension = {
-      url = "github:mecattaf/vibevoice-asr-gufo-extension/d4c86e3c0c9773f72d202eb168bf90c6c7f9e271";
+      url = "github:mecattaf/vibevoice-asr-gufo-extension/9c5b3e296efa90d17ae62c91b8ae27511163d766";
       flake = false;
     };
 
     qwen3-embedding-8b-gufo-extension = {
       url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
+      flake = false;
+    };
+
+    # Release 0.6.1, the revision reviewed in the Gufo extension registry.
+    muse-glimmer-gufo-extension = {
+      url = "github:franzmoca/muse-glimmer-gufo-extension/d13081140a96c32a291b989871da3e7aee9a6361";
       flake = false;
     };
 
@@ -119,10 +125,23 @@
       lib.modelGallery =
         let
           services = self.nixosConfigurations.strix-coordinator.config.services;
+          # Which route serves an artifact, selected or not. The two call routes
+          # are no rows of services.gufo.models while their block is off.
+          routeOf = {
+            "nemotron-3.5-transcribe-iq4-nl-reference" = "nemotron-3.5-transcribe";
+            "vibevoice-asr-hf-reference" = "vibevoice-asr";
+          }
+          // nixpkgs.lib.mapAttrs' (
+            route: row: nixpkgs.lib.nameValuePair row.artifact route
+          ) services.gufo.models;
         in
         {
           artifacts = builtins.mapAttrs (id: artifact: {
-            inherit (artifact) kind;
+            inherit (artifact) kind maker task;
+            name = baseNameOf (
+              if artifact.baseCheckpoint != null then artifact.baseCheckpoint.url else artifact.source.hfUrl
+            );
+            route = routeOf.${id} or null;
             bytes = builtins.foldl' (sum: file: sum + file.bytes) 0 artifact.source.files;
             selected = builtins.elem id services.local-models.artifacts;
           }) localModelCatalog.artifacts;
