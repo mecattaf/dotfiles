@@ -1,5 +1,10 @@
-{ kernelPkgs, ... }:
-# Share the held PC kernel while keeping stable NAS userspace.
+{ inputs, pkgs, ... }:
+# The held kernel input (flake.nix, nixpkgs-kernel), with the same expression as
+# modules/strix.nix, so the fleet shares one kernel derivation.
 {
-  boot.kernelPackages = kernelPkgs.linuxPackages_7_4;
+  boot.kernelPackages =
+    (import inputs.nixpkgs-kernel {
+      inherit (pkgs.stdenv.hostPlatform) system;
+      config.allowUnfree = true;
+    }).linuxPackages_7_4;
 }

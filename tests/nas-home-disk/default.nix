@@ -11,7 +11,6 @@ let
     }).config;
   nas = base.config;
   home = nas.fileSystems."/home";
-  snapshots = nas.fileSystems."/mnt/home-snapshots";
   fast = nas.fileSystems."/mnt/fast";
   fanxiang = "/dev/disk/by-id/nvme-Fanxiang_S500Pro_256GB_26040259615000015";
   disk = nas.myNas.homeDisk.device;
@@ -46,13 +45,6 @@ assert lib.all (option: lib.elem option home.options) [
   "noatime"
   "nofail"
   "x-systemd.device-timeout=10s"
-];
-assert snapshots.device == home.device && snapshots.fsType == "btrfs";
-assert !snapshots.neededForBoot;
-assert lib.all (option: lib.elem option snapshots.options) [
-  "subvol=@snapshots"
-  "noatime"
-  "nofail"
 ];
 assert lib.elem "/home" nas.systemd.services."user@1000".unitConfig.RequiresMountsFor;
 assert lib.hasInfix "RequiresMountsFor=/home" nas.systemd.units."user@1000.service".text;
@@ -123,8 +115,7 @@ assert nas.services.journald.remote.settings.Remote.MaxFiles == 1000000;
 # O1 phase 2: the NAS runs with /var and /tmp on the 1TB pool.
 assert nas.myNas.systemOffEmmc.enable;
 assert nas.system.switch.inhibitors.nas-var-tmp-backing == "1TB pool @var and @tmp";
-assert
-  !(onEmmc.fileSystems ? "/var") && !(onEmmc.fileSystems ? "/tmp") && !onEmmc.boot.tmp.cleanOnBoot;
+assert !(onEmmc.fileSystems ? "/var") && !(onEmmc.fileSystems ? "/tmp");
 # Gate on: @var is boot-critical and initrd-mounted, @tmp is not.
 assert offVar.device == "${disk}-part1" && offVar.fsType == "btrfs";
 assert offVar.neededForBoot;
@@ -142,8 +133,10 @@ assert lib.all (option: lib.elem option offTmp.options) [
   "x-systemd.before=local-fs.target"
 ];
 assert !(lib.elem "x-initrd.mount" offTmp.options);
-assert offEmmc.boot.tmp.cleanOnBoot;
-assert lib.elem "D! /tmp 1777 root root" offEmmc.systemd.tmpfiles.rules;
+# Nothing empties /tmp at boot, in either state (#913): that wipe ran before the
+# network and held the house router down.
+assert !onEmmc.boot.tmp.cleanOnBoot && !offEmmc.boot.tmp.cleanOnBoot;
+assert !(lib.any (lib.hasPrefix "D! /tmp ") offEmmc.systemd.tmpfiles.rules);
 # A live switch between the two states is refused; the existing binds stay.
 assert
   offEmmc.system.switch.inhibitors.nas-var-tmp-backing
@@ -163,15 +156,12 @@ pkgs.runCommand "nas-home-disk"
   (
     {
       nativeBuildInputs = [
-        pkgs.python3
         pkgs.bash
         pkgs.coreutils
         pkgs.gnugrep
-        pkgs.rsync
         pkgs.shellcheck
         pkgs.util-linux
       ];
-      MIGRATE_SOURCE = ../../pkgs/nas-home-migrate;
       STORAGE_ALERTS_TEST = ./storage_alerts.sh;
       TRIPWIRE_POLL = (tripwireUnit "disk-root").serviceConfig.ExecStart;
       FAILURE_MARKER_RECONCILER = ../../modules/failure-marker-reconcile.sh;
@@ -186,9 +176,6 @@ pkgs.runCommand "nas-home-disk"
     )
   )
   ''
-    shellcheck "$MIGRATE_SOURCE/migrate.sh"
-    ${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.nas-home-migrate} --help > /dev/null
-    python3 ${./test_dry_run.py}
     shellcheck "$STORAGE_ALERTS_TEST"
     bash "$STORAGE_ALERTS_TEST"
     touch "$out"

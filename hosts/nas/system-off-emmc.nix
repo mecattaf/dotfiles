@@ -1,5 +1,5 @@
 { config, lib, ... }:
-# ─── /var and /tmp off the eMMC — GATE OFF, REBOOT-ONLY (O1, 2026-11-10) ─────
+# ─── /var and /tmp off the eMMC — GATE ON, REBOOT-ONLY (O1, 2026-11-10) ──────
 #
 # Tom, 2026-11-10: "58gb emmc is still quite large for it to be full. i think
 # that only the nixos flash should be on there?" and "/tmp goes straight to
@@ -12,7 +12,7 @@
 # The pool is already boot-critical through /nix and /mnt/fast, so this adds
 # no new hardware dependency. Immich stays on the 256GB (./immich-disk.nix).
 #
-# ── WHY THIS LANDS OFF, and must not be flipped remotely ────────────────────
+# ── WHY IT LANDED OFF, and must not be flipped remotely ─────────────────────
 # Same rule as #232. /var is in NixOS's pathsNeededForBoot, so the initrd
 # mounts it (x-initrd.mount) and it takes effect only at boot. Flip it only
 # with `nixos-rebuild boot` and a supervised one-shot trial reboot. A live
@@ -27,8 +27,7 @@
 # after 7 clean days, behind a no-loss check.
 #
 # RUNBOOK: docs/nas/system-off-emmc.md (copy, flip, trial boot, rollback,
-# reclaim). The flip commit sets myNas.systemOffEmmc.enable = true in
-# ./default.nix and is merged inside the reboot window, not before.
+# reclaim). ./default.nix has the gate on.
 let
   cfg = config.myNas.systemOffEmmc;
   pool = "${config.myNas.homeDisk.device}-part1";
@@ -71,8 +70,8 @@ in
       # Not boot-critical: nofail, so a missing @tmp leaves the house router
       # up on the eMMC directory instead of in emergency mode. nofail alone
       # also drops the Before=local-fs.target ordering (systemd.mount(5)),
-      # which would let systemd-tmpfiles-setup run cleanOnBoot's `D! /tmp`
-      # against the hidden eMMC /tmp before @tmp is mounted; restore it.
+      # which would let systemd-tmpfiles-setup set up /tmp in the hidden eMMC
+      # directory before @tmp is mounted; restore it.
       fileSystems."/tmp" = {
         device = pool;
         fsType = "btrfs";
@@ -88,15 +87,14 @@ in
       };
 
       # tmpfs rejected: /tmp reached 24G on 2026-11-05 on a 22.9 GiB box.
-      # From the flip on, /tmp is emptied at every boot: nothing that must
-      # survive a reboot belongs there.
-      boot.tmp.cleanOnBoot = true;
+      # Never boot.tmp.cleanOnBoot here: it emptied /tmp before the network came
+      # up and kept the house router down for 140 s (2026-12-08, #913). What is
+      # in /tmp survives a reboot; a person deletes it.
 
-      # /var/lib/private/atticd (./attic.nix) and /var/log/journal/remote
-      # (./journal.nix) keep their binds from @fast; systemd orders them
-      # after var.mount by path. tripwire-nas-mounts (./storage-alerts.nix)
-      # derives its required list from fileSystems, so it watches /var and
-      # /tmp from the flip on with no entry here.
+      # /var/log/journal/remote (./journal.nix) keeps its bind from @fast;
+      # systemd orders it after var.mount by path. tripwire-nas-mounts
+      # (./storage-alerts.nix) derives its required list from fileSystems, so
+      # it watches /var and /tmp from the flip on with no entry here.
     })
   ];
 }

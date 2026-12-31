@@ -6,8 +6,8 @@
   ...
 }:
 # The 256GB Fanxiang, the NAS's secondary SSD, is Immich's fast tier: the
-# PostgreSQL cluster (Immich's `tom` database, plus atuin and paperless) and
-# Immich's generated media (thumbs, encoded-video, profile). Tom, 2026-10-28:
+# PostgreSQL cluster (only Immich's `tom` database is in use) and Immich's
+# generated media (thumbs, encoded-video, profile). Tom, 2026-10-28:
 # "immich db (that needs "fast" storage, so the 256gb ssd secondary becomes the
 # place where the immich cache or whatever lives)". This replaces the earlier
 # Screenpipe/CUA recording reservation (`myNas.memoryDisk`), which never ran.
