@@ -8,7 +8,7 @@
 #
 #   mmcblk0   57G  eMMC         →  /boot, /     ← the SMALLEST, SLOWEST device
 #   nvme0n1  1TB   WD SN7100    →  one btrfs: @home → /home, @fast → /mnt/fast
-#                                  (/nix bound from @fast/nix, attic, the remote
+#                                  (/nix bound from @fast/nix, the remote
 #                                  journal); boot-critical (./home-disk.nix)
 #   nvme1n1  256G  Fanxiang     →  /mnt/immich  (Immich's PostgreSQL and
 #                                  generated media, ./immich-disk.nix)
@@ -18,9 +18,9 @@
 # the 2026-10-25 home cutover.
 #
 # `/` is the eMMC. It is not the M.2. Several modules were written as though
-# "root" and "the 256GB M.2" were the same disk (./attic.nix's header says so
-# in as many words), and the consequence is that the fleet's entire build and
-# cache plane landed on 57G of eMMC while 186G of NVMe sat 17% used.
+# "root" and "the 256GB M.2" were the same disk, and the consequence is that
+# the fleet's entire build and cache plane landed on 57G of eMMC while 186G of
+# NVMe sat 17% used.
 #
 # This eMMC has now filled TWICE:
 #   1. The first update-center run, with model-weight FODs — fixed by keeping
@@ -29,7 +29,7 @@
 #   2. 2026-08-22, found at 100% with ZERO bytes free and update-center in
 #      failed state: "error: write of 26 bytes: No space left on device",
 #      build FAILED for worker and zenbook-duo. 18G of it was atticd's state
-#      (moved to the NVMe in ./attic.nix, same commit as this file).
+#      (Attic was retired on 2026-11-25).
 #
 # Twice is a pattern, and the pattern is that a device this small cannot be
 # both the OS disk and a three-host build farm without help. This file is the
@@ -44,8 +44,7 @@
   systemd.tmpfiles.rules = [
     # Build scratch on the NVMe. If /mnt/fast is absent this silently lands on
     # the eMMC again — degraded, not broken, which is the right failure for
-    # scratch (contrast ./attic.nix, where the same silence would forge a new
-    # signing key and so is a hard RequiresMountsFor instead).
+    # scratch.
     "d /mnt/fast/nix-build 0755 root root -"
   ];
 

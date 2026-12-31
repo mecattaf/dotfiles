@@ -6,6 +6,9 @@ A held input is one the flake pins by revision on purpose (the kernel). Its
 lock node must be locked at that revision, and its recorded URL must name the
 same revision, so that no refresh of another input and no `nix flake update`
 can move it.
+
+nixpkgs-fresh supplies the packages that should run ahead of the base, so its
+lock must not be older than the one of nixpkgs (#939).
 """
 
 import json
@@ -38,6 +41,16 @@ def check_held(lock, name, revision):
         )
 
 
+def check_fresh(lock):
+    nodes = lock["nodes"]
+    inputs = nodes[lock["root"]]["inputs"]
+    fresh, base = (
+        nodes[inputs[name]]["locked"]["lastModified"] for name in ("nixpkgs-fresh", "nixpkgs")
+    )
+    if fresh < base:
+        raise ValueError("nixpkgs-fresh is older than nixpkgs: run nix flake update nixpkgs-fresh")
+
+
 def main(arguments):
     locks = []
     held = []
@@ -55,6 +68,7 @@ def main(arguments):
             lock = json.loads(Path(path).read_text(), object_pairs_hook=unique_object)
             for name, revision in held:
                 check_held(lock, name, revision)
+            check_fresh(lock)
         except KeyError as error:
             sys.exit(f"{path}: missing lock field {error}")
         except (OSError, ValueError) as error:

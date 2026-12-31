@@ -136,6 +136,21 @@ if [ "$decision" = "fire" ]; then
   fi
 fi
 
+# A healthy, armed sample ends the condition, so its marker goes too (#945).
+# TRIPWIRE_CLEAR_MARKER is the age the marker must have; empty keeps it.
+marker="${FAILURE_MARKER_DIR:-}/$name"
+cleared=""
+if [ -n "${FAILURE_MARKER_DIR:-}" ] && [ -n "${TRIPWIRE_CLEAR_MARKER:-}" ] \
+  && [ "$over" -eq 0 ] && [ "$armed" -eq 1 ] && [ -f "$marker" ] \
+  && [ $(( now - $(stat -c %Y -- "$marker") )) -ge "$TRIPWIRE_CLEAR_MARKER" ]; then
+  # The lock every marker writer takes.
+  exec 9>"$FAILURE_MARKER_DIR/.failure-marker-reconcile.lock"
+  flock 9
+  rm -f -- "$marker"
+  exec 9>&-
+  cleared="$name"
+fi
+
 priority=6
 case "$decision" in
   accumulating) priority=5 ;;
@@ -144,7 +159,7 @@ case "$decision" in
 esac
 
 emit=(
-  "MESSAGE=tripwire[${name}] ${decision}: ${kind}=${value} vs ${threshold} held=${held_for}s armed=${armed}"
+  "MESSAGE=tripwire[${name}] ${decision}: ${kind}=${value} vs ${threshold} held=${held_for}s armed=${armed}${cleared:+ marker cleared}"
   "PRIORITY=${priority}"
   "SYSLOG_IDENTIFIER=tripwire"
   "TRIPWIRE=${name}"
@@ -158,6 +173,9 @@ emit=(
 )
 if [ "$episode_start" -ne 0 ]; then
   emit+=( "EPISODE_ID=${episode_id}" "EPISODE_START=${episode_start}" )
+fi
+if [ -n "$cleared" ]; then
+  emit+=( "MARKER_CLEARED=${cleared}" )
 fi
 if ! printf '%s\n' "${emit[@]}" | logger --journald; then
   printf '%s\n' "${emit[@]}" >&2

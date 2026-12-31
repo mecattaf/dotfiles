@@ -13,6 +13,28 @@ let
   storageRoot = "/mnt/nas";
   workerActive = config.myFleet.active "strix-worker";
   worker = opts: lib.optionalString workerActive " ${lan.strix-worker}(${opts})";
+
+  # smartd's default notifier only writes to `wall`, which nobody reads here
+  # (#924). This writes a failure marker instead, under the reconciler's lock.
+  # Its first line starts with a date, never "<unit> failed", so the reconciler
+  # leaves it alone. smartd limits the repeats itself.
+  smartMarker = pkgs.writeShellScript "smart-marker" ''
+    set -eu
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.util-linux
+      ]
+    }
+    dir=${lib.escapeShellArg config.myFailureSurfacing.markerDir}
+    install -d -m 0755 "$dir"
+    exec 9>"$dir/.failure-marker-reconcile.lock"
+    flock 9
+    marker="$dir/smart-$(basename "$SMARTD_DEVICE")"
+    printf '%s  %s\n  check: sudo smartctl -a %s; journalctl -u smartd\n' \
+      "$(date '+%Y-%m-%d %H:%M')" "$SMARTD_MESSAGE" "$SMARTD_DEVICE" > "$marker"
+    chmod 0644 "$marker"
+  '';
 in
 {
   options.myNas.storage = {
@@ -55,7 +77,11 @@ in
 
     services.btrfs.autoScrub = {
       enable = true;
-      fileSystems = [ storageRoot ];
+      # /mnt/fast is the 1TB pool: one filesystem under /home, /var and /nix (#925).
+      fileSystems = [
+        storageRoot
+        "/mnt/fast"
+      ];
       interval = "monthly";
     };
 
@@ -65,17 +91,17 @@ in
       devices = [
         {
           device = cfg.smartDevice;
-          options = "-a -n standby,q -W 4,45,50";
+          options = "-a -n standby,q -W 4,45,50 -M exec ${smartMarker}";
         }
         {
           device = "/dev/disk/by-id/nvme-Fanxiang_S500Pro_256GB_26040259615000015";
-          options = "-a";
+          options = "-a -M exec ${smartMarker}";
         }
       ]
       ++ lib.optionals config.myNas.homeDisk.enable [
         {
           device = config.myNas.homeDisk.device;
-          options = "-a";
+          options = "-a -M exec ${smartMarker}";
         }
       ];
     };
@@ -112,7 +138,10 @@ in
       };
     };
 
-    # Give each exported subvolume its own fsid. Never cross into services or backups.
+    # Give each exported subvolume its own fsid. Clients mount the top level, and
+    # nfsd walks from there into any subvolume, so what they must not read is
+    # closed by directory mode in the tmpfiles rules below, not by this list.
+    # Photos and videos live on an external drive since 2026-12-18 (#923).
     # The wildcard listener avoids racing NetworkManager. Scope access in nftables below.
     services.nfs.server = {
       enable = true;
@@ -122,10 +151,8 @@ in
         in
         ''
           ${storageRoot} ${coordinator "ro,sync,fsid=0,no_subtree_check,root_squash"}${worker "ro,sync,fsid=0,no_subtree_check,root_squash"}
-          ${storageRoot}/photos ${coordinator "ro,sync,fsid=1,no_subtree_check,root_squash"}
           ${storageRoot}/music ${coordinator "ro,sync,fsid=2,no_subtree_check,root_squash"}
           ${storageRoot}/documents ${coordinator "rw,sync,fsid=3,no_subtree_check,root_squash"}${worker "ro,sync,fsid=3,no_subtree_check,root_squash"}
-          ${storageRoot}/videos ${coordinator "ro,sync,fsid=5,no_subtree_check,root_squash"}
         '';
     };
     networking.firewall.extraInputRules =
@@ -152,15 +179,15 @@ in
     # the data migration would land unsnapshottable. 'z' only enforces
     # ownership/mode on what the runbook created.
     systemd.tmpfiles.rules = [
-      # Plain directory INSIDE the services subvolume (not a subvolume root, so
-      # 'd' is safe here): destination of the strix-driven weekly journal
-      # archive (#135). Never NFS-exported.
-      "d ${storageRoot}/services/journal-archive 0700 root root -"
       "z ${storageRoot}/music 0750 tom users -"
       "z ${storageRoot}/photos 0700 tom users -"
       "z ${storageRoot}/documents 0750 tom users -"
       "z ${storageRoot}/videos 0750 tom users -"
       "z ${storageRoot}/services 0711 root root -"
+      # Root only, so root_squash keeps NFS clients out: the backup snapshots
+      # and the 2026-11-26 copy of the notes (#927). The live notes are in /home.
+      "z ${storageRoot}/.backup-snapshots 0700 root root -"
+      "z ${storageRoot}/notes 0700 root root -"
       # No communications root here: the mail blobs moved to the SSD on
       # 2026-12-09 (home/communications.nix).
     ];

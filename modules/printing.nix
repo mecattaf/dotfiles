@@ -6,6 +6,10 @@
   ...
 }:
 
+let
+  queue = "Brother_HL_L2445DW";
+  deviceUri = "ipp://${lan.printer}:631/ipp/print";
+in
 # Home-printer plane. common.nix imports it fleet-wide, but the CUPS queue
 # lives only on the brain (the NAS), next to paper-daemon. The Zenbook uses
 # that queue as a CUPS client; neither it nor the Strix hosts run a scheduler.
@@ -51,30 +55,18 @@ lib.mkIf (config.myFleet.has "brain") {
   # deviceUri strands jobs exactly when the printer has been idle a while —
   # which is always, for a home printer. The address is safe to hardcode
   # because the NAS pins it by MAC (hosts/nas/router.nix dhcp-host:
-  # 10.42.0.4,infinite); an IPP connect to the IP wakes the printer from
+  # 10.42.0.4); an IPP connect to the IP wakes the printer from
   # Deep Sleep reliably. On any network where 10.42.0.4 isn't this printer
   # (laptops roaming), the queue simply errors instead of printing somewhere
   # unexpected — acceptable.
-  hardware.printers = {
-    ensureDefaultPrinter = "Brother_HL_L2445DW";
-    ensurePrinters = [
-      {
-        name = "Brother_HL_L2445DW";
-        description = "Brother HL-L2445DW";
-        location = "Home";
-        deviceUri = "ipp://${lan.printer}:631/ipp/print";
-        model = "everywhere";
-        ppdOptions = {
-          PageSize = "A4";
-          "printer-is-shared" = "true";
-        };
-      }
-    ];
-  };
-
+  #
+  # This unit is ours, not hardware.printers: since 26.11 NixOS runs lpadmin in
+  # cups.service's own ExecStartPost, where a sleeping printer would fail the
+  # whole scheduler, and it no longer has an ensure-printers.service.
+  #
   # `lpadmin -m everywhere` fetches capabilities from the live printer. A
   # sleeping/offline household printer must not permanently poison a fleet
-  # update, so retry slowly. NixOS ensure-printers has also been observed to
+  # update, so retry slowly. The old NixOS unit was also observed to
   # exit successfully without creating its queue; strix's live queue
   # had to be created by hand after that exact silent no-op. The explicit
   # lpstat postcondition turns it into a visible failure and retry.
@@ -92,16 +84,26 @@ lib.mkIf (config.myFleet.has "brain") {
   # merely reported — nothing recreates them now — and then asserted gone.
   # paper-daemon runs this same unit as its one repair.
   systemd.services.ensure-printers = {
+    description = "Ensure the declared CUPS printer";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "cups.service" ];
+    after = [ "cups.service" ];
     startLimitIntervalSec = 0;
+    # cups.socket starts cupsd again for the checks below.
+    script = ''
+      ${pkgs.cups}/bin/lpadmin -p ${queue} -v ${deviceUri} -m everywhere \
+        -D 'Brother HL-L2445DW' -L Home -o PageSize=A4 -o printer-is-shared=true -E
+      ${pkgs.cups}/bin/lpadmin -d ${queue}
+      systemctl stop cups.service
+    '';
     postStart =
       let
-        queue = builtins.head config.hardware.printers.ensurePrinters;
         lpstat = "${pkgs.cups}/bin/lpstat";
         grep = "${pkgs.gnugrep}/bin/grep";
         sed = "${pkgs.gnused}/bin/sed";
       in
       ''
-        ${lpstat} -p ${queue.name} >/dev/null
+        ${lpstat} -p ${queue} >/dev/null
 
         ${lpstat} -v | ${sed} -n 's/^device for \(.*\): implicitclass:.*/\1/p' \
           | while IFS= read -r stale; do
@@ -113,17 +115,19 @@ lib.mkIf (config.myFleet.has "brain") {
           exit 1
         fi
 
-        device="$(${lpstat} -v ${queue.name})"
-        if [ "$device" != "device for ${queue.name}: ${queue.deviceUri}" ]; then
-          echo "${queue.name} DeviceURI is not pinned: $device" >&2
+        device="$(${lpstat} -v ${queue})"
+        if [ "$device" != "device for ${queue}: ${deviceUri}" ]; then
+          echo "${queue} DeviceURI is not pinned: $device" >&2
           exit 1
         fi
-        if ! ${grep} -q 'cupsFilter2: "image/urf' /etc/cups/ppd/${queue.name}.ppd; then
-          echo "/etc/cups/ppd/${queue.name}.ppd is missing or has no image/urf filter (raw queue)" >&2
+        if ! ${grep} -q 'cupsFilter2: "image/urf' /etc/cups/ppd/${queue}.ppd; then
+          echo "/etc/cups/ppd/${queue}.ppd is missing or has no image/urf filter (raw queue)" >&2
           exit 1
         fi
       '';
     serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
       Restart = "on-failure";
       RestartSec = "5min";
       # Boot race, observed 2026-08-21 21:26:06 (seven seconds into the

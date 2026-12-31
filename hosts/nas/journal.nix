@@ -10,9 +10,9 @@
 # below keeps each sender in its own file set, so the strix and the worker
 # (admitted since 2026-08-21, #229) never interleave. Continuous
 # writeback is why this lives on the SSD: it would be wear on the eMMC and
-# spin-up poison for the HDD. The weekly NVMe→HDD archive job and its
-# liveness dead-man's switch are deliberately NOT here — they depend on the
-# HDD and land with it.
+# spin-up poison for the HDD. Nothing archives or prunes it: rotated files stay
+# here. A sender that stops uploading shows up as a failure marker on the sender
+# (../../modules/journal-upload.nix).
 #
 # Ungated by design: the substrate is not user-facing, costs nothing while
 # idle, and has no device-ID dependency beyond the pool ./home-disk.nix asserts.
@@ -51,7 +51,7 @@
 
   services.journald.remote = {
     enable = true;
-    # The 26.11 receiver uses HTTP on the systemd socket. The firewall
+    # The receiver uses HTTP on the systemd socket. The firewall
     # below continues to restrict uploads to the named LAN senders.
     settings.Remote = {
       # No size cap, for the same reason as the local journal above (Tom,
@@ -59,8 +59,7 @@
       # 100 archived files; 48 files were in use on 2026-11-10 (41 from the
       # strix). Both are now set beyond any disk. journal-remote's KeepFree
       # default still keeps the 1TB pool from filling, and the pool alert
-      # fires first. Rotated files move to the HDD by hand (journal-archive,
-      # ../../modules/journal-upload.nix).
+      # fires first.
       MaxUse = "16T";
       MaxFiles = 1000000;
       SplitMode = "host";

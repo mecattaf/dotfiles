@@ -4,7 +4,45 @@
   inputs,
 }:
 let
-  coordinator = self.nixosConfigurations.strix-coordinator;
+  host = self.nixosConfigurations.strix-coordinator;
+  # Which models the host serves is Tom's choice (hosts/strix-coordinator/
+  # models.nix), not a contract. The mechanism is checked with everything on.
+  # Priority 90 beats the host's plain values and yields to mkForce below.
+  on = pkgs.lib.mkOverride 90 true;
+  coordinator = host.extendModules {
+    modules = [
+      {
+        services.gufo.roster = pkgs.lib.mkForce null;
+        services.gufo-nemotron-speech = {
+          enable = on;
+          useForCalls = on;
+          microsoft.offline.enable = on;
+        };
+        services.qwen-tts.enable = on;
+      }
+    ];
+  };
+  # The same host with exactly this roster and nothing else selected.
+  withRoster =
+    roster:
+    (host.extendModules {
+      modules = [
+        {
+          services.gufo.roster = pkgs.lib.mkForce roster;
+          services.gufo-nemotron-speech = {
+            enable = pkgs.lib.mkForce false;
+            useForCalls = pkgs.lib.mkForce false;
+            microsoft.offline.enable = pkgs.lib.mkForce false;
+          };
+          services.qwen-tts.enable = pkgs.lib.mkForce false;
+          services.local-models.artifacts = pkgs.lib.mkForce [ ];
+        }
+      ];
+    }).config;
+  none = withRoster [ ];
+  one = withRoster [ "qwen3-asr-1.7b" ];
+  unknown = withRoster [ "no-such-model" ];
+  failed = cfg: builtins.filter (entry: !entry.assertion) cfg.assertions;
   production = coordinator.config;
   productionProxy = production.services.llama-swap.package;
   # mkGufoServe selects serve.gufoPackage when supplied, otherwise cfg.package.
@@ -12,8 +50,7 @@ let
   fleetGufo = production.services.gufo.package;
   usesFleetGufo = package: (package.gufo or package).drvPath == fleetGufo.drvPath;
   productionModels = production.services.gufo.models;
-  # The host opts in explicitly. Also exercise the imported module with every
-  # opt-in forced off, independently of that production choice.
+  # Also exercise the imported module with every opt-in forced off.
   baseline = coordinator.extendModules {
     modules = [
       {
@@ -125,6 +162,20 @@ let
     "qwen3.8-flash-next"
   ];
 in
+# An empty roster loans nothing and routes nothing, and the proxy still runs.
+assert none.services.local-models.artifacts == [ ];
+assert none.services.llama-swap.settings.models == { };
+assert none.services.llama-swap.enable && failed none == [ ];
+assert builtins.elem "local-models-borrow" (map pkgs.lib.getName none.environment.systemPackages);
+assert builtins.elem "local-models-prune" (map pkgs.lib.getName none.environment.systemPackages);
+# One line is one route and its loan.
+assert one.services.local-models.artifacts == [ "qwen3-asr-1.7b" ];
+assert builtins.attrNames one.services.llama-swap.settings.models == [ "qwen3-asr-1.7b" ];
+assert failed one == [ ];
+# A misspelled line fails the build instead of serving nothing.
+assert builtins.any (entry: pkgs.lib.hasInfix "no-such-model" entry.message) (failed unknown);
+# A memory shortage kills the model before the session (#955).
+assert production.systemd.services.llama-swap.serviceConfig.OOMScoreAdjust == 500;
 assert proxy.enable && proxy.port == 8731;
 assert fleetGufo.drvPath == inputs.gufo.packages.x86_64-linux.release.drvPath;
 assert builtins.all (model: usesFleetGufo (model.serve.gufoPackage or fleetGufo)) (
@@ -132,9 +183,9 @@ assert builtins.all (model: usesFleetGufo (model.serve.gufoPackage or fleetGufo)
 );
 # Nemotron has its own launcher. Account for it and reject untested routes.
 assert usesFleetGufo production.services.gufo-nemotron-speech.package;
-assert builtins.attrNames production.services.llama-swap.settings.models == builtins.attrNames (
-  productionModels // { ${speechModel} = { }; }
-);
+assert
+  builtins.attrNames production.services.llama-swap.settings.models
+  == builtins.attrNames (productionModels // { ${speechModel} = { }; });
 # Models outside Tom's 2026-11-25 keep set have no route and no loan: no 27B
 # alternate or ARA route, no abliterated SuperROC route, no Hy-Memory route.
 assert builtins.all (id: !(models ? ${id})) [
@@ -192,7 +243,7 @@ assert extra.ttl == 180 && extra.capabilities.context == 32768;
 assert extra.useModelName == "flash-short";
 assert builtins.elem "qwen38-flash-next-gguf" extended.services.local-models.artifacts;
 # The Microsoft profile is an optional row in the existing deployment renderer.
-# The coordinator opts into it (Tom, 2026-12-10); it never becomes the call
+# A host opts into it (Tom, 2026-12-10); it never becomes the call
 # default, and a route's existence does not qualify its diarization.
 assert !coordinator.options.services.gufo-nemotron-speech.microsoft.offline.enable.default;
 assert builtins.attrNames microsoftCfg == [ "offline" ];
@@ -214,14 +265,7 @@ assert offlineSource.layout == "snapshot" && offlineSource.primary == "config.js
 assert offlineSource.revision == "f22241c2062b3b25272bf117397e03d73381037a";
 assert builtins.length offlineSource.files == 16;
 assert builtins.elem "vibevoice-asr-hf-reference" speech.services.local-models.requirements.gufo;
-# The Streaming-7B provider is gone, its weight loan stays for its historical
-# evaluation.
-assert
-  builtins.length (
-    builtins.filter (
-      id: id == "vibevoice-asr-streaming-7b-bf16"
-    ) production.services.local-models.artifacts
-  ) == 1;
+# The Streaming-7B provider is gone; its weights are at most a loan by hand.
 assert
   !(builtins.elem "vibevoice-asr-streaming-7b-bf16" production.services.local-models.requirements.gufo);
 assert microsoftCfg.offline.revision != sampleCfg.revision;
@@ -274,14 +318,14 @@ assert pkgs.lib.hasInfix "|attention=aotriton:native-hip" microsoftCfg.offline.r
 assert pkgs.lib.hasPrefix "${offlinePackage}|${offlineSource.hfUrl}@${offlineSource.revision}"
   microsoftCfg.offline.revision;
 assert builtins.all (entry: entry.assertion) speech.assertions;
-# Both imported options still default off; the coordinator opts in explicitly.
+# Both imported options still default off; a host opts in explicitly.
 assert !coordinator.options.services.gufo-nemotron-speech.enable.default;
 assert !coordinator.options.services.gufo-nemotron-speech.useForCalls.default;
 assert production.services.gufo-nemotron-speech.enable;
 assert production.services.gufo-nemotron-speech.useForCalls;
-# v280 releases multipart files while restoring the buffered request body.
-# Exercise that exact stock proxy in the lifecycle tests below.
-assert productionProxy.version == "280";
+# Since v280 the proxy releases multipart files while restoring the buffered
+# request body. Exercise the deployed proxy in the lifecycle tests below.
+assert productionProxy.version == "286";
 assert productionProxy.drvPath == proxy.package.drvPath;
 assert speech.services.llama-swap.package.drvPath == productionProxy.drvPath;
 assert worker.services.llama-swap.package.drvPath == productionProxy.drvPath;
@@ -297,7 +341,9 @@ assert
     );
 assert !(production.services.llama-swap.settings ? hooks);
 assert !(production.services.llama-swap.settings ? groups);
-# Disabling both opt-ins removes the route and loan and retains legacy calls.
+# Disabling both opt-ins removes the route and loan, and does not bring back
+# the Python reference with its ROCm and PyTorch closure.
+assert !baseline.pkgs.call-diarize.includePythonReference;
 assert !c.services.gufo-nemotron-speech.enable;
 assert !c.services.gufo-nemotron-speech.useForCalls;
 assert !(models ? ${speechModel});

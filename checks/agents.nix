@@ -10,15 +10,6 @@
     touch "$out"
   '';
 
-  claude-capacity = pkgs.runCommand "claude-capacity" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-    set -euo pipefail
-    export HOME="$TMPDIR/home"
-    mkdir -p "$HOME"
-    CLAUDE_CAPACITY=${../home/dot_local/bin/claude-capacity} \
-      python3 ${../tests/claude-capacity/test-claude-capacity.py} | tee "$TMPDIR/out"
-    cp "$TMPDIR/out" $out
-  '';
-
   claude-sessions =
     pkgs.runCommand "claude-sessions"
       {

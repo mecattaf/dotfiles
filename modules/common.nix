@@ -20,7 +20,6 @@
     ./fleet-status.nix
     ./gc-retention.nix
     ./gc-root-reaper.nix
-    ./dotfiles-bootstrap.nix
     ./printing.nix
     ./failure-surfacing.nix
     ./fleet-revision.nix
@@ -49,6 +48,15 @@
   # watchers, dev tooling) exhaust the default 128 inotify instances; raise it.
   boot.kernel.sysctl."fs.inotify.max_user_instances" = 512;
 
+  # systemd's own tmp.conf without its 10 and 30 day ages: nothing cleans /tmp
+  # or /var/tmp by age (Tom, 2026-12-31).
+  environment.etc."tmpfiles.d/tmp.conf".text = ''
+    q /tmp 1777 root root -
+    q /var/tmp 1777 root root -
+    R! /tmp/systemd-private-*
+    R! /var/tmp/systemd-private-*
+  '';
+
   nix.settings = {
     experimental-features = [
       "nix-command"
@@ -69,14 +77,13 @@
     ];
 
     extra-substituters = [
-      "https://cache.numtide.com"
-      "https://nix-amd-ai.cachix.org"
-      "https://cache.hellas.ai"
+      # Below cache.nixos.org (40): numtide only fills in the agent CLIs.
+      "https://cache.numtide.com?priority=50"
+      "https://gufo.cachix.org"
     ];
     extra-trusted-public-keys = [
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-      "nix-amd-ai.cachix.org-1:F4OU4vw/lV2oiG6SBHZ+nqjl4EFJuqI4X9A7pvaBmhQ="
-      "cache.hellas.ai-1:PYolh95U/Ms5fKE+NQTcNZUHyEv4QikaNocg9I9iy0g="
+      "gufo.cachix.org-1:rfZe3n4lHINgyoACKzs5EthIZmBNvEyCCtufUpth0PE="
     ];
   };
 
@@ -119,6 +126,10 @@
   services.openssh = {
     enable = true;
     startWhenNeeded = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+    };
   };
   services.resolved.enable = true;
   networking.firewall.enable = true;

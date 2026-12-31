@@ -6,11 +6,9 @@
 
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
-    # Update checks/source.nix and checks/connectivity.nix with the PC kernel pin.
+    # The PC kernel of every host. A new series also changes linuxPackages_7_4
+    # wherever it is named, and the prefix in checks/connectivity.nix.
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/7beafaa6ea47239de3344326053a8e4208d1c327";
-
-    # The NAS shares the PC kernel but tracks stable userspace.
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Keep the nightly overlay on its own tree-sitter dependencies.
     neovim-nightly = {
@@ -23,18 +21,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    home-manager-nas = {
-      url = "github:nix-community/home-manager/release-26.11";
-      inputs.nixpkgs.follows = "nixpkgs-stable";
-    };
-
     # Use the upstream pnpm lock and package set for fixed-output dependencies.
     communications = {
       url = "git+https://github.com/agency-agency/communications?rev=0bc8eff809f87d4d9086a9c1ad59723c677705e8";
       inputs.home-manager.follows = "home-manager";
     };
 
-    agency.url = "git+https://github.com/agency-agency/agency?rev=010ac69a5e983346f4030fa21c99c44e3cf23f0d";
+    agency.url = "git+https://github.com/agency-agency/agency?rev=4adbd99e5f23ac478fabcabf0a5c42a47616ee11";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
@@ -49,17 +42,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    git-ai = {
-      url = "github:git-ai-project/git-ai";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-    };
-
     llm-agents.url = "github:numtide/llm-agents.nix";
     # Zen needs OpenCode 1.19.6 until its isolation and discovery flags are ported.
     llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
-
-    flake-utils.url = "github:numtide/flake-utils";
 
     # Update engine and SDK together. Verify in a fresh physical session.
     domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
@@ -80,6 +65,12 @@
 
     qwen3-embedding-8b-gufo-extension = {
       url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
+      flake = false;
+    };
+
+    # Upstream default.nix builds the CLI with the fleet's nixpkgs.
+    multi-gufo = {
+      url = "github:rullopat/multi-gufo/4d2b1b7c7aa94cef21111be9e306418c7ca6d1a3";
       flake = false;
     };
 
@@ -144,7 +135,7 @@
         torchRocm = inputs.nix-strix-halo.packages.${system}.torch-rocm;
       };
 
-      nixosConfigurations = builtins.mapAttrs mkHost (import ./hosts { inherit inputs; });
+      nixosConfigurations = builtins.mapAttrs mkHost (import ./hosts);
 
       packages.${system} = import ./pkgs {
         inherit

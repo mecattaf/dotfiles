@@ -5,10 +5,9 @@
 }:
 name:
 {
-  nixpkgs ? inputs.nixpkgs,
   homeManager ? inputs.home-manager,
 }:
-nixpkgs.lib.nixosSystem {
+inputs.nixpkgs.lib.nixosSystem {
   inherit system;
   specialArgs = {
     inherit inputs;
@@ -24,7 +23,7 @@ nixpkgs.lib.nixosSystem {
     inputs.agenix.nixosModules.default
     inputs.disko.nixosModules.default
   ]
-  ++ nixpkgs.lib.optionals (homeManager != null) [
+  ++ inputs.nixpkgs.lib.optionals (homeManager != null) [
     homeManager.nixosModules.home-manager
     {
       home-manager = {

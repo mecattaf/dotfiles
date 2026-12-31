@@ -5,6 +5,7 @@
 
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, resolve, sep } from 'node:path';
+import { programProblem } from './run.mjs';
 import { parseItem, revision, PROMPT_MAX_BYTES } from './schema.mjs';
 import { scheduleProblems } from './cron.mjs';
 
@@ -66,7 +67,7 @@ function readPromptFile(root, relative) {
  * Validate one scheduled item on disk.
  * @param {string} path - Absolute path of `<root>/.agency/scheduled/<item>.jsonc`
  * @param {{ uid?: number, now?: Date }} [opts] `now`: the clock schedule checks start from (the tick passes its own)
- * @returns {Promise<{ path, problems, value, bytes, promptBytes, prompt }>} `prompt` is the work text when valid
+ * @returns {Promise<{ path, problems, value, bytes, promptBytes, prompt }>} `prompt` is a prompt item's text when valid
  */
 export async function validateFile(path, { uid = process.getuid?.(), now } = {}) {
   const problems = [];
@@ -126,6 +127,11 @@ export async function validateFile(path, { uid = process.getuid?.(), now } = {})
     promptBytes = read.bytes;
     prompt = read.text;
   }
+
+  // A warning, not an error: an invalid item is skipped quietly, while one whose program is missing when it
+  // falls due fails loudly (run.mjs).
+  const missing = value.job?.run ? programProblem(agencyRootOf(path), value.job.run[0]) : null;
+  if (missing) problems.push({ ...problem('run', `"job.run": ${missing}.`), severity: 'warning' });
 
   const rev = revision(bytes, promptBytes);
   if (problems.some((p) => p.severity === 'error')) return done({ bytes, promptBytes });

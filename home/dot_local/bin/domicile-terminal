@@ -57,7 +57,7 @@ def clean_environment():
     return {key: value for key, value in os.environ.items()
             if not key.startswith(("HERDR_", "DOMICILE_HERDR_", "CLAUDE_", "CLAUDE_CODE_", "CODEX_", "DSH_"))
             and (not key.startswith("HC_") or key == "HC_BIN")
-            and key not in ("CLAUDECODE", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CLOUDFLARE_API_TOKEN")}
+            and key not in ("CLAUDECODE", "ANTHROPIC_API_KEY", "OPENAI_API_KEY")}
 
 
 def parse_args(argv):

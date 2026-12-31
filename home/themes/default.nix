@@ -70,48 +70,6 @@ let
     inactive_border_color ${t.ground.base}
   '';
 
-  # Ghostty (the terminal; cmux is not used): the kitty fragment, key for
-  # key, in Ghostty's `key = value` grammar.
-  ghostty = t: ''
-    ${header t "#"}
-    # Joined by ghostty/config.ghostty's `config-file = ?/home/tom/.config/theme/ghostty`.
-    background = ${t.ground.base}
-    foreground = ${t.fg}
-    selection-background = ${t.selection.bg}
-    selection-foreground = ${t.selection.fg}
-    cursor-color = ${t.cursor}
-    cursor-text = ${t.cursorText}
-
-    # black
-    palette = 0=${t.ansi.black}
-    palette = 8=${t.ansi.brightBlack}
-    # red
-    palette = 1=${t.red}
-    palette = 9=${t.red}
-    # green
-    palette = 2=${t.green}
-    palette = 10=${t.green}
-    # yellow
-    palette = 3=${t.yellow}
-    palette = 11=${t.yellow}
-    # blue
-    palette = 4=${t.blue}
-    palette = 12=${t.blue}
-    # magenta
-    palette = 5=${t.magenta}
-    palette = 13=${t.magenta}
-    # cyan
-    palette = 6=${t.cyan}
-    palette = 14=${t.cyan}
-    # white
-    palette = 7=${t.ansi.white}
-    palette = 15=${t.ansi.brightWhite}
-
-    # splits: as kitty, the divider is the inactive window border colour.
-    split-divider-color = ${t.border.inactive}
-    unfocused-split-fill = ${t.ground.base}
-  '';
-
   # fish wants bare hex, no '#'.
   bare = c: lib.removePrefix "#" c;
   fish = t: ''
@@ -216,7 +174,6 @@ rec {
 
   render = t: {
     "kitty.conf" = kitty t;
-    "ghostty" = ghostty t;
     "colors.fish" = fish t;
     "theme.lua" = lua t;
     "meta" = meta t;

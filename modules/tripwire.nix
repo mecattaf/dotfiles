@@ -27,7 +27,7 @@ let
     name = "tripwire-poll";
     runtimeInputs = [
       pkgs.coreutils
-      pkgs.util-linux # logger --journald
+      pkgs.util-linux # logger --journald, flock
     ];
     text = builtins.readFile ./tripwire-poll.sh;
   };
@@ -161,6 +161,16 @@ let
           description = "Delay before the first poll after boot.";
         };
 
+        clearMarkerSeconds = lib.mkOption {
+          type = with lib.types; nullOr int;
+          default = 0;
+          description = ''
+            A healthy sample on an armed tripwire removes the failure marker
+            named after the tripwire once the marker is this old. 0 removes it
+            on the poll that re-arms. Null leaves it alone.
+          '';
+        };
+
         user = lib.mkOption {
           type = with lib.types; nullOr str;
           default = null;
@@ -232,6 +242,11 @@ in
           TRIPWIRE_RENOTIFY = toString i.renotifySeconds;
           TRIPWIRE_COMPARISON = i.comparison;
           TRIPWIRE_VALUE_FIELD = i.valueField;
+          TRIPWIRE_CLEAR_MARKER = lib.optionalString (i.clearMarkerSeconds != null) (
+            toString i.clearMarkerSeconds
+          );
+          # Not every onFire names it, and the poll needs it to clear markers.
+          FAILURE_MARKER_DIR = config.myFailureSurfacing.markerDir or "/var/lib/failure-markers";
         }
         // i.environment;
         serviceConfig = {

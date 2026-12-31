@@ -77,7 +77,7 @@ test('S4 each removed key (if, window, concurrency, permissions, hold, outcome, 
     [base({ permissions: { mode: 'danger-full-access' } }), '"permissions" was removed: workers run with the floor\'s full permissions.'],
     [base({ on: { schedule: [{ cron: '0 * * * *', timezone: 'UTC' }], workflow_dispatch: {} } }), '"on.workflow_dispatch" was removed: any item can be run now with "scheduled run <agency>:<item>".'],
     [base({ job: { prompt: 'x', cwd: '/tmp' } }), '"job.cwd" was removed: the agency folder is always the working directory.'],
-    [base({ job: { prompt: 'x', timeout: '1h' } }), '"job.timeout" was removed: a worker ends when its work is done.'],
+    [base({ job: { prompt: 'x', timeout: '1h' } }), '"job.timeout" was removed: write "timeout-minutes" beside "run"; a worker ends when its work is done.'],
   ];
   for (const [item, message] of cases) {
     const errs = errors(item);
@@ -104,9 +104,9 @@ test('S6 x-* keys are free and kept; $schema and name are allowed', () => {
   assert.deepEqual(errors(base({ name: '' })).map((e) => e.code), ['type']);
 });
 
-test('S7 job needs exactly one of prompt and prompt-file; a prompt over 32 KiB is an error', () => {
+test('S7 job needs exactly one of prompt, prompt-file and run; a prompt over 32 KiB is an error', () => {
   assert.deepEqual(errors(base({ job: {} })).map((e) => e.code), ['job']);
-  assert.match(errors(base({ job: { prompt: 'x', 'prompt-file': 'p.md' } }))[0].message, /not both/);
+  assert.match(errors(base({ job: { prompt: 'x', 'prompt-file': 'p.md' } }))[0].message, /not several/);
   assert.deepEqual(errors(base({ job: { prompt: '' } })).map((e) => e.code), ['job']);
   assert.deepEqual(errors(base({ job: { prompt: 'é'.repeat(16 * 1024) + 'x' } })).map((e) => e.code), ['job']);
   assert.deepEqual(errors(base({ job: { prompt: 'x'.repeat(32 * 1024) } })), []);

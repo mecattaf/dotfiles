@@ -24,8 +24,8 @@
 #   * DHCP never answers (NAS down at association): NetworkManager alone. Rung
 #     1 gives up after two 20 s DHCP attempts and autoconnect picks rung 2
 #     (priority 100 < 110); a missing thomas-6ghz SSID leaves only rung 3.
-#   * The NAS dies under a live lease (2026-10-25 01:00-02:00): the lease is
-#     `infinite`, so NetworkManager never notices. Its connectivity check
+#   * The NAS dies under a live lease (2026-10-25 01:00-02:00): the lease lasts
+#     12 h, so NetworkManager does not notice for hours. Its connectivity check
 #     (below) raises connectivity-change; the dispatcher starts
 #     wifi-ladder-guard, which steps down only when a NAS-specific probe fails
 #     three times in ~30 s AND the next rung actually works. An internet
@@ -33,7 +33,10 @@
 # UP the ladder: nothing on this box learns that the NAS came back (one radio,
 #   and NetworkManager never preempts an active profile), so
 #   wifi-ladder-return runs ONLY while rung 2 or 3 is active, probes the NAS
-#   once a minute, and steps back up after three healthy probes. A step-down
+#   once a minute, and steps back up after three healthy probes. At boot
+#   nothing has failed yet: the first scan just misses the 6 GHz network, so
+#   the loop first makes up to 60 probes 5 s apart and goes up on the first
+#   healthy one (#916; Tom, 2026-12-30: "start on thomas-6ghz"). A step-down
 #   within 15 min of a return doubles its wait (cap 1 h). `wifi-ladder hold`
 #   pauses returns until reboot; `wifi-ladder status` shows every probe.
 #   This loop is the ladder's one clock: dispatcher-started, bounded to the
@@ -113,7 +116,7 @@ lib.mkIf haveLanSecret {
       # subnet route that tailscale0's table 52 would otherwise pick.
       routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
     };
-    ipv6.method = "ignore";
+    ipv6.method = "disabled"; # as rung 1
   };
 
   networking.networkmanager.dispatcherScripts = [

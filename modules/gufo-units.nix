@@ -81,7 +81,14 @@ let
     ProtectHome = true;
     PrivateTmp = true;
     NoNewPrivileges = true;
-    ReadOnlyPaths = [ modelStore.runtimeRoot ];
+    # "-": a host that never borrowed has no model root, and starts anyway.
+    ReadOnlyPaths = [ "-${modelStore.runtimeRoot}" ];
+    # The kernel ranks a process by the memory it sees, and GPU memory is not
+    # part of that: a loaded model shows about 0.5 GiB. On 2026-12-19 it killed
+    # tom's session (oom_score_adj 100 to 200) and left the model (#955). The
+    # model goes first instead; llama-swap loads it again on the next request.
+    # For the same reason no memory cgroup limit is set here: none would act.
+    OOMScoreAdjust = 500;
     # A cold load of a 100 GiB model from NVMe takes minutes.
     TimeoutStartSec = "45min";
     TimeoutStopSec = "2min";
@@ -97,8 +104,6 @@ let
     ];
     wantedBy = [ ];
     serviceConfig = gpuServiceConfig // {
-      MemoryHigh = "96G";
-      MemoryMax = "104G";
       MemorySwapMax = 0;
       ExecStartPre = "${bundleCheckFor (artifactsOf m)}";
       ExecStart = lib.escapeShellArgs ([ (lib.getExe' cfg.package "gufo") ] ++ llmArgs m);
@@ -148,11 +153,12 @@ in
       "gufo-asr.service"
     ];
     serviceConfig = (builtins.removeAttrs gpuServiceConfig [ "RestartSec" ]) // {
-      MemoryHigh = "96G";
-      MemoryMax = "104G";
       MemorySwapMax = 0;
       # Preserve JIT support until all routes have passed a cold GPU load with W^X enabled.
       MemoryDenyWriteExecute = lib.mkForce false;
+      # The activity store (store.path in gufo.nix).
+      StateDirectory = "llama-swap";
+      StateDirectoryMode = "0750";
     };
   };
   gufo-llm = mkLlmUnit "flash" cfg.llm;

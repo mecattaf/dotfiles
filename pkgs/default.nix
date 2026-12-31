@@ -49,7 +49,6 @@ in
     speech-session
     paper-render
     utility-model
-    call-diarize
     dsh
     fontbuilder
     land
@@ -60,7 +59,7 @@ in
     sfmono-liga
     ;
 
-  # Match the packages installed on the stable NAS.
+  # Take the NAS's own builds, so these match what it installs.
   inherit (self.nixosConfigurations.nas.pkgs)
     brother-print-text
     fleet-status
@@ -86,6 +85,8 @@ in
     ;
 
   inherit gufo;
+  inherit (self.nixosConfigurations.strix-coordinator.pkgs) call-diarize;
+  # The older comparison, with the Python reference and its PyTorch.
   call-diarize-reference = pkgs.call-diarize;
 
   gufo-call-diarization =
@@ -119,6 +120,7 @@ in
   gufo-qwen3-embedding-8b = gufoWithExtension {
     extension = inputs.qwen3-embedding-8b-gufo-extension;
   };
+  multi-gufo = import inputs.multi-gufo { inherit pkgs; };
   live-iso = strixAi.live-iso;
   nas-installer-iso =
     (import ../hosts/nas/installer.nix {
@@ -160,5 +162,4 @@ in
     (self.nixosConfigurations.strix-worker.extendModules {
       modules = [ { disko.rootMountPoint = "/mnt/strix-worker-install"; } ];
     }).config.system.build.diskoScript;
-  nas-home-migrate = self.nixosConfigurations.nas.config.system.build.nas-home-migrate;
 }

@@ -50,16 +50,19 @@
   # (hosts/nas/media.nix). AdGuard answers 10.42.0.1 for each of them
   # (modules/adguardhome.nix); the port URLs stay available beside them.
   services.caddy.virtualHosts = {
+    # The photos and videos moved to an external drive on 2026-12-18, and Immich
+    # and Plex are stopped (hosts/nas/media.nix, #923). When they are thawed,
+    # photos goes back to `reverse_proxy 127.0.0.1:2283`, and videos to
+    # `redir / /web/ 302` (Plex answers 401 on its bare root) with
+    # `reverse_proxy 127.0.0.1:32400`.
     "http://photos.internal".extraConfig = ''
-      reverse_proxy 127.0.0.1:2283
+      respond "Immich is stopped until the photo files return" 503
     '';
     "http://music.internal".extraConfig = ''
       reverse_proxy 127.0.0.1:4533
     '';
     "http://videos.internal".extraConfig = ''
-      # Plex answers 401 on its bare API root; the human entrance is /web.
-      redir / /web/ 302
-      reverse_proxy 127.0.0.1:32400
+      respond "Plex is stopped until the video files return" 503
     '';
   };
 

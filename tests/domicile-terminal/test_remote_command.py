@@ -205,7 +205,7 @@ class RemoteCommand(unittest.TestCase):
             "DOMICILE_HERDR_PANE_ID": "pane99", "CLAUDECODE": "1",
             "CLAUDE_CODE_SESSION_ID": "private-session", "CODEX_THREAD_ID": "private-thread",
             "DSH_SESSION_ID": "private-dsh", "ANTHROPIC_API_KEY": "test-secret",
-            "OPENAI_API_KEY": "test-secret", "CLOUDFLARE_API_TOKEN": "test-secret",
+            "OPENAI_API_KEY": "test-secret",
         }
         ordinary = {"HOME": "/home/tester", "PATH": "/bin", "TERM": "xterm-kitty",
                     "KITTY_LISTEN_ON": "unix:/tmp/kitty-test.sock", "LANG": "C.UTF-8"}

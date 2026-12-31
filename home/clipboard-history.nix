@@ -88,6 +88,13 @@ in
         };
         Install.WantedBy = [ "graphical-session.target" ];
       };
+      # A stray `systemctl stop` left the recorder dead from 22 December on. With
+      # Upholds= systemd starts it again while the session is up (#932). Written
+      # as a drop-in because Home Manager links WantedBy and RequiredBy only.
+      xdg.configFile."systemd/user/graphical-session.target.d/clipboard-history.conf".text = ''
+        [Unit]
+        Upholds=clipboard-history-watch.service
+      '';
       systemd.user.paths.clipboard-history-sync = {
         Unit.Description = "Deliver pending clipboard history after local capture";
         Path = {

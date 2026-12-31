@@ -84,6 +84,8 @@ function main() {
     if (data?.start) answer(data.start);
     process.exit(0);
   }
+  // Real systemctl answers 1 for a unit that is not loaded, the usual case; the caller ignores it.
+  if (verb === 'reset-failed') process.exit(1);
   process.stderr.write(`stub-systemctl: verb not offered: ${verb}\n`);
   process.exit(1);
 }

@@ -56,6 +56,12 @@ in
 
         edns_client_subnet.enabled = false;
 
+        # No LAN server answers reverse lookups (dnsmasq runs with DNS off).
+        # Left on, AdGuard sends them to resolved, which sends them back here,
+        # until both time out after 15 to 30 s (#915). Off, an unknown private
+        # address gets NXDOMAIN at once; fleet hosts still answer from /etc/hosts.
+        use_private_ptr_resolvers = false;
+
         ratelimit = 100;
         ratelimit_subnet_len_ipv4 = 32;
         ratelimit_subnet_len_ipv6 = 64;

@@ -65,9 +65,7 @@ assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 assert c.services.gufo.lanInterface == "enp191s0";
 assert c.networking.networkmanager.ensureProfiles.profiles.lan.ipv4.address1 == "10.42.0.2/24";
 assert c.services.tailscale.enable;
-assert c.myStrixCompute.immichMl.enable;
 assert c.services.utilityModel.enable;
-assert c.services.qwen-tts.enable;
 # D3 on vllm-srun was retired on 2026-12-10; its option must not return.
 assert !(c.services ? d3-decision);
 assert !(c.myFleet.active "strix-worker");

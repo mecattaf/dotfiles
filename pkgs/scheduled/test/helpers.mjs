@@ -2,10 +2,11 @@
 
 import fs from 'node:fs';
 import os from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const STUB_SYSTEMCTL = fileURLToPath(new URL('./stub-systemctl.mjs', import.meta.url));
+const STUB_SYSTEMD_RUN = fileURLToPath(new URL('./stub-systemd-run.mjs', import.meta.url));
 /** The floor unit the tests name. */
 export const UNIT = 'floor.service';
 export const MACHINE_ID = '9fa751adff4f4e1d9ebed1ce31aac90b';
@@ -32,6 +33,7 @@ export function setupEnv({ stubState = { state: 'running' }, floorUnit = null } 
   const stubStateFile = join(tmpDir, 'stub-systemctl-state.json');
   if (stubState !== null) fs.writeFileSync(stubStateFile, JSON.stringify(stubState));
   const stubLogFile = join(tmpDir, 'stub-systemctl.log');
+  const runLogFile = join(tmpDir, 'stub-systemd-run.log');
 
   const out = [];
   const err = [];
@@ -40,12 +42,15 @@ export function setupEnv({ stubState = { state: 'running' }, floorUnit = null } 
     stateDir: state,
     inbox,
     floorUnit,
-    env: { STUB_SYSTEMCTL_STATE: stubStateFile, STUB_SYSTEMCTL_LOG: stubLogFile },
+    env: { STUB_SYSTEMCTL_STATE: stubStateFile, STUB_SYSTEMCTL_LOG: stubLogFile, STUB_SYSTEMD_RUN_LOG: runLogFile },
     now: () => new Date('2026-11-12T14:00:00.000Z'),
     out: (s) => out.push(s),
     err: (s) => err.push(s),
     uid: process.getuid(),
     systemctl: STUB_SYSTEMCTL,
+    systemdRun: STUB_SYSTEMD_RUN,
+    // The stub's own interpreter, then a folder no other PATH holds.
+    runPath: `${dirname(process.execPath)}:/run/test-profile/bin`,
     machineIdFile,
   };
 
@@ -90,6 +95,19 @@ export function setupEnv({ stubState = { state: 'running' }, floorUnit = null } 
     systemctlCalls() {
       if (!fs.existsSync(stubLogFile)) return [];
       return fs.readFileSync(stubLogFile, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    },
+    /** What the stub systemd-run answers from now on, `{ code, stderr }`. */
+    stubRun(answer) {
+      ctx.env.STUB_SYSTEMD_RUN = JSON.stringify(answer);
+    },
+    /** `{ argv, path }` of every systemd-run, in order. */
+    systemdRunCalls() {
+      if (!fs.existsSync(runLogFile)) return [];
+      return fs.readFileSync(runLogFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    },
+    /** The last-result record `<agency>~<item>`. */
+    lastRun(name) {
+      return JSON.parse(fs.readFileSync(join(state, 'runs', `${name}.json`), 'utf8'));
     },
     cleanup() {
       fs.rmSync(tmpDir, { recursive: true, force: true });

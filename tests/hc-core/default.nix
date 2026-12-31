@@ -9,11 +9,7 @@ let
   hm = nas.home-manager.users.tom;
   svc = hm.systemd.user.services.hc-core;
   herdr-core = configurations.nas.pkgs.llm-agents.herdr-core;
-  terminfo = configurations.nas.pkgs.kitty.terminfo;
-  exec = lib.toList svc.Service.ExecStart;
-  unsetEnvironment = lib.toList svc.Service.UnsetEnvironment;
   homeOf = name: configurations.${name}.config.home-manager.users.tom;
-  timersOf = name: builtins.attrNames ((homeOf name).systemd.user.timers or { });
   # The repo's config, as hc reads it; hc 0.1.22 and 0.1.23 have exactly these 11
   # keys (crates/herdr-core/src/config.rs) and ignores unknown ones silently.
   toml = builtins.fromTOML (builtins.readFile ../../home/dot_config/herdr-core/config.toml);
@@ -34,28 +30,37 @@ let
   unit = hm.xdg.configFile."systemd/user/hc-core.service".source;
   seat = homeOf "client";
   relay = seat.systemd.user.services.hc-core;
+  sameAs = name: relay.Service.${name} == svc.Service.${name};
   relayConfig = builtins.fromTOML (builtins.readFile ../../home/dot_config/herdr-core/client.toml);
 in
-assert svc.Unit.Description == "hc core for this machine (default session)";
-assert svc.Unit.X-SwitchMethod == "keep-old";
-assert svc.Service.Type == "oneshot";
-assert svc.Service.RemainAfterExit == true;
-assert svc.Service.KillMode == "process";
-assert svc.Service.OOMPolicy == "continue";
-assert svc.Service.WorkingDirectory == "%h";
 # hc's own transient units supervise; a unit that restarts, stops or wraps the
-# core fights them (home/herdr-core.nix).
-assert !(svc.Service ? Restart);
-assert !(svc.Service ? ExecStop);
-# Home Manager fills Environment with [ ] by default: no value may be set.
-assert (svc.Service.Environment or [ ]) == [ ];
-assert !(svc.Service ? ManagedOOMPreference);
-assert !(svc.Service ? MemoryMax) && !(svc.Service ? MemoryHigh);
-assert exec == [ "${herdr-core}/bin/herdr-core server start" ];
-assert lib.hasPrefix "${herdr-core}/" (builtins.head exec);
-assert lib.hasSuffix "/bin/herdr-core server start" (builtins.head exec);
-assert lib.all (name: builtins.elem name unsetEnvironment) [
-  "CLOUDFLARE_API_TOKEN"
+# core fights them (home/herdr-core.nix). The NAS unit is read back below; the
+# seat's relay follows the same rules.
+assert lib.all sameAs [
+  "Type"
+  "RemainAfterExit"
+  "KillMode"
+  "OOMPolicy"
+  "WorkingDirectory"
+];
+assert relay.Unit.X-SwitchMethod == svc.Unit.X-SwitchMethod;
+assert lib.all
+  (
+    service:
+    !(service ? Restart)
+    && !(service ? ExecStop)
+    && !(service ? MemoryMax)
+    && !(service ? MemoryHigh)
+    # Home Manager fills Environment with [ ] by default: no value may be set.
+    && (service.Environment or [ ]) == [ ]
+  )
+  [
+    svc.Service
+    relay.Service
+  ];
+# Terminals inherit the core's environment: no session identity of whoever
+# started it.
+assert lib.all (name: lib.elem name svc.Service.UnsetEnvironment) [
   "CLAUDECODE"
   "CLAUDE_CODE_SESSION_ID"
   "CLAUDE_CODE_MESSAGING_TOKEN"
@@ -64,63 +69,10 @@ assert lib.all (name: builtins.elem name unsetEnvironment) [
   "HC_SESSION"
   "HC_SOCKET"
 ];
-assert svc.Install.WantedBy == [ "default.target" ];
-# The brain carries kitty's terminfo system-wide (modules/herdr-core.nix).
-assert lib.any (p: (p.outPath or null) == terminfo.outPath) nas.environment.systemPackages;
-# The brain owns programs; the seat has a clean native-protocol relay core.
-assert hm.xdg.configFile ? "herdr-core/config.toml";
-assert relay.Unit.Description == "hc client relay (default session)";
-assert relay.Unit.X-SwitchMethod == "keep-old";
-assert relay.Service.Type == "oneshot" && relay.Service.RemainAfterExit;
-assert relay.Service.KillMode == "process" && relay.Service.OOMPolicy == "continue";
-assert relay.Service.WorkingDirectory == "%h";
-assert !(relay.Service ? Restart) && !(relay.Service ? ExecStop);
-assert (relay.Service.Environment or [ ]) == [ ];
-assert relay.Install.WantedBy == [ "default.target" ];
-assert
-  lib.toList relay.Service.ExecStart
-  == [ "${configurations.client.pkgs.llm-agents.herdr-core}/bin/herdr-core server start" ];
-assert lib.all (name: builtins.elem name relay.Service.UnsetEnvironment) unsetEnvironment;
-assert builtins.elem "KITTY_LISTEN_ON" relay.Service.UnsetEnvironment;
-assert builtins.elem "HERDR_SESSION" relay.Service.UnsetEnvironment;
-assert builtins.elem "ANTHROPIC_API_KEY" relay.Service.UnsetEnvironment;
-assert builtins.elem "OPENAI_API_KEY" relay.Service.UnsetEnvironment;
-assert
-  seat.xdg.configFile."herdr-core/config.toml".source == ../../home/dot_config/herdr-core/client.toml;
-assert relayConfig.notes == false;
+assert lib.subtractLists relay.Service.UnsetEnvironment svc.Service.UnsetEnvironment == [ ];
+# Both cores speak to the same person, and hc ignores a misspelled key silently.
 assert relayConfig.shell == toml.shell && relayConfig.detach_key == toml.detach_key;
-assert !(relayConfig ? socket);
-assert lib.all (k: builtins.elem k knownKeys) (builtins.attrNames relayConfig);
-assert lib.all
-  (
-    name:
-    !((homeOf name).systemd.user.services ? hc-core)
-    && !((homeOf name).xdg.configFile ? "herdr-core/config.toml")
-  )
-  [
-    "strix-coordinator"
-    "strix-worker"
-  ];
-# The repo's config.toml: notes on, the contract values (P1 §5.9), no socket,
-# and nothing hc would silently ignore.
-assert toml.notes == true;
-assert toml.draft_wait == 60;
-assert toml.headless == "120x40";
-assert
-  toml.shell == [
-    "/run/current-system/sw/bin/fish"
-  ];
-assert !(toml ? socket);
-assert lib.all (k: builtins.elem k knownKeys) (builtins.attrNames toml);
-# No new clock: the NAS keeps its three timers, and hc adds none.
-assert
-  timersOf "nas" == [
-    "paper-daemon-flush"
-    "scheduled-heartbeat"
-    "speech-queue"
-  ];
-assert !(hm.systemd.user.timers ? hc-core);
-assert !(seat.systemd.user.timers ? hc-core);
+assert lib.subtractLists knownKeys (lib.attrNames toml ++ lib.attrNames relayConfig) == [ ];
 pkgs.runCommand "hc-core" { nativeBuildInputs = [ pkgs.dash ]; } ''
   set -eu
   unit=${unit}

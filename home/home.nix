@@ -15,14 +15,6 @@ let
   isSeat = osConfig.myFleet.has "seat";
   isBrain = osConfig.myFleet.has "brain";
 
-  # Upstream's minimal output also exposes libexec/git-core from its own Git.
-  # Share only commands so the NAS's stable programs.git owns that tree.
-  gitAiTools = pkgs.buildEnv {
-    name = "git-ai-commands";
-    paths = [ inputs.git-ai.packages.${pkgs.stdenv.hostPlatform.system}.minimal ];
-    pathsToLink = [ "/bin" ];
-  };
-
   # Whole-dir RAW config dirs, one per ~/.config/<name>.
   configDirs = [
     "fish"
@@ -30,8 +22,6 @@ let
   ]
   ++ lib.optionals isSeat [
     "kitty"
-    "ghostty"
-    "qt6ct"
   ];
 
   # Python interpreter backing the maintained helper scripts.
@@ -67,6 +57,7 @@ in
     ./communications.nix
     ./dsh.nix
     ./downloads-mirror.nix
+    ./floor-tell.nix
     ./clipboard-history.nix
     ./herdr-core.nix
     ./nvim.nix
@@ -86,12 +77,9 @@ in
   home.homeDirectory = "/home/tom";
   programs.home-manager.enable = true;
 
-  # Every home.packages tool must be on the session PATH so desktop apps and
-  # kitty-daemon `kitty @ launch` children find Nix-provided binaries.
-  home.sessionPath = [
-    "$HOME/.nix-profile/bin"
-    "$HOME/.local/bin"
-  ];
+  # home.packages are in /etc/profiles/per-user (useUserPackages), which NixOS
+  # already puts on PATH. Only the repo's own scripts need adding.
+  home.sessionPath = [ "$HOME/.local/bin" ];
 
   # Go writes its module cache to ~/go when GOPATH is unset (found 25 Nov 2026:
   # 470 MB under ~/go from one build). Keep it out of the home root.
@@ -148,6 +136,11 @@ in
 
   # icons for the PWA launchers (referenced by absolute path above).
   home.file.".local/share/icons/_repo" = lib.mkIf isSeat { source = link "dot_local/share/icons"; };
+
+  # resume-pdf's fonts: in the store the script has no share/ beside it.
+  home.file.".local/share/resume-builder" = lib.mkIf isSeat {
+    source = link "dot_local/share/resume-builder";
+  };
 
   # wallpapers — whole-dir at ~/.local/share/wallpapers (wallpaper.jpg + placeholder).
   home.file.".local/share/wallpapers" = lib.mkIf isSeat {
@@ -266,16 +259,17 @@ in
       # Strix's AI overlay supplies llama-cpp 10063, whose CMake metadata
       # cannot satisfy whisper-cpp 1.9.5. Keep the full FFmpeg feature set
       # and its matching Whisper dependency together from the same base.
-      (if osConfig.myFleet.has "compute" then
-        inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
-      else
-        ffmpeg-full)
+      (
+        if osConfig.myFleet.has "compute" then
+          inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
+        else
+          ffmpeg-full
+      )
       bubblewrap
       uv
     ]
     ++ lib.optionals (osConfig.myFleet.has "compute") [ pkgs.call-diarize ]
     ++ lib.optionals isBrain [
-      gitAiTools
       huggingface-cli
       gh
       google-cloud-sdk
@@ -303,7 +297,6 @@ in
       nautilus
       nautilus-open-any-terminal
       xdg-terminal-exec
-      xarchiver
       kitty
       artifact-view
       bibata-cursors

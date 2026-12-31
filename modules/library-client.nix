@@ -24,6 +24,8 @@ in
   boot.supportedFilesystems = [ "nfs" ];
   fileSystems."/mnt/library" = mount "nas:/models";
   services.local-models.libraryPath = "/mnt/library/weights";
+  # The link is wired and up at once; what this waits for is the NAS itself,
+  # when both boxes boot together.
   systemd.services.library-reachable = {
     description = "Wait for the NAS Library export before mounting it";
     serviceConfig = {

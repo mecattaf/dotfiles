@@ -19,16 +19,10 @@ in
       # soft/timeo/retrans are the load-bearing options: with the default hard
       # mount, a dead NAS makes every I/O on /mnt/nas retry FOREVER in the
       # kernel, and on 2026-08-02 that wedged PID 1 mid `nixos-rebuild switch`
-      # long enough for the 30s hardware watchdog (modules/strix.nix) to reset
-      # the box. soft stays; timeo/retrans were retuned for the 2026-08-20
-      # rewire: the original timeo=50/retrans=2 (~15s worst case) was sized
-      # for the dedicated /30 cable, where any retry meant the NAS was
-      # genuinely down. This mount now rides wifi (this box → BE550 → wire →
-      # NAS), where multi-second stalls are ordinary contention, not death —
-      # timeo=100 (10s/try, deciseconds) + retrans=3 (~70s worst case with
-      # backoff) keeps EIO for real outages without surfacing it on every
-      # busy-airtime moment. Mind the 2m hardware watchdog (strix.nix:128):
-      # a single op still bounds well inside it. No x-systemd.device-timeout:
+      # long enough for the hardware watchdog (modules/strix.nix) to reset the
+      # box. timeo=100 (10s/try, deciseconds) with retrans=3 returns EIO after
+      # about 70s, well inside the 2m watchdog; the values date from the Wi-Fi
+      # link and are only generous on the wire. No x-systemd.device-timeout:
       # 'nas:/' is not a device path, so systemd ignores it with a warning on
       # every generator run.
       fileSystems."/mnt/nas" = {
@@ -45,13 +39,9 @@ in
           "x-systemd.mount-timeout=30s"
           "x-systemd.idle-timeout=10min"
           "_netdev"
-          # Boot race, reproduced here 2026-08-29 (first 7.2 boot): an early
-          # access can pull this lazy mount up before wifi has associated,
-          # yielding ENETUNREACH and a failed mount.
-          # _netdev's network-online ordering cannot help: enp191s0 activates
-          # instantly, so NM reports online while the wifi is still
-          # associating. House doctrine — wait for the NAS's reality, not a
-          # target's word:
+          # An early access can pull this lazy mount up before the NAS
+          # answers (first seen 2026-08-29); network-online only says the local
+          # link is up. Wait for the NAS itself:
           "x-systemd.requires=nas-reachable.service"
         ];
       };
@@ -64,9 +54,8 @@ in
           # wait.
           RemainAfterExit = true;
           TimeoutStartSec = "3min";
-          # 120s covers wifi association with room; then proceed regardless —
-          # a genuinely dead NAS degrades to the soft+nofail, lazy design above,
-          # never to a louder failure or a hung boot.
+          # After 120s proceed regardless: a genuinely dead NAS degrades to
+          # the soft+nofail, lazy design above, never to a hung boot.
           ExecStart = pkgs.writeShellScript "wait-nas-reachable" ''
             for _ in $(${pkgs.coreutils}/bin/seq 120); do
               if ${pkgs.bash}/bin/bash -c 'exec 3<>/dev/tcp/nas/2049' 2>/dev/null; then
@@ -81,21 +70,17 @@ in
 
       # ── NFS readahead: undo the kernel's 128KB default (2026-08-29) ────────
       # Since kernel ~5.18 every NFS mount gets a 128KB bdi readahead window
-      # regardless of rsize (it used to be 15x rsize = 15MB). On this wifi
-      # path's ~2.7ms RTT that starves the RPC pipeline: measured live on this
-      # box, a sequential Library read did 88 MB/s stock and 113 MB/s at 16MB
-      # readahead — within ~6% of the raw-TCP ceiling (~120 MB/s), so this one
-      # knob closes the whole NFS-vs-TCP gap. The knobs it replaces: rsize/
-      # wsize already negotiate to 1MB (checked live, do not add them), and
-      # nconnect is not worth a remount — a single stream already saturates
-      # the air (~74% of the 1297 Mbit/s PHY rate is normal wifi MAC
-      # efficiency).
+      # regardless of rsize (it used to be 15x rsize = 15MB), which starves the
+      # RPC pipeline on a sequential Library read. On the former Wi-Fi link
+      # 16MB took one from 88 to 113 MB/s; the wired link (2.5 Gbit/s, 0.4 ms)
+      # has not been measured. rsize/wsize already negotiate to 1MB (checked
+      # live, do not add them).
       #
       # Hooked to the MOUNT UNIT, not boot: the bdi device is recreated with
       # the 128KB default on every automount trigger, so the setter must
       # re-fire each time the mount comes up.
       systemd.services.nfs-nas-readahead = {
-        description = "Raise NFS readahead on /mnt/nas (kernel default 128KB caps the wifi path at ~88MB/s)";
+        description = "Raise NFS readahead on /mnt/nas (the kernel default is 128KB)";
         wantedBy = [ "mnt-nas.mount" ];
         after = [ "mnt-nas.mount" ];
         serviceConfig.Type = "oneshot";
@@ -113,9 +98,9 @@ in
     # ── NAS reachability tripwire (2026-08-21, "who watches the watcher") ──
     # The NAS is the house's router, DNS, cache, and archive; if it goes dark
     # the failure smells like "the internet is broken", not "the NAS died".
-    # This box is the only always-on witness with its own escape hatch (the
-    # Freebox fallback rail), so it carries the watch: a ping probe every
-    # 5 minutes, a failure marker (shown at next interactive login) after
+    # This box is the only other always-on host, and its internet route goes
+    # through the BE550 rather than the NAS, so it carries the watch: a ping
+    # probe every 5 minutes, a failure marker (shown at next interactive login) after
     # sustained silence. Marker-based like everything else — no paging.
     {
       myTripwire.nas-reachability = {
@@ -127,8 +112,10 @@ in
         # Sustained silence, not a single lost probe: ~15 min dark before
         # the marker fires (three consecutive failed 5-min probes).
         sustainSeconds = 900;
-        rearm = 0;
-        refractorySeconds = 21600;
+        # Re-arms when the value drops below this: a healthy probe says 0, so
+        # rearm = 0 never re-armed (#937). Re-marks every 6 h while dark.
+        rearm = 1;
+        renotifySeconds = 21600;
         valueField = "NAS_DARK";
         sensorPath = [ pkgs.iputils ];
         sensor = ''

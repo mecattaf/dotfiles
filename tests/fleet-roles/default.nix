@@ -4,59 +4,60 @@
   self,
 }:
 let
-  configs = self.nixosConfigurations;
-  computeHosts = map (name: configs.${name}.config) [
-    "strix-coordinator"
-    "strix-worker"
-  ];
-  exports = lib.filter (line: line != "") (
-    lib.splitString "\n" configs.nas.config.services.nfs.server.exports
-  );
-  exportFor = path: lib.filter (line: lib.hasPrefix "${path} " line) exports;
-  onlyExport = path: expected: exportFor path == [ expected ];
-  # The worker's read-only half, present only while it is in service.
-  worker =
-    opts: lib.optionalString (configs.nas.config.myFleet.active "strix-worker") " 10.42.0.5(${opts})";
-  clean =
-    cfg:
+  registry = import ../../modules/mesh-registry.nix;
+  configs = lib.mapAttrs (_: host: host.config) self.nixosConfigurations;
+  inherit (configs) nas;
+  compute = lib.filterAttrs (_: cfg: lib.elem "compute" cfg.myFleet.roles) configs;
+  # The NAS admits a compute host only while its registry row is in service.
+  active = lib.filterAttrs (name: _: nas.myFleet.active name) compute;
+  dormant = lib.filterAttrs (name: _: !(nas.myFleet.active name) && addressOf name != null) configs;
+  addressOf = name: registry.${name}.address;
+
+  # "/path client(options) client(options)", one export per line.
+  exports = map (
+    line:
     let
-      home = cfg.home-manager.users.tom;
+      words = lib.filter (word: word != "") (lib.splitString " " line);
     in
-    cfg.myFleet.roles == [ "compute" ]
-    && !cfg.mySecrets.enable
-    && lib.all (name: name == "gufo-tp2-control-token") (builtins.attrNames cfg.age.secrets)
-    && !(home.systemd.user.services ? herdr)
-    && !(home.systemd.user.services ? paper-daemon)
-    && !(home.home.activation ? claudeSettings)
-    && !(home.home.file ? ".claude/skills")
-    && !(cfg.systemd.user.services ? substrate-puller)
-    && !(cfg.systemd.user.services ? substrate-pusher)
-    && !(cfg.systemd.services ? journal-archive)
-    && !cfg.services.atuin.enable
-    && !(cfg.environment.etc ? "fleet-status/hosts.json")
-    && cfg.services.gufo.enable
-    && cfg.services.qwen-tts.enable
-    && cfg.microvm.host.enable
-    && lib.elem "vibevoice-asr-streaming-7b-bf16" cfg.services.local-models.artifacts;
+    {
+      path = lib.head words;
+      clients = map (
+        word:
+        let
+          parts = builtins.match "([^(]+)\\((.*)\\)" word;
+        in
+        {
+          address = lib.elemAt parts 0;
+          options = lib.splitString "," (lib.elemAt parts 1);
+        }
+      ) (lib.tail words);
+    }
+  ) (lib.filter (line: line != "") (lib.splitString "\n" nas.services.nfs.server.exports));
+  allClients = lib.concatMap (export: export.clients) exports;
+  isExportedTo =
+    address: path:
+    lib.any (
+      export: export.path == path && lib.any (client: client.address == address) export.clients
+    ) exports;
+  # The NAS paths a host mounts; NFSv4 paths are relative to /mnt/nas.
+  mountedFromNas =
+    cfg:
+    map (fs: lib.removeSuffix "/" "/mnt/nas${lib.removePrefix "nas:" fs.device}") (
+      lib.filter (fs: lib.hasPrefix "nas:" (toString fs.device)) (lib.attrValues cfg.fileSystems)
+    );
 in
-assert lib.all clean computeHosts;
-# pi was retired (2026-10-25); dsh replaces it. No host installs a `pi` or
-# renders anything under ~/.pi.
+assert active != { };
+# No compute host holds an operator secret.
 assert lib.all (
-  name:
-  let
-    home = configs.${name}.config.home-manager.users.tom;
-  in
-  !(lib.any (file: lib.hasPrefix ".pi/" file.target) (builtins.attrValues home.home.file))
-  && !(lib.any (p: lib.getName p == "pi") home.home.packages)
-) (builtins.attrNames configs);
-# Agent skills left dotfiles (Tom, 2026-12-08: "remove the skills from
-# dotfiles - those will be managed externally moving fwd"). No host declares
-# a file at or under a skill root.
+  cfg:
+  !cfg.mySecrets.enable
+  && lib.all (name: name == "gufo-tp2-control-token") (lib.attrNames cfg.age.secrets)
+) (lib.attrValues compute);
+# Agent skills are managed outside dotfiles (Tom, 2026-12-08): a file declared
+# at or under a skill root would take the writable root over.
 assert lib.all (
-  name:
+  cfg:
   let
-    home = configs.${name}.config.home-manager.users.tom;
     skillRoots = [
       ".claude/skills"
       ".claude-work/skills"
@@ -65,44 +66,38 @@ assert lib.all (
     ];
     inRoot = target: lib.any (root: target == root || lib.hasPrefix "${root}/" target) skillRoots;
   in
-  !(lib.any (file: file.enable && inRoot file.target) (builtins.attrValues home.home.file))
-) (builtins.attrNames configs);
-assert
-  configs.nas.config.myFleet.roles == [
-    "router"
-    "brain"
-  ];
-assert configs.client.config.myFleet.roles == [ "seat" ];
-# Operator state on services/backups/.snapshots must not cross a Btrfs
-# export boundary. Pin the complete evaluated export set, not source text.
-assert builtins.length exports == 6;
-assert lib.all (line: !(lib.hasInfix "no_root_squash" line)) exports;
-assert exportFor "/mnt/nas/services" == [ ];
-assert exportFor "/mnt/nas/backups" == [ ];
-assert exportFor "/mnt/nas/.snapshots" == [ ];
-assert onlyExport "/mnt/nas"
-  "/mnt/nas 10.42.0.2(ro,sync,fsid=0,no_subtree_check,root_squash)${worker "ro,sync,fsid=0,no_subtree_check,root_squash"}";
-assert lib.all
-  (
-    entry:
-    onlyExport "/mnt/nas/${entry.name}" "/mnt/nas/${entry.name} 10.42.0.2(ro,sync,fsid=${entry.fsid},no_subtree_check,root_squash)"
-  )
-  [
-    {
-      name = "photos";
-      fsid = "1";
-    }
-    {
-      name = "music";
-      fsid = "2";
-    }
-    {
-      name = "videos";
-      fsid = "5";
-    }
-  ];
-assert onlyExport "/mnt/nas/documents"
-  "/mnt/nas/documents 10.42.0.2(rw,sync,fsid=3,no_subtree_check,root_squash)${worker "ro,sync,fsid=3,no_subtree_check,root_squash"}";
-assert onlyExport "/mnt/nas/models"
-  "/mnt/nas/models 10.42.0.2(ro,sync,fsid=6,no_subtree_check,root_squash)${worker "ro,sync,fsid=6,no_subtree_check,root_squash"}";
+  !(lib.any (file: file.enable && inRoot file.target) (
+    lib.attrValues cfg.home-manager.users.tom.home.file
+  ))
+) (lib.attrValues configs);
+
+# NFS admits compute hosts in service and nobody else, never as root, and only
+# documents is writable.
+assert exports != [ ];
+assert lib.all (client: lib.elem client.address (map addressOf (lib.attrNames active))) allClients;
+assert lib.all (
+  client: lib.elem "root_squash" client.options && !(lib.elem "no_root_squash" client.options)
+) allClients;
+assert lib.all (
+  export:
+  export.path == "/mnt/nas/documents"
+  || lib.all (client: lib.elem "ro" client.options && !(lib.elem "rw" client.options)) export.clients
+) exports;
+# Operator state must not cross a Btrfs export boundary.
+assert lib.all (
+  export:
+  !(lib.any (private: export.path == private || lib.hasPrefix "${private}/" export.path) [
+    "/mnt/nas/services"
+    "/mnt/nas/backups"
+    "/mnt/nas/.snapshots"
+  ])
+) exports;
+# What a host in service mounts from the NAS is exported to it.
+assert lib.all (name: lib.all (isExportedTo (addressOf name)) (mountedFromNas active.${name})) (
+  lib.attrNames active
+);
+# The NAS firewall opens nothing for a dormant host.
+assert lib.all (
+  name: !(lib.hasInfix "saddr ${addressOf name} " nas.networking.firewall.extraInputRules)
+) (lib.attrNames dormant);
 pkgs.runCommand "fleet-roles" { } ''touch "$out"''

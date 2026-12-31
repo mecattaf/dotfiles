@@ -31,6 +31,8 @@
   boot.blacklistedKernelModules = [ "mt7925e" ];
   networking.networkmanager.unmanaged = [ "interface-name:wlp192s0" ];
   networking.networkmanager.logLevel = "INFO";
+  # As on the coordinator (hosts/strix-coordinator/uplink-nas.nix).
+  networking.networkmanager.settings.main.no-auto-default = "*";
   networking.networkmanager.ensureProfiles.profiles.lan = {
     connection = {
       id = "strix-worker-lan";

@@ -1,7 +1,8 @@
 /**
  * src/verbs/show.mjs - The `scheduled show` verb.
  * Usage: show (ID | PATH) [--json] [-n N] [--from ISO] [--inbox DIR]
- * The parsed item, its next N instants and the last N records the floor handled for it.
+ * The parsed item, its next N instants, and its last result (a run item) or the last N records the floor
+ * handled for it (a prompt item).
  */
 
 import { lstatSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { nextInstants } from '../lib/cron.mjs';
 import { validateFile, agencyRootOf } from '../lib/validate.mjs';
 import { resolveId } from '../lib/resolve.mjs';
 import { agencyId } from '../lib/ids.mjs';
+import { lastRun, lastText, runUnit } from '../lib/run.mjs';
 import { handled, ofItem } from './history.mjs';
 
 function usage(ctx) {
@@ -73,6 +75,8 @@ export async function main(args, ctx) {
   const fromDate = fromIso ? new Date(fromIso) : (ctx.now ? ctx.now() : new Date());
   if (isNaN(fromDate.getTime())) { ctx.err(`Invalid --from value: "${fromIso}"\n`); return 2; }
   norm.next = nextInstants(value.on?.schedule ?? [], fromDate, n).map((d) => d.toISOString());
+  norm.kind = value.job.run ? 'run' : 'prompt';
+  norm.last = value.job.run ? lastRun(ctx.stateDir, agency, stem) : null;
   norm.records = inbox ? ofItem(handled(inbox), norm.id).slice(0, n) : null;
 
   if (jsonOutput) {
@@ -85,11 +89,16 @@ export async function main(args, ctx) {
   ctx.out(`state: ${norm.state}\n`);
   ctx.out(`name: ${norm.spec.name}\n`);
   ctx.out(`enabled: ${norm.spec.enabled}\n`);
+  ctx.out(`kind: ${norm.kind}\n`);
   if (norm.next.length > 0) {
     ctx.out(norm.spec.enabled ? 'next occurrences:\n' : 'next occurrences (once enabled):\n');
     for (const d of norm.next) ctx.out(`  ${d}\n`);
   }
-  if (norm.records === null) ctx.out('records: no inbox (set SCHEDULED_INBOX or pass --inbox)\n');
+  if (value.job.run) {
+    ctx.out(`run: ${JSON.stringify(value.job.run)} (at most ${value.job['timeout-minutes']} min)\n`);
+    ctx.out(`last: ${lastText(norm.last, ctx.now ? ctx.now() : new Date())}\n`);
+    ctx.out(`log: journalctl --user -u ${runUnit(agency, stem)}\n`);
+  } else if (norm.records === null) ctx.out('records: no inbox (set SCHEDULED_INBOX or pass --inbox)\n');
   else if (norm.records.length === 0) ctx.out('records: none handled yet\n');
   else {
     ctx.out('records:\n');

@@ -14,8 +14,8 @@
 #     Domicile detects the output and reapplies its display profile.
 #   * copies intel_backlight (eDP-1) → card1-eDP-2-backlight every 500 ms, so
 #     brightness keys on eDP-1 carry to eDP-2 and a brightness of 0 darkens both panels.
-#     It copies without comparing: per-panel adjustment of
-#     eDP-2 alone is therefore ineffective while this runs — accepted.
+#     It writes only when the two differ (our patch, #930). Adjusting eDP-2
+#     alone is still undone within 500 ms while this runs — accepted.
 #   * re-emits the keyboard's vendor Fn keys through uinput (brightness,
 #     mic-mute, Ctrl+. for emoji) under fn_lock.
 #   * a suspend/resume pipe, driven by the two sleep hooks below.

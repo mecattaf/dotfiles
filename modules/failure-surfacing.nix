@@ -20,8 +20,9 @@
 # Everything lands in one marker directory, extending the fleet-deploy failure
 # marker that already exists rather than inventing a second channel: one file
 # per failing unit (so a flapping unit rewrites its own marker instead of
-# accumulating). A new marker episode is surfaced once per user on interactive
-# fish login; a durable marker is not repeated in every later terminal.
+# accumulating). A new marker episode is quoted once per user on interactive
+# fish login. While any marker exists, every interactive shell says so in one
+# line; markers go away when their condition ends (#945).
 let
   cfg = config.myFailureSurfacing;
 
@@ -153,9 +154,24 @@ let
       };
     };
 
-  # systemd catalog message IDs, both verified live on the strix journal.
+  # `scheduled tick` rewrites this file every hour (home/scheduled.nix). A dead
+  # heartbeat cannot report itself (#945): two hours is one missed tick, and no
+  # file means it never ran.
+  heartbeatLine = ''
+    set -l __tick_age (path mtime -R -- /home/tom/.local/state/scheduled/heartbeat.json)
+    if not set -q __tick_age[1]; or test $__tick_age -gt 7200
+        set_color red; echo "⚠  no scheduled heartbeat in the last 2 hours: systemctl --user status scheduled-heartbeat.timer"; set_color normal
+    end
+  '';
+
+  # systemd catalog message IDs.
   coredumpMessageId = "fc2e22bc6ee647b6b90729ab34a250b1";
-  unitFailedMessageId = "be02cf6855d2428ba40df7e9d022f03d";
+  # "A start job for unit has failed", and "Unit failed", which is all a
+  # service that started and died later logs (#944).
+  unitFailedMessageIds = [
+    "be02cf6855d2428ba40df7e9d022f03d"
+    "d9b373ed55a64feb8242e02dbe79a49c"
+  ];
 in
 {
   imports = [ ./tripwire.nix ];
@@ -210,9 +226,11 @@ in
 
     coredumpExcludeCmdlinePatterns = lib.mkOption {
       type = with lib.types; listOf str;
-      default = [ ];
+      default = [ "^/build/" ];
       description = ''
-        Regular expressions matched against COREDUMP_CMDLINE. Use this for a
+        Regular expressions matched against COREDUMP_CMDLINE. The default is
+        the Nix build sandbox, where packages' own tests abort on purpose
+        (#945). Use this for a
         deliberately crashing test whose generated process name is unstable;
         keep the expression narrow enough that a production process cannot
         match it. Invalid expressions fail open and surface the coredump.
@@ -316,6 +334,9 @@ in
       }
       // {
         enable = cfg.watchCoredumps;
+        # The next quiet poll says nothing about a crash, so the marker stays
+        # up for a day after the last one instead of five minutes.
+        clearMarkerSeconds = 86400;
       };
 
     myTripwire.user-unit-failure =
@@ -326,7 +347,7 @@ in
         # field, so this reads: a unit-failed event, reported by any of these
         # user managers.
         match = lib.concatStringsSep " " (
-          [ "MESSAGE_ID=${unitFailedMessageId}" ]
+          map (id: "MESSAGE_ID=${id}") unitFailedMessageIds
           ++ map (uid: "_SYSTEMD_UNIT=user@${toString uid}.service") cfg.userManagerUids
         );
         description = "Surface per-user unit failures recorded since the last check";
@@ -335,6 +356,8 @@ in
       }
       // {
         enable = cfg.watchUserUnitFailures;
+        # failure-marker-reconcile asks the user managers instead.
+        clearMarkerSeconds = null;
       };
 
     programs.fish.interactiveShellInit = lib.mkAfter ''
@@ -346,8 +369,14 @@ in
               for __episode in $__new_failure_episodes
                   echo "   • "$__episode
               end
-              echo "   shown once; details remain in journalctl"
+              echo "   details shown once; they remain in journalctl"
           end
+          set -l __markers ${lib.escapeShellArg cfg.markerDir}/*
+          set __markers (path filter -f -- $__markers | path basename)
+          if set -q __markers[1]
+              set_color red; echo "⚠  open failure markers: "(string join ", " $__markers)" (${cfg.markerDir})"; set_color normal
+          end
+          ${lib.optionalString (config.myFleet.has "brain") heartbeatLine}
       end
     '';
   };

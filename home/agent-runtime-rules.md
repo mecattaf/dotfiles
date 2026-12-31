@@ -40,9 +40,10 @@ to repair a test incident while live agent sessions must be preserved.
 
 Tom, 2026-10-31: "Temporary experiments and worktrees
 belong under /tmp, never a new hidden workspace collection in home." Create
-worktrees and scratch clones under `${TMPDIR:-/tmp}`, never `~/.wt`. `/tmp` ages
-out after 10 days and, on the NAS, is emptied at every boot: push or bundle the
-branch, then `git worktree remove` it.
+worktrees and scratch clones under `${TMPDIR:-/tmp}`, never `~/.wt`. Nothing
+cleans `/tmp` on the NAS or the Zenbook: `git worktree remove` a worktree when
+you finish. On the Strix everything but borrowed models is purged: push or copy
+results to the NAS first.
 
 That only holds if GitHub stays current. Tom, 2026-11-10: "keep everythig
 uptodate with github which is quite a large thing to do.. that i dnt want to
@@ -80,9 +81,13 @@ local. Nix uses the SSH builder `strix-coordinator` with zero local build jobs.
 builder, and nothing goes to it. Do not override that setting or fall back to a
 NAS build.
 Evaluate on NAS when useful; compile and run memory/GPU-intensive jobs on
-compute. Before every `nix build`, check `df -h /nix` on the build host and
-stop if it has less than 25 GB free. (On strix-coordinator `/` is a RAM disk
-wiped at boot; `/nix` is on the disk.)
+compute. No browser of any kind runs on the NAS (Tom, 2026-12-31): browser work,
+builds and tests run on the Strix, in a microVM or as a Nix build.
+
+For browsers and test suites, use `vm -- COMMAND` (runs in a copy of the current
+directory in a throwaway VM on the Strix; files come back through `./out`) or
+`vm browser` (headless Chromium, DevTools on NAS loopback). See
+`docs/microvm.md` in dotfiles.
 
 For other heavy commands, use `fleet-exec strix-coordinator --cwd
 /absolute/remote/checkout -- command args...`. Stage the
@@ -93,7 +98,7 @@ interactive harness sessions on NAS; offload their commands. Run any remote
 runtime-sensitive test through `~/.local/bin/runtime-test -- ...` on that
 compute host too.
 
-The local inference API is Gufo at `http://strix-coordinator:8731`, served model
-`qwen3.8-flash-next`; `utility-model` forwards a request there. NAS runs no model
-server. Dual-host Gufo/RDMA qualification and the shared control token belong
-to the compute cutover; do not claim them from a successful client build.
+The local inference API is Gufo at `http://strix-coordinator:8731`: ask
+`/v1/models` for what is loaded; no model is promised. `utility-model` forwards a
+request there. NAS runs no model server. Dual-host Gufo/RDMA qualification and
+the shared control token belong to the compute cutover; do not claim them from a successful client build.

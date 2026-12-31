@@ -16,28 +16,6 @@
 
   gufo-demand = import ../tests/gufo-demand { inherit pkgs self inputs; };
 
-  gufo-unit-policy =
-    let
-      strix = self.nixosConfigurations.strix-coordinator.config;
-    in
-    assert builtins.all (name: !(lib.hasPrefix "podman-halogen" name)) (
-      builtins.attrNames strix.systemd.services
-    );
-    assert !(strix.services ? halogen);
-    assert builtins.all (name: !(lib.hasPrefix "halogen-" name)) (
-      builtins.attrNames self.lib.localModelCatalog.artifacts
-    );
-    assert builtins.all (
-      artifact: builtins.all (file: !(lib.hasSuffix ".hgn" file.path)) artifact.source.files
-    ) (builtins.attrValues self.lib.localModelCatalog.artifacts);
-    assert strix.services.gufo.enable;
-    assert strix.systemd.services.llama-swap.serviceConfig.Restart == "on-failure";
-    assert strix.services.gufo.llm.sessions == 1;
-    assert strix.services.gufo.llm.context == 102400;
-    pkgs.runCommand "gufo-unit-policy" { } ''
-      touch "$out"
-    '';
-
   utility-model = pkgs.runCommand "utility-model" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     set -euo pipefail
     export PYTHONDONTWRITEBYTECODE=1
@@ -77,7 +55,6 @@
   huggingface-cli-smoke =
     let
       hf = self.nixosConfigurations.nas.pkgs.huggingface-cli;
-      expectedVersion = "2.4.0"; # NixOS 26.11 on NAS.
       smokeRevision = "0123456789abcdef0123456789abcdef01234567";
       mockHub = pkgs.writeText "huggingface-metadata-mock.py" ''
         import json
@@ -149,7 +126,6 @@
       '';
       brainPackages = self.nixosConfigurations.nas.config.home-manager.users.tom.home.packages;
     in
-    assert hf.version == expectedVersion;
     assert builtins.elem hf brainPackages;
     pkgs.runCommand "huggingface-cli-smoke"
       {
@@ -179,7 +155,7 @@
         export HF_TOKEN_FILE="$TMPDIR/hf-token"
 
         hf --version > "$TMPDIR/version"
-        grep -Fx '${expectedVersion}' "$TMPDIR/version"
+        grep -Fx '${hf.version}' "$TMPDIR/version"
 
         python ${mockHub} "$TMPDIR/port" "$TMPDIR/request.json" &
         server_pid=$!

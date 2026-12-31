@@ -305,6 +305,37 @@ class Lifecycle(unittest.TestCase):
         self.assertFalse(self.marker.exists())
 
 
+class EmptyRoster(unittest.TestCase):
+    def test_proxy_serves_with_no_models_and_a_disk_store(self):
+        # A freshly installed host has no model selected (hosts/*/models.nix).
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            port = free_port()
+            (root / 'config.json').write_text(json.dumps(
+                {'models': {}, 'store': {'path': str(root / 'activity.sqlite')}, 'captureBuffer': 0}))
+            with (root / 'log').open('w+') as log:
+                proc = subprocess.Popen([os.environ['LLAMA_SWAP'], '-config', str(root / 'config.json'),
+                                         '-listen', f'127.0.0.1:{port}'], stdout=log, stderr=log)
+                try:
+                    deadline = time.monotonic() + 10
+                    while True:
+                        try:
+                            with urlopen(f'http://127.0.0.1:{port}/health', timeout=2) as response:
+                                self.assertEqual(response.read(), b'OK')
+                            break
+                        except (URLError, ConnectionError):
+                            if proc.poll() is not None or time.monotonic() > deadline:
+                                log.seek(0)
+                                self.fail(log.read())
+                            time.sleep(0.1)
+                    with urlopen(f'http://127.0.0.1:{port}/v1/models', timeout=2) as response:
+                        self.assertEqual(json.load(response)['data'], [])
+                    self.assertTrue((root / 'activity.sqlite').exists())
+                finally:
+                    proc.terminate()
+                    proc.wait(timeout=10)
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--backend':
         backend(*sys.argv[2:])

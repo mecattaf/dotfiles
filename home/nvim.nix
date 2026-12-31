@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
@@ -185,25 +186,31 @@ let
   ];
 
   # every binary the nvim config shells out to (replaces mason; covers all plugin CLIs)
-  nvimTools = with pkgs; [
-    marksman # markdown LSP — replaces the ENTIRE mason stack
-    git
-    gh
-    ripgrep
-    fd
-    yq-go # mikefarah yq (pipeline.nvim); NOT pkgs.yq
-    imagemagick # image.nvim magick_cli + diagram PNG
-    mermaid-cli # diagram.nvim mermaid (mmdc; bundles headless chromium)
-    plantuml
-    graphviz # plantuml `dot`
-    d2
-    gnuplot
-    curl # img-clip + image.nvim remote downloads
-    wl-clipboard
-    kitty
-    lazygit
-    xdg-utils
-  ];
+  nvimTools =
+    with pkgs;
+    [
+      marksman # markdown LSP — replaces the ENTIRE mason stack
+      git
+      gh
+      ripgrep
+      fd
+      yq-go # mikefarah yq (pipeline.nvim); NOT pkgs.yq
+      imagemagick # image.nvim magick_cli + diagram PNG
+      plantuml
+      graphviz # plantuml `dot`
+      gnuplot
+      curl # img-clip + image.nvim remote downloads
+      wl-clipboard
+      kitty
+      lazygit
+      xdg-utils
+    ]
+    # mermaid-cli brings Chromium, and the NAS holds no browser: mermaid and d2
+    # blocks render on the seat only (plugins.lua.in).
+    ++ lib.optionals (osConfig.myFleet.has "seat") [
+      mermaid-cli # diagram.nvim mermaid (mmdc)
+      d2
+    ];
 in
 {
   # nvim ≥ 0.11 required (config uses vim.fn.getregion / vim.uv / vim.diff / vim.lsp.config)

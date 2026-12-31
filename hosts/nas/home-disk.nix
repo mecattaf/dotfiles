@@ -1,21 +1,11 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
   cfg = config.myNas.homeDisk;
   pool = "${cfg.device}-part1";
-  migrate = pkgs.callPackage ../../pkgs/nas-home-migrate {
-    expectedDisk = cfg.device;
-    expectedSerial = cfg.serial;
-    expectedLabel = "nasprimary";
-    expectedPartition = "1";
-    expectedPartLabel = "disk-primary";
-    hddUuid = config.myNas.storage.filesystemUuid;
-    postgresql = config.services.postgresql.package;
-  };
 in
 {
   options.myNas.homeDisk = {
@@ -59,17 +49,6 @@ in
         "x-systemd.device-timeout=10s"
       ];
     };
-    fileSystems."/mnt/home-snapshots" = {
-      device = pool;
-      fsType = "btrfs";
-      options = [
-        "subvol=@snapshots"
-        "noatime"
-        "nofail"
-        "x-systemd.device-timeout=10s"
-      ];
-    };
-
     fileSystems."/mnt/fast" = {
       device = pool;
       fsType = "btrfs";
@@ -93,10 +72,5 @@ in
       overrideStrategy = "asDropin";
       unitConfig.RequiresMountsFor = [ "/home" ];
     };
-
-    # Export the SAME helper that is installed, including the server-matched
-    # pg_dumpall. Copy its closure to the installer for bench preparation.
-    system.build.nas-home-migrate = migrate;
-    environment.systemPackages = [ migrate ];
   };
 }

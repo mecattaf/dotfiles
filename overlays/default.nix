@@ -65,6 +65,7 @@ final: _prev: {
   # agency agency browser project (custom Chromium surface). Tracked in issue #45.
 
   huggingface-cli = final.callPackage ../pkgs/huggingface-cli.nix { };
+  anthropic-cli = final.callPackage ../pkgs/anthropic-cli.nix { };
 
   # Direct Brother JetDirect path for trivial text. CUPS remains the rendered
   # document path; modules/printing.nix installs this only on the active fleet.

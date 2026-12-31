@@ -13,8 +13,7 @@
 # Each brain also gets `fleet-status` and
 # /etc/fleet-status/hosts.json, and it fans the collector out as
 # `ssh root@<name>` over the mesh (modules/mesh.nix already authorizes tom's
-# key for root on every host). The optional NAS observation service below
-# adds no timer, agent scheduler or database.
+# key for root on every host). Nothing here runs unless someone asks.
 #
 # Roles come from the configuration, not from hostnames, so a moved service
 # moves its facts with it:
@@ -55,7 +54,6 @@ let
   profile = {
     name = profileNames.${host} or "unprofiled";
     # The user manager is expected wherever Home Manager gives tom a session.
-    # The NAS uses its own release-26.11 Home Manager input.
     user_manager = config ? home-manager;
     inherit roles;
     gufo_port = config.services.gufo.port or 8731;
@@ -87,99 +85,8 @@ let
   '';
 
   isDashboard = config.myFleet.has "brain";
-  observer = config.services.fleet-status.observer;
-  observerConfig = pkgs.writeText "fleet-observer.json" (
-    builtins.toJSON {
-      fleetCommand = [
-        "${pkgs.fleet-status}/bin/fleet-status"
-        "--json"
-      ];
-      # Seats owns the account families it supports, using its ordinary cache.
-      # Antigravity has a separate native metadata command below, never a prompt.
-      seatsCommand = [
-        "/home/tom/.local/bin/seats"
-        "--json"
-        "--only"
-        "cc,cc2,codex,openrouter"
-        "--no-spend"
-        "--cache-ttl"
-        "1800"
-      ];
-      # Native CLI metadata command; /usage is handled without inference. Each
-      # independently authenticated Gemini account has one slow acquisition.
-      antigravityQuotaCommands = builtins.listToAttrs (
-        map
-          (slot: {
-            name = toString slot;
-            value = [
-              "/etc/profiles/per-user/tom/bin/agy${if slot == 1 then "" else toString slot}"
-              "--settings"
-              ''{"useG1Credits":false}''
-              "--print"
-              "/usage"
-              "--print-timeout"
-              "12s"
-            ];
-          })
-          [
-            1
-            2
-            3
-          ]
-      );
-      laneMeter = "/home/tom/.local/state/seats/lane-usage.jsonl";
-      intervals = {
-        hosts = 300;
-        metrics = 60;
-        seats = 600;
-        tails = 10;
-        cloudflareQuota = 3600;
-        vercelQuota = 3600;
-        antigravity1 = 1800;
-        antigravity2 = 1800;
-        antigravity3 = 1800;
-      };
-      cloudflareQuota =
-        if config.age.secrets ? cloudflare-account-id && config.age.secrets ? cloudflare-api-token then
-          {
-            accountFile = config.age.secrets.cloudflare-account-id.path;
-            tokenFile = config.age.secrets.cloudflare-api-token.path;
-            includedDailyNeurons = 10000;
-          }
-        else
-          null;
-      vercelQuota =
-        if config.age.secrets ? vercel-ai-gateway-key-1 then
-          { tokenFile = config.age.secrets.vercel-ai-gateway-key-1.path; }
-        else
-          null;
-      metricsCommands = {
-        nas = [ "${pkgs.fleet-status}/bin/fleet-status-metrics" ];
-        # Qualified fixed APU device; only reads counters while runtime-PM is
-        # active. No model load, broad sensor discovery, SMART or HDD command.
-        strix-coordinator = [
-          "${pkgs.openssh}/bin/ssh"
-          "-o"
-          "BatchMode=yes"
-          "-o"
-          "ConnectTimeout=3"
-          "strix-coordinator"
-          "${pkgs.fleet-status}/bin/fleet-status-metrics"
-          "--gpu-device"
-          "/sys/bus/pci/devices/0000:c2:00.0"
-        ];
-      };
-    }
-  );
 in
 {
-  options.services.fleet-status.observer = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = isDashboard;
-      description = "Keep one lightweight passive fleet observer on the agent host.";
-    };
-  };
   config = {
     assertions = [
       {
@@ -196,32 +103,6 @@ in
     environment.etc."fleet-status/hosts.json" = lib.mkIf isDashboard {
       text = builtins.toJSON hosts;
     };
-    environment.etc."fleet-status/observer.json" = lib.mkIf (isDashboard && observer.enable) {
-      source = observerConfig;
-    };
-
     environment.systemPackages = [ (if isDashboard then pkgs.fleet-status else collectOnly) ];
-    home-manager.users.tom.systemd.user.services.fleet-observer =
-      lib.mkIf (isDashboard && observer.enable)
-        {
-          Unit = {
-            Description = "Passive fleet and provider observation owner";
-            After = [ "network-online.target" ];
-          };
-          Service = {
-            ExecStart = "${pkgs.fleet-status}/bin/fleet-observer --config ${observerConfig}";
-            Restart = "on-failure";
-            RestartSec = 15;
-            KillMode = "mixed";
-            TimeoutStopSec = 60;
-            UMask = "0077";
-            Nice = 10;
-            MemoryMax = "256M";
-            Environment = [
-              "PATH=/home/tom/.local/bin:/etc/profiles/per-user/tom/bin:/run/current-system/sw/bin"
-            ];
-          };
-          Install.WantedBy = [ "default.target" ];
-        };
   };
 }

@@ -118,10 +118,11 @@ let
     executable = true;
     text =
       "#!${pkgs.python3}/bin/python3\n"
-      + builtins.replaceStrings
-        [ "@domicile@" "@rescue@" "@routed@" ]
-        [ (toString domicile) (toString rescue) (toString routedDomicile) ]
-        (builtins.readFile ./domicile-session/recover.py);
+      +
+        builtins.replaceStrings
+          [ "@domicile@" "@rescue@" "@routed@" ]
+          [ (toString domicile) (toString rescue) (toString routedDomicile) ]
+          (builtins.readFile ./domicile-session/recover.py);
   };
   # greetd launches Domicile inside a real logind session with XDG_VTNR.
   # Upstream owns the graphical targets, restart behavior and teardown.
@@ -327,6 +328,10 @@ in
       # The default opens TCP 7236 on every interface. This host serves nothing.
       miracast = false;
     };
+    # That option closes the port but leaves the packaged user unit in place,
+    # and D-Bus starts it. Its Wi-Fi Direct search never idles, and stalled one
+    # packet in four on the 6 GHz link (#909). Google Cast does not use it.
+    systemd.user.services.domicile-miracast.enable = false;
 
     # The group carries upstream's nice and rtprio limits, from the next login.
     users.users.tom.extraGroups = [ "domicile" ];

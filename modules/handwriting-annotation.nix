@@ -41,6 +41,8 @@ in
         ProtectSystem = "strict";
         ProtectHome = "read-only";
         ReadWritePaths = [ "/var/lib/handwriting-annotation" ];
+        # It runs as tom, who owns the decrypted secrets, and reads none (#960).
+        InaccessiblePaths = [ "/run/agenix.d" ];
       };
     };
     # ── backups: hand-run, no timers (Tom, 2026-09-30, ruling D17) ──────────

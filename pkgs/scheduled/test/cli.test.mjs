@@ -20,10 +20,10 @@ function run(...args) {
 // ---------------------------------------------------------------------------
 
 describe('--version', () => {
-  it('prints "scheduled 0.3.0" and exits 0', () => {
+  it('prints "scheduled 0.4.0" and exits 0', () => {
     const r = run('--version');
     assert.equal(r.status, 0);
-    assert.match(r.stdout, /^scheduled 0\.3\.0\n?$/);
+    assert.match(r.stdout, /^scheduled 0\.4\.0\n?$/);
     assert.equal(r.stderr, '');
   });
 });

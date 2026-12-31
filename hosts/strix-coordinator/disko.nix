@@ -1,24 +1,17 @@
 {
-  # Coordinator install target — the internal WD_BLACK SN7100 1TB NVMe, serial
-  # 25140U804698. This is the fleet's ANCHOR: the one disk that never moves.
-  # NVMe enumeration changes across boots; only this serial is an install target.
-  # The second 1TB (26051Y809195) belongs to strix-worker.
+  # Install target: the internal WD_BLACK SN7100 1TB NVMe, serial 25140U804698.
+  # NVMe enumeration changes across boots; only this serial is an install
+  # target. The other SN7100 of the fleet (26051Y809195) is the NAS's live 1 TB
+  # SSD (lsblk on nas, 2026-12-31), not a disk of any Strix.
   #
-  # ── Why explicit partition `uuid`s ──────────────────────────────────────────
-  # These are the GUIDs the disk ALREADY carries (read off the live machine,
-  # 2026-08-30) — declaring them is a no-op for the running system's identity
-  # and changes only how the layout is addressed. Two effects, both wanted:
-  # disko derives device = /dev/disk/by-partuuid/<uuid> instead of
-  # /dev/disk/by-partlabel/<label>, so neither a format nor a mount can land on
-  # the wrong disk; and the rendered fstab names by-partuuid, which retires the
-  # last by-partlabel dependency in the fleet. Partition LABELS are a weak
-  # identity — they are writable metadata, and the transition renamed the
-  # 500GB's `disk-main-*` pair to `oldworker-*` with a single sfdisk call
-  # precisely because a duplicate label pair on one machine is resolved by
-  # whichever udev saw first. by-partuuid has no such failure mode.
+  # The explicit partition `uuid`s are the ones the disk has carried since
+  # August. disko then formats and mounts by-partuuid instead of by-partlabel:
+  # a label is writable and can be duplicated on a second disk.
   #
-  # ⚠️ DESTRUCTIVE: an explicit disko/disko-install run wipes this disk.
-  # `nixos-rebuild switch` never partitions and is safe.
+  # DESTRUCTIVE: an explicit disko or nixos-anywhere run wipes this disk.
+  # `nixos-rebuild switch` never partitions.
+  #
+  # One btrfs (Tom, 2026-12-31). What each subvolume keeps: ./impermanence.nix.
   disko.devices.disk.main = {
     type = "disk";
     device = "/dev/disk/by-id/nvme-WD_BLACK_SN7100_1TB_25140U804698";
@@ -39,14 +32,46 @@
         root = {
           size = "100%";
           uuid = "155d5ec6-48fd-477c-a80d-005e732810af";
-          content = {
-            type = "filesystem";
-            format = "ext4";
-            mountpoint = "/";
-          };
+          content =
+            let
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+              ];
+            in
+            {
+              type = "btrfs";
+              extraArgs = [
+                "-f"
+                "-L"
+                "strix"
+              ];
+              subvolumes = {
+                "/nix" = {
+                  mountpoint = "/nix";
+                  inherit mountOptions;
+                };
+                "/persist" = {
+                  mountpoint = "/persist";
+                  inherit mountOptions;
+                };
+                # Deleted and recreated at every boot by scratch-reset.service.
+                "/persist/scratch" = { };
+                "/models" = {
+                  mountpoint = "/var/lib/local-models";
+                  inherit mountOptions;
+                };
+              };
+            };
         };
       };
     };
   };
-
+  disko.devices.nodev."/" = {
+    fsType = "tmpfs";
+    mountOptions = [
+      "size=4G"
+      "mode=755"
+    ];
+  };
 }

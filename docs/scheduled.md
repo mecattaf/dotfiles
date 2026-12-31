@@ -1,22 +1,19 @@
 # Scheduled work
 
-Run `scheduled schema` on NAS for the installed item format. Inspect [the schema](../pkgs/scheduled/src/lib/schema.mjs), [tick](../pkgs/scheduled/src/lib/tick.mjs) and [units](../home/scheduled.nix) for behavior. Keep skills outside dotfiles.
-
-## Agency
-
-Nix supplies [the NAS core and supervisor](../home/agency.nix). Use `agency list_bundles` and `agency tree` for the running profile. Install plugins with `agency install_bundle` from a checkout or pinned repository. Keep plugin settings and updates outside Nix. The hourly timer hands off due records through `floor.nudge`. A changed core stays running until an attended restart when idle, so the profile CLI can be newer than the running core.
-Factory Floor and [fleet status](../modules/fleet-status.nix) both read `seats --json --no-spend`. Before retiring [seats](../home/dot_local/bin/seats), verify that the Usage plugin supplies complete `seat-capacity/1` rows for both consumers. Missing rows can look like spare capacity.
-
-## Everyday commands
-
-1. Inspect `scheduled ls` and `scheduled show ID`. Use `<agency>:<item>` when names overlap. Jobs live under `<agency>/.agency/scheduled/<item>.jsonc`. The master agency is `~`.
-2. Use `scheduled new` to create a disabled item. Edit with `scheduled set` and guard concurrent edits with `--expect REV`. On conflict, re-read. Run `scheduled validate --all` and inspect the next instants and timezone before enabling. Keep files owner-controlled.
-3. Diagnose with `scheduled history ID`, heartbeat logs and `agency floor.ls`. A record means delivery to the floor. Check its ticket for the result. `scheduled run ID` submits real work even when disabled.
-
-## Starting a workflow from an item
-
-Put `agency floor.workflow.start <file> --agency <id> --scheduled` in `job.prompt`. The item schema has no `workflow` key.
+The hourly heartbeat on NAS is the only cron job. It reads every `<agency>/.agency/scheduled/<item>.jsonc` (the master agency is `~`), and subfolders such as `proposed/` are not read. No enabled item means nothing to do; the heartbeat itself stays on. `scheduled schema` prints the item format.
 
 ## A tick
 
-The hourly heartbeat publishes due occurrences and nudges the floor if needed. Keep the floor clock-free. Preserve the separation between delivery and execution. Inspect rejected records before retrying. Do not restart the floor to force pickup. Run the `scheduled` check for changes.
+- A due `job.run` item is a command and its arguments, no shell. It runs in the agency folder as the user unit `scheduled-run-<agency>-<item>.service`, with `SCHEDULED_DUE` set and a limit of `timeout-minutes` (default 60). Items run one after another, once for the latest missed time. A failed command is a failed unit; the tick itself still succeeds. A run cut off by a power loss is not repeated.
+- A due `job.prompt` item becomes a record in the floor's inbox and the tick nudges the floor. A record means delivery, not a result: check `scheduled history ID` and `agency floor.ls`.
+
+## Everyday commands
+
+1. Look: `scheduled ls`, `scheduled show ID` (last result and its age), `journalctl --user -u scheduled-run-master-ITEM`.
+2. Arm a proposed item. Move it: `mv ~/.agency/scheduled/proposed/ITEM.jsonc ~/.agency/scheduled/`. Check it: `scheduled validate --all`, where a warning names a missing program (before the move it looks in the wrong folder). Run it once while watching: `scheduled run master:ITEM`. This does the real work, even while disabled. Then `scheduled set master:ITEM enabled true --expect REV`, with REV from `scheduled ls`.
+3. Disarm: `scheduled set master:ITEM enabled false`. To stop a run: `systemctl --user stop scheduled-run-master-ITEM`.
+
+## Starting a workflow from an item
+
+Put `agency floor.workflow.start <file> --agency <id> --scheduled` in `job.prompt`. There is no `workflow` key.
+The core and its plugins are in [home/agency.nix](../home/agency.nix). Before retiring [seats](../home/dot_local/bin/seats), check that the Usage plugin supplies complete `seat-capacity/1` rows to the floor and to [fleet status](../modules/fleet-status.nix).

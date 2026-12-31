@@ -56,5 +56,8 @@
     ))
   ];
 
+  # Hand-made venvs too: OpenVINO's wheels report usage to Google unless told not to (#952).
+  environment.sessionVariables.OPENVINO_TELEMETRY_OPTOUT = "1";
+
   environment.systemPackages = [ (pkgs.callPackage ../../pkgs/npu-check { }) ];
 }

@@ -7,9 +7,9 @@
   llm-agents,
 }:
 # scheduled (AGENTS.md D52): the Scheduled CLI and the heartbeat tick.
-# The tick links one occurrence record per due item into the superagent's
-# inbox and starts the floor's systemd user unit (SCHEDULED_FLOOR_UNIT)
-# when records wait; it holds no superagent logic (docs/scheduled.md).
+# The tick starts a due `run` item as a transient user unit. A due `prompt`
+# item becomes one record in the superagent's inbox, and the tick starts the
+# floor's unit (SCHEDULED_FLOOR_UNIT) when records wait (docs/scheduled.md).
 # Cron comes from @deepseek-ai/dsh-util-time inside the store path of the
 # plain dsh harness package (llm-agents.dsh), so its pin moves it. JSONC
 # comes from one registry tarball, MIT, no dependencies.
@@ -24,12 +24,11 @@ let
     "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws"
     + "+DLkr4M//zQJoanu1SP+87Dv1oQ=="
   );
-  dshModules =
-    "${llm-agents.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules";
+  dshModules = "${llm-agents.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules";
 in
 stdenvNoCC.mkDerivation {
   pname = "scheduled";
-  version = "0.3.0";
+  version = "0.4.0";
   src = ./.;
   nativeBuildInputs = [ makeWrapper ];
   installPhase = ''

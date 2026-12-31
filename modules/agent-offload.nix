@@ -77,6 +77,16 @@ in
       ];
       text = ''exec python3 ${../pkgs/fleet-exec/fleet_exec.py} "$@"'';
     })
+    (pkgs.writeShellApplication {
+      name = "vm";
+      runtimeInputs = with pkgs; [
+        curl
+        git
+        openssh
+        rsync
+      ];
+      text = builtins.readFile ../pkgs/vm/vm.sh;
+    })
   ];
   services.utilityModel.enable = true;
   environment.variables.LOCAL_MODEL_ENDPOINT = lib.mkDefault localModel.endpoint;

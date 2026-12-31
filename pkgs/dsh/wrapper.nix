@@ -65,12 +65,10 @@ in
   export GUFO_API_KEY=local-no-auth
   export DSH_TELEMETRY_DISABLED=1
   # Never inherit the provider keys from the caller's environment: a slot
-  # file below is the only source. CLOUDFLARE_API_TOKEN is the full-scope
-  # operator token every NAS login shell exports (modules/secrets.nix);
-  # CLOUDFLARE_API_KEY is pi-ai's own ambient name for the same provider.
+  # file below is the only source.
   unset GEMINI_API_KEY OPENCODE_ZEN_FREE_API_KEY OPENCODE_API_KEY
   unset GROQ_API_KEY MISTRAL_API_KEY COHERE_API_KEY NVIDIA_API_KEY
-  unset CLOUDFLARE_WORKERS_AI_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_ACCOUNT_ID
+  unset CLOUDFLARE_WORKERS_AI_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_ACCOUNT_ID
   unset HF_TOKEN HUGGING_FACE_HUB_TOKEN
   unset CEREBRAS_API_KEY AI_GATEWAY_API_KEY XAI_API_KEY GROK_API_KEY
 

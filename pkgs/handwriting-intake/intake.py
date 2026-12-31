@@ -154,7 +154,7 @@ class Transport:
         return {'status':ready.get('status'),'model':ready.get('model'),'vision':{'enabled':'image' in modalities},
                 'in_flight':processing>0 or bool(deferred),'requests_processing':processing,'requests_deferred':deferred}
     def complete(self,request):
-        call=urllib.request.Request(self.endpoint+'/v1/chat/completions',data=encoded(request),headers={'Content-Type':'application/json'})
+        call=urllib.request.Request(self.endpoint+'/v1/chat/completions',data=encoded(request),headers={'Content-Type':'application/json','X-Real-IP':'handwriting-intake'})
         with urllib.request.urlopen(call,timeout=1200) as response:return response.read()
 
 

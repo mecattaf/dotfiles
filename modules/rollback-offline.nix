@@ -6,14 +6,9 @@
 }:
 # `rollback-offline` — a rollback that cannot fail for network reasons. Refs #106.
 #
-# `nixos-rebuild --rollback` is unusable on this fleet, and always has been: it
-# re-execs itself through `nix-build '<nixpkgs/nixos>'`, which is a *channel*
-# lookup. This flake registers no channel, has no
-# /nix/var/nix/profiles/per-user/root/channels and no /etc/nixos/configuration.nix,
-# so `<nixpkgs/nixos>` cannot resolve and the command aborts — with or without an
-# uplink. That was discovered the hard way on 2026-07-25, when the strix
-# lost its wifi after activating a bad generation and the only way back was a
-# physical reboot into the boot menu.
+# A convenience over `nixos-rebuild switch --rollback --no-reexec`, which also
+# evaluates nothing. Without --no-reexec, nixos-rebuild first evaluates the
+# configuration to re-exec itself, and that needs the flake's inputs.
 #
 # This command does the one thing that involves zero evaluation and zero
 # network: flip the system profile symlink to an already-built generation and
@@ -40,8 +35,7 @@ let
       rollback-offline <N>        switch to generation <N>      (root)
       rollback-offline --list     list generations              (any user)
 
-    Unlike `nixos-rebuild --rollback` this never evaluates the flake, never
-    resolves <nixpkgs/nixos>, and never contacts a substituter or registry.
+    It never evaluates the flake and never contacts a substituter or registry.
     EOF
         exit 0
         ;;
