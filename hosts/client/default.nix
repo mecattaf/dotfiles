@@ -184,14 +184,13 @@ in
   hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
   environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
 
-  # Wrap the fresh Chrome package last. Keep Wayland decorations when
-  # enabling VA-API encoding for Meet. Meteor Lake still encodes VP8 in software.
+  # Chrome comes from nixpkgs-fresh (overlays/fleet.nix); this adds only flags.
+  # Keep Wayland decorations when enabling VA-API encoding for Meet. Meteor Lake
+  # still encodes VP8 in software.
   nixpkgs.overlays = lib.mkAfter [
     (_final: prev: {
-      google-chrome = prev.callPackage ../../pkgs/google-chrome-stable.nix {
-        google-chrome = prev.google-chrome.override {
-          commandLineArgs = "--enable-features=WaylandWindowDecorations,AcceleratedVideoEncoder";
-        };
+      google-chrome = prev.google-chrome.override {
+        commandLineArgs = "--enable-features=WaylandWindowDecorations,AcceleratedVideoEncoder";
       };
     })
   ];
