@@ -138,7 +138,10 @@ in
       };
     };
 
-    # Give each exported subvolume its own fsid. Never cross into services or backups.
+    # Give each exported subvolume its own fsid. Clients mount the top level, and
+    # nfsd walks from there into any subvolume, so what they must not read is
+    # closed by directory mode in the tmpfiles rules below, not by this list.
+    # Photos and videos live on an external drive since 2026-12-18 (#923).
     # The wildcard listener avoids racing NetworkManager. Scope access in nftables below.
     services.nfs.server = {
       enable = true;
@@ -181,6 +184,10 @@ in
       "z ${storageRoot}/documents 0750 tom users -"
       "z ${storageRoot}/videos 0750 tom users -"
       "z ${storageRoot}/services 0711 root root -"
+      # Root only, so root_squash keeps NFS clients out: the backup snapshots
+      # and the 2026-11-26 copy of the notes (#927). The live notes are in /home.
+      "z ${storageRoot}/.backup-snapshots 0700 root root -"
+      "z ${storageRoot}/notes 0700 root root -"
       # No communications root here: the mail blobs moved to the SSD on
       # 2026-12-09 (home/communications.nix).
     ];
