@@ -58,6 +58,17 @@ in
   # 2026-08-21 return.
   mySecrets.enable = true;
 
+  # nftables, as on the NAS. With iptables, Tailscale's own chain accepted
+  # everything from the tailnet before these rules were read (#961).
+  networking.nftables.enable = true;
+  # SSH from home and from the tailnet, not from whatever network the laptop
+  # joins (#956).
+  services.openssh.openFirewall = false;
+  networking.firewall.extraInputRules = ''
+    ip saddr ${lan.subnet} tcp dport 22 accept comment "SSH from the home LAN"
+  '';
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+
   # Fleet names come from modules/fleet-hosts.nix, including the LAN peers.
 
   # ── the LAN identity: thomas-6ghz, DHCP ────────────────────────────────────
