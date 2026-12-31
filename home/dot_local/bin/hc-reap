@@ -20,12 +20,10 @@ It is an empty shell:
     suspended nvim or a background job; the kernel does.
 
 Nobody is looking at it:
-  - it has hc's `headless` size. hc gives a terminal its viewer's size and puts
-    it back to `headless` at the last detach, so any other size is a window;
-  - no `hc attach` for it runs here or on its seat. This covers a window that
-    happens to have the headless size, and `attach --observe`, which never
-    resizes. hc cannot list its viewers, so the seat is asked over ssh. A seat
-    that does not answer (asleep) may still show it: its terminals are spared;
+  - no `hc attach` for it runs here or on its seat: every window is one such
+    process, `--observe` included. hc cannot list its viewers, so the seat is
+    asked over ssh. A seat that does not answer (asleep) may still show it: its
+    terminals are spared;
   - no input and no output for --hours (default 24): the pts keeps atime = last
     input read and mtime = last output written (what `w` calls idle).
 
@@ -46,7 +44,6 @@ import os
 import subprocess
 import sys
 import time
-import tomllib
 
 SHELLS = {"sh", "bash", "zsh", "fish", "nu", "dash", "ksh", "tcsh"}
 # The ssh host of each seat=<name> a station can carry (hc-station, domicile-terminal).
@@ -79,16 +76,6 @@ def idle_hours(pid):
     except OSError:
         return None
     return (time.time() - max(st.st_atime, st.st_mtime)) / 3600
-
-
-def headless_size():
-    """hc's size for a terminal nobody is attached to: its `headless` key, else its default."""
-    try:
-        with open(os.path.expanduser("~/.config/herdr-core/config.toml"), "rb") as config:
-            cols, rows = str(tomllib.load(config).get("headless", "200x120")).split("x")
-        return int(cols), int(rows)
-    except (OSError, ValueError):
-        return 200, 120
 
 
 def processes():
@@ -159,7 +146,7 @@ def seat_views(station, host):
     return views
 
 
-def verdict(record, parents, hours, headless, table):
+def verdict(record, parents, hours, table):
     labels = record.get("labels") or {}
     status = record.get("status") or {}
     front = record.get("foreground") or {}
@@ -181,8 +168,6 @@ def verdict(record, parents, hours, headless, table):
         why = "no pts"
     elif company(record["pid"], table):
         why = "job in the background"
-    elif (record.get("cols"), record.get("rows")) != headless:
-        why = "on screen"
     elif idle < hours:
         why = "recent"
     else:
@@ -231,8 +216,8 @@ def survey(station, args):
     # Parents come from every live local terminal, not only the stations.
     parents = {record.get("parent") for record in records if record.get("parent")}
     wanted = [("ui", "kitty"), *args.pairs]
-    headless, table = headless_size(), processes()
-    judged = [(record, *verdict(record, parents, args.hours, headless, table)) for record in records
+    table = processes()
+    judged = [(record, *verdict(record, parents, args.hours, table)) for record in records
               if all((record.get("labels") or {}).get(key) == value for key, value in wanted)]
     # Ask who is looking last, and only the seats that matter.
     views, broken = {None: local_views()}, {}

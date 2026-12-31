@@ -60,9 +60,6 @@ class Reap(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="reap", dir="/tmp" if os.access("/tmp", os.W_OK) else None)
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        config = self.root / ".config/herdr-core/config.toml"
-        config.parent.mkdir(parents=True)
-        config.write_text('headless = "120x40"\n')
         self.sock = self.root / "default.sock"
         self.records, self.children = {}, []
         self.core = FakeCore(str(self.sock), self.records)
@@ -105,7 +102,7 @@ class Reap(unittest.TestCase):
     def station(self, address, hours=30.0, labels=None, argv=("fish", "--login"), foreground="fish", pid=None, **extra):
         record = {"address": address, "name": "st-" + address, "argv": list(argv), "state": "live", "keep": False,
                   "parent": None, "labels": {"ui": "kitty", "owner": "tom", "kind": "shell", "seat": "zenbook"} if labels is None else labels,
-                  "status": None, "cols": 120, "rows": 40, "pid": self.sleeper(hours) if pid is None else pid}
+                  "status": None, "pid": self.sleeper(hours) if pid is None else pid}
         # The shell itself in the foreground, or a job with a pid of its own.
         record["foreground"] = None if foreground is None else {
             "name": foreground, "argv": record["argv"], "pid": record["pid"] if foreground == record["argv"][0] else 1}
@@ -170,13 +167,12 @@ class Reap(unittest.TestCase):
             record = self.station(address, **extra)
             record["foreground"] = dict(front, pid=record["pid"])
         self.station("tc", labels={"ui": "kitty"})
-        self.station("td", cols=95, rows=51)
         result = self.run_reap("--kill")
         self.assertEqual(result.returncode, 0, result.stderr)
         expected = {"t1": "kept", "t2": "reap=never", "t3": "has children", "t5": "claude-code is working", "t6": "a program is blocked",
                     "t7": "job running (sleep)", "t8": "recent", "t9": "no pts",
                     "ta": "job running (hc cannot name it)", "tb": "a program is done", "tc": "seat unknown",
-                    "td": "on screen", "te": "job running (nvim)", "tf": "job running (bash)",
+                    "te": "job running (nvim)", "tf": "job running (bash)",
                     "tg": "dsh is idle", "th": "a program is reporting"}
         for address, why in expected.items():
             self.assertTrue(self.line(result.stdout, address).endswith(why), (address, result.stdout))
@@ -197,7 +193,7 @@ class Reap(unittest.TestCase):
         self.assertEqual(self.verbs("kill", "rm"), [])
 
     def test_a_window_on_the_seat_spares_its_terminal(self):
-        # Headless size, long idle, empty: only the seat knows it is on screen.
+        # Long idle and empty: only the seat knows it is on screen.
         self.station("t1")
         self.station("t2")
         self.seat(views=["t1"])
