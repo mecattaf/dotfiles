@@ -18,11 +18,9 @@ let
   # regenerable state live here for random-I/O speed and so the HDD only
   # works when actual media moves. Plex's library DB joined them 2026-08-22
   # (see its block below) — it was the last chatty random-I/O resident left
-  # on the spindle. Everything under fastRoot is either
-  # rebuildable (thumbs, caches) or dump-protected onto the HDD nightly —
-  # PostgreSQL via the nas-db-dump timer below, so losing the budget NVMe
-  # costs at most a day of photo metadata. Navidrome is the exception and
-  # takes no backup at all (see its settings block): the music library is
+  # on the spindle. Everything here is rebuildable except Immich's database
+  # (albums, people, favourites), which nothing dumps on a schedule. Navidrome
+  # takes no backup either (see its settings block): the music library is
   # rebuildable from the files themselves by rescanning.
   fastRoot = "/mnt/fast";
   # Immich's database and generated media live on the 256GB secondary SSD
@@ -68,8 +66,9 @@ in
 
     # The database lives on the NVMe: Immich's queries (timeline, vector
     # search) are random-I/O and the HDD serviced them at rotating-disk IOPS.
-    # Safety net: Immich's nightly pg_dump lands on the HDD (photos/backups,
-    # see the BindPaths note below), so NVMe loss costs at most a day.
+    # There is no scheduled dump: Immich's own 02:00 backup needs a server that
+    # is running at 02:00, and this one only runs on demand. Losing the disk
+    # loses everything since the last dump made by hand (#923).
     services.postgresql.dataDir = "${immichRoot}/postgresql/${config.services.postgresql.package.psqlSchema}";
     systemd.services.postgresql.unitConfig.RequiresMountsFor = [ immichRoot ];
 
@@ -77,9 +76,6 @@ in
       "d ${storageRoot}/photos/thumbs 0700 tom users -"
       "d ${storageRoot}/photos/encoded-video 0700 tom users -"
       "d ${storageRoot}/photos/profile 0700 tom users -"
-      # PostgreSQL must be able to traverse the parent of backups/db.
-      "d ${storageRoot}/photos/backups 0755 tom users -"
-      "d ${storageRoot}/photos/backups/db 0700 postgres postgres -"
       "d ${generatedRoot} 0700 tom users -"
       "d ${generatedRoot}/thumbs 0700 tom users -"
       "d ${generatedRoot}/encoded-video 0700 tom users -"
@@ -107,9 +103,8 @@ in
         ];
       };
       # Rebuildable generated media overlays onto the photos tree from the
-      # NVMe. photos/backups is deliberately NOT bound: a DB dump
-      # must land on the real HDD directory,
-      # not on the same NVMe it is the safety net for.
+      # NVMe. photos/backups is deliberately NOT bound: a dump Immich makes
+      # itself must land on the HDD, not on the disk it protects.
       serviceConfig.BindPaths = [
         "${generatedRoot}/thumbs:${storageRoot}/photos/thumbs"
         "${generatedRoot}/encoded-video:${storageRoot}/photos/encoded-video"
@@ -121,9 +116,14 @@ in
       unitConfig.StopWhenUnneeded = true;
     };
 
+    # Stopped since the photos and videos moved to the LaCie on 2026-12-18
+    # (#923): /mnt/nas/photos and /mnt/nas/videos are empty, so neither Immich
+    # nor Plex starts at boot or on a switch. To thaw, restore the media, then
+    # put `wantedBy = [ "sockets.target" ]` back here, delete the plex override
+    # below and reopen their ports in the firewall rule at the end.
     systemd.sockets.immich-access = {
       description = "Wake NAS Immich on the first client connection";
-      wantedBy = [ "sockets.target" ];
+      wantedBy = lib.mkForce [ ];
       socketConfig = {
         ListenStream = "0.0.0.0:2283";
         NoDelay = true;
@@ -233,13 +233,12 @@ in
     };
 
     # nas-db-dump (the independent nightly Immich pg_dump) was deleted on
-    # 2026-09-30 (Tom: "not needed"; it kept the HDD awake). Immich's own
-    # backup remains.
+    # 2026-09-30 (Tom: "not needed"; it kept the HDD awake). Nothing replaces it.
 
     # Plex serves the videos subvolume (Tom's 2026-08-02 call: Plex over
-    # Jellyfin). Unlike Immich/Navidrome it stays resident — Plex keeps
-    # long-lived plex.tv sessions and library state that socket activation
-    # would thrash. Reachable only through the strix's 32400 relay.
+    # Jellyfin). Unlike Immich/Navidrome it is resident when it runs — Plex
+    # keeps long-lived plex.tv sessions and library state that socket
+    # activation would thrash. Stopped with Immich (see above).
     # No hardware-transcode config until a Plex Pass exists (precondition
     # not true yet); CPU direct-play/remux is the baseline.
     # ── dataDir moved to the NVMe 2026-08-22 ────────────────────────────
@@ -259,13 +258,16 @@ in
       group = "users";
       dataDir = plexRoot;
     };
-    systemd.services.plex.unitConfig.RequiresMountsFor = [
-      storageRoot
-      fastRoot
-    ];
+    systemd.services.plex = {
+      wantedBy = lib.mkForce [ ];
+      unitConfig.RequiresMountsFor = [
+        storageRoot
+        fastRoot
+      ];
+    };
 
     networking.firewall.extraInputRules = ''
-      iifname "enp1s0" ip saddr ${lan.subnet} tcp dport { 2283, 4533, 32400 } accept comment "media port URLs from the LAN"
+      iifname "enp1s0" ip saddr ${lan.subnet} tcp dport 4533 accept comment "Navidrome port URL from the LAN"
     '';
   };
 }
