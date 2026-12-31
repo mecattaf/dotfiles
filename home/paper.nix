@@ -65,9 +65,10 @@ lib.mkIf isBrain {
     };
   };
 
-  # Quiet hours end. Persistent catches a machine that was asleep at 06:05;
-  # the flush itself refuses to run inside 00:00–06:00, so an early catch-up
-  # cannot print at night. Drops with `force: true` never wait here.
+  # Quiet hours end. No timer: the hourly heartbeat is the only clock, so the
+  # flush runs when a scheduled item (or a hand) starts this unit. The flush
+  # itself refuses to run inside 00:00–06:00, so an early start cannot print
+  # at night. Drops with `force: true` never wait here.
   systemd.user.services.paper-daemon-flush = {
     Unit = {
       Description = "Morning flush of the print outbox (quiet hours end)";
@@ -79,14 +80,5 @@ lib.mkIf isBrain {
       Environment = [ "PAPER_RENDER_HOST=strix-coordinator" ];
       TimeoutStartSec = "6h";
     };
-  };
-
-  systemd.user.timers.paper-daemon-flush = {
-    Unit.Description = "Morning flush of the print outbox (quiet hours end)";
-    Timer = {
-      OnCalendar = "*-*-* 06:05:00";
-      Persistent = true;
-    };
-    Install.WantedBy = [ "timers.target" ];
   };
 }

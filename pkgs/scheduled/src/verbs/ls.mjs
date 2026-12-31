@@ -1,12 +1,16 @@
 // ls.mjs — the `scheduled ls` verb.
 //
-// Every item with its state (enabled, disabled or invalid), next instant and revision.
+// The heartbeat's last tick, and every item with its state (enabled, disabled or invalid), next instant,
+// revision, kind (run or prompt) and last result. A prompt's result is the floor's to tell.
 
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { discover } from '../lib/discover.mjs';
 import { validateFile } from '../lib/validate.mjs';
 import { revision } from '../lib/schema.mjs';
 import { nextInstants } from '../lib/cron.mjs';
+import { lastRun, lastText } from '../lib/run.mjs';
 
 function parseSystemctlShow(stdout) {
   const serviceProps = {};
@@ -132,6 +136,11 @@ export async function main(args, ctx) {
     };
   }
 
+  const now = ctx.now ? ctx.now() : new Date();
+  let lastTick = null;
+  try { lastTick = JSON.parse(readFileSync(join(ctx.stateDir, 'heartbeat.json'), 'utf8')).lastTick ?? null; } catch { /* no tick yet */ }
+  heartbeat.lastTick = lastTick;
+
   // 2. Discover agencies and items
   const { agencies: allAgencies, files: allFiles, problems: discoverProblems = [] } = await discover({
     home: ctx.home,
@@ -147,7 +156,6 @@ export async function main(args, ctx) {
     : allFiles;
 
   // 3. Evaluate each item: invalid, disabled or enabled; only an enabled item has a next instant.
-  const now = ctx.now ? ctx.now() : new Date();
   const items = [];
 
   for (const f of targetFiles) {
@@ -164,7 +172,10 @@ export async function main(args, ctx) {
       }
     }
 
+    const kind = hasErrors ? null : value.job.run ? 'run' : 'prompt';
     items.push({
+      kind,
+      last: kind === 'run' ? lastRun(ctx.stateDir, f.agency, f.stem) : null,
       id: f.id,
       agency: f.agency,
       stem: f.stem,
@@ -197,11 +208,15 @@ export async function main(args, ctx) {
       ctx.out('heartbeat: unknown\n');
     }
 
+    const minutes = lastTick && Math.max(0, Math.round((now.getTime() - Date.parse(lastTick)) / 60_000));
+    ctx.out(`heartbeat: ${lastTick ? `last tick ${minutes} min ago` : 'no tick yet'}\n`);
+
     // Item lines
     for (const w of items) {
       const nextStr = w.next ?? '-';
       const revStr = w.revision ?? '-';
-      ctx.out(`${w.id}  ${w.state}  ${nextStr}  ${revStr}\n`);
+      const lastStr = w.kind === 'run' ? `  last: ${lastText(w.last, now)}` : '';
+      ctx.out(`${w.id}  ${w.state}  ${nextStr}  ${revStr}  ${w.kind ?? '-'}${lastStr}\n`);
     }
     for (const p of discoverProblems) {
       ctx.out(`${p.path}: ${p.severity} ${p.code}: ${p.message}\n`);

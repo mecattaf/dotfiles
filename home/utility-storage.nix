@@ -12,6 +12,8 @@ in {
     Path = { PathChanged = "%h/.local/share/utility-data/speech/intake"; MakeDirectory = true; DirectoryMode = "0700"; Unit = "speech-queue.service"; };
     Install.WantedBy = [ "paths.target" ];
   };
+  # Speech held during quiet hours is released when a scheduled item (or a
+  # hand) starts this unit: the hourly heartbeat is the only clock.
   systemd.user.services.speech-queue = lib.mkIf isBrain {
     Unit = { Description = "Render queued speech on compute and play on the originating seat"; X-RestartIfChanged = false; };
     Service = {
@@ -20,10 +22,5 @@ in {
       TimeoutStartSec = "infinity";
       UMask = "0077";
     };
-  };
-  systemd.user.timers.speech-queue = lib.mkIf isBrain {
-    Unit.Description = "Release speech held during quiet hours";
-    Timer = { OnCalendar = "*-*-* 06:05:00"; Persistent = true; };
-    Install.WantedBy = [ "timers.target" ];
   };
 }

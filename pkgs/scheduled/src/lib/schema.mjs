@@ -1,10 +1,11 @@
 /**
  * schema.mjs - JSONC parsing, validation, normalization and revision of scheduled items (schema v1).
- * Exports: parseItem, normalize, revision, formatProblems, jsonSchema, PROMPT_MAX_BYTES
+ * Exports: parseItem, normalize, revision, formatProblems, jsonSchema, PROMPT_MAX_BYTES, TIMEOUT_DEFAULT
  *
  * A scheduled item is `<agency>/.agency/scheduled/<item>.jsonc`: a clock (`on.schedule`) and the
- * work (`job.prompt` or `job.prompt-file`). Conditions, retries, compute and permissions are not
- * item keys: the superagent judges an occurrence when it arrives, on the floor's default pair.
+ * work: `job.run`, a command the tick starts as a systemd user unit, or `job.prompt` / `job.prompt-file`,
+ * which it hands to the floor. Conditions, retries, compute and permissions are not item keys: a command
+ * decides for itself, and the superagent judges a prompt when it arrives, on the floor's default pair.
  */
 
 import { createHash } from 'node:crypto';
@@ -18,7 +19,14 @@ export const PROMPT_MAX_BYTES = 32 * 1024;
 const TOP_KEYS = new Set(['$schema', 'name', 'enabled', 'on', 'job']);
 const ON_KEYS = new Set(['schedule']);
 const SCHEDULE_ENTRY_KEYS = new Set(['cron', 'timezone']);
-const JOB_KEYS = new Set(['prompt', 'prompt-file']);
+const WORK_KEYS = ['prompt', 'prompt-file', 'run'];
+const JOB_KEYS = new Set([...WORK_KEYS, 'timeout-minutes']);
+const ONE_WORK = '"job" must have exactly one of "prompt", "prompt-file" or "run"';
+
+const RUN_MAX_ARGS = 64;
+/** Minutes a `run` command may take, by default and at most (6 h, the heartbeat's own TimeoutStartSec). */
+export const TIMEOUT_DEFAULT = 60;
+const TIMEOUT_MAX = 360;
 
 const IN_PROMPT = 'write the condition into job.prompt; the superagent judges it when the occurrence arrives.';
 
@@ -38,7 +46,7 @@ const REMOVED = {
   },
   job: {
     cwd: 'the agency folder is always the working directory.',
-    timeout: 'a worker ends when its work is done.',
+    timeout: 'write "timeout-minutes" beside "run"; a worker ends when its work is done.',
   },
 };
 
@@ -250,13 +258,28 @@ function validateSchedule(text, node, raw, problems) {
 function validateJob(text, node, raw, problems) {
   checkKeys(text, node, raw, JOB_KEYS, { removed: REMOVED.job, prefix: 'job.' }, problems);
   const result = {};
-  const hasPrompt = 'prompt' in raw;
-  const hasPromptFile = 'prompt-file' in raw;
-  if (hasPrompt === hasPromptFile) {
-    problems.push(err('job', nodePosition(text, node), hasPrompt
-      ? '"job" must have exactly one of "prompt" or "prompt-file", not both.'
-      : '"job" must have exactly one of "prompt" or "prompt-file".'));
-  } else if (hasPrompt) {
+  const work = WORK_KEYS.filter((key) => key in raw);
+  if ('timeout-minutes' in raw) {
+    const minutes = raw['timeout-minutes'];
+    if (!('run' in raw)) {
+      problems.push(err('job', keyPos(text, node, 'timeout-minutes'), '"job.timeout-minutes" goes only with "job.run".'));
+    } else if (!Number.isInteger(minutes) || minutes < 1 || minutes > TIMEOUT_MAX) {
+      problems.push(err('job', valuePos(text, node, 'timeout-minutes'), `"job.timeout-minutes" must be a whole number from 1 to ${TIMEOUT_MAX}.`));
+    }
+  }
+  if (work.length !== 1) {
+    problems.push(err('job', nodePosition(text, node), `${ONE_WORK}${work.length > 1 ? ', not several' : ''}.`));
+  } else if (work[0] === 'run') {
+    const argv = raw.run;
+    // A NUL cannot be passed in an argument.
+    if (!Array.isArray(argv) || argv.length < 1 || argv.length > RUN_MAX_ARGS
+      || !argv.every((a) => typeof a === 'string' && a.length > 0 && !a.includes('\0'))) {
+      problems.push(err('job', valuePos(text, node, 'run'), `"job.run" must be an array of 1-${RUN_MAX_ARGS} non-empty strings: a program and its arguments, no shell.`));
+    } else {
+      result.run = argv;
+      result['timeout-minutes'] = raw['timeout-minutes'] ?? TIMEOUT_DEFAULT;
+    }
+  } else if (work[0] === 'prompt') {
     const pos = valuePos(text, node, 'prompt');
     if (!isLines(raw.prompt)) {
       problems.push(err('job', pos, '"job.prompt" must be a string or array of strings.'));
@@ -296,10 +319,9 @@ export function normalize(value, { file, root, agency, stem, prompt }) {
       name: value.name ?? stem,
       enabled: value.enabled,
       on: { schedule: value.on?.schedule ?? [] },
-      job: {
-        ...(value.job?.['prompt-file'] ? { 'prompt-file': value.job['prompt-file'] } : {}),
-        prompt,
-      },
+      job: value.job?.run
+        ? { run: value.job.run, 'timeout-minutes': value.job['timeout-minutes'] }
+        : { ...(value.job?.['prompt-file'] ? { 'prompt-file': value.job['prompt-file'] } : {}), prompt },
     },
   };
 }
@@ -346,7 +368,7 @@ export function jsonSchema() {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'scheduled-item.v1',
     title: 'Scheduled item',
-    description: 'One <agency>/.agency/scheduled/<item>.jsonc: when an occurrence is due and the work it hands to the superagent.',
+    description: 'One <agency>/.agency/scheduled/<item>.jsonc: when an occurrence is due, and the command to run or the prompt to hand to the superagent.',
     type: 'object',
     required: ['enabled', 'on', 'job'],
     additionalProperties: false,
@@ -354,7 +376,7 @@ export function jsonSchema() {
     properties: {
       $schema: { type: 'string', description: 'Editor support: load this schema.' },
       name: { type: 'string', minLength: 1, maxLength: 80, description: 'Display title (default: the item stem).' },
-      enabled: { type: 'boolean', description: 'Required. false: the heartbeat never hands off an occurrence; scheduled run still works.' },
+      enabled: { type: 'boolean', description: 'Required. false: the heartbeat never starts an occurrence; scheduled run still works.' },
       on: {
         type: 'object',
         required: ['schedule'],
@@ -379,9 +401,17 @@ export function jsonSchema() {
       job: {
         type: 'object',
         additionalProperties: false,
-        minProperties: 1,
-        maxProperties: 1,
+        oneOf: WORK_KEYS.map((key) => ({ required: [key] })),
+        dependentRequired: { 'timeout-minutes': ['run'] },
         properties: {
+          run: {
+            type: 'array',
+            minItems: 1,
+            maxItems: RUN_MAX_ARGS,
+            items: { type: 'string', minLength: 1 },
+            description: 'A program and its arguments, no shell, run as a systemd user unit in the agency folder. A program containing "/" is relative to that folder.',
+          },
+          'timeout-minutes': { type: 'integer', minimum: 1, maximum: TIMEOUT_MAX, default: TIMEOUT_DEFAULT, description: 'Only with run: systemd stops the command after this long.' },
           prompt: { ...lines, description: 'The work, 1 byte to 32 KiB; an array is joined with newlines.' },
           'prompt-file': { type: 'string', minLength: 1, description: 'A file inside the agency folder, read at each tick.' },
         },

@@ -1,10 +1,11 @@
 // tick.mjs — the heartbeat tick (docs/scheduled.md, A tick), in phases 0-10.
 //
-// A nudger only: it decodes the cron times of every agency's .agency/scheduled/*.jsonc, links one
-// occurrence record per due item into the superagent's inbox, withdraws its own records of items no longer
-// enabled, and starts the floor's systemd user unit when records wait. It holds no superagent logic: it
-// opens no orchestrator database, calls no floor API, runs no item command, and asks systemctl only to
-// show and start that one unit.
+// It decodes the cron times of every agency's .agency/scheduled/*.jsonc. A due `prompt` item becomes one
+// occurrence record in the superagent's inbox; the tick withdraws its own records of items no longer enabled
+// and starts the floor's systemd user unit when records wait. A due `run` item is returned in `runs`: the
+// caller starts it (run.mjs) after the state is committed and the lock is gone, so a tick cut short never
+// runs an instant twice. It holds no superagent logic: it opens no orchestrator database, calls no floor
+// API, and asks systemctl only to show and start the floor's unit.
 
 import { join, dirname, basename, sep } from 'node:path';
 import { statSync } from 'node:fs';
@@ -15,6 +16,7 @@ import { validateFile } from './validate.mjs';
 import { instantsBetween } from './cron.mjs';
 import { unitRunner, floorState, wake, LIVE } from './floor.mjs';
 import { writeAtomic } from './atomic.mjs';
+import { runsDir } from './run.mjs';
 import { HEARTBEAT, handOff, makeRecord, readRecord, recordProblem, waiting, withdraw } from './inbox.mjs';
 
 /** This boot's id, or null off Linux. */
@@ -136,6 +138,9 @@ const statKeyOf = (p) => { try { return statKey(statSync(p, { bigint: true })); 
  */
 const invalidKey = (e) => e ? (e.revision ?? e.invalidKey ?? null) : null;
 
+/** Raised when the item schema grows: a cached parse from an older schema is not reused (0.4.0 added `run`). */
+const PARSER = 2;
+
 const TEMP_MAX_AGE_MS = 60 * 60 * 1000;
 
 /**
@@ -196,6 +201,8 @@ function entryOf(f, st, v, prev, { now, lastTick }) {
     name: v.value?.name ?? null,
     on: v.value?.on ?? {},
     text: v.prompt ?? null,
+    run: v.value?.job?.run ?? null,
+    timeoutMinutes: v.value?.job?.['timeout-minutes'] ?? null,
   };
 }
 
@@ -216,7 +223,7 @@ const sameStat = (prev, st) => prev && prev.dev === String(st.dev) && prev.ino =
  * @param {string|null} [opts.floorUnit] The floor's systemd user unit; null: never call systemctl
  * @param {string} [opts.home] Agency discovery root, agency id `master`
  * @param {(argv: string[]) => Promise<{code: number, stdout: string, stderr: string}>} [opts.run] systemctl runner
- * @returns {Promise<{code: number, lines: string[]}>}
+ * @returns {Promise<{code: number, lines: string[], runs?: object[]}>} `runs`: the due `run` items, for run.mjs
  */
 export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inboxOpt, floorUnit: floorOpt, home: homeOpt, run: runOpt } = {}) {
   const passStart = performance.now();
@@ -242,6 +249,7 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
     await sweepTemporaries([
       { dir: join(inbox, '.tmp'), match: () => true },
       { dir: stateDir, match: (n) => n.startsWith('.') && n.endsWith('.tmp') },
+      { dir: runsDir(stateDir), match: (n) => n.startsWith('.') && n.endsWith('.tmp') },
     ], Date.now()); // the wall clock, never --now: a writer's file is seconds old in real time
 
     // Phase 1: guard. State from another machine or a newer major version is never overwritten.
@@ -309,6 +317,7 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
     }
 
     const prevFiles = intake?.files || {};
+    const cacheCurrent = intake?.parser === PARSER;
     const currentFiles = {};
     const items = [];
 
@@ -380,7 +389,7 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
 
       // A prompt-file is read at each tick: an item that names one is never served from the cache.
       // Nor is one that failed before its bytes were read: a chmod changes no field of the stat tuple.
-      if (sameStat(prev, st) && !prev.promptFile && !prev.placeholder && prev.revision) {
+      if (cacheCurrent && sameStat(prev, st) && !prev.promptFile && !prev.placeholder && prev.revision) {
         // The cached parse, without the warnings of a pass that could not read the file.
         const problems = (prev.problems || []).filter((p) => p.code !== 'stat' && p.code !== 'young');
         currentFiles[f.path] = { ...prev, problems, id: f.id };
@@ -406,7 +415,7 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
       lines.push('<4>clock went back');
     } else if (!isFirstTick) {
       for (const it of items) {
-        if (!it.valid || !it.enabled || !(it.on?.schedule?.length > 0) || !it.text) continue;
+        if (!it.valid || !it.enabled || !(it.on?.schedule?.length > 0) || !(it.text || it.run)) continue;
         const anchor = new Date(Math.max(lastTick.getTime(), it.armedSince ? new Date(it.armedSince).getTime() : 0));
         const instants = instantsBetween(it.on.schedule, anchor, now);
         if (instants.length === 0) continue;
@@ -414,9 +423,10 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
       }
     }
 
-    // Phase 5: hand off.
+    // Phase 5: hand off the prompt items. The run items wait for the commit.
     let handOffFaulted = false;
     for (const { it, instant, missed } of due) {
+      if (it.run) continue;
       const record = makeRecord({
         kind: 'schedule', namespace: it.file.agency, item: it.file.stem, name: it.name ?? undefined,
         cwd: it.file.root, file: it.file.path, due: instant, missed, revision: it.revision, text: it.text,
@@ -463,7 +473,7 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
       try {
         // The intake first: a crash between the two keeps the old lastTick, and re-deciding that window answers
         // `exists` (T3). The other order would arm items first seen in this pass at the next tick.
-        await writeAtomic(intakePath, JSON.stringify({ v: 1, files: currentFiles, agencies: currentAgencies, notices }, null, 2) + '\n');
+        await writeAtomic(intakePath, JSON.stringify({ v: 1, parser: PARSER, files: currentFiles, agencies: currentAgencies, notices }, null, 2) + '\n');
         await writeAtomic(heartbeatPath, JSON.stringify({ v: 1, machineId: hostMachineId, lastTick: now.toISOString() }, null, 2) + '\n');
       } catch (err) {
         lines.push(`<3>guard error committing state: ${err.message}`);
@@ -488,7 +498,13 @@ export async function tick(ctx, { now: nowOpt, stateDir: stateDirOpt, inbox: inb
     const took_ms = Math.round(performance.now() - passStart);
     lines.push(`<6>pass reason=${reason} took_ms=${took_ms} discover_ms=${discover_ms} agencies=${disc.agencies.length} items=${disc.files.length} waiting=${waitingCount}`);
 
-    return { code: (handOffFaulted || commitFaulted || floorFaulted || discoverFaulted) ? 1 : 0, lines };
+    // Without a commit the next tick decides this window again, so nothing may run now.
+    const runs = commitFaulted ? [] : due.filter(({ it }) => it.run)
+      .sort((a, b) => a.instant - b.instant || (a.it.id < b.it.id ? -1 : 1))
+      .map(({ it, instant }) => ({ agency: it.file.agency, item: it.file.stem, root: it.file.root, argv: it.run,
+        timeoutMinutes: it.timeoutMinutes, revision: it.revision, due: instant, by: HEARTBEAT }));
+
+    return { runs, code: (handOffFaulted || commitFaulted || floorFaulted || discoverFaulted) ? 1 : 0, lines };
   } finally {
     await releaseLock();
   }
