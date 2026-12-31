@@ -1,7 +1,8 @@
 // scheduled run ID [--home DIR] [--inbox DIR] [--floor-unit NAME] [--json] (docs/scheduled.md, Everyday commands)
 //
-// Run now: validates the item (enabled or not), links one `manual` occurrence record into the inbox, then
-// applies the wake table with that record waiting. No database, no waiting for the work: the floor's
+// Run now, enabled or not. A `run` item is executed as the heartbeat would (run.mjs): this waits for it and
+// returns the command's exit code. For a `prompt` item it links one `manual` occurrence record into the inbox,
+// then applies the wake table with that record waiting. No database, no waiting for the work: the floor's
 // Source turns the record into a Trigger, and the superagent judges it like any occurrence.
 
 import { resolveId } from '../lib/resolve.mjs';
@@ -11,6 +12,7 @@ import { ulid } from '../lib/ids.mjs';
 import { RUN, handOff, makeRecord, recordProblem, waiting } from '../lib/inbox.mjs';
 import { unitRunner, wake } from '../lib/floor.mjs';
 import { parseLocationFlags } from '../lib/flags.mjs';
+import { runItem, runUnit } from '../lib/run.mjs';
 
 const USAGE = 'usage: scheduled run ID [--home DIR] [--inbox DIR] [--floor-unit NAME] [--json]';
 
@@ -21,10 +23,6 @@ export async function main(args, ctx, { run: runOpt } = {}) {
     return 2;
   }
   const { opts, json } = parsed;
-  if (!opts.inbox) {
-    ctx.err('scheduled run: no inbox: pass --inbox DIR or set SCHEDULED_INBOX\n');
-    return 2;
-  }
 
   let found;
   try {
@@ -39,6 +37,18 @@ export async function main(args, ctx, { run: runOpt } = {}) {
   }
 
   const now = ctx.now?.() ?? new Date();
+  const { run: argv, 'timeout-minutes': timeoutMinutes } = checked.value.job;
+  if (argv) {
+    ctx.err(`scheduled run: ${found.id} started; log: journalctl --user -fu ${runUnit(found.agency, found.stem)}\n`);
+    const { line, unit, result, exit } = await runItem(ctx, { agency: found.agency, item: found.stem, root: found.root, argv,
+      timeoutMinutes, revision: checked.revision, due: now, by: RUN });
+    ctx.out(json ? JSON.stringify({ id: found.id, unit, result, exit }) + '\n' : line.replace(/^<\d>/, '') + '\n');
+    return result === 'ok' ? 0 : (exit || 1);
+  }
+  if (!opts.inbox) {
+    ctx.err('scheduled run: no inbox: pass --inbox DIR or set SCHEDULED_INBOX\n');
+    return 2;
+  }
   const record = makeRecord({
     kind: 'manual', namespace: found.agency, item: found.stem, name: checked.value.name, cwd: found.root,
     file: found.path, due: now, run: ulid(now), missed: 0, revision: checked.revision, text: checked.prompt, by: RUN, at: now,

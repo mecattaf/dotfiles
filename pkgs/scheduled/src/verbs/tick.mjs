@@ -3,6 +3,7 @@
 // Usage: scheduled tick --inbox DIR [--state-dir DIR] [--home DIR] [--floor-unit NAME] [--now ISO --state-dir DIR] [--json]
 
 import { tick } from '../lib/tick.mjs';
+import { runItem } from '../lib/run.mjs';
 import { parseLocationFlags } from '../lib/flags.mjs';
 
 /**
@@ -28,8 +29,18 @@ export async function main(args, ctx) {
     ctx.err('<3>scheduled tick: --now needs an explicit --state-dir (a scratch one, never the heartbeat\'s own)\n');
     return 2;
   }
-  const { code, lines } = await tick(ctx, parsed.opts);
-  if (parsed.json) ctx.out(JSON.stringify({ code, lines }, null, 2) + '\n');
-  else for (const line of lines) ctx.out(line + '\n');
+  // Printed as they happen: a run item may take hours, and the decisions before it belong in the journal now.
+  const all = [];
+  const print = (line) => { all.push(line); if (!parsed.json) ctx.out(line + '\n'); };
+  const pass = await tick(ctx, parsed.opts);
+  pass.lines.forEach(print);
+  let code = pass.code;
+  // One after another. A command that fails is its own failed unit, so it does not fail the tick.
+  for (const job of pass.runs ?? []) {
+    const { line, fault } = await runItem(ctx, job, { stateDir: parsed.opts.stateDir });
+    print(line);
+    if (fault) code = 1;
+  }
+  if (parsed.json) ctx.out(JSON.stringify({ code, lines: all }, null, 2) + '\n');
   return code;
 }

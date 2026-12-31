@@ -6,7 +6,7 @@
 
 import { makeContext } from './lib/context.mjs';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 // ---------------------------------------------------------------------------
 // Usage text (docs/scheduled.md, Everyday commands)
@@ -16,8 +16,9 @@ const USAGE = `\
 scheduled ${VERSION}
 
 Scheduled items are <agency>/.agency/scheduled/<item>.jsonc. The heartbeat tick
-links one occurrence record per due item into the floor's inbox and starts the
-floor's systemd user unit when records wait; the floor decides what runs.
+starts a due "run" item as a systemd user unit, scheduled-run-<agency>-<item>.
+A due "prompt" item becomes one occurrence record in the floor's inbox, and the
+tick starts the floor's unit when records wait; the floor decides what happens.
 
 USAGE:
   scheduled ls [--agency A] [--json]
@@ -39,10 +40,13 @@ ENVIRONMENT:
   SCHEDULED_STATE_DIR   default --state-dir, then STATE_DIRECTORY, then
                         $XDG_STATE_HOME/scheduled
   SCHEDULED_SYSTEMCTL   systemctl binary (default /run/current-system/sw/bin/systemctl)
+  SCHEDULED_SYSTEMD_RUN systemd-run binary (default /run/current-system/sw/bin/systemd-run)
+  SCHEDULED_RUN_PATH    PATH of a "run" command; unset or empty: the user manager's
 
 EXIT CODES:
   0  done
   1  refused (invalid, not found) or a fault the journal names
+     (scheduled run ID of a "run" item: the command's own exit code)
   2  usage error
   3  conflict (--expect mismatch)
 `;

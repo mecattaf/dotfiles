@@ -41,6 +41,9 @@ export function makeContext(argv) {
     err: (s) => process.stderr.write(s),
     uid: process.getuid(),
     systemctl: env.SCHEDULED_SYSTEMCTL ?? '/run/current-system/sw/bin/systemctl',
+    systemdRun: env.SCHEDULED_SYSTEMD_RUN ?? '/run/current-system/sw/bin/systemd-run',
+    // The PATH a `run` command gets; empty or unset: the user manager's own.
+    runPath: env.SCHEDULED_RUN_PATH || null,
     machineIdFile: env.SCHEDULED_MACHINE_ID_FILE ?? '/etc/machine-id',
   };
 
