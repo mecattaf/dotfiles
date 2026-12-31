@@ -47,10 +47,8 @@
 #
 # SWITCH. X-SwitchMethod=keep-old (as the retired Herdr v1 unit had): once the unit is active, a
 # switch that moves the herdr-core store path never re-runs it. Read in the
-# sd-switch source tonight (26 Nov; the NAS's home-manager-nas activates with
-# sd-switch 0.6.3 from nixos-26.05, the unstable hosts with 0.6.4; both have
-# the same rule in src/lib.rs, "units that are not currently active but are
-# wanted by an active target"): a NEW unit, or an inactive one, that is wanted
+# sd-switch source on 26 Nov (0.6.4, now on every host; src/lib.rs, "units
+# that are not currently active but are wanted by an active target"): a NEW unit, or an inactive one, that is wanted
 # by an active target (default.target) is STARTED at switch unless its
 # X-SwitchMethod is stop-only; keep-old does not prevent that first start. So
 # the switch that lands this file starts hc-core.service once. With a core
@@ -73,7 +71,7 @@
 # shadows that binary for every caller).
 let
   cfg = config.programs.herdrCore;
-  link = config.lib.rawDotfiles.link; # home/raw-dotfiles-guard.nix
+  link = config.lib.rawDotfiles.link; # home/raw-dotfiles.nix
   isBrain = osConfig.myFleet.has "brain";
   isSeat = osConfig.myFleet.has "seat";
 in
