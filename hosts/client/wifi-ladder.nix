@@ -33,7 +33,10 @@
 # UP the ladder: nothing on this box learns that the NAS came back (one radio,
 #   and NetworkManager never preempts an active profile), so
 #   wifi-ladder-return runs ONLY while rung 2 or 3 is active, probes the NAS
-#   once a minute, and steps back up after three healthy probes. A step-down
+#   once a minute, and steps back up after three healthy probes. At boot
+#   nothing has failed yet: the first scan just misses the 6 GHz network, so
+#   the loop first makes up to 60 probes 5 s apart and goes up on the first
+#   healthy one (#916; Tom, 2026-12-30: "start on thomas-6ghz"). A step-down
 #   within 15 min of a return doubles its wait (cap 1 h). `wifi-ladder hold`
 #   pauses returns until reboot; `wifi-ladder status` shows every probe.
 #   This loop is the ladder's one clock: dispatcher-started, bounded to the
