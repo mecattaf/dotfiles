@@ -25,7 +25,10 @@
 # links its record, exits 0, logs no floor line and the record waits),
 # withdraw (an item disabled while its record waits and the floor is
 # stopped), the run-now storm (1000 runs, one without a bus; the drain
-# loses none) and run waking a stopped floor unit. Not covered here: the
+# loses none) and run waking a stopped floor unit. `run` items, against the
+# real systemd-run: one passing item through all of it (one run after the
+# three-hour gap, one after the power cut), a failing item, a one-minute
+# limit and an item that already runs. Not covered here: the
 # wake table row by row (the package tests), S5 (a cut inside a profile
 # set) and the failure-marker hashes of S6 (modules/failure-surfacing.nix).
 { inputs, configurations }:
@@ -62,6 +65,15 @@ let
   '';
   inbox = "/home/tom/.agency/state/master/inbox/scheduled";
   floorUnit = "floor-stub.service";
+  # The command of the `run` items. It is installed only in the per-user
+  # profile, so it also proves SCHEDULED_RUN_PATH.
+  vmJob = pkgs.writeShellScriptBin "vm-job" ''
+    echo "$SCHEDULED_DUE $PWD" >> "$HOME/ran-$1"
+    case $1 in
+      fail) exit 3 ;;
+      slow) sleep 600; exit 0 ;;
+    esac
+  '';
   # The floor stand-in: the stub Source over the inbox once a second, while
   # the unit runs. It waits for the heartbeat to make the inbox (0700), and
   # a bad record ends the loop, so the unit fails and the test sees it.
@@ -83,7 +95,7 @@ pkgs.testers.runNixOSTest {
     imports = [
       # home/scheduled.nix is gated on the brain role (osConfig.myFleet.has).
       ../../modules/fleet-role.nix
-      inputs.home-manager-nas.nixosModules.home-manager
+      inputs.home-manager.nixosModules.home-manager
     ];
     myFleet.roles = [ "brain" ];
     users.users.tom = {
@@ -96,6 +108,7 @@ pkgs.testers.runNixOSTest {
       useUserPackages = true;
       users.tom = {
         imports = [ ../../home/scheduled.nix ];
+        home.packages = [ vmJob ];
         # The floor unit to wake is the stub, in place of the NAS's
         # agency-floor-nudge.service (no agency core in this VM).
         services.scheduledHeartbeat.floorNudge = false;
@@ -127,6 +140,7 @@ pkgs.testers.runNixOSTest {
       home-manager.users.tom.systemd.user.services.scheduled-heartbeat.Service.Environment = lib.mkForce [
         "PATH=/run/current-system/sw/bin"
         "SCHEDULED_INBOX=${inbox}"
+        "SCHEDULED_RUN_PATH=/run/wrappers/bin:/etc/profiles/per-user/tom/bin:/run/current-system/sw/bin"
         "SCHEDULED_FLOOR_UNIT=${floorUnit}"
         "SCHEDULED_VM_NEXT=1"
       ];
@@ -208,6 +222,28 @@ pkgs.testers.runNixOSTest {
         run(f"systemctl --user stop {FLOOR}")
         assert floor_state() == "inactive", floor_state()
         assert show(FLOOR, "Result") == "success", show(FLOOR, "Result")
+
+
+    def run_item(stem: str, minutes: int = 60) -> None:
+        """Writes the enabled hourly item master:STEM that runs `vm-job STEM`."""
+        item = {"enabled": True, "on": {"schedule": [{"cron": "0 * * * *", "timezone": "UTC"}]},
+                "job": {"run": ["vm-job", stem], "timeout-minutes": minutes}}
+        run(f"umask 077; printf %s {shlex.quote(json.dumps(item))} > ~/.agency/scheduled/{stem}.jsonc")
+
+
+    def ran(stem: str) -> list[str]:
+        """The due instants `vm-job STEM` ran for; each run was in the agency folder."""
+        rows = [line.split() for line in run(f"cat ~/ran-{stem} 2>/dev/null || true").splitlines()]
+        assert all(cwd == "/home/tom" for _, cwd in rows), rows
+        return [due for due, _ in rows]
+
+
+    def last_run(stem: str) -> dict:
+        return json.loads(run(f"cat {STATE}/runs/master~{stem}.json"))
+
+
+    def failed_units() -> str:
+        return run("systemctl --user --failed --plain --no-legend")
 
 
     def shift(seconds: int) -> None:
@@ -311,6 +347,7 @@ pkgs.testers.runNixOSTest {
         run("scheduled new master:hb --cron '0 * * * *' --tz UTC --prompt 'Say ok.'")
         run("scheduled set master:hb enabled true")
         run("scheduled new master:off --cron '0 * * * *' --tz UTC --prompt 'Say ok.'")
+        run_item("ok")
         run("scheduled validate --all")
         # Six hours back: room for S8, S1 and S4 below.
         shift(-6 * 3600)
@@ -318,13 +355,14 @@ pkgs.testers.runNixOSTest {
     with subtest("C3.1: the first tick hands off nothing; the floor stays stopped"):
         assert tick() == "success"
         assert handed() == set(), handed()
+        assert ran("ok") == []
         assert floor_state() == "inactive"
         first = last_tick()
 
     with subtest("S8: a clock one hour back hands off nothing and keeps lastTick"):
         shift(-3600)
         assert tick() == "success"
-        assert handed() == set()
+        assert handed() == set() and ran("ok") == []
         assert last_tick() == first
         assert "clock went back" in journal()
 
@@ -349,6 +387,12 @@ pkgs.testers.runNixOSTest {
         assert sorted(handed()) == made and records() == []
         # The disabled item hands off nothing.
         assert not any("~off@" in n for n in made)
+        # The run item ran once for the whole gap, for the same instant, and left no unit behind.
+        assert ran("ok") == [record["due"]], (ran("ok"), record)
+        assert last_run("ok")["result"] == "ok" and last_run("ok")["due"] == record["due"], last_run("ok")
+        assert "run item=master:ok unit=scheduled-run-master-ok.service result=ok" in journal(), journal()
+        assert show("scheduled-run-master-ok.service", "LoadState") == "not-found"
+        assert "master:ok  enabled" in run("scheduled ls") and "last: ok" in run("scheduled ls"), run("scheduled ls")
 
     with subtest("S4: power cut; one record at boot, none from the OnStartupSec tick after it"):
         run("systemctl --user start scheduled-heartbeat.timer")
@@ -359,7 +403,9 @@ pkgs.testers.runNixOSTest {
         # names the reboot hands off, wherever they lie.
         drained()
         pending = handed()
+        quiet()
         before = last_tick()
+        nas.succeed("sync")
         nas.crash()
         # The guest clock would come back at host time, about three hours on, and the
         # two ticks below would straddle an hour mark whenever the cut fell within
@@ -393,6 +439,9 @@ pkgs.testers.runNixOSTest {
         nas.sleep(150)
         quiet()
         assert handed() == after_boot, (handed(), after_boot)
+        # The run item caught up exactly once for the hours missed.
+        caught_up = [due for due in ran("ok") if hours(due) > hours(before)]
+        assert [hours(due) for due in caught_up] == [pin // 3600], (caught_up, pin)
         assert show("scheduled-heartbeat.service", "Result") == "success"
 
     with subtest("S3: a switch keeps the timer and the next tick runs the new text"):
@@ -453,6 +502,40 @@ pkgs.testers.runNixOSTest {
         assert "reason=disabled" in journal() and "withdrawn occurrence=master~hb@" in journal()
         # Nothing waits after the withdrawal: the floor stays stopped.
         assert floor_state() == "inactive"
+
+    with subtest("run item: a failure stays in --failed, the tick succeeds, and the next hour runs it again"):
+        FAIL = "scheduled-run-master-fail.service"
+        run_item("fail")
+        nas.sleep(3)
+        for count in (1, 2):
+            shift(3600)
+            assert tick() == "success"
+            assert len(ran("fail")) == count, ran("fail")
+            assert FAIL in failed_units(), failed_units()
+            assert show(FAIL, "Result") == "exit-code" and show(FAIL, "ExecMainStatus") == "3"
+            assert last_run("fail")["result"] == "failed" and last_run("fail")["exit"] == 3, last_run("fail")
+        assert "result=failed exit=3" in journal()
+        # By hand: the command's own exit code.
+        status, _ = nas.execute(tom("scheduled run master:fail"))
+        assert status == 3, status
+        run("rm ~/.agency/scheduled/fail.jsonc")
+
+    with subtest("run item: a one-minute limit kills a sleeping child; meanwhile a second start is skipped"):
+        SLOW = "scheduled-run-master-slow.service"
+        run_item("slow", minutes=1)
+        nas.sleep(3)
+        shift(3600)
+        run("systemctl --user start --no-block scheduled-heartbeat.service")
+        nas.wait_until_succeeds(tom(f"systemctl --user is-active --quiet {SLOW} && pgrep -u tom -x sleep"), timeout=WAIT)
+        status, out = nas.execute(tom("scheduled run master:slow"))
+        assert status == 1 and "result=skipped-running" in out, (status, out)
+        quiet()
+        assert show("scheduled-heartbeat.service", "Result") == "success"
+        assert show(SLOW, "Result") == "timeout" and SLOW in failed_units(), failed_units()
+        nas.fail("pgrep -u tom -x sleep")
+        assert len(ran("slow")) == 1, ran("slow")
+        assert last_run("slow")["result"] == "failed" and last_run("slow")["reason"] == "result:timeout", last_run("slow")
+        run("rm ~/.agency/scheduled/slow.jsonc ~/.agency/scheduled/ok.jsonc")
 
     with subtest("P9.2: a run-now storm of 1000, one requester without a bus; the drain loses none"):
         # One Node process per request: minutes, not seconds. No floor unit, so the
