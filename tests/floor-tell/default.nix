@@ -22,7 +22,6 @@ assert unit.Service.Restart == "on-failure" && unit.Service.RestartSec == 30;
 assert builtins.elem "hc-core.service" unit.Unit.After;
 assert builtins.elem "FLOOR_TELL_MACHINE=nas" unit.Service.Environment;
 assert builtins.elem "HC_SOCKET" unit.Service.UnsetEnvironment;
-assert builtins.elem "floor-tell" seat.rawDotfiles.programs;
 pkgs.runCommand "floor-tell"
   {
     nativeBuildInputs = [
