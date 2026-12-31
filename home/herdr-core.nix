@@ -71,7 +71,7 @@
 # shadows that binary for every caller).
 let
   cfg = config.programs.herdrCore;
-  link = config.lib.rawDotfiles.link; # home/raw-dotfiles.nix
+  link = config.lib.rawDotfiles.link; # home/raw-dotfiles-guard.nix
   isBrain = osConfig.myFleet.has "brain";
   isSeat = osConfig.myFleet.has "seat";
 in

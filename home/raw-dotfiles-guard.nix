@@ -5,7 +5,8 @@
 }:
 # Where raw dotfiles come from. The readers (home.nix, herdr-core.nix, nvim.nix,
 # agent-tools.nix) build their links with config.lib.rawDotfiles.{link,path}, so
-# the choice is made here once.
+# the choice is made here once. (The guard of the file's name is gone, #942: it
+# checked user units that run ~/.local/bin programs, and no unit does.)
 #
 # By default each one is an out-of-store symlink into the checkout at
 # `rawDotfiles.repoDir`, never into the flake a switch was taken from. That is

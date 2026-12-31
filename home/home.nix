@@ -64,7 +64,7 @@ in
     ./paper.nix
     ./scheduled.nix
     ./utility-storage.nix
-    ./raw-dotfiles.nix
+    ./raw-dotfiles-guard.nix
     ./ssh.nix
   ]
   ++ lib.optionals isSeat [
