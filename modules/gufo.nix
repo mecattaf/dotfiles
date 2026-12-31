@@ -112,8 +112,11 @@ in
 
     assertions = [
       {
-        # Optional bundles are checked only when started.
-        assertion = lib.all (a: lib.elem a config.services.local-models.artifacts) (artifactsOf cfg.llm);
+        # Optional bundles are checked only when started. A roster without the
+        # text model has nothing resident to check.
+        assertion =
+          !cfg.models.${cfg.llm.servedModelName}.enable
+          || lib.all (a: lib.elem a config.services.local-models.artifacts) (artifactsOf cfg.llm);
         message = "The resident Gufo model's artifacts (services.gufo.llm) must be in this host's services.local-models.artifacts.";
       }
       {
@@ -147,7 +150,9 @@ in
         # DynamicUser keeps it under /var/lib/private.
         store.path = "/var/lib/llama-swap/activity.sqlite";
         captureBuffer = 0;
-        performance.disabled = true;
+        # GPU, memory and CPU readings stay on (the upstream default): the last
+        # hour, on /metrics and /api/performance. The amdgpu reader uses sysfs
+        # and pauses while no model is loaded.
         startPort = cfg.demand.startPort;
         unloadTimeout = 90;
         # No preload hooks or custom groups: the upstream default swaps one

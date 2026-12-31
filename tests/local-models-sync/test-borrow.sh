@@ -49,6 +49,13 @@ expect_status 2 "$work/no-mode.out" "$borrow"
 expect_status 2 "$work/extra-arg.out" "$borrow" --dry-run surprise
 test ! -e "$LOCAL_MODELS_ROOT/alpha/model.gguf" || fail "implicit invocation copied a file"
 
+# A host that selects no model yet: an empty plan, not an error.
+printf '[]\n' >"$LOCAL_MODELS_MANIFEST"
+for mode in --dry-run --yes; do
+  expect_status 0 "$work/empty.out" "$borrow" "$mode"
+  grep -q 'PLAN 0 file(s), 0 bytes' "$work/empty.out" || fail "empty wanted set had a plan"
+done
+
 # A dry-run calculates the complete plan but lands no bytes.
 mkdir -p "$LOCAL_MODELS_LIBRARY/alpha"
 printf 'model-payload' >"$LOCAL_MODELS_LIBRARY/alpha/model.gguf"

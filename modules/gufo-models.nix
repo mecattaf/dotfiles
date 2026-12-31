@@ -9,6 +9,7 @@
 # required model-store loans. No model bytes enter Nix or move at activation.
 let
   cfg = config.services.gufo;
+  active = lib.filterAttrs (_: m: m.enable) cfg.models;
   catalog = import ../lib/local-models.nix { inherit lib; };
   modelStore = import ../lib/model-store.nix { inherit catalog lib; };
   artifactType = lib.types.enum (builtins.attrNames modelStore.materialized);
@@ -40,6 +41,12 @@ let
     in
     {
       options = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = cfg.roster == null || lib.elem name cfg.roster;
+          defaultText = lib.literalExpression "roster == null || elem name roster";
+          description = "Whether this row gets its route and its loan. Follows `services.gufo.roster` unless set.";
+        };
         artifact = lib.mkOption {
           type = artifactType;
           description = "Catalog artifact: the same ID used by NAS library-fetch and explicit local-models-borrow.";
@@ -166,6 +173,12 @@ let
     '';
 in
 {
+  options.services.gufo.roster = lib.mkOption {
+    type = lib.types.nullOr (lib.types.listOf lib.types.str);
+    default = null;
+    example = [ "qwen3.8-flash-next" ];
+    description = "API model IDs this host serves and borrows, out of `services.gufo.models`. Null selects every row; an empty list none.";
+  };
   options.services.gufo.models = lib.mkOption {
     type = lib.types.attrsOf modelType;
     default = { };
@@ -173,7 +186,7 @@ in
   };
   config = lib.mkIf cfg.enable {
     services.local-models.requirements.gufo = (
-      lib.unique (lib.concatMap required (builtins.attrValues cfg.models))
+      lib.unique (lib.concatMap required (builtins.attrValues active))
     );
     services.llama-swap.settings.models = lib.mapAttrs (
       id: m:
@@ -196,8 +209,19 @@ in
         }
         // lib.optionalAttrs (m.serve ? context) { context = m.serve.context; };
       }
-    ) cfg.models;
-    assertions = lib.mapAttrsToList (id: m: {
+    ) active;
+    assertions = [
+      (
+        let
+          unknown = lib.subtractLists (builtins.attrNames cfg.models) (lib.toList cfg.roster);
+        in
+        {
+          assertion = cfg.roster == null || unknown == [ ];
+          message = "services.gufo.roster names no row of services.gufo.models: ${toString unknown}. Rows: ${toString (builtins.attrNames cfg.models)}.";
+        }
+      )
+    ]
+    ++ lib.mapAttrsToList (id: m: {
       assertion =
         builtins.length (
           lib.filter (x: x) [

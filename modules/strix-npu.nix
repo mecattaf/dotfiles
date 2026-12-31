@@ -43,6 +43,10 @@ in
   config = lib.mkIf cfg.enable {
     boot.kernelParams = [ "iommu=pt" ];
 
+    # openvino-telemetry counts a missing consent file as consent and reports
+    # to Google Analytics; this opts out ad hoc Python environments too (#952).
+    environment.sessionVariables.OPENVINO_TELEMETRY_OPTOUT = "1";
+
     assertions = [
       {
         assertion = !(lib.elem "amd_iommu=off" config.boot.kernelParams);
