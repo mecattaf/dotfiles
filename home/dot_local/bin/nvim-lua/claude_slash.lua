@@ -29,9 +29,10 @@ local FILETYPES = { markdown = true, text = true, gitcommit = true }
 function source.new(_)
   local self = setmetatable({}, { __index = source })
   self.items = {}
-  self.kicked_refresh = false
+  vim.fn.mkdir(vim.fs.dirname(CACHE_PATH), "p")
   self:reload()
   self:watch()
+  self:kick_refresh()
   return self
 end
 
@@ -62,16 +63,10 @@ function source:execute(_, _, callback, default_implementation)
   callback()
 end
 
--- Kick a one-shot background refresh (detached, fire-and-forget) the first
--- time this session finds no cache at all. Never blocks; never retried more
--- than once per nvim session (claude-slash-enum itself is TTL-guarded, so a
--- repeat kick would just no-op anyway, but there's no reason to spawn it
--- more than once here).
+-- Run claude-slash-enum in the background once per nvim session (detached,
+-- never blocks). It exits at once while the cache is younger than its TTL;
+-- watch() picks up the file it writes.
 function source:kick_refresh()
-  if self.kicked_refresh then
-    return
-  end
-  self.kicked_refresh = true
   if vim.uv.fs_stat(ENUM_CMD) then
     vim.system({ ENUM_CMD, "--quiet" }, { detach = true }, function() end)
   end
@@ -80,7 +75,6 @@ end
 function source:reload()
   vim.uv.fs_open(CACHE_PATH, "r", 438, function(open_err, fd)
     if open_err or not fd then
-      vim.schedule(function() self:kick_refresh() end)
       return
     end
     vim.uv.fs_fstat(fd, function(stat_err, stat)

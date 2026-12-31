@@ -36,8 +36,8 @@ Usage:
 
 Without --refresh, a fresh cache (younger than --ttl, default 24h) is left
 alone and the script exits immediately — this is what makes it cheap to call
-opportunistically (e.g. kicked in the background by claude_slash.lua when the
-cache is missing). Every subprocess call is timeout-bounded; failures at any
+opportunistically (claude_slash.lua starts it in the background once per nvim
+session). Every subprocess call is timeout-bounded; failures at any
 ladder rung fall through to the next rather than hanging or aborting.
 """
 

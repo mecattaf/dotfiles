@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""hc-history WINDOW_ID: open the whole history of that Kitty window's NAS station in Neovim (#904).
+
+What the station runs decides how:
+
+  Claude Code   Claude's own feature: Ctrl+O opens its transcript view, then
+                `v` opens the full conversation in Neovim, in the same window.
+                `v` goes out only while the view's footer is on the screen.
+  a shell       everything herdr-core still holds, in an overlay on this seat.
+  anything else full screen, or Claude waiting for an answer: no key is sent.
+
+Kitty binds Ctrl+Shift+M to this helper only in windows marked with hc_addr.
+A refusal is a desktop notification, because a background launch has no
+terminal to write to.
+"""
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+MARK = "Showing detailed transcript"
+WAIT = 3.0  # seconds for the transcript view to appear
+# `hc read` returns what there is; this only has to exceed history_mb.
+LINES = 10_000_000
+
+
+class Stop(Exception):
+    """Nothing (more) is sent; the text says why."""
+
+
+def sibling(name):
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"),
+                                                  str(Path(__file__).with_name(name)))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+sys.dont_write_bytecode = True
+station = sibling("hc-station")
+paste = sibling("hc-paste-image")
+
+
+def hc(*args, timeout=10):
+    # The declared relay in a clean environment, never an agent's private core.
+    env = {key: value for key, value in os.environ.items() if not key.startswith("HC_") or key == "HC_BIN"}
+    try:
+        result = subprocess.run([station.hc_bin(env), *args], env=station.attach_env(env),
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                errors="replace", timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise Stop(f"hc {args[0]} failed: {type(error).__name__}")
+    if result.returncode:
+        raise Stop(f"hc {args[0]} failed: {(result.stderr or result.stdout).strip()[:200]}")
+    return result.stdout
+
+
+def alternate_screen(window):
+    """Whether a full-screen program holds this Kitty window."""
+    try:
+        listing = json.loads(paste.kitten("ls", "--match", f"id:{window}").stdout)
+        return next(entry["in_alternate_screen"] for os_window in listing for tab in os_window["tabs"]
+                    for entry in tab["windows"] if str(entry["id"]) == window)
+    except (OSError, subprocess.SubprocessError, ValueError, LookupError, TypeError, StopIteration):
+        raise Stop("cannot read this Kitty window")
+
+
+def transcript_open(target):
+    # The footer only: the same words may be in the conversation or a draft.
+    lines = [line for line in hc("read", target).splitlines() if line.strip()]
+    return any(MARK in line for line in lines[-2:])
+
+
+def claude_history(target):
+    if not transcript_open(target):
+        hc("keys", target, "ctrl+o")
+        deadline = time.monotonic() + WAIT
+        while not transcript_open(target):
+            if time.monotonic() > deadline:
+                raise Stop("Claude's transcript view did not appear, so nothing more was sent")
+            time.sleep(0.05)
+    hc("keys", target, "v")
+
+
+def shell_history(window, target):
+    text = hc("read", target, "--lines", str(LINES), timeout=60)
+    with tempfile.NamedTemporaryFile("w", prefix="hc-history-", dir=os.environ.get("XDG_RUNTIME_DIR"),
+                                     delete=False) as out:  # mode 0600
+        out.write(text)
+    # The overlay opens the file, removes its name, then hands it to Neovim.
+    script = 'exec 3<"$1" && rm -f -- "$1" && exec nvim -R - <&3 3<&-'
+    try:
+        done = paste.kitten("launch", "--type=overlay", "--match", f"window_id:{window}",
+                            "--next-to", f"id:{window}", "sh", "-c", script, "sh", out.name).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        done = False
+    if not done:
+        os.unlink(out.name)
+        raise Stop("Kitty did not open the overlay")
+
+
+def open_history(window):
+    identity = paste.station_window(window)
+    if identity is None:
+        raise Stop("not a NAS terminal")
+    target = "nas/" + identity[0]
+    try:
+        status = json.loads(hc("get", "--json", target)).get("status") or {}
+    except (ValueError, AttributeError):
+        raise Stop("hc get gave no terminal")
+    if status.get("app") == "claude-code":
+        if status.get("state") == "blocked":
+            raise Stop("Claude is waiting for an answer; answer it first")
+        claude_history(target)
+    elif alternate_screen(window):
+        raise Stop("a full-screen program is running; only it knows its history")
+    else:
+        shell_history(window, target)
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1 or not args[0].isdigit():
+        print("usage: hc-history WINDOW_ID", file=sys.stderr)
+        return 2
+    try:
+        open_history(args[0])
+    except Stop as reason:
+        print(f"hc-history: {reason}", file=sys.stderr)
+        try:
+            subprocess.run(["notify-send", "--", "Terminal history", str(reason).replace("\\", "\\\\")],
+                           stderr=subprocess.DEVNULL, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

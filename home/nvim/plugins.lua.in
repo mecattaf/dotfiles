@@ -331,7 +331,7 @@ require("lazy").setup({
     opts = {},
   },
 
-  -- diagram.nvim — live diagram rendering (mermaid/plantuml/d2/gnuplot, all Nix-provided)
+  -- diagram.nvim — live diagram rendering (plantuml/gnuplot everywhere, mermaid/d2 on the seat)
   {
     "3rd/diagram.nvim",
     dir = dir('diagram.nvim'),
@@ -348,6 +348,17 @@ require("lazy").setup({
         gnuplot = {},
       },
     },
+    config = function(_, opts)
+      -- mmdc and d2 are installed on the seat only (home/nvim.nix). The plugin's
+      -- own test for a missing program never fires (executable() returns 0, true
+      -- in Lua), so without this every edit beside such a block shows an error.
+      for id, program in pairs({ mermaid = "mmdc", d2 = "d2" }) do
+        if vim.fn.executable(program) == 0 then
+          require("diagram/renderers")[id].render = function() end
+        end
+      end
+      require("diagram").setup(opts)
+    end,
   },
 
   -- mason REMOVED (imperative runtime installs — forbidden). marksman is Nix-provided

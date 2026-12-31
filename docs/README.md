@@ -11,7 +11,7 @@ Read the matching row. Open the linked code for exact options and check names. F
 | Use AirPods or dictate on the Zenbook | [AirPods and dictation](client-airpods.md) |
 | Change the Zenbook shell, input, appearance or audio | [Domicile and Imagine](client-domicile.md) · [Fonts](fonts/README.md) |
 | Run a model on the Zenbook's Intel NPU | [Toolchain and check](client-npu.md) |
-| Configure accounts, plugins, credentials or billing | [Provider access](free-lanes.md) · [Capacity check](local-ai/claude-capacity.md) |
+| Configure accounts, plugins, credentials or billing | [Provider access](free-lanes.md) |
 | Manage Agency plugins or scheduled work | [Heartbeat and floor](scheduled.md) · [Desk notifications](floor-tell.md) |
 | Inspect the gallery, serve a model or change weights | [Gufo and routing](gufo-demand.md) · [Model storage](nas/model-archive.md) |
 | Handle recordings, speech or handwriting | [Speech and calls](speech-operations.md) · [Handwriting](handwriting-intake.md) |

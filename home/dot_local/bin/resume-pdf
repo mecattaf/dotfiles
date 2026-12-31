@@ -10,7 +10,9 @@ for this font, from its hhea table), 0.25in hanging bullets, link #0563c1.
 Usage:
     resume-pdf INPUT.md [-o OUTPUT.pdf] [--keep-html]
 
-Markdown grammar (see the resume-builder skill, ~/.claude/skills/resume-builder/SKILL.md):
+Runs on the seat only: it needs google-chrome, which no other host has.
+
+Markdown grammar:
     # NAME                          -> centered small-caps title
     first plain line                -> centered contact line, split on " | "
     ## SECTION                      -> ruled small-caps section heading
@@ -36,11 +38,11 @@ from pathlib import Path
 
 
 def _find_fonts():
-    """Fonts live in dot_local/share/resume-builder/fonts, a sibling of bin/.
+    """Fonts live in dot_local/share/resume-builder/fonts.
 
-    ~/.local/bin is an out-of-store symlink into the dotfiles repo, so
-    resolving this script's own path lands next to the share/ tree in both
-    the deployed and in-repo cases. Env var wins for ad-hoc overrides.
+    In a checkout that is a sibling of bin/. On the seat both are separate
+    store copies, so home.nix links the fonts at ~/.local/share. The env var
+    wins for ad-hoc overrides.
     """
     candidates = [
         os.environ.get("RESUME_PDF_FONTS"),

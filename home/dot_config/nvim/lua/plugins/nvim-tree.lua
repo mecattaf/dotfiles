@@ -7,7 +7,7 @@ end
 nvim_tree.setup {
   view = {
     width = 25,
-    side = "left",
+    side = "right",
   },
   disable_netrw = true,
   hijack_cursor = true,
