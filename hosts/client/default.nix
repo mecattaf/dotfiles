@@ -86,12 +86,14 @@
         };
         ipv4.method = "auto";
         ipv4.dhcp-timeout = 20; # dnsmasq answers in milliseconds; the 45 s default only delays the fallback
-        ipv4.may-fail = false; # IPv6 is ignored, so a missing lease must fail the activation
+        ipv4.may-fail = false; # IPv6 is off, so a missing lease must fail the activation
         # Prefer the direct home LAN over accepted Tailscale subnet routes.
         # NetworkManager removes this rule when this Wi-Fi profile goes down,
         # so roaming still uses the NAS subnet route without manual toggles.
         ipv4.routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
-        ipv6.method = "ignore";
+        # "disabled", as on the NAS and the Strix. "ignore" left the kernel's own
+        # autoconfiguration on: IPv6 on the BE550 would have bypassed AdGuard (#921).
+        ipv6.method = "disabled";
       };
   # Always on USB-C power, so Wi-Fi power save buys nothing, and it made packets
   # from the NAS wait up to 100 ms for the radio to wake (#917).

@@ -113,7 +113,7 @@ lib.mkIf haveLanSecret {
       # subnet route that tailscale0's table 52 would otherwise pick.
       routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
     };
-    ipv6.method = "ignore";
+    ipv6.method = "disabled"; # as rung 1
   };
 
   networking.networkmanager.dispatcherScripts = [
