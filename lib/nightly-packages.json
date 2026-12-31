@@ -198,7 +198,7 @@
         "nixosConfigurations.{host}.pkgs.fish.version"
       ],
       "updateMechanism": "Refresh nixpkgs-fresh: fish is an overlay leaf on every host. Compare the packaged version with the latest stable upstream release.",
-      "activationNotes": "Existing shells continue; fresh shells use the updated package. On the NAS, completions generated from man pages are off while its nixos-26.05 fish module cannot build them for fish 4.8 or later.",
+      "activationNotes": "Existing shells continue; fresh shells use the updated package.",
       "intentDates": [
         "2026-10-10"
       ]
