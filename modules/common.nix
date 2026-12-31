@@ -78,7 +78,8 @@
     ];
 
     extra-substituters = [
-      "https://cache.numtide.com"
+      # Below cache.nixos.org (40): numtide only fills in the agent CLIs.
+      "https://cache.numtide.com?priority=50"
       "https://nix-amd-ai.cachix.org"
       "https://cache.hellas.ai"
       "https://gufo.cachix.org"
