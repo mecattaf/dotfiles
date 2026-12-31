@@ -163,22 +163,22 @@ def run(argv: list[str], timeout: float = CMD_TIMEOUT, ok_codes=(0,), env=None) 
 
 
 def as_tom(argv: list[str]) -> tuple[list[str], dict | None]:
-    """Commands that live on tom's user bus/sockets. The ssh collector runs as
-    root, so it drops to tom with his runtime dir; locally it already is tom."""
+    """Commands that speak to tom's user manager. The ssh collector runs as
+    root, so it drops to tom and uses the manager's own socket: `-M tom@` opens
+    a PAM login session for every call (#946). Locally it already is tom."""
     try:
         uid = pwd.getpwnam(TOM).pw_uid
     except KeyError:
         raise CmdError("no user tom")
-    env = dict(os.environ, XDG_RUNTIME_DIR=f"/run/user/{uid}")
+    runtime = f"XDG_RUNTIME_DIR=/run/user/{uid}"
     if os.geteuid() == 0:
-        return ["runuser", "-u", TOM, "--", "env", f"XDG_RUNTIME_DIR=/run/user/{uid}", *argv], env
-    return argv, env
+        bus = f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/systemd/private"
+        return ["runuser", "-u", TOM, "--", "env", runtime, bus, *argv], None
+    return argv, dict(os.environ, XDG_RUNTIME_DIR=f"/run/user/{uid}")
 
 
-def user_systemctl(args: list[str]) -> list[str]:
-    if os.geteuid() == 0:
-        return ["systemctl", "--user", "-M", f"{TOM}@", *args]
-    return ["systemctl", "--user", *args]
+def user_systemctl(args: list[str]) -> tuple[list[str], dict | None]:
+    return as_tom(["systemctl", "--user", *args])
 
 
 def read_text(path: str | Path) -> str:
@@ -195,11 +195,8 @@ def load_profile() -> dict:
 def systemctl_show(units: list[str], props: list[str], user: bool = False) -> dict[str, dict]:
     if not units:
         return {}
-    base = user_systemctl(["show"]) if user else ["systemctl", "show"]
-    argv = [*base, *units, "-p", ",".join(["Id", *props])]
-    env = None
-    if user:
-        argv, env = as_tom(argv) if os.geteuid() != 0 else (argv, None)
+    args = ["show", *units, "-p", ",".join(["Id", *props])]
+    argv, env = user_systemctl(args) if user else (["systemctl", *args], None)
     out = run(argv, env=env)
     result: dict[str, dict] = {}
     for block in out.strip().split("\n\n"):
@@ -295,16 +292,13 @@ def c_user_manager(profile: dict) -> dict:
         return {"state": by_design(src, why), "failed_units": by_design(src, why)}
     out: dict = {}
     try:
-        argv, env = as_tom(user_systemctl(["is-system-running"])) if os.geteuid() != 0 else (user_systemctl(["is-system-running"]), None)
+        argv, env = user_systemctl(["is-system-running"])
         state = run(argv, env=env, ok_codes=range(0, 256)).strip()
         out["state"] = fact(state or None, src, "measured" if state else "unknown")
     except CmdError as exc:
         out["state"] = unknown(src, str(exc))
     try:
-        argv = user_systemctl(["list-units", "--failed", "--output=json", "--no-pager"])
-        env = None
-        if os.geteuid() != 0:
-            argv, env = as_tom(argv)
+        argv, env = user_systemctl(["list-units", "--failed", "--output=json", "--no-pager"])
         failed = json.loads(run(argv, env=env) or "[]")
         out["failed_units"] = fact([u.get("unit") for u in failed], src + " list-units --failed")
     except (CmdError, ValueError) as exc:
@@ -421,11 +415,9 @@ def c_storage(profile: dict) -> dict:
 def c_timers(profile: dict) -> dict:
     def scan(user: bool) -> dict:
         src = ("systemctl --user" if user else "systemctl") + " list-timers --all --output=json + show Result"
-        argv = (user_systemctl(["list-timers", "--all", "--output=json", "--no-pager"]) if user else ["systemctl", "list-timers", "--all", "--output=json", "--no-pager"])
-        env = None
+        args = ["list-timers", "--all", "--output=json", "--no-pager"]
         try:
-            if user and os.geteuid() != 0:
-                argv, env = as_tom(argv)
+            argv, env = user_systemctl(args) if user else (["systemctl", *args], None)
             timers = json.loads(run(argv, env=env) or "[]")
             units = sorted({t.get("activates") for t in timers if t.get("activates")})
             shown = systemctl_show(units, ["Result", "ActiveState"], user=user)
