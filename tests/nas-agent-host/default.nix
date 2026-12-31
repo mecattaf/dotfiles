@@ -41,13 +41,13 @@ assert
   ];
 assert c.users.users.tom.linger;
 assert c.zramSwap.memoryMax == 10 * 1024 * 1024 * 1024;
-# The stable NAS and unstable PC hosts share a held kernel.
+# Every host shares the held kernel input.
 assert
   c.boot.kernelPackages.kernel.version
   == self.nixosConfigurations.client.config.boot.kernelPackages.kernel.version;
 assert c.boot.kernelPackages.kernel.version == compute.boot.kernelPackages.kernel.version;
 assert h.home.enableNixpkgsReleaseCheck;
-assert h.home.version.release == "26.11";
+assert h.home.version.release == "27.05";
 assert !h.rawDotfiles.inStore;
 assert h.rawDotfiles.repoDir == "/home/tom/mecattaf/dotfiles";
 # dsh follows the NAS brain; the retired QwenCloud key is absent everywhere.

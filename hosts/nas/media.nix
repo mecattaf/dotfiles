@@ -1,23 +1,15 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
-  unstablePkgs,
   lan,
   ...
 }:
 let
   cfg = config.myNas.media;
-  # The NAS base system rides nixpkgs-stable (#135), but the Immich database
-  # was created by the strix's unstable Immich (3.0.3 at migration time)
-  # and its schema must never run under an older server (stable had 2.7.5).
-  # So the media stack's version-coupled piece — Immich module + package —
-  # comes from the main unstable input (`unstablePkgs`, see
-  # ./unstable-pkgs.nix) and keeps riding it through the daily fleet
-  # auto-update, exactly like the data expects. Navidrome, Plex, PostgreSQL 17
-  # and vectorchord were identical across both pins when this was wired
-  # (2026-08-02); they stay stable-sourced.
+  # Immich migrates its database schema forward when it starts, and an older
+  # server must never run on a migrated schema. Dump the database before a
+  # nixpkgs change that raises services.immich.package.
   #
   # Deliberately identical to the strix's historical media root. Immich
   # and Navidrome can then retain every stored absolute path after restore.
@@ -49,11 +41,6 @@ let
     ;
 in
 {
-  # Swap in the unstable Immich module unconditionally (imports cannot depend
-  # on cfg.enable); it stays inert while services.immich.enable is false.
-  disabledModules = [ "services/web-apps/immich.nix" ];
-  imports = [ "${inputs.nixpkgs}/nixos/modules/services/web-apps/immich.nix" ];
-
   options.myNas.media.enable = lib.mkEnableOption "Immich, Navidrome, and Plex on the verified NAS data disk";
 
   config = lib.mkIf cfg.enable {
@@ -66,7 +53,6 @@ in
 
     services.immich = {
       enable = true;
-      package = unstablePkgs.immich;
       mediaLocation = "${storageRoot}/photos";
       host = "127.0.0.1";
       port = 2284;

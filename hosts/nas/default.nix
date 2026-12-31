@@ -7,7 +7,6 @@
   # Splice the lists in place to preserve the order of merged firewall rules.
   imports = [
     ./agent-host.nix
-    ./unstable-pkgs.nix
     ./kernel.nix
     ./hardware.nix
     ./front-panel-leds.nix
@@ -101,12 +100,11 @@
   # live here rather than empty. The XDNA pane stays empty — no NPU on this
   # board — which amdtop handles by omission.
   #
-  # Sourced from nix-strix-halo because amdtop is in NEITHER nixpkgs pin, stable
-  # or unstable, so unstablePkgs is not an option. That input is a rolling one
-  # (rollingInputOverrides), which means this single leaf TUI moves nightly while
-  # the appliance's stable base does not. Accepted deliberately: nothing on the
-  # host depends on it, it is operator tooling reached over SSH. It also brings
-  # its own ~62 MB glibc/libdrm chain, shared with nothing else in this closure.
+  # Sourced from nix-strix-halo because amdtop is not in nixpkgs. That input is
+  # a rolling one, so this single leaf TUI can move while the base does not.
+  # Accepted deliberately: nothing on the host depends on it, it is operator
+  # tooling reached over SSH. It also brings its own ~62 MB glibc/libdrm chain,
+  # shared with nothing else in this closure.
   environment.systemPackages = [
     inputs.nix-strix-halo.packages.${pkgs.stdenv.hostPlatform.system}.amdtop
 
