@@ -7,10 +7,7 @@ script=$(readlink -f "$(dirname "$0")/../../modules/gc-retention-prune.sh")
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 
-cat >"$root/nix-env" <<'SH'
-#!/usr/bin/env bash
-echo "$*" >>"$NIX_ENV_LOG"
-SH
+printf '#!%s\necho "$*" >>"$NIX_ENV_LOG"\n' "$BASH" >"$root/nix-env"
 chmod +x "$root/nix-env"
 
 # A plain system holds init itself; a wrapped one links to another system's.
