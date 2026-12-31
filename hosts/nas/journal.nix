@@ -51,7 +51,7 @@
 
   services.journald.remote = {
     enable = true;
-    # The 26.11 receiver uses HTTP on the systemd socket. The firewall
+    # The receiver uses HTTP on the systemd socket. The firewall
     # below continues to restrict uploads to the named LAN senders.
     settings.Remote = {
       # No size cap, for the same reason as the local journal above (Tom,

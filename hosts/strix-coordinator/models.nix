@@ -28,6 +28,6 @@
   services.local-models.artifacts = [
     # "hy-memory-30b-a3b-bf16" # 60 GB: for its native Gufo extension
     # "d3-ultra-bf16" # 52 GB: the D3 member of the REAX 1.4 ensemble
-    # "vibevoice-asr-streaming-7b-bf16" # 17 GB: the older comparison, `nix run .#call-diarize`
+    # "vibevoice-asr-streaming-7b-bf16" # 17 GB: the older comparison, `nix run .#call-diarize-reference`
   ];
 }

@@ -54,7 +54,6 @@ let
   profile = {
     name = profileNames.${host} or "unprofiled";
     # The user manager is expected wherever Home Manager gives tom a session.
-    # The NAS uses its own release-26.11 Home Manager input.
     user_manager = config ? home-manager;
     inherit roles;
     gufo_port = config.services.gufo.port or 8731;

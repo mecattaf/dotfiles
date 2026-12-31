@@ -49,7 +49,6 @@ in
     speech-session
     paper-render
     utility-model
-    call-diarize
     dsh
     fontbuilder
     land
@@ -86,6 +85,8 @@ in
     ;
 
   inherit gufo;
+  inherit (self.nixosConfigurations.strix-coordinator.pkgs) call-diarize;
+  # The older comparison, with the Python reference and its PyTorch.
   call-diarize-reference = pkgs.call-diarize;
 
   gufo-call-diarization =
