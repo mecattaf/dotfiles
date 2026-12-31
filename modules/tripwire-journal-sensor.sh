@@ -31,7 +31,7 @@ read -r -a match <<<"${JOURNAL_MATCH:?JOURNAL_MATCH must be a journalctl match e
 # replaying the whole journal — means a fresh host does not alert on history it
 # was never asked to watch.
 if [ ! -s "$cursor" ]; then
-  journalctl --merge --quiet --no-pager -n 1 -o cat --cursor-file="$cursor" >/dev/null 2>&1 || true
+  journalctl --quiet --no-pager -n 1 -o cat --cursor-file="$cursor" >/dev/null 2>&1 || true
   : > "$digest"
   printf '0 %s\n' "$kind"
   exit 0
@@ -48,7 +48,9 @@ read -r -a exclude_values <<<"${JOURNAL_EXCLUDE_VALUES:-}"
 exclude_regex_field="${JOURNAL_EXCLUDE_REGEX_FIELD:-}"
 exclude_regex_patterns="${JOURNAL_EXCLUDE_REGEX_PATTERNS:-[]}"
 
-journalctl --merge --quiet --no-pager --all --cursor-file="$cursor" \
+# No --merge: on the NAS it would also open every journal the other hosts
+# upload to /var/log/journal/remote (#944).
+journalctl --quiet --no-pager --all --cursor-file="$cursor" \
   --output=json \
   --output-fields="MESSAGE,SYSLOG_IDENTIFIER,_HOSTNAME${exclude_field:+,$exclude_field}${exclude_regex_field:+,$exclude_regex_field}" \
   "${match[@]}" > "$raw" 2>/dev/null || true

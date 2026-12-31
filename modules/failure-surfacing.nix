@@ -153,9 +153,14 @@ let
       };
     };
 
-  # systemd catalog message IDs, both verified live on the strix journal.
+  # systemd catalog message IDs.
   coredumpMessageId = "fc2e22bc6ee647b6b90729ab34a250b1";
-  unitFailedMessageId = "be02cf6855d2428ba40df7e9d022f03d";
+  # "A start job for unit has failed", and "Unit failed", which is all a
+  # service that started and died later logs (#944).
+  unitFailedMessageIds = [
+    "be02cf6855d2428ba40df7e9d022f03d"
+    "d9b373ed55a64feb8242e02dbe79a49c"
+  ];
 in
 {
   imports = [ ./tripwire.nix ];
@@ -326,7 +331,7 @@ in
         # field, so this reads: a unit-failed event, reported by any of these
         # user managers.
         match = lib.concatStringsSep " " (
-          [ "MESSAGE_ID=${unitFailedMessageId}" ]
+          map (id: "MESSAGE_ID=${id}") unitFailedMessageIds
           ++ map (uid: "_SYSTEMD_UNIT=user@${toString uid}.service") cfg.userManagerUids
         );
         description = "Surface per-user unit failures recorded since the last check";
