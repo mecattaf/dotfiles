@@ -8,8 +8,8 @@ let
   nas = self.nixosConfigurations.nas;
   env = nas.config.environment.sessionVariables;
 in
-assert env.PLAYWRIGHT_BROWSERS_PATH == "/var/empty";
-assert env.PUPPETEER_CACHE_DIR == "/var/empty";
+assert env.PLAYWRIGHT_BROWSERS_PATH == "/var/empty/no-browser-on-the-nas";
+assert env.PUPPETEER_CACHE_DIR == env.PLAYWRIGHT_BROWSERS_PATH;
 assert env.PUPPETEER_SKIP_DOWNLOAD == "1";
 pkgs.runCommand "nas-no-browser"
   {
