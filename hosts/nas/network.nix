@@ -33,7 +33,11 @@
   # 99-default.link and say the same thing.
   systemd.network.links."10-lan" = {
     matchConfig.PermanentMACAddress = "ec:1a:c3:04:9d:54";
-    linkConfig.Name = "enp1s0";
+    linkConfig = {
+      Name = "enp1s0";
+      # Tailscale's advice for an exit node and subnet router (#919).
+      GenericReceiveOffloadUDPForwarding = true;
+    };
   };
 
   # The NAS reaches Immich ML over the LAN; the twins use their own fleet links.
