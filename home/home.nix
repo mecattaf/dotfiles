@@ -87,12 +87,9 @@ in
   home.homeDirectory = "/home/tom";
   programs.home-manager.enable = true;
 
-  # Every home.packages tool must be on the session PATH so desktop apps and
-  # kitty-daemon `kitty @ launch` children find Nix-provided binaries.
-  home.sessionPath = [
-    "$HOME/.nix-profile/bin"
-    "$HOME/.local/bin"
-  ];
+  # home.packages are in /etc/profiles/per-user (useUserPackages), which NixOS
+  # already puts on PATH. Only the repo's own scripts need adding.
+  home.sessionPath = [ "$HOME/.local/bin" ];
 
   # Go writes its module cache to ~/go when GOPATH is unset (found 25 Nov 2026:
   # 470 MB under ~/go from one build). Keep it out of the home root.

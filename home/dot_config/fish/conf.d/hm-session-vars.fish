@@ -9,8 +9,8 @@
 # - Each `export NAME="VALUE"` line becomes a global exported variable.
 #   $HOME and ${HOME} are expanded; a value with any other shell syntax is
 #   skipped, because only a shell can read it.
-# - The shell file's PATH is skipped; its ~/.nix-profile/bin prefix would put
-#   stale imperative tools first. Fish adds the declared local helpers itself.
+# - The shell file's PATH is skipped. Fish adds the declared local helpers
+#   itself.
 # - __HM_SESS_VARS_SOURCED guards it as it guards the shell file, so a
 #   session that already read the file (a login bash, a parent fish) keeps
 #   its values.
