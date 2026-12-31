@@ -34,6 +34,18 @@ rustPlatform.buildRustPackage rec {
   # rev bump leaves this file behind upstream's.
   cargoLock.lockFile = ./zenbook-duo-daemon.Cargo.lock;
 
+  # Upstream copies eDP-1's brightness to eDP-2 every 500 ms even when the two
+  # are equal. Each write is a udev event that wakes udevd, logind and PID 1
+  # (#930). 1.2.0 has no option for it.
+  postPatch = ''
+    substituteInPlace src/secondary_display.rs --replace-fail \
+      'fs::write(&target, brightness.trim()).await.ok();' \
+      'let current = fs::read_to_string(&target).await.unwrap_or_default();
+                        if current.trim() != brightness.trim() {
+                            fs::write(&target, brightness.trim()).await.ok();
+                        }'
+  '';
+
   nativeBuildInputs = [ pkg-config ];
   buildInputs = [ libevdev ];
 

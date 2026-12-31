@@ -7,6 +7,18 @@
   ...
 }:
 # Zenbook Duo UX8406MA. The seat opens terminals on the NAS.
+let
+  inertBacklight = {
+    overrideStrategy = "asDropin"; # an instance of systemd's own template
+    serviceConfig = {
+      ExecStart = [
+        ""
+        "${pkgs.coreutils}/bin/true"
+      ];
+      ExecStop = [ "" ];
+    };
+  };
+in
 {
   imports = [
     ../../modules/local-models.nix
@@ -195,11 +207,13 @@
 
   # Both panels come up at full brightness on every boot (Tom, 2026-09-14:
   # the saved level was 4/400 and the seat woke nearly black). systemd-backlight
-  # would restore whatever was saved at shutdown, so its two DRM instances are
-  # off, and udev sets each panel to its own max_brightness as it appears.
-  # The Duo keyboard's brightness keys (bin/brightness, 10% steps) adjust from there.
-  systemd.services."systemd-backlight@backlight:intel_backlight".enable = false;
-  systemd.services."systemd-backlight@backlight:card1-eDP-2-backlight".enable = false;
+  # would restore whatever was saved at shutdown, so its two DRM instances do
+  # nothing, and udev sets each panel to its own max_brightness as it appears.
+  # The brightness keys adjust from there. Inert, not masked: every backlight
+  # change asks for these units, and PID 1 logs a line each time one is masked,
+  # which came to 172,800 a day (#930).
+  systemd.services."systemd-backlight@backlight:intel_backlight" = inertBacklight;
+  systemd.services."systemd-backlight@backlight:card1-eDP-2-backlight" = inertBacklight;
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight|card1-eDP-2-backlight", RUN+="${pkgs.bash}/bin/sh -c 'cat /sys/class/backlight/%k/max_brightness > /sys/class/backlight/%k/brightness'"
   '';
