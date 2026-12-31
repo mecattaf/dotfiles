@@ -18,6 +18,7 @@ import textwrap
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = Path(os.environ.get("FLEET_STATUS_PY", REPO_ROOT / "pkgs/fleet-status/fleet_status.py"))
@@ -210,6 +211,19 @@ class Collector(unittest.TestCase):
         errs = fs.validate_node_report(bad)
         self.assertTrue(any("non-measured fact carries a value" in e for e in errs), errs)
         self.assertTrue(any("without reason" in e for e in errs), errs)
+
+
+class UserManager(unittest.TestCase):
+    def test_root_uses_the_managers_own_socket(self):
+        """`systemctl --user -M tom@` logs a PAM login per call (#946)."""
+        tom = mock.Mock(pw_uid=1001)
+        with mock.patch.object(fs.os, "geteuid", return_value=0), mock.patch.object(fs.pwd, "getpwnam", return_value=tom):
+            argv, _ = fs.user_systemctl(["show"])
+        self.assertEqual(
+            argv,
+            ["runuser", "-u", "tom", "--", "env", "XDG_RUNTIME_DIR=/run/user/1001",
+             "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/systemd/private", "systemctl", "--user", "show"],
+        )
 
 
 class RenderAndFolds(unittest.TestCase):
