@@ -327,6 +327,10 @@ in
       # The default opens TCP 7236 on every interface. This host serves nothing.
       miracast = false;
     };
+    # That option closes the port but leaves the packaged user unit in place,
+    # and D-Bus starts it. Its Wi-Fi Direct search never idles, and stalled one
+    # packet in four on the 6 GHz link (#909). Google Cast does not use it.
+    systemd.user.services.domicile-miracast.enable = false;
 
     # The group carries upstream's nice and rtprio limits, from the next login.
     users.users.tom.extraGroups = [ "domicile" ];
