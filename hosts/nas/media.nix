@@ -110,6 +110,9 @@ in
         "${generatedRoot}/encoded-video:${storageRoot}/photos/encoded-video"
         "${generatedRoot}/profile:${storageRoot}/photos/profile"
       ];
+      # These three servers run as tom, who owns the decrypted secrets. None of
+      # them reads one, so hide the directory (#960).
+      serviceConfig.InaccessiblePaths = [ "/run/agenix.d" ];
     };
     systemd.services.redis-immich = {
       wantedBy = lib.mkForce [ ];
@@ -213,6 +216,7 @@ in
         ];
         StopWhenUnneeded = true;
       };
+      serviceConfig.InaccessiblePaths = [ "/run/agenix.d" ];
     };
     systemd.sockets.navidrome-access = {
       description = "Wake NAS Navidrome on the first client connection";
@@ -264,6 +268,7 @@ in
         storageRoot
         fastRoot
       ];
+      serviceConfig.InaccessiblePaths = [ "/run/agenix.d" ];
     };
 
     networking.firewall.extraInputRules = ''
