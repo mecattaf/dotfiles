@@ -12,9 +12,8 @@
     ./uplink-nas.nix
 
     ./nas-client.nix # /mnt/nas NFS view and the NAS reachability tripwire
-    ./disk-floor.nix # disk floor tripwire and /tmp emptied at boot
     ../../modules/strix-compute.nix
-    ./impermanence.nix # tmpfs root, declared persistence (one-shot boot only)
+    ./impermanence.nix # tmpfs root, declared persistence, purge
   ];
 
   networking.hostName = "strix-coordinator";
