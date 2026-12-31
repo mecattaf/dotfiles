@@ -1,10 +1,14 @@
 { lan, ... }:
 {
-  # Permanent cupboard installation. Stage with `nixos-rebuild boot`: do not
-  # move .2 off the live Wi-Fi interface during an attached agent session.
+  # Permanent cupboard installation: wired only, the radio's module is not
+  # loaded and its interface is unmanaged.
   services.resolved.settings.Resolve.DNS = "1.1.1.1 9.9.9.9";
   boot.blacklistedKernelModules = [ "mt7925e" ];
   networking.networkmanager.unmanaged = [ "interface-name:wlp192s0" ];
+  # NetworkManager starts before the profile below exists and would take the
+  # port with its own DHCP "Wired connection 1" (seen in the reinstall
+  # rehearsal, tests/strix-scratch), leaving this host off its address.
+  networking.networkmanager.settings.main.no-auto-default = "*";
   networking.networkmanager.ensureProfiles.profiles.lan = {
     connection = {
       id = "strix-lan";
