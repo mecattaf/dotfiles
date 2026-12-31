@@ -1,9 +1,8 @@
 { writers, python3Packages }:
-# keyring-unlock — unlock the headless strix's gnome-keyring without a
-# GUI prompt. The strix boots with no login (the 2026-09-11 headless
-# decision), so nothing unlocks Default_Keyring; the browser desktop's Chrome
-# then waits on a keyring prompt over noVNC. From the client:
-#   ssh -t strix keyring-unlock
+# keyring-unlock — unlock the seat's gnome-keyring without a GUI prompt.
+# greetd logs the seat in without a password, so nothing else unlocks
+# Default_Keyring and Chrome waits on a prompt. modules/keyring-autounlock.nix
+# runs it at boot; `keyring-unlock` in a terminal does the same by hand.
 # The password is read from the tty (or stdin), never argv, and passed to
 # gnome-keyring's UnlockWithMasterPassword on the session bus. Exit 0 only when
 # the collection reports Locked=false. throwaway_test.py proves wrong/right/

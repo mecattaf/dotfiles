@@ -46,6 +46,8 @@
     env = {
       UV_NO_MANAGED_PYTHON = "1";
       UV_TORCH_BACKEND = "cpu";
+      # The wheels count a missing consent file as consent (#952).
+      OPENVINO_TELEMETRY_OPTOUT = "1";
     };
     shellHook = ''
       export LD_LIBRARY_PATH=${

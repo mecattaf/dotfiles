@@ -7,6 +7,18 @@
   ...
 }:
 # Zenbook Duo UX8406MA. The seat opens terminals on the NAS.
+let
+  inertBacklight = {
+    overrideStrategy = "asDropin"; # an instance of systemd's own template
+    serviceConfig = {
+      ExecStart = [
+        ""
+        "${pkgs.coreutils}/bin/true"
+      ];
+      ExecStop = [ "" ];
+    };
+  };
+in
 {
   imports = [
     ../../modules/local-models.nix
@@ -46,20 +58,25 @@
   # 2026-08-21 return.
   mySecrets.enable = true;
 
+  # nftables, as on the NAS. With iptables, Tailscale's own chain accepted
+  # everything from the tailnet before these rules were read (#961).
+  networking.nftables.enable = true;
+  # SSH from home and from the tailnet, not from whatever network the laptop
+  # joins (#956).
+  services.openssh.openFirewall = false;
+  networking.firewall.extraInputRules = ''
+    ip saddr ${lan.subnet} tcp dport 22 accept comment "SSH from the home LAN"
+  '';
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+
   # Fleet names come from modules/fleet-hosts.nix, including the LAN peers.
 
   # ── the LAN identity: thomas-6ghz, DHCP ────────────────────────────────────
-  # Same profile the box already associates with (the fleet delivered one by
-  # hand on 2026-09-07; this is its declarative twin, SSID/PSK from
-  # wifi-lan.age, WPA3-SAE + PMF as 6 GHz mandates, no BSSID pin — single-
-  # radio SSID — and no interface-name so an iface rename survives). DHCP on
-  # purpose: the NAS hands this MAC (a0:b3:39:06:75:a7) 10.42.0.16, and
+  # SSID and PSK come from wifi-lan.age. WPA3-SAE + PMF as 6 GHz mandates, no
+  # BSSID pin (single-radio SSID) and no interface-name, so an interface rename
+  # survives. DHCP on purpose: the NAS hands this MAC (a0:b3:39:06:75:a7) 10.42.0.16, and
   # hosts/nas/router.nix pins that lease so the registry alias and the twins'
   # /etc/hosts line for `client` stay true across renewals.
-  #
-  # ⚠ ensureProfiles never deletes: the hand-delivered thomas-6ghz keyfile in
-  # /etc/NetworkManager/system-connections/ survives the switch beside this
-  # one until an operator removes it.
   networking.networkmanager.ensureProfiles.environmentFiles = lib.optional (
     config.age.secrets ? wifi-lan
   ) config.age.secrets.wifi-lan.path;
@@ -86,13 +103,18 @@
         };
         ipv4.method = "auto";
         ipv4.dhcp-timeout = 20; # dnsmasq answers in milliseconds; the 45 s default only delays the fallback
-        ipv4.may-fail = false; # IPv6 is ignored, so a missing lease must fail the activation
+        ipv4.may-fail = false; # IPv6 is off, so a missing lease must fail the activation
         # Prefer the direct home LAN over accepted Tailscale subnet routes.
         # NetworkManager removes this rule when this Wi-Fi profile goes down,
         # so roaming still uses the NAS subnet route without manual toggles.
         ipv4.routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
-        ipv6.method = "ignore";
+        # "disabled", as on the NAS and the Strix. "ignore" left the kernel's own
+        # autoconfiguration on: IPv6 on the BE550 would have bypassed AdGuard (#921).
+        ipv6.method = "disabled";
       };
+  # Always on USB-C power, so Wi-Fi power save buys nothing, and it made packets
+  # from the NAS wait up to 100 ms for the radio to wake (#917).
+  networking.networkmanager.wifi.powersave = false;
   # Same INFO reasoning as the twins: wifi incidents on this fleet were once
   # forensically blind because NetworkManager logged nothing for weeks.
   networking.networkmanager.logLevel = "INFO";
@@ -127,20 +149,13 @@
   myKeyringAutounlock.uid = 1001;
 
   # ── the Thunderbolt 3 dock ─────────────────────────────────────────────────
-  # This is the docking host: the strix's webcam/mic, Sound Blaster,
-  # INZONE dongle and Glove80 all hang off a TB3 dock on this laptop's Type-C
-  # port. The Magic Trackpad left the dock on 2026-09-17 and is Bluetooth-bonded
-  # to the strix alone (hosts/strix/trackpad.nix). boltd authorizes the dock; the domain reports
-  # security "iommu+user", so a plugged dock may still need one enrolment
-  # (`boltctl list`, then `boltctl enroll --policy auto <uuid>` once).
-  # The fleet-wide bolt line left modules/common.nix on 2026-09-11 with the
-  # twins' Thunderbolt ban:
-  # that ban is about the two Strix boxes never using the bus between
-  # themselves again, and does not reach a laptop whose whole peripheral
-  # plane sits behind a dock. Declared here, host-scoped, on purpose.
+  # Last connected on 2026-10-23 (`boltctl list`, read 2026-12-31). Power, the 5K
+  # display and its USB hub now arrive over plain USB-C. boltd stays until Tom
+  # says the dock is not coming back (#934); then this line and "thunderbolt" in
+  # ./hardware.nix go together. A plugged dock may need one enrolment
+  # (`boltctl enroll --policy auto <uuid>`).
   services.hardware.bolt.enable = true;
-  # lsusb for dock inspection over ssh; the strix has it, this box
-  # otherwise would not.
+  # lsusb, to inspect USB devices over ssh.
   environment.systemPackages = [
     pkgs.usbutils
     pkgs.cups # client tools; the scheduler stays on the NAS
@@ -161,7 +176,7 @@
   # kernel log carries "nvme … timeout, completion polled" (10 and 11 in two
   # earlier boots, one on 2026-09-14 that stalled the compositor past its start limit),
   # the lost-interrupt signature of a drive failing to leave a deep power
-  # state. The cost is idle power on a machine that lives on its dock.
+  # state. The cost is idle power on a machine that is always on USB-C power.
   boot.kernelParams = [
     "i915.enable_psr=0"
     "nvme_core.default_ps_max_latency_us=0"
@@ -169,14 +184,13 @@
   hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
   environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
 
-  # Wrap the fresh Chrome package last. Keep Wayland decorations when
-  # enabling VA-API encoding for Meet. Meteor Lake still encodes VP8 in software.
+  # Chrome comes from nixpkgs-fresh (overlays/fleet.nix); this adds only flags.
+  # Keep Wayland decorations when enabling VA-API encoding for Meet. Meteor Lake
+  # still encodes VP8 in software.
   nixpkgs.overlays = lib.mkAfter [
     (_final: prev: {
-      google-chrome = prev.callPackage ../../pkgs/google-chrome-stable.nix {
-        google-chrome = prev.google-chrome.override {
-          commandLineArgs = "--enable-features=WaylandWindowDecorations,AcceleratedVideoEncoder";
-        };
+      google-chrome = prev.google-chrome.override {
+        commandLineArgs = "--enable-features=WaylandWindowDecorations,AcceleratedVideoEncoder";
       };
     })
   ];
@@ -190,16 +204,18 @@
 
   # Both panels come up at full brightness on every boot (Tom, 2026-09-14:
   # the saved level was 4/400 and the seat woke nearly black). systemd-backlight
-  # would restore whatever was saved at shutdown, so its two DRM instances are
-  # off, and udev sets each panel to its own max_brightness as it appears.
-  # The Duo keyboard's brightness keys (bin/brightness, 10% steps) adjust from there.
-  systemd.services."systemd-backlight@backlight:intel_backlight".enable = false;
-  systemd.services."systemd-backlight@backlight:card1-eDP-2-backlight".enable = false;
+  # would restore whatever was saved at shutdown, so its two DRM instances do
+  # nothing, and udev sets each panel to its own max_brightness as it appears.
+  # The brightness keys adjust from there. Inert, not masked: every backlight
+  # change asks for these units, and PID 1 logs a line each time one is masked,
+  # which came to 172,800 a day (#930).
+  systemd.services."systemd-backlight@backlight:intel_backlight" = inertBacklight;
+  systemd.services."systemd-backlight@backlight:card1-eDP-2-backlight" = inertBacklight;
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight|card1-eDP-2-backlight", RUN+="${pkgs.bash}/bin/sh -c 'cat /sys/class/backlight/%k/max_brightness > /sys/class/backlight/%k/brightness'"
   '';
 
-  # The dock contract (modules/zenbook-duo-daemon.nix): keyboard on → eDP-2
+  # The keyboard contract (modules/zenbook-duo-daemon.nix): keyboard on → eDP-2
   # off, backlights synced, Fn keys. Domicile selects Duo with both panels
   # present and DuoDocked with only the upper panel.
   services.zenbook-duo-daemon.enable = true;
@@ -215,17 +231,15 @@
   services.timesyncd.enable = true;
 
   # asusd for charge-limit / platform-profile. The charge limit is set below
-  # (battery-charge-limit, 60%); asusd noticed the external write and has
-  # since persisted 60 into /etc/asusd/asusd.ron of its own accord (seen
-  # 2026-09-13), so the two agree; the oneshot stays because it is the
-  # declaration and asusd's file is only a cache of it.
+  # (battery-charge-limit, 60%) and in the asusd.ron declared here, so the two
+  # agree.
   # Its upstream unit sandboxes onto /etc/asusd and nothing creates that dir,
   # so without the tmpfiles line it dies status=226/NAMESPACE before exec and
   # burns its five restarts in a second (omarchy-fleet R37).
   services.asusd.enable = true;
   systemd.tmpfiles.rules = [ "d /etc/asusd 0755 root root -" ];
 
-  # Keep Quiet on AC and battery across dock changes. Set both charge
+  # Keep Quiet on AC and battery when the charger comes and goes. Set both charge
   # limits to 60 because asusd restores its base limit on disconnect.
   services.asusd.asusdConfig.text = ''
     (
@@ -289,8 +303,8 @@
   # one log line ever, "Unable to find a zone for STG0". Pure heat.
   services.thermald.enable = false;
 
-  # Always docked: cap charge at 60% (ASUS "Maximum Lifespan"). The box lives
-  # on the Thunderbolt dock 24/7, so unplugged runtime is not a cost, and a
+  # Always on USB-C power: cap charge at 60% (ASUS "Maximum Lifespan").
+  # Unplugged runtime is not a cost, and a
   # cell held at 60% fades far slower than one held at 100% (health was 85%
   # after 271 cycles when this was set, 2026-09-13). Ordered after asusd so
   # its stored limit (/etc/asusd/asusd.ron) cannot overwrite this on
@@ -306,11 +320,11 @@
     script = "echo 60 > /sys/class/power_supply/BAT0/charge_control_end_threshold";
   };
 
-  # The asus_screenpad backlight reports brightness 130816 against a max of
-  # 255, so systemd-backlight's save/restore fails on every boot. Mask the
+  # The asus_screenpad backlight has reported a brightness far above its max of
+  # 255, and systemd-backlight's save/restore then failed at boot. Mask the
   # instance (suppressedSystemUnits proved insufficient — udev re-instantiates
-  # the template); the daemon owns that panel's brightness, and
-  # home/dot_local/bin/brightness only touches DRM backlights anyway.
+  # the template). Nothing writes to this one, so the mask stays quiet (#930);
+  # the daemon owns that panel through its DRM backlight.
   systemd.services."systemd-backlight@backlight:asus_screenpad".enable = false;
 
   # No swap partition → no hibernate; power off at the threshold instead.

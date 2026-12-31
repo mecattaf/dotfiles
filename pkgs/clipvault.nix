@@ -15,7 +15,9 @@ rustPlatform.buildRustPackage rec {
     tag = "v${version}";
     hash = "sha256-3KXb+IWthxWm6WsI/EiXOatDZ0Z76fMGL96ZNeRrYSQ=";
   };
-  cargoLock.lockFile = "${src}/Cargo.lock";
+  # Not cargoLock.lockFile = "${src}/Cargo.lock": that reads the fetched source
+  # while evaluating, so an evaluation needed the builder and GitHub (#941).
+  cargoHash = "sha256-kRTBUf2GObUqsDB9ewY42I6vQQQPS6wbmeXuj3EVh1g=";
   nativeBuildInputs = [ pkg-config ];
   buildInputs = [ sqlite ];
   # The release binary bundles 3.51.1. Use the fleet's patched SQLite instead,

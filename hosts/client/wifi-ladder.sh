@@ -125,7 +125,7 @@ visible() {
 }
 
 return_loop() {
-  local cur now last backoff earliest passes=0
+  local cur now last backoff earliest pause need quick=0 passes=0
   now=$(date +%s)
   last=$(cat "$STATE/returned" 2>/dev/null || echo 0)
   backoff=$(cat "$STATE/backoff" 2>/dev/null || echo 60)
@@ -136,16 +136,30 @@ return_loop() {
     [ "$backoff" -gt 3600 ] && backoff=3600
   else
     backoff=60
+    # No step-down since boot: nothing failed. The first scan after boot cannot
+    # list a 6 GHz network yet, so autoconnect took the Freebox (#916). Go up on
+    # the first healthy probe instead of waiting out a failure. Sixty quick
+    # probes at most, so a missing thomas-6ghz does not keep the radio scanning.
+    [ -e "$STATE/stepped-down" ] || quick=60
   fi
   echo "$backoff" >"$STATE/backoff"
   earliest=$((now + backoff))
-  say "on a lower rung; probing the NAS every 60 s, first return no sooner than ${backoff}s from now"
+  if [ "$quick" -gt 0 ]; then
+    say "on a lower rung with no step-down since boot; probing the NAS every 5 s, $quick times"
+  else
+    say "on a lower rung; probing the NAS every 60 s, first return no sooner than ${backoff}s from now"
+  fi
   while :; do
+    if [ "$quick" -gt 0 ]; then
+      pause=5 need=1 quick=$((quick - 1))
+    else
+      pause=60 need=3
+    fi
     cur=$(active)
     case "$cur" in
       "$R2" | "$R3") ;;
       "")
-        sleep 60 # between profiles; NetworkManager is still deciding
+        sleep "$pause" # between profiles; NetworkManager is still deciding
         continue
         ;;
       *)
@@ -155,7 +169,7 @@ return_loop() {
     esac
     if [ -e "$STATE/hold" ]; then
       passes=0
-      sleep 60
+      sleep "$pause"
       continue
     fi
     # From rung 3 the NAS is probed over the tailnet subnet route (the NAS
@@ -165,10 +179,10 @@ return_loop() {
     else
       passes=0
     fi
-    if [ "$passes" -ge 3 ] && [ "$(date +%s)" -ge "$earliest" ]; then
+    if [ "$passes" -ge "$need" ] && { [ "$need" -eq 1 ] || [ "$(date +%s)" -ge "$earliest" ]; }; then
       exec 9>"$STATE/lock"
       if flock -w 120 9; then
-        say "NAS healthy for 3 probes: stepping up to $R1"
+        say "NAS healthy for $passes probe(s): stepping up to $R1"
         date +%s >"$STATE/returned"
         if ! act --wait 60 connection up "$R1" ifname "$IFACE"; then
           say "$R1 did not activate; back to $cur"
@@ -177,12 +191,13 @@ return_loop() {
           [ "$backoff" -gt 3600 ] && backoff=3600
           echo "$backoff" >"$STATE/backoff"
           earliest=$(($(date +%s) + backoff))
+          quick=0 pause=60
         fi
         flock -u 9
       fi
       passes=0
     fi
-    sleep 60
+    sleep "$pause"
   done
 }
 

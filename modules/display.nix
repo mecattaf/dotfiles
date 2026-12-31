@@ -36,7 +36,6 @@
       enable = true;
       alsa.enable = true;
       pulse.enable = true;
-      jack.enable = true;
     };
 
     hardware.bluetooth.enable = true;
@@ -50,10 +49,7 @@
       config.common.default = lib.mkDefault "*";
     };
 
-    environment.sessionVariables = {
-      QT_QPA_PLATFORMTHEME = "qt6ct";
-      NIXOS_OZONE_WL = "1";
-    };
+    environment.sessionVariables.NIXOS_OZONE_WL = "1";
     environment.systemPackages = with pkgs; [
       wl-clipboard
       glib
