@@ -122,10 +122,8 @@ in
         in
         ''
           ${storageRoot} ${coordinator "ro,sync,fsid=0,no_subtree_check,root_squash"}${worker "ro,sync,fsid=0,no_subtree_check,root_squash"}
-          ${storageRoot}/photos ${coordinator "ro,sync,fsid=1,no_subtree_check,root_squash"}
           ${storageRoot}/music ${coordinator "ro,sync,fsid=2,no_subtree_check,root_squash"}
           ${storageRoot}/documents ${coordinator "rw,sync,fsid=3,no_subtree_check,root_squash"}${worker "ro,sync,fsid=3,no_subtree_check,root_squash"}
-          ${storageRoot}/videos ${coordinator "ro,sync,fsid=5,no_subtree_check,root_squash"}
         '';
     };
     networking.firewall.extraInputRules =
