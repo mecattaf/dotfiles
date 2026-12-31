@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The journal sensor stays on the local journal (#944), and tripwire-poll
 # removes a marker once its condition ended (#945).
+# shellcheck disable=SC2016 # the stubs expand their own variables
 set -euo pipefail
 
 sensor="${JOURNAL_SENSOR:?JOURNAL_SENSOR must be set}"

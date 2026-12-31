@@ -48,8 +48,8 @@ read -r -a exclude_values <<<"${JOURNAL_EXCLUDE_VALUES:-}"
 exclude_regex_field="${JOURNAL_EXCLUDE_REGEX_FIELD:-}"
 exclude_regex_patterns="${JOURNAL_EXCLUDE_REGEX_PATTERNS:-[]}"
 
-# No --merge: on the NAS it would also open every journal the other hosts
-# upload to /var/log/journal/remote (#944).
+# Local journals only: merging would, on the NAS, also open every journal the
+# other hosts upload to /var/log/journal/remote (#944).
 journalctl --quiet --no-pager --all --cursor-file="$cursor" \
   --output=json \
   --output-fields="MESSAGE,SYSLOG_IDENTIFIER,_HOSTNAME${exclude_field:+,$exclude_field}${exclude_regex_field:+,$exclude_regex_field}" \
