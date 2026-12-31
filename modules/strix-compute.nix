@@ -19,7 +19,6 @@ in
     }
   ];
   mySecrets.enable = lib.mkDefault false;
-  services.qwen-tts.enable = true;
   services.utilityModel.enable = true;
   # A request-scoped renderer, not a daemon or a print queue. The NAS sends
   # Markdown over its pinned SSH channel and keeps submission/receipt ownership.

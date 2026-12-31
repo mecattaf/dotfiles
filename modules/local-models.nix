@@ -333,27 +333,22 @@ in
     #   sudo local-models-borrow --yes      # copy + verify from the NAS Library
     #   sudo local-models-prune --dry-run    # read the set, record the intent
     #   sudo local-models-prune --yes        # delete it, iff it has not changed
-    environment.systemPackages = lib.optionals (hostArtifactIds != [ ]) [
+    # Installed with an empty wanted set too: the first loan needs them.
+    environment.systemPackages = [
       borrowScript
       pkgs.local-models-prune
     ];
 
-    # Metadata stays generational and inspectable alongside the selected artifacts.
+    # Weights live OUTSIDE the store (2026-08-21 decisive ruling). NixOS only
+    # publishes metadata; it NEVER starts, schedules, orders against, or waits
+    # for a model-byte transfer. The root itself is a mount on the coordinator
+    # (its models subvolume), and the borrow creates it anywhere else. Missing
+    # rows fail only when an operator tries to use them.
     environment.etc = {
       "local-models/catalog.json".source = manifest;
       "local-models/wanted.json".source = wantedManifest;
     }
     // artifactEtc
     // snapshotAliasEtc;
-
-    # Weights live OUTSIDE the store (2026-08-21 decisive ruling). NixOS creates
-    # only the empty root and publishes metadata; it NEVER starts, schedules,
-    # orders against, or waits for a model-byte transfer. Working copies stay
-    # world-readable so the native Gufo service and
-    # a hand-run llama-server both read them. Missing rows fail only when an
-    # operator tries to use them.
-    systemd.tmpfiles.rules = lib.mkIf (hostArtifactIds != [ ]) [
-      "d ${modelStore.runtimeRoot} 0755 root root -"
-    ];
   };
 }
