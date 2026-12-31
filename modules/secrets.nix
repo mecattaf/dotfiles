@@ -47,11 +47,26 @@ in
           "cloudflare-api-token"
           "codex-auth"
         ] seed;
-        environment.extraInit = ''
-          if [ -r "$HOME/.local/state/cloudflare/api-token" ]; then
-            export CLOUDFLARE_API_TOKEN="$(cat "$HOME/.local/state/cloudflare/api-token")"
-          fi
-        '';
+        # The full-scope token reaches wrangler alone, never a login shell. Its
+        # own OAuth login expires, so it cannot do without the token.
+        nixpkgs.overlays = [
+          (_: prev: {
+            wrangler = prev.symlinkJoin {
+              inherit (prev.wrangler) name meta;
+              paths = [ prev.wrangler ];
+              nativeBuildInputs = [ prev.makeWrapper ];
+              postBuild = ''
+                wrapProgram $out/bin/wrangler --run '
+                  token="$HOME/.local/state/cloudflare/api-token"
+                  if [ -z "''${CLOUDFLARE_API_TOKEN:-}" ] && [ -r "$token" ]; then
+                    CLOUDFLARE_API_TOKEN="$(cat "$token")"
+                    export CLOUDFLARE_API_TOKEN
+                  fi
+                  unset token'
+              '';
+            };
+          })
+        ];
 
         system.userActivationScripts.seedOperatorCreds.text = ''
           gh="$HOME/.config/gh/hosts.yml"
