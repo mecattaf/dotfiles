@@ -147,7 +147,9 @@ in
         # DynamicUser keeps it under /var/lib/private.
         store.path = "/var/lib/llama-swap/activity.sqlite";
         captureBuffer = 0;
-        performance.disabled = true;
+        # GPU, memory and CPU readings stay on (the upstream default): the last
+        # hour, on /metrics and /api/performance. The amdgpu reader uses sysfs
+        # and pauses while no model is loaded.
         startPort = cfg.demand.startPort;
         unloadTimeout = 90;
         # No preload hooks or custom groups: the upstream default swaps one
