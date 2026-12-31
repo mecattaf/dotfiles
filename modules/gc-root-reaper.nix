@@ -13,9 +13,8 @@
 # Policy (deliberately narrower than the one-off): delete an auto root when
 # its target is dangling, or lives under /tmp and has been unmodified for 7+
 # days. A 7-day window cannot bite a live session — nothing agent-shaped runs
-# for a week without touching its own scratchpad — and /tmp contents don't
-# survive a reboot anyway, so these roots were doomed to dangle; we just stop
-# waiting. Roots targeting other real paths are someone's pin, with three
+# for a week without touching its own scratchpad. Only the root goes: the files
+# under /tmp stay. Roots targeting other real paths are someone's pin, with three
 # exceptions found on 2026-11-25, when they pinned about 50 GB on the NAS and
 # 63 GB on strix-coordinator:
 #   - /var/tmp/*: the same 7 days as /tmp.
@@ -24,6 +23,8 @@
 #   - ~/.local/state/*: 14 days, and only for a whole NixOS system or Home
 #     Manager generation (old deploy candidates and cleanup pins), never the
 #     live Home Manager root or a nix profile generation.
+#
+# No timer: nix-gc pulls this in and waits for it (gc-retention.nix).
 {
   systemd.services.gc-root-reaper = {
     description = "Reap stale agent-session auto GC roots";
@@ -75,16 +76,6 @@
         done
         echo "gc-root-reaper: removed $deleted stale roots"
       '';
-    };
-  };
-
-  systemd.timers.gc-root-reaper = {
-    description = "Daily reap of stale agent-session GC roots";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "daily";
-      Persistent = true;
-      RandomizedDelaySec = "1h";
     };
   };
 }
