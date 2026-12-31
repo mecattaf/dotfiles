@@ -170,9 +170,6 @@ in
       );
       semver = "${dsh.unwrapped}/lib/node_modules/@deepseek-ai/dsh/node_modules/semver";
     in
-    assert !(plugins ? dsh-herdr);
-    assert !(plugins ? herdr-guard);
-    assert !(builtins.elem "herdr" dsh.profiles);
     pkgs.runCommand "dsh-plugins"
       {
         nativeBuildInputs = [

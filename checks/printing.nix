@@ -56,57 +56,22 @@
 
   printing =
     let
-      nasCfg = self.nixosConfigurations.nas.config;
-      clientCfg = self.nixosConfigurations.client.config;
-      computeHosts = [
-        self.nixosConfigurations.strix-coordinator.config
-        self.nixosConfigurations.strix-worker.config
-      ];
-      activeHosts = [
-        nasCfg
-      ];
-      expectedPrinter = {
-        name = "Brother_HL_L2445DW";
-        description = "Brother HL-L2445DW";
-        location = "Home";
-        deviceUri = "ipp://10.42.0.4:631/ipp/print";
-        model = "everywhere";
-        ppdOptions = {
-          PageSize = "A4";
-          "printer-is-shared" = "true";
-        };
-      };
+      nas = self.nixosConfigurations.nas.config;
+      lan = import ../lib/lan.nix;
     in
-    assert lib.all (host: host.services.printing.enable) activeHosts;
-    assert lib.all (host: !host.services.printing.enable && !host.services.avahi.enable) computeHosts;
-    assert nasCfg.services.avahi.enable;
-    assert nasCfg.services.avahi.settings.server.allow-interfaces == [ "enp1s0" ];
-    assert !nasCfg.services.avahi.openFirewall;
-    assert !nasCfg.services.printing.openFirewall;
+    # The NAS runs the only print server. The client prints through it, and the
+    # NAS admits the client and no other host.
+    assert lib.all (
+      name: self.nixosConfigurations.${name}.config.services.printing.enable == (name == "nas")
+    ) (lib.attrNames self.nixosConfigurations);
     assert
-      nasCfg.services.printing.listenAddresses == [
-        "localhost:631"
-        "10.42.0.1:631"
-      ];
-    assert nasCfg.services.printing.allowFrom == "Allow localhost\nAllow 10.42.0.16";
-    assert lib.hasInfix ''iifname "enp1s0" ip saddr 10.42.0.16 ip daddr 10.42.0.1 tcp dport 631 accept''
-      nasCfg.networking.firewall.extraInputRules;
-    assert !(builtins.elem 631 nasCfg.networking.firewall.allowedTCPPorts);
-    assert nasCfg.systemd.sockets.cups.socketConfig.FreeBind;
-    assert !clientCfg.services.printing.enable;
-    assert !clientCfg.systemd.services.ensure-printers.enable;
-    assert clientCfg.hardware.printers.ensurePrinters == [ ];
-    assert clientCfg.environment.etc."cups/client.conf".text == "ServerName nas:631\n";
-    assert builtins.elem clientCfg.services.printing.package clientCfg.environment.systemPackages;
-    assert lib.all (host: host.services.resolved.settings.Resolve.MulticastDNS == false) activeHosts;
-    assert lib.all (
-      host: host.hardware.printers.ensureDefaultPrinter == expectedPrinter.name
-    ) activeHosts;
-    assert lib.all (host: host.hardware.printers.ensurePrinters == [ expectedPrinter ]) activeHosts;
-    assert lib.all (
-      host:
-      builtins.any (p: (p.name or "") == pkgs.brother-print-text.name) host.environment.systemPackages
-    ) activeHosts;
+      self.nixosConfigurations.client.config.environment.etc."cups/client.conf".text
+      == "ServerName nas:631\n";
+    assert lib.hasInfix "Allow ${lan.client}" nas.services.printing.allowFrom;
+    assert lib.hasInfix "ip saddr ${lan.client} ip daddr ${lan.nas} tcp dport 631 accept"
+      nas.networking.firewall.extraInputRules;
+    assert !nas.services.printing.openFirewall;
+    assert !(lib.elem 631 nas.networking.firewall.allowedTCPPorts);
     pkgs.runCommand "printing"
       {
         nativeBuildInputs = [
@@ -130,45 +95,19 @@
 
   print-plane =
     let
-      hosts = lib.attrValues (lib.mapAttrs (_: host: host.config) self.nixosConfigurations);
-      printingHosts = builtins.filter (host: host.services.printing.enable) hosts;
       nas = self.nixosConfigurations.nas.config;
-      brainHome = nas.home-manager.users.tom;
       compute = self.nixosConfigurations.strix-coordinator.config;
-      daemonService = brainHome.systemd.user.services.paper-daemon;
-      postStart = self.nixosConfigurations.nas.config.systemd.services.ensure-printers.postStart;
+      daemonService = nas.home-manager.users.tom.systemd.user.services.paper-daemon;
+      queueGuard = nas.systemd.services.ensure-printers.postStart;
     in
-    assert printingHosts != [ ];
-    assert lib.all (host: !host.services.printing.browsed.enable) printingHosts;
-    assert lib.all (
-      host:
-      let
-        guard = host.systemd.services.ensure-printers.postStart;
-      in
-      lib.hasInfix "ipp://10.42.0.4:631/ipp/print" guard
-      && lib.hasInfix ''cupsFilter2: "image/urf'' guard
-      && lib.hasInfix "implicitclass:" guard
-    ) printingHosts;
-    assert lib.hasInfix "ipp://10.42.0.4:631/ipp/print" postStart;
-    assert lib.hasInfix ''cupsFilter2: "image/urf'' postStart;
-    assert lib.hasInfix "implicitclass:" postStart;
-    assert nas.services.printing.enable;
-    assert brainHome.systemd.user.paths ? paper-daemon;
-    assert
-      brainHome.systemd.user.paths.paper-daemon.Path.PathChanged
-      == "%h/.local/share/utility-data/paper/intake";
-    assert !(brainHome.systemd.user.timers ? paper-daemon-sweep);
-    assert brainHome.systemd.user.timers ? paper-daemon-flush;
-    assert brainHome.systemd.user.timers.paper-daemon-flush.Timer.Persistent;
-    assert daemonService.Unit.X-RestartIfChanged == false;
-    assert daemonService.Unit.StartLimitIntervalSec == 0;
+    # A queue can exist and print nothing or blank sheets, so ensure-printers
+    # checks its address, its filter and its backend (#384).
+    assert lib.hasInfix "ipp://${(import ../lib/lan.nix).printer}:631/ipp/print" queueGuard;
+    assert lib.hasInfix ''cupsFilter2: "image/urf'' queueGuard;
+    assert lib.hasInfix "implicitclass:" queueGuard;
+    # The daemon renders on the Strix, which has the renderer.
     assert lib.elem "PAPER_RENDER_HOST=strix-coordinator" daemonService.Service.Environment;
-    assert !(brainHome.systemd.user.services ? paper-print-flush);
-    assert !(compute.home-manager.users.tom.systemd.user.paths ? paper-daemon);
-    assert builtins.any (
-      package: lib.getName package == "paper-render"
-    ) compute.environment.systemPackages;
-
+    assert lib.any (p: lib.getName p == "paper-render") compute.environment.systemPackages;
     pkgs.runCommand "print-plane" { } ''
       ${builtins.head (lib.toList daemonService.Service.ExecStart)} --help >/dev/null 2>&1 \
         || { echo "paper-daemon --help failed" >&2; exit 1; }

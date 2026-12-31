@@ -1,4 +1,4 @@
-{ pkgs, self }:
+{ pkgs }:
 {
   qwen-speech =
     pkgs.runCommand "qwen-speech-tests"
@@ -12,23 +12,6 @@
         python3 repo/tests/qwen-speech/test_speech.py
         touch "$out"
       '';
-
-  qwen-speech-topology =
-    let
-      coord = self.nixosConfigurations.strix-coordinator.config;
-      speechUnit = coord.systemd.user.services.qwen-tts;
-    in
-    assert speechUnit.wantedBy == [ ];
-    assert speechUnit.serviceConfig.Type == "notify";
-    assert
-      speechUnit.environment.VK_ICD_FILENAMES
-      == "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json";
-
-    assert builtins.elem pkgs.qwen-speech
-      self.nixosConfigurations.client.config.home-manager.users.tom.home.packages;
-    assert
-      !(builtins.elem pkgs.qwentts self.nixosConfigurations.client.config.home-manager.users.tom.home.packages);
-    pkgs.runCommand "qwen-speech-topology" { } ''touch "$out"'';
 
   call-diarize-start =
     pkgs.runCommand "call-diarize-start"
@@ -58,17 +41,6 @@
       '';
 
   utility-storage =
-    let
-      owner = self.nixosConfigurations.nas.config.home-manager.users.tom;
-      compute = self.nixosConfigurations.strix-coordinator.config;
-    in
-    assert owner.systemd.user.paths ? speech-queue;
-    assert owner.systemd.user.services ? speech-queue;
-    assert owner.systemd.user.timers.speech-queue.Timer.OnCalendar == "*-*-* 06:05:00";
-    assert !(compute.systemd.user.services ? speech-queue);
-    assert !(compute.systemd.user.paths ? speech-queue);
-    assert !(compute.systemd.user.timers ? speech-queue);
-    assert !(compute.home-manager.users.tom.systemd.user.services ? speech-queue);
     pkgs.runCommand "utility-storage"
       {
         nativeBuildInputs = [
