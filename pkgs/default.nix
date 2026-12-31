@@ -60,7 +60,7 @@ in
     sfmono-liga
     ;
 
-  # Match the packages installed on the stable NAS.
+  # Take the NAS's own builds, so these match what it installs.
   inherit (self.nixosConfigurations.nas.pkgs)
     brother-print-text
     fleet-status

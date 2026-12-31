@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "purpose": "Mechanical nightly package discovery input; scheduling and activation policy remain in the agency protocol.",
+  "nightlyInputs": [
+    "nixpkgs-fresh",
+    "llm-agents"
+  ],
   "discovery": {
     "requiresLlm": false,
-    "judgmentProvider": "optional-local-gufo-only",
     "cloudLlmAllowed": false,
     "reportStates": [
       "current",
@@ -19,7 +22,7 @@
     ]
   },
   "activation": {
-    "userspace": "switch-without-reboot",
+    "userspace": "test-without-boot-entry",
     "preserveLiveSessions": true,
     "kernel": "Stage changed kernels separately for a supervised reboot; do not withhold safe userspace updates.",
     "client": "Require fresh home-presence proof immediately before automatic flash; away or unknown defers. Tailscale reachability alone is not home proof."
@@ -204,7 +207,6 @@
       "id": "kitty",
       "hosts": [
         "nas",
-        "strix-coordinator",
         "client"
       ],
       "provider": {
