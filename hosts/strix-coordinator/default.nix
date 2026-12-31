@@ -53,4 +53,9 @@
   # after NAS session continuity and the sealed backup have been verified.
   mySecrets.enable = false;
 
+  # With the iptables backend Tailscale's own chain accepts everything from
+  # tailscale0 before the NixOS rules are read. With nftables they apply, so
+  # the tailnet reaches SSH only and the "LAN only" ports stay on the LAN.
+  networking.nftables.enable = true;
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 }
