@@ -35,6 +35,8 @@ let
   # The one shared value (docs/scheduled.md): the inbox the floor's
   # scheduled Source reads.
   inbox = "/home/tom/.agency/state/master/inbox/scheduled";
+  # python3, git, gh and jq are only in the per-user profile.
+  runPath = "/run/wrappers/bin:/etc/profiles/per-user/tom/bin:/run/current-system/sw/bin";
   environment = lib.toList tick.Service.Environment;
 in
 assert
@@ -49,14 +51,14 @@ assert tick.Service.Type == "oneshot";
 assert tick.Unit.X-RestartIfChanged == false;
 assert tick.Unit.StartLimitIntervalSec == 0;
 assert lib.toList tick.Service.ExecStart == [ "${lib.getExe scheduled} tick" ];
-# The heartbeat links records into the inbox and, when records wait,
-# starts the floor unit: its whole environment is PATH, the inbox and that
-# unit.
+# Its whole environment: PATH, the inbox, the PATH of `run` commands and the
+# floor unit it starts when records wait.
 assert tick.Unit.ConditionPathIsDirectory == "%h/.agency";
 assert
   environment == [
     "PATH=/run/current-system/sw/bin"
     "SCHEDULED_INBOX=${inbox}"
+    "SCHEDULED_RUN_PATH=${runPath}"
     "SCHEDULED_FLOOR_UNIT=${floorUnit}"
   ];
 assert cli != null && cli.unwrapped == scheduled;
@@ -79,12 +81,13 @@ assert !(nudge.Unit ? Wants) && !(nudge.Unit ? Requires) && !(nudge.Unit ? Binds
 assert nudge.Unit.X-RestartIfChanged == false;
 assert storeFree nudge;
 # The switch off: no floor unit named, no nudge unit, the heartbeat's
-# environment back to PATH and the inbox.
+# environment without it.
 assert !(off.systemd.user.services ? agency-floor-nudge);
 assert
   offEnvironment == [
     "PATH=/run/current-system/sw/bin"
     "SCHEDULED_INBOX=${inbox}"
+    "SCHEDULED_RUN_PATH=${runPath}"
   ];
 assert offCli != null && offCli.inbox == inbox && offCli.floorUnit == null;
 assert !(off.home.sessionVariables ? SCHEDULED_FLOOR_UNIT);
@@ -96,6 +99,8 @@ assert !(units.services ? scheduled-panel-tunnel);
 assert !(nas ? dshd);
 assert !(hm.programs.dsh ? master);
 assert tick.Service.Nice == 10;
+# A tick waits for its `run` items; each has its own, shorter limit.
+assert tick.Service.TimeoutStartSec == "6h";
 # Its own state is systemd's StateDirectory, never inside .agency/state.
 assert tick.Service.StateDirectory == "scheduled";
 assert tick.Service.StateDirectoryMode == "0700";
@@ -104,12 +109,9 @@ assert !(lib.hasInfix "--state-dir" (toString tick.Service.ExecStart));
 assert !(tick ? Install);
 assert !(builtins.elem scheduled hm.home.packages);
 assert !(lib.any (t: lib.hasPrefix ".agency" t) targets);
-assert
-  timersOf "nas" == [
-    "paper-daemon-flush"
-    "scheduled-heartbeat"
-    "speech-queue"
-  ];
+# The heartbeat is the only clock: the two morning units keep no timer.
+assert timersOf "nas" == [ "scheduled-heartbeat" ];
+assert units.services ? paper-daemon-flush && units.services ? speech-queue;
 assert lib.all (h: !(builtins.elem "scheduled-heartbeat" (timersOf h))) [
   "client"
   "strix-coordinator"
@@ -136,6 +138,7 @@ pkgs.runCommand "scheduled" { nativeBuildInputs = [ scheduled.node ]; } ''
   grep -qxF "export SCHEDULED_INBOX=\''${SCHEDULED_INBOX-'${inbox}'}" ${lib.getExe cli}
   grep -qxF "export SCHEDULED_FLOOR_UNIT=\''${SCHEDULED_FLOOR_UNIT-'${floorUnit}'}" ${lib.getExe cli}
   grep -qxF "export SCHEDULED_INBOX=\''${SCHEDULED_INBOX-'${inbox}'}" ${lib.getExe offCli}
+  grep -qxF "export SCHEDULED_RUN_PATH=\''${SCHEDULED_RUN_PATH-'${runPath}'}" ${lib.getExe cli}
   if grep -q SCHEDULED_FLOOR ${lib.getExe offCli}; then exit 1; fi
   ${lib.getExe cli} --version
   # The rendered floor unit: no [Install] section, the one command.

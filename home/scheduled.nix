@@ -5,21 +5,24 @@
   pkgs,
   ...
 }:
-# Scheduled (AGENTS.md D52): the heartbeat, the one Nix-pure workflow.
-# Tom, 2026-11-10: "the only nix pure workflow is the heartbeat. it gets
-# a systemd timer unit." Each tick runs `scheduled tick`: it decodes the
-# cron times of every agency's .agency/scheduled/*.jsonc, links one
-# occurrence record per due item into the floor's inbox and, when records
-# wait, starts the floor unit: agency-floor-nudge.service, a oneshot that
-# runs `agency floor.nudge` once. It holds no floor logic: the floor plugin
-# of the Agency core reads the inbox and judges what runs. Runbook:
-# docs/scheduled.md.
+# Scheduled (AGENTS.md D52): the heartbeat, the only cron job.
+# Tom, 2026-12-31: "the hourly heartbeat is a MECHANIC. it's a simple cron
+# job. in fact it's the ONLY cron job." Each tick runs `scheduled tick`: it
+# decodes the cron times of every agency's .agency/scheduled/*.jsonc. A due
+# `run` item is a command, started as its own transient user unit
+# (scheduled-run-<agency>-<item>.service): no model and no floor. A due
+# `prompt` item becomes one record in the floor's inbox and, when records
+# wait, the tick starts the floor unit, agency-floor-nudge.service, which
+# runs `agency floor.nudge` once. Runbook: docs/scheduled.md.
 let
   cfg = config.services.scheduledHeartbeat;
   scheduled = lib.getExe pkgs.scheduled;
   # The one shared value: the inbox the floor's scheduled Source reads by
   # default (its `inbox` setting). tests/scheduled asserts the path.
   inbox = "${config.home.homeDirectory}/.agency/state/master/inbox/scheduled";
+  # What a `run` command finds on its PATH. python3, git, gh and jq are only
+  # in the per-user profile, and sudo only among the wrappers.
+  runPath = "/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin";
   # The systemd user unit a tick starts when records wait (pkgs/scheduled,
   # SCHEDULED_FLOOR_UNIT), or null with the nudge off: the tick then links
   # records and wakes nothing.
@@ -28,7 +31,7 @@ let
     floorUnit != null
   ) "--set-default SCHEDULED_FLOOR_UNIT ${lib.escapeShellArg floorUnit}";
   # Tom, Claude Code and the floor run the same program, and
-  # `scheduled run` and `history` find the same inbox and floor. The
+  # `scheduled run` and `history` find the same inbox, PATH and floor. The
   # defaults live in the installed command: Home Manager's session
   # variables reach no NAS shell (useUserPackages puts hm-session-vars.sh
   # under /etc/profiles, which ~/.bash_profile does not source; a fish login reads
@@ -39,11 +42,12 @@ let
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
       wrapProgram $out/bin/scheduled \
-        --set-default SCHEDULED_INBOX ${lib.escapeShellArg inbox} ${floorDefault}
+        --set-default SCHEDULED_INBOX ${lib.escapeShellArg inbox} \
+        --set-default SCHEDULED_RUN_PATH ${lib.escapeShellArg runPath} ${floorDefault}
     '';
     passthru = {
       unwrapped = pkgs.scheduled;
-      inherit inbox floorUnit;
+      inherit inbox floorUnit runPath;
     };
     meta.mainProgram = "scheduled";
   };
@@ -64,7 +68,7 @@ in
 
     systemd.user.services.scheduled-heartbeat = {
       Unit = {
-        Description = "Scheduled heartbeat: hand due occurrences to the floor";
+        Description = "Scheduled heartbeat: start what is due";
         # A switch never kills a tick in flight; the next tick runs the
         # new generation (the paper-daemon-flush contract).
         X-RestartIfChanged = false;
@@ -79,25 +83,27 @@ in
       Service = {
         Type = "oneshot";
         ExecStart = "${scheduled} tick";
-        # systemctl, the one tool a wake calls, follows the running system,
-        # never a login shell. No SCHEDULED_FLOOR_UNIT with the nudge off.
+        # systemctl and systemd-run follow the running system, never a login
+        # shell. No SCHEDULED_FLOOR_UNIT with the nudge off.
         Environment = [
           "PATH=/run/current-system/sw/bin"
           "SCHEDULED_INBOX=${inbox}"
+          "SCHEDULED_RUN_PATH=${runPath}"
         ]
         ++ lib.optional (floorUnit != null) "SCHEDULED_FLOOR_UNIT=${floorUnit}";
-        # heartbeat.json, intake.json and .tick.lock: ~/.local/state/scheduled
+        # heartbeat.json, intake.json, runs/ and .tick.lock: ~/.local/state/scheduled
         # ($STATE_DIRECTORY), never the floor's state dir.
         StateDirectory = "scheduled";
         # systemd's default is 0755; the files are 0600, keep their names private too.
         StateDirectoryMode = "0700";
+        # Not inherited by a `run` command, which is its own unit.
         NoNewPrivileges = true;
         UMask = "0077";
         Nice = 10;
-        # Well past the tick lock's 60 s wait plus a wake (a --no-block
-        # start returns at once), so systemd never kills a tick before it
-        # logs why.
-        TimeoutStartSec = "5min";
+        # A backstop only: a tick waits for its `run` items one after another,
+        # and each unit has its own limit (timeout-minutes, at most 6 h). An
+        # hour mark that passes meanwhile is caught up by the next tick.
+        TimeoutStartSec = "6h";
       };
     };
 
@@ -141,7 +147,7 @@ in
         # power cut, even when no hour was missed.
         OnStartupSec = "2min";
         # A missed hour runs once at boot, never a backlog. Safe here: a
-        # tick only decodes, links records and wakes.
+        # tick starts each due item once, for its latest instant.
         Persistent = true;
       };
       Install.WantedBy = [ "timers.target" ];
