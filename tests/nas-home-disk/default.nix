@@ -123,8 +123,7 @@ assert nas.services.journald.remote.settings.Remote.MaxFiles == 1000000;
 # O1 phase 2: the NAS runs with /var and /tmp on the 1TB pool.
 assert nas.myNas.systemOffEmmc.enable;
 assert nas.system.switch.inhibitors.nas-var-tmp-backing == "1TB pool @var and @tmp";
-assert
-  !(onEmmc.fileSystems ? "/var") && !(onEmmc.fileSystems ? "/tmp") && !onEmmc.boot.tmp.cleanOnBoot;
+assert !(onEmmc.fileSystems ? "/var") && !(onEmmc.fileSystems ? "/tmp");
 # Gate on: @var is boot-critical and initrd-mounted, @tmp is not.
 assert offVar.device == "${disk}-part1" && offVar.fsType == "btrfs";
 assert offVar.neededForBoot;
@@ -142,8 +141,10 @@ assert lib.all (option: lib.elem option offTmp.options) [
   "x-systemd.before=local-fs.target"
 ];
 assert !(lib.elem "x-initrd.mount" offTmp.options);
-assert offEmmc.boot.tmp.cleanOnBoot;
-assert lib.elem "D! /tmp 1777 root root" offEmmc.systemd.tmpfiles.rules;
+# Nothing empties /tmp at boot, in either state (#913): that wipe ran before the
+# network and held the house router down.
+assert !onEmmc.boot.tmp.cleanOnBoot && !offEmmc.boot.tmp.cleanOnBoot;
+assert !(lib.any (lib.hasPrefix "D! /tmp ") offEmmc.systemd.tmpfiles.rules);
 # A live switch between the two states is refused; the existing binds stay.
 assert
   offEmmc.system.switch.inhibitors.nas-var-tmp-backing

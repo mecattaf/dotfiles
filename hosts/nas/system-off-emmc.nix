@@ -71,8 +71,8 @@ in
       # Not boot-critical: nofail, so a missing @tmp leaves the house router
       # up on the eMMC directory instead of in emergency mode. nofail alone
       # also drops the Before=local-fs.target ordering (systemd.mount(5)),
-      # which would let systemd-tmpfiles-setup run cleanOnBoot's `D! /tmp`
-      # against the hidden eMMC /tmp before @tmp is mounted; restore it.
+      # which would let systemd-tmpfiles-setup set up /tmp in the hidden eMMC
+      # directory before @tmp is mounted; restore it.
       fileSystems."/tmp" = {
         device = pool;
         fsType = "btrfs";
@@ -88,9 +88,9 @@ in
       };
 
       # tmpfs rejected: /tmp reached 24G on 2026-11-05 on a 22.9 GiB box.
-      # From the flip on, /tmp is emptied at every boot: nothing that must
-      # survive a reboot belongs there.
-      boot.tmp.cleanOnBoot = true;
+      # Never boot.tmp.cleanOnBoot here: it emptied /tmp before the network came
+      # up and kept the house router down for 140 s (2026-12-08, #913). What is
+      # in /tmp survives a reboot; a person deletes it.
 
       # /var/lib/private/atticd (./attic.nix) and /var/log/journal/remote
       # (./journal.nix) keep their binds from @fast; systemd orders them
