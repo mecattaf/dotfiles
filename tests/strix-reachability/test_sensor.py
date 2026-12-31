@@ -14,7 +14,7 @@ class InboundReachability(unittest.TestCase):
             marker.write_text('previous episode')
             for name, script in {
                 'ip': "#!/bin/sh\nprintf '%s\\n' '" + json.dumps(route) + "'\n",
-                'nc': '#!/bin/sh\nexit ' + ('0' if reachable else '1') + '\n',
+                'ping': '#!/bin/sh\nexit ' + ('0' if reachable else '1') + '\n',
             }.items():
                 path = root / name
                 path.write_text(script)
