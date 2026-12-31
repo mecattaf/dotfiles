@@ -20,7 +20,6 @@
     ./fleet-status.nix
     ./gc-retention.nix
     ./gc-root-reaper.nix
-    ./dotfiles-bootstrap.nix
     ./printing.nix
     ./failure-surfacing.nix
     ./fleet-revision.nix
