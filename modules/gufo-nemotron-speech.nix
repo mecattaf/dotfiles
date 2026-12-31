@@ -143,6 +143,8 @@ in
       # default for calls or publication.
       services.gufo.models = lib.mkIf offline.enable {
         ${offlineModel} = {
+          # Its own switch selects it, not services.gufo.roster.
+          enable = true;
           artifact = offlineArtifact;
           servedModelName = offlineModel;
           modality = "asr";

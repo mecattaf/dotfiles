@@ -112,8 +112,11 @@ in
 
     assertions = [
       {
-        # Optional bundles are checked only when started.
-        assertion = lib.all (a: lib.elem a config.services.local-models.artifacts) (artifactsOf cfg.llm);
+        # Optional bundles are checked only when started. A roster without the
+        # text model has nothing resident to check.
+        assertion =
+          !cfg.models.${cfg.llm.servedModelName}.enable
+          || lib.all (a: lib.elem a config.services.local-models.artifacts) (artifactsOf cfg.llm);
         message = "The resident Gufo model's artifacts (services.gufo.llm) must be in this host's services.local-models.artifacts.";
       }
       {

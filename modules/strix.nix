@@ -28,13 +28,8 @@
   ];
 
   config = {
-    # Gufo deployment rows add their own complete model/sidecar/voice loans.
-    services.local-models.artifacts = lib.optionals (config.myFleet.has "compute") [
-      # The legacy per-run call-diarize comparison, outside Gufo (Tom, 2026-09-16).
-      "vibevoice-asr-streaming-7b-bf16"
-    ];
-
-    # Gufo owns the local fleet endpoint; Halogen is retired.
+    # Gufo owns the local fleet endpoint; Halogen is retired. Its deployment
+    # rows add their own complete model/sidecar/voice loans.
     services.gufo = {
       enable = true;
       lanInterface = "enp191s0";
