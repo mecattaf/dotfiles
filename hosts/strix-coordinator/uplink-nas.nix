@@ -1,7 +1,7 @@
 { lan, ... }:
 {
-  # Permanent cupboard installation. Stage with `nixos-rebuild boot`: do not
-  # move .2 off the live Wi-Fi interface during an attached agent session.
+  # Permanent cupboard installation: wired only, the radio's module is not
+  # loaded and its interface is unmanaged.
   services.resolved.settings.Resolve.DNS = "1.1.1.1 9.9.9.9";
   boot.blacklistedKernelModules = [ "mt7925e" ];
   networking.networkmanager.unmanaged = [ "interface-name:wlp192s0" ];
