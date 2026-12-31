@@ -52,11 +52,6 @@ function cc;   env -u CLAUDE_CONFIG_DIR CLAUDE_CODE_DISABLE_AGENT_VIEW=1 claude 
 function cac;  cc --continue $argv; end
 function cc2;  env CLAUDE_CONFIG_DIR=$HOME/.claude-work CLAUDE_CODE_DISABLE_AGENT_VIEW=1 claude --dangerously-skip-permissions $argv; end
 function cac2; cc2 --continue $argv; end
-# Temporary third seat (Tom, 2026-12-20): ccr / cacr -> ~/.claude-rony, Rony's
-# claude.ai Pro login, for the echmoun.com migration only. No Nix rules or
-# shared settings are linked into it. Remove both lines when that work ends.
-function ccr;  env CLAUDE_CONFIG_DIR=$HOME/.claude-rony CLAUDE_CODE_DISABLE_AGENT_VIEW=1 claude --dangerously-skip-permissions $argv; end
-function cacr; ccr --continue $argv; end
 # Codex, same shape: cx starts, cax resumes the newest session. codex 0.160.0
 # auto-starts a shared app-server daemon that copies its install into
 # ~/.codex/packages and needs a codex-package.json manifest the Nix build did
