@@ -166,7 +166,6 @@ in
     ServerName nas:631
   '';
   services.printing.enable = lib.mkForce false;
-  systemd.services.ensure-printers.enable = false;
 
   # ── panels, PSR, video ─────────────────────────────────────────────────────
   # i915 is the bound driver (xe loaded but idle); eDP PSR flicker.

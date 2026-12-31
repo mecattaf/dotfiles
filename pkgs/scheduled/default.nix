@@ -24,8 +24,7 @@ let
     "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws"
     + "+DLkr4M//zQJoanu1SP+87Dv1oQ=="
   );
-  dshModules =
-    "${llm-agents.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules";
+  dshModules = "${llm-agents.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules";
 in
 stdenvNoCC.mkDerivation {
   pname = "scheduled";

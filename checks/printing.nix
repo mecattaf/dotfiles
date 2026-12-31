@@ -98,11 +98,16 @@
       nas = self.nixosConfigurations.nas.config;
       compute = self.nixosConfigurations.strix-coordinator.config;
       daemonService = nas.home-manager.users.tom.systemd.user.services.paper-daemon;
-      queueGuard = nas.systemd.services.ensure-printers.postStart;
+      queueUnit = nas.systemd.services.ensure-printers;
+      queueGuard = queueUnit.postStart;
+      queueUri = "ipp://${(import ../lib/lan.nix).printer}:631/ipp/print";
     in
+    # paper-daemon restarts this unit as its one repair, so it must make the queue.
+    assert lib.hasInfix "-v ${queueUri} -m everywhere" queueUnit.script;
+    assert queueUnit.wantedBy == [ "multi-user.target" ];
     # A queue can exist and print nothing or blank sheets, so ensure-printers
     # checks its address, its filter and its backend (#384).
-    assert lib.hasInfix "ipp://${(import ../lib/lan.nix).printer}:631/ipp/print" queueGuard;
+    assert lib.hasInfix queueUri queueGuard;
     assert lib.hasInfix ''cupsFilter2: "image/urf'' queueGuard;
     assert lib.hasInfix "implicitclass:" queueGuard;
     # The daemon renders on the Strix, which has the renderer.

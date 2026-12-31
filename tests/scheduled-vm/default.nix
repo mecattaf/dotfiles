@@ -132,7 +132,10 @@ pkgs.testers.runNixOSTest {
     # A persistent machine id, as on the NAS (a plain file there): the tick refuses
     # a heartbeat.json from another machine (C3.6), so a fresh id per boot would
     # stop every tick after the power cut.
-    environment.etc."machine-id" = { text = "5c4f1e0b2a7d4e9c8f3b6a1d2e7c9b04\n"; mode = "0444"; };
+    environment.etc."machine-id" = {
+      text = "5c4f1e0b2a7d4e9c8f3b6a1d2e7c9b04\n";
+      mode = "0444";
+    };
     environment.systemPackages = [ pkgs.jq ];
     virtualisation.memorySize = 3072;
     virtualisation.cores = 4;
