@@ -757,6 +757,23 @@
         "type": "github"
       }
     },
+    "multi-gufo": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798049854,
+        "narHash": "sha256-tmWLH2rQ/VdHB0iu1gdhvLljo8CR6AowrpChn+yoUbY=",
+        "owner": "rullopat",
+        "repo": "multi-gufo",
+        "rev": "4d2b1b7c7aa94cef21111be9e306418c7ca6d1a3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rullopat",
+        "repo": "multi-gufo",
+        "rev": "4d2b1b7c7aa94cef21111be9e306418c7ca6d1a3",
+        "type": "github"
+      }
+    },
     "neovim-nightly": {
       "inputs": {
         "flake-parts": "flake-parts_4",
@@ -1231,6 +1248,7 @@
         "llm-agents": "llm-agents",
         "llm-agents-opencode": "llm-agents-opencode",
         "microvm": "microvm",
+        "multi-gufo": "multi-gufo",
         "neovim-nightly": "neovim-nightly",
         "nix-amd-ai": "nix-amd-ai",
         "nix-strix-halo": "nix-strix-halo",

@@ -119,6 +119,7 @@ in
   gufo-qwen3-embedding-8b = gufoWithExtension {
     extension = inputs.qwen3-embedding-8b-gufo-extension;
   };
+  multi-gufo = import inputs.multi-gufo { inherit pkgs; };
   live-iso = strixAi.live-iso;
   nas-installer-iso =
     (import ../hosts/nas/installer.nix {

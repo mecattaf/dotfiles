@@ -83,6 +83,12 @@
       flake = false;
     };
 
+    # Upstream default.nix builds the CLI with the fleet's nixpkgs.
+    multi-gufo = {
+      url = "github:rullopat/multi-gufo/4d2b1b7c7aa94cef21111be9e306418c7ca6d1a3";
+      flake = false;
+    };
+
     microvm = {
       url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
