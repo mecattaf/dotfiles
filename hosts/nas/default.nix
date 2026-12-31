@@ -10,6 +10,7 @@
     ./kernel.nix
     ./hardware.nix
     ./front-panel-leds.nix
+    ./no-browser.nix
     ./disko.nix
   ]
   ++ import ../../profiles/router.nix
