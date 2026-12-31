@@ -1,6 +1,12 @@
 # The ephemeral VM behind `vm` (docs/microvm.md). Its runner starts in a
 # directory that holds work/, and leaves nothing outside it.
-{ inputs, pkgs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
   browser = "${pkgs.chromium}/bin/chromium";
 in
@@ -18,20 +24,31 @@ in
     registerClosure = false;
     shares = [
       {
-        proto = "9p";
+        proto = "virtiofs";
         tag = "store";
+        socket = "store.sock";
         source = "/nix/store";
         mountPoint = "/nix/store";
         readOnly = true;
+        cache = "always";
       }
       {
-        # Relative on purpose: qemu resolves it against its working directory.
-        proto = "9p";
+        proto = "virtiofs";
         tag = "work";
+        socket = "work.sock";
         source = "work";
         mountPoint = "/work";
+        cache = "always"; # nothing else writes here while the VM runs
       }
     ];
+    # Upstream serves virtiofs from a root unit of a declared VM. Here the
+    # daemons are children of the runner: they exit when qemu disconnects.
+    preStart = lib.concatMapStrings (share: ''
+      ${lib.getExe config.microvm.virtiofsd.package} --socket-path=${share.socket} \
+        --shared-dir=${share.source} --cache=${share.cache} \
+        ${lib.optionalString share.readOnly "--readonly"} &
+      while [ ! -S ${share.socket} ]; do kill -0 $!; ${pkgs.coreutils}/bin/sleep 0.05; done
+    '') config.microvm.shares;
     # microvm.forwardPorts only takes TCP ports, which two VMs would fight over.
     # A socket in the working directory belongs to one VM. qemu wants its
     # absolute path, which only the running script knows.
@@ -82,8 +99,9 @@ in
     after = [ "network-online.target" ];
     unitConfig = {
       RequiresMountsFor = "/work";
-      SuccessAction = "poweroff";
-      FailureAction = "poweroff";
+      # Nothing in the guest outlives it, so skip the orderly shutdown.
+      SuccessAction = "poweroff-immediate";
+      FailureAction = "poweroff-immediate";
     };
     serviceConfig = {
       User = "vm";
@@ -92,6 +110,7 @@ in
         #!${pkgs.bash}/bin/bash -l
         bash .vm/cmd >.vm/log 2>&1 </dev/null
         echo $? >.vm/exit
+        sync
       '';
     };
   };

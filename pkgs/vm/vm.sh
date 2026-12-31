@@ -45,6 +45,7 @@ fi
 }
 id=${dir#/tmp/}
 
+# shellcheck disable=SC2329 # the EXIT trap calls it
 cleanup() {
   trap '' INT TERM HUP
   remote "sudo systemctl stop $id.service 2>/dev/null; rm -rf -- $dir" ||
