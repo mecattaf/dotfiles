@@ -38,7 +38,7 @@ writeShellApplication {
       exit 2
     fi
 
-    printer_host="''${BROTHER_PRINT_TEXT_HOST:-192.168.1.38}"
+    printer_host="''${BROTHER_PRINT_TEXT_HOST:-10.42.0.4}"
     printer_port="''${BROTHER_PRINT_TEXT_PORT:-9100}"
 
     if [[ ! "$printer_host" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]*$ ]]; then

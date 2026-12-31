@@ -13,8 +13,8 @@
 # Two halves, both LAN-side:
 #   1. Avahi announces the host + an _smb._tcp service record → the "nas"
 #      entry appears under Available on Current Network.
-#   2. smbd serves the four media trees read-only so clicking that entry
-#      shows the actual files.
+#   2. smbd serves music and models read-only so clicking that entry shows the
+#      actual files.
 #
 # ── Deliberate scope decisions ──────────────────────────────────────────────
 # READ-ONLY, guest, no Samba passwords: the write path stays NFS (the
@@ -26,9 +26,11 @@
 #
 # SMB admission is LAN-WIDE (10.42.0.0/24) — Tom's ruling, 2026-08-21: "only
 # me and my family use this wifi (feature not a bug)". The wifi PSK is the
-# access control; anyone on `thomas` may browse all four trees read-only.
+# access control; anyone on `thomas` may browse the shares read-only.
 # (First deploy pinned this to the strix alone; widened the same day.)
 #
+# videos/, photos/ and documents/ are NOT shared. Guests are `nobody` and the
+# trees are 0750 or 0700, so those three shares refused every client (#929).
 # services/ is NOT shared: live service state has no business in a file
 # browser. models/ IS shared (Tom, 2026-08-21: "would be nice to check them
 # out, nothing to lose") — weights/ is the interesting half; cache/ is nar
@@ -67,6 +69,8 @@
   services.samba = {
     enable = true;
     openFirewall = false; # scoped by hand in extraInputRules below
+    # NetBIOS is off below, but nmbd is its own unit and held UDP 137/138 (#828).
+    nmbd.enable = false;
     settings = {
       global = {
         "server string" = "nas";
@@ -82,21 +86,6 @@
       };
       music = {
         path = "/mnt/nas/music";
-        "read only" = "yes";
-        "guest ok" = "yes";
-      };
-      videos = {
-        path = "/mnt/nas/videos";
-        "read only" = "yes";
-        "guest ok" = "yes";
-      };
-      photos = {
-        path = "/mnt/nas/photos";
-        "read only" = "yes";
-        "guest ok" = "yes";
-      };
-      documents = {
-        path = "/mnt/nas/documents";
         "read only" = "yes";
         "guest ok" = "yes";
       };

@@ -16,15 +16,14 @@
     # Flags and routing features come from modules/fleet-transport.nix.
   };
   systemd.services.tailscaled = {
-    conflicts = [ "container@nas-saas.service" ];
-    after = [ "container@nas-saas.service" ];
     unitConfig.ConditionPathExists = "/var/lib/tailscale-personal/tailscaled.state";
   };
-  # Never reset Serve/Funnel here.
-  # Academic drain's read-only master-index page owns ONLY /drain/ on the
-  # existing background :8444 listener. The root :8444 proxy is separate and
-  # must stay intact. (herdr-web-ui's foreground :443 listener left with
-  # Herdr v1.)
+  # Never reset Serve/Funnel here. Serve's handlers live only in tailscaled's
+  # state and are set by hand. The one this repo asks Serve to keep is /drain/
+  # on :8444, the academic drain's read-only master-index page. Everything else
+  # `tailscale serve status` lists is a page an agent or Tom published by hand:
+  # turn it off with `tailscale serve ... off` when its target is gone, and
+  # never point one into /tmp (#951).
   # Bootstrap once (Serve --bg persists in the existing tailscaled state):
   #   tailscale serve --bg --https=8444 --set-path=/drain /var/lib/academic-drain-web
   # The existing checkpoint renderer writes just index.html here. No server,

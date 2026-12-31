@@ -50,8 +50,11 @@
   # (hosts/nas/media.nix). AdGuard answers 10.42.0.1 for each of them
   # (modules/adguardhome.nix); the port URLs stay available beside them.
   services.caddy.virtualHosts = {
+    # Immich's originals moved to an external drive on 2026-12-18 and its socket
+    # is off (hosts/nas/media.nix, #923). When it is thawed this goes back to
+    # `reverse_proxy 127.0.0.1:2283`.
     "http://photos.internal".extraConfig = ''
-      reverse_proxy 127.0.0.1:2283
+      respond "Immich is stopped until the photo files return" 503
     '';
     "http://music.internal".extraConfig = ''
       reverse_proxy 127.0.0.1:4533

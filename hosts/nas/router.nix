@@ -1,6 +1,8 @@
 { lan, ... }:
 let
-  lease = name: mac: "${mac},${name},${lan.${name}},infinite";
+  # A reservation fixes the address whatever the lease length, so these use the
+  # pool's 12h. An infinite lease kept a retired MAC's claim on .2 (#920).
+  lease = name: mac: "${mac},${name},${lan.${name}}";
 in
 {
   # Clients use .1 for gateway + DNS. The NAS filters and returns internet
