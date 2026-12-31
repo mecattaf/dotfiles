@@ -18,13 +18,13 @@ The NAS has no browser and runs no heavy work. `vm` runs a command, or a browser
 
 ## Limits
 
-- VMs reach the internet and the LAN through the Strix. Only the DevTools port is reachable from outside, over SSH. A page served on NAS loopback is not visible to the browser: serve it on the LAN address, or run server and browser together under `vm --`.
+- VMs reach the internet and the LAN through the Strix, and `10.0.2.2` is the Strix's own loopback. Use LAN addresses or `.internal` names; the bare host names do not resolve. Only the DevTools port is reachable from outside, over SSH. A page served on NAS loopback is not visible to the browser: serve it on the LAN address, or run server and browser together under `vm --`.
 - Each VM may take 16 GiB from the memory Gufo uses. Nothing limits how many run.
 - Starting takes about 10 seconds.
 
 ## What is left behind
 
-Nothing. The guest's root is in memory. `vm` removes `/tmp/vm-ID` on the Strix when it ends, also after an interrupt or `sudo systemctl kill vm-ID`. If `vm` itself is killed outright, the directory stays until the next boot recreates `/tmp`.
+Nothing. The guest's root is in memory. `vm` removes `/tmp/vm-ID` on the Strix when it ends, also after an interrupt or `sudo systemctl kill vm-ID`. If `vm` itself is killed with `kill -9`, the VM runs to its end and the directory stays until `/tmp` is next emptied.
 
 Upstream microvm.nix keeps the state and GC roots of declared VMs and ships no teardown. Here `/var/lib/microvms` sits on scratch, which every boot recreates. `vm` uses none of it.
 
