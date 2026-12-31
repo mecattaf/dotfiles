@@ -49,6 +49,15 @@
   # watchers, dev tooling) exhaust the default 128 inotify instances; raise it.
   boot.kernel.sysctl."fs.inotify.max_user_instances" = 512;
 
+  # systemd's own tmp.conf without its 10 and 30 day ages: nothing cleans /tmp
+  # or /var/tmp by age (Tom, 2026-12-31).
+  environment.etc."tmpfiles.d/tmp.conf".text = ''
+    q /tmp 1777 root root -
+    q /var/tmp 1777 root root -
+    R! /tmp/systemd-private-*
+    R! /var/tmp/systemd-private-*
+  '';
+
   nix.settings = {
     experimental-features = [
       "nix-command"
