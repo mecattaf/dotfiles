@@ -14,7 +14,6 @@
     ./nas-client.nix # /mnt/nas NFS view and the NAS reachability tripwire
     ./disk-floor.nix # disk floor tripwire and /tmp emptied at boot
     ../../modules/strix-compute.nix
-    ../../modules/keyring-autounlock.nix
     ./impermanence.nix # tmpfs root, declared persistence (one-shot boot only)
   ];
 
