@@ -8,7 +8,9 @@
 # The installer is the kernel and initrd that nixos-anywhere would kexec into.
 # Then rehearse-check.sh from the NAS, whose key the closure trusts. The guest
 # has no way out (restrict=on): it runs the real configuration, addresses
-# included, and must not reach the real NAS.
+# included, and must not reach the real NAS. Not through runtime-test: its user
+# namespace makes ssh reject /etc/ssh/ssh_config, and nothing here touches
+# /run/user.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 dir=${REHEARSAL_DIR:-/tmp/refresh-strix-disk-vm}
@@ -103,7 +105,7 @@ boot)
     -serial "file:$dir/boot-console.log"
   ;;
 *)
-  sed -n '2,14s/^# \{0,1\}//p' "$0"
+  sed -n '2,16s/^# \{0,1\}//p' "$0"
   exit 2
   ;;
 esac

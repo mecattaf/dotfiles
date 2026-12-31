@@ -11,6 +11,7 @@
     ./disko.nix
     ./uplink-nas.nix
 
+    ./models.nix # which models are served and borrowed
     ./nas-client.nix # /mnt/nas NFS view and the NAS reachability tripwire
     ../../modules/strix-compute.nix
     ./impermanence.nix # tmpfs root, declared persistence, purge
