@@ -5,6 +5,7 @@
 #   rehearse-check.sh first    layout, services, purge guards; leaves markers
 #   rehearse-check.sh reboot   reboot the guest and wait for it
 #   rehearse-check.sh second   scratch is empty, the rest survived
+#   rehearse-check.sh purge    strix-purge on the idle guest
 set -uo pipefail
 known=$(mktemp)
 trap 'rm -f "$known"' EXIT
@@ -14,6 +15,7 @@ guest() {
     tom@127.0.0.1 "$@"
 }
 layout='set -x
+nmcli -g NAME,DEVICE connection show --active; ip -4 -br addr
 systemctl is-system-running --wait
 uname -r; readlink /run/current-system; cat /etc/machine-id
 systemctl --failed --no-legend --plain
@@ -26,6 +28,18 @@ sudo ss -tlnp | grep -v 127.0.0
 pgrep -a gnome-keyring; grep -c gnome_keyring /etc/pam.d/login
 ls -la ~ | head -20'
 case "${1:-}" in
+purge)
+  # The hour's wait is shortened; everything else is the unit as declared.
+  guest 'mkdir -p ~/.cache/work && echo a > ~/.cache/work/f && echo a > /tmp/f && sleep 4
+    sudo systemctl set-environment STRIX_PURGE_MINUTES=0.05
+    sudo systemctl start strix-purge; rc=$?
+    sudo systemctl unset-environment STRIX_PURGE_MINUTES
+    journalctl -b -u strix-purge -u nix-gc --no-pager -o cat | tail -12
+    ls -la /tmp ~; ls /persist/marker /var/lib/local-models/marker
+    systemctl --failed --no-legend --plain
+    [ $rc = 0 ] && [ ! -e /tmp/f ] && [ ! -e ~/.cache/work ] && [ -L ~/.bashrc ] &&
+      echo "PASS: purged while idle"'
+  ;;
 first)
   guest "$layout
     echo a > /tmp/marker; echo a > ~/marker; echo a > /var/tmp/marker
@@ -55,7 +69,7 @@ second)
     exit $rc' 2>&1
   ;;
 *)
-  sed -n '2,8s/^# \{0,1\}//p' "$0"
+  sed -n '2,9s/^# \{0,1\}//p' "$0"
   exit 2
   ;;
 esac
