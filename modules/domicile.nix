@@ -118,10 +118,11 @@ let
     executable = true;
     text =
       "#!${pkgs.python3}/bin/python3\n"
-      + builtins.replaceStrings
-        [ "@domicile@" "@rescue@" "@routed@" ]
-        [ (toString domicile) (toString rescue) (toString routedDomicile) ]
-        (builtins.readFile ./domicile-session/recover.py);
+      +
+        builtins.replaceStrings
+          [ "@domicile@" "@rescue@" "@routed@" ]
+          [ (toString domicile) (toString rescue) (toString routedDomicile) ]
+          (builtins.readFile ./domicile-session/recover.py);
   };
   # greetd launches Domicile inside a real logind session with XDG_VTNR.
   # Upstream owns the graphical targets, restart behavior and teardown.
