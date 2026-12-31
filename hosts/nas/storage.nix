@@ -77,7 +77,11 @@ in
 
     services.btrfs.autoScrub = {
       enable = true;
-      fileSystems = [ storageRoot ];
+      # /mnt/fast is the 1TB pool: one filesystem under /home, /var and /nix (#925).
+      fileSystems = [
+        storageRoot
+        "/mnt/fast"
+      ];
       interval = "monthly";
     };
 
