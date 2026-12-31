@@ -93,6 +93,9 @@
         ipv4.routing-rule1 = "priority 2500 to ${lan.subnet} table 254";
         ipv6.method = "ignore";
       };
+  # Always on USB-C power, so Wi-Fi power save buys nothing, and it made packets
+  # from the NAS wait up to 100 ms for the radio to wake (#917).
+  networking.networkmanager.wifi.powersave = false;
   # Same INFO reasoning as the twins: wifi incidents on this fleet were once
   # forensically blind because NetworkManager logged nothing for weeks.
   networking.networkmanager.logLevel = "INFO";
