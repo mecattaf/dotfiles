@@ -34,7 +34,7 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    agency.url = "git+https://github.com/agency-agency/agency?rev=010ac69a5e983346f4030fa21c99c44e3cf23f0d";
+    agency.url = "git+https://github.com/agency-agency/agency?rev=4adbd99e5f23ac478fabcabf0a5c42a47616ee11";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
