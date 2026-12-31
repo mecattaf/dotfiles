@@ -4,6 +4,7 @@
 #
 #   rehearse.sh install TOPLEVEL DISKO_SCRIPT   empty disk, disko, seed, nixos-install
 #   rehearse.sh boot                            boot that disk; stays in the foreground
+#   kill "$(cat /tmp/refresh-strix-disk-vm/pid)"   end it
 #
 # The installer is the kernel and initrd that nixos-anywhere would kexec into.
 # Then rehearse-check.sh from the NAS, whose key the closure trusts. The guest
@@ -57,7 +58,7 @@ machine() { # NETDEV_OPTIONS [QEMU ARGS...]
     -netdev "user,id=net,restrict=on,$net" \
     -device virtio-net-pci,bus=rp,netdev=net,romfile= \
     -device virtio-rng-pci,bus=pcie.0 -display none -vga none -device VGA,bus=pcie.0 \
-    -monitor "unix:$dir/monitor,server,nowait" "$@"
+    -pidfile "$dir/pid" -monitor "unix:$dir/monitor,server,nowait" "$@"
 }
 
 case "${1:-}" in
@@ -105,7 +106,7 @@ boot)
     -serial "file:$dir/boot-console.log"
   ;;
 *)
-  sed -n '2,16s/^# \{0,1\}//p' "$0"
+  sed -n '2,17s/^# \{0,1\}//p' "$0"
   exit 2
   ;;
 esac
