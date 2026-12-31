@@ -153,6 +153,9 @@ in
       MemorySwapMax = 0;
       # Preserve JIT support until all routes have passed a cold GPU load with W^X enabled.
       MemoryDenyWriteExecute = lib.mkForce false;
+      # The activity store (store.path in gufo.nix).
+      StateDirectory = "llama-swap";
+      StateDirectoryMode = "0750";
     };
   };
   gufo-llm = mkLlmUnit "flash" cfg.llm;
