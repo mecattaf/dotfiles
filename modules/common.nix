@@ -80,14 +80,10 @@
     extra-substituters = [
       # Below cache.nixos.org (40): numtide only fills in the agent CLIs.
       "https://cache.numtide.com?priority=50"
-      "https://nix-amd-ai.cachix.org"
-      "https://cache.hellas.ai"
       "https://gufo.cachix.org"
     ];
     extra-trusted-public-keys = [
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-      "nix-amd-ai.cachix.org-1:F4OU4vw/lV2oiG6SBHZ+nqjl4EFJuqI4X9A7pvaBmhQ="
-      "cache.hellas.ai-1:PYolh95U/Ms5fKE+NQTcNZUHyEv4QikaNocg9I9iy0g="
       "gufo.cachix.org-1:rfZe3n4lHINgyoACKzs5EthIZmBNvEyCCtufUpth0PE="
     ];
   };
