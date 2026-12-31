@@ -26,8 +26,8 @@
 
   boot.initrd.availableKernelModules = [
     "xhci_pci"
-    # This is the docking host; the module stays in the initrd here even
-    # though the twins dropped theirs with the Thunderbolt rails.
+    # For the Thunderbolt dock, unplugged since October. Goes with
+    # services.hardware.bolt in ./default.nix (#934).
     "thunderbolt"
     # Load-bearing: root is invisible without it.
     "vmd"
