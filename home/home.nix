@@ -15,14 +15,6 @@ let
   isSeat = osConfig.myFleet.has "seat";
   isBrain = osConfig.myFleet.has "brain";
 
-  # Upstream's minimal output also exposes libexec/git-core from its own Git.
-  # Share only commands so the NAS's stable programs.git owns that tree.
-  gitAiTools = pkgs.buildEnv {
-    name = "git-ai-commands";
-    paths = [ inputs.git-ai.packages.${pkgs.stdenv.hostPlatform.system}.minimal ];
-    pathsToLink = [ "/bin" ];
-  };
-
   # Whole-dir RAW config dirs, one per ~/.config/<name>.
   configDirs = [
     "fish"
@@ -30,8 +22,6 @@ let
   ]
   ++ lib.optionals isSeat [
     "kitty"
-    "ghostty"
-    "qt6ct"
   ];
 
   # Python interpreter backing the maintained helper scripts.
@@ -74,7 +64,7 @@ in
     ./paper.nix
     ./scheduled.nix
     ./utility-storage.nix
-    ./raw-dotfiles-guard.nix
+    ./raw-dotfiles.nix
     ./ssh.nix
   ]
   ++ lib.optionals isSeat [
@@ -269,16 +259,17 @@ in
       # Strix's AI overlay supplies llama-cpp 10063, whose CMake metadata
       # cannot satisfy whisper-cpp 1.9.5. Keep the full FFmpeg feature set
       # and its matching Whisper dependency together from the same base.
-      (if osConfig.myFleet.has "compute" then
-        inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
-      else
-        ffmpeg-full)
+      (
+        if osConfig.myFleet.has "compute" then
+          inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
+        else
+          ffmpeg-full
+      )
       bubblewrap
       uv
     ]
     ++ lib.optionals (osConfig.myFleet.has "compute") [ pkgs.call-diarize ]
     ++ lib.optionals isBrain [
-      gitAiTools
       huggingface-cli
       gh
       google-cloud-sdk

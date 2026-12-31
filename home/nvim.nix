@@ -10,7 +10,7 @@
 # by lazy-nix-helper. Most nvim files stay RAW (live-edit); only lua/plugins.lua +
 # lua/mappings.lua are rendered (they carry store paths).
 let
-  link = p: config.lib.rawDotfiles.link "dot_config/nvim/${p}"; # home/raw-dotfiles-guard.nix
+  link = p: config.lib.rawDotfiles.link "dot_config/nvim/${p}"; # home/raw-dotfiles.nix
   vp = pkgs.vimPlugins;
 
   # --- the five source-built plugins (REAL pinned hashes, prefetched in-container) ---

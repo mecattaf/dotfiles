@@ -18,7 +18,6 @@ let
     "ccusage"
     "ck"
     "claude-agent-acp"
-    "claude-code-router" # bin: `ccr` — routes Claude Code requests to other model backends/providers
     "codex"
     "spec-kit" # bin: `specify` — GitHub Spec-Kit, spec-driven development bootstrapper
     "cc-switch-cli" # bin: `cc-switch` — switches Claude Code/Codex provider configs (the Gemini CLI it also covers upstream is retired here)
