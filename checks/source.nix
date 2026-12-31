@@ -6,7 +6,7 @@
 {
   flake-lock = pkgs.runCommand "flake-lock" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     python3 ${../tests/flake-lock/check.py} ${../flake.lock} \
-      --held nixpkgs-kernel=7beafaa6ea47239de3344326053a8e4208d1c327
+      --held nixpkgs-kernel=${baseNameOf (import ../flake.nix).inputs.nixpkgs-kernel.url}
     touch "$out"
   '';
 

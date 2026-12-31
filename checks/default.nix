@@ -15,9 +15,9 @@ import ./source.nix common
 // import ./fleet.nix common
 // import ./connectivity.nix (common // { inherit inputs system; })
 // import ./nas.nix common
-// import ./home.nix (common // { inherit inputs; })
+// import ./home.nix common
 // import ./agents.nix { inherit pkgs self inputs; }
 // import ./dsh.nix { inherit pkgs self; }
 // import ./models.nix (common // { inherit inputs; })
-// import ./speech.nix { inherit pkgs self; }
+// import ./speech.nix { inherit pkgs; }
 // import ./printing.nix common
