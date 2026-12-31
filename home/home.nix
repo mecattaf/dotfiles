@@ -67,6 +67,7 @@ in
     ./communications.nix
     ./dsh.nix
     ./downloads-mirror.nix
+    ./floor-tell.nix
     ./clipboard-history.nix
     ./herdr-core.nix
     ./nvim.nix
