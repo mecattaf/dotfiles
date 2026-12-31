@@ -127,8 +127,10 @@ in
         # Sustained silence, not a single lost probe: ~15 min dark before
         # the marker fires (three consecutive failed 5-min probes).
         sustainSeconds = 900;
-        rearm = 0;
-        refractorySeconds = 21600;
+        # Re-arms when the value drops below this: a healthy probe says 0, so
+        # rearm = 0 never re-armed (#937). Re-marks every 6 h while dark.
+        rearm = 1;
+        renotifySeconds = 21600;
         valueField = "NAS_DARK";
         sensorPath = [ pkgs.iputils ];
         sensor = ''
