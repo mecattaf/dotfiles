@@ -1,25 +1,36 @@
 #!/usr/bin/env python3
-"""hc-reap: list (default) or end Kitty stations nobody has used for a while, on this machine's core.
+"""hc-reap: list (default) or end the empty shells nobody is looking at, on this machine's core.
 
   hc-reap [--hours 24] [--label k=v]... [--kill]
 
 A Kitty window on the NAS is one hc terminal labelled ui=kitty (hc-station).
-Closing the window only detaches, so idle stations pile up; `exit` in one ends
-it. hc 0.1.22 has no "last activity" and no "who is attached" field, but the
-kernel has both halves: the terminal's pts keeps atime = last input read and
-mtime = last output written (what `w` calls idle). A station is a candidate
-when ALL of these hold:
+Closing the window only detaches, so empty shells pile up; `exit` in one ends
+it. A terminal is a candidate only when ALL of these hold; every doubt spares it.
 
+It is an empty shell:
   - it is live, labelled ui=kitty, not kept, and not labelled reap=never;
-  - it is not the parent of a live terminal;
-  - its program is not working or blocked (OSC 7501);
-  - for a shell: the shell itself is in the foreground (no job running);
-  - no input and no output for --hours (default 24).
+  - it is not the parent of a live terminal, nor working or blocked (OSC 7501);
+  - it runs a shell, and hc says that shell itself is in the foreground
+    (foreground.pid == pid). hc leaves `foreground` null for a program it may
+    not inspect (Codex): null on a live terminal therefore means busy;
+  - no other process is its child or on its tty. hc has no field for a
+    suspended nvim or a background job; the kernel does.
+
+Nobody is looking at it:
+  - it has hc's `headless` size. hc gives a terminal its viewer's size and puts
+    it back to `headless` at the last detach, so any other size is a window;
+  - no `hc attach` for it runs here or on its seat. This covers a window that
+    happens to have the headless size, and `attach --observe`, which never
+    resizes. hc cannot list its viewers, so the seat is asked over ssh. A seat
+    that does not answer (asleep) may still show it: its terminals are spared;
+  - no input and no output for --hours (default 24): the pts keeps atime = last
+    input read and mtime = last output written (what `w` calls idle).
 
 It only ever looks at terminals labelled ui=kitty: the floor's workers and
 anything else are never printed and never touched. It prints by default;
---kill ends the candidates (`kill`, then `rm`, as Ovis closes a terminal).
-Nothing schedules it (no timer, AGENTS.md): run it by hand.
+--kill checks each candidate once more, then ends it (`kill`, then `rm`).
+Tom's scheduled item close-empty-terminals runs it once a night, beside
+journal-day.
 
 It never starts a core. Any herdr-core client call against a missing or stale
 socket autostarts one that inherits the caller's environment, so it first
@@ -36,11 +47,15 @@ import stat
 import subprocess
 import sys
 import time
+import tomllib
 
 SHELLS = {"sh", "bash", "zsh", "fish", "nu", "dash", "ksh", "tcsh"}
 # Passed through to herdr-core when set; everything else (tokens, SSH_*,
 # CLAUDE*) stays behind in case a call ever reaches a core that starts.
 KEEP = ("HOME", "USER", "LOGNAME", "LANG", "XDG_RUNTIME_DIR", "HC_SESSION", "HC_SOCKET")
+# The ssh host of each seat=<name> a station can carry (hc-station, domicile-terminal).
+SEATS = {"zenbook": "client"}
+VIEWERS = {"hc", "herdr-core", "hc-station", "domicile-terminal"}
 
 
 def user():
@@ -103,20 +118,100 @@ def idle_hours(pid):
     return (time.time() - max(st.st_atime, st.st_mtime)) / 3600
 
 
+def headless_size():
+    """hc's size for a terminal nobody is attached to: its `headless` key, else its default."""
+    try:
+        with open(os.path.expanduser("~/.config/herdr-core/config.toml"), "rb") as config:
+            cols, rows = str(tomllib.load(config).get("headless", "120x40")).split("x")
+        return int(cols), int(rows)
+    except (OSError, ValueError):
+        return 120, 40
+
+
+def processes():
+    """{pid: (ppid, tty)} of every process that is not a zombie."""
+    table = {}
+    for entry in os.listdir("/proc"):
+        if entry.isdigit():
+            try:
+                with open(f"/proc/{entry}/stat") as stat_file:
+                    fields = stat_file.read().rpartition(")")[2].split()
+            except OSError:
+                continue
+            if fields[0] != "Z":
+                table[int(entry)] = (int(fields[1]), int(fields[4]))
+    return table
+
+
+def company(pid, table):
+    """Whether another process is a child of this shell or shares its tty."""
+    tty = table.get(pid, (0, 0))[1]
+    return any(other != pid and (ppid == pid or (tty and its_tty == tty))
+               for other, (ppid, its_tty) in table.items())
+
+
+def local_views():
+    """What each viewer process here shows: a list of targets; None is one that names no terminal."""
+    views = []
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/cmdline", "rb") as cmdline:
+                argv = [os.fsdecode(part) for part in cmdline.read().split(b"\0")[:-1]]
+        except OSError:
+            continue
+        if argv and os.path.basename(argv[0]).startswith("python"):
+            argv = argv[1:]
+        if not argv or os.path.basename(argv[0]) not in VIEWERS:
+            continue
+        words = [word.lstrip("-") for word in argv[1:]]
+        if "attach" in words:
+            # Every word that is not an option: a value such as `--history 2000` matches no terminal.
+            rest = argv[1:][words.index("attach") + 1:]
+            targets = [word.rpartition("/")[2] for word in rest if not word.startswith("-")]
+            views += [word for word in targets if not word.isdigit()] or [None]
+        elif not words and os.path.basename(argv[0]) in ("hc", "herdr-core"):
+            views.append(None)  # the picker
+    return views
+
+
+def seat_views(host):
+    """local_views() on a seat, or None when it does not answer. Raises when it answers nonsense."""
+    with open(__file__, "rb") as source:
+        try:
+            result = subprocess.run([os.environ.get("HC_REAP_SSH") or "ssh", "-T", "-o", "BatchMode=yes",
+                                     "-o", "ConnectTimeout=10", host, "python3 -I - --views"],
+                                    stdin=source, capture_output=True, text=True, timeout=30,
+                                    env=clean_environment())
+        except subprocess.TimeoutExpired:
+            return None
+    if result.returncode == 255:
+        return None
+    if result.returncode:
+        raise ValueError(result.stderr.strip()[-300:] or f"exit {result.returncode}")
+    views = json.loads(result.stdout)
+    if not isinstance(views, list) or not all(view is None or isinstance(view, str) for view in views):
+        raise ValueError("expected a list of views")
+    return views
+
+
 def status_state(record):
     # `get` reports {"state": ...}; `ls` a bare string. Accept both.
     status = record.get("status")
     return status.get("state") if isinstance(status, dict) else status if isinstance(status, str) else None
 
 
-def verdict(record, parents, hours):
+def verdict(record, parents, hours, headless, table):
     labels = record.get("labels") or {}
     state = status_state(record)
     argv = record.get("argv") or ["?"]
     program = os.path.basename(str(argv[0]))
-    foreground = (record.get("foreground") or {}).get("name")
+    foreground = record.get("foreground") or {}
     idle = idle_hours(record.get("pid"))
-    if record.get("keep"):
+    if record.get("state") != "live":
+        why = "not live"
+    elif record.get("keep"):
         why = "kept"
     elif labels.get("reap") == "never":
         why = "reap=never"
@@ -124,15 +219,36 @@ def verdict(record, parents, hours):
         why = "has children"
     elif state in ("working", "blocked"):
         why = state
-    elif program in SHELLS and foreground is not None and foreground not in SHELLS:
-        why = f"job running ({foreground})"
+    elif program not in SHELLS:
+        why = "not a shell"
+    elif not foreground:
+        why = "job running (hc cannot name it)"
+    elif foreground.get("pid") != record.get("pid"):
+        why = f"job running ({foreground.get('name')})"
     elif idle is None:
         why = "no pts"
+    elif company(record["pid"], table):
+        why = "job in the background"
+    elif (record.get("cols"), record.get("rows")) != headless:
+        why = "on screen"
     elif idle < hours:
         why = "recent"
     else:
         why = "REAP"
     return program, state, idle, why
+
+
+def screen_verdict(record, views):
+    """REAP, or why the viewers here and on its seat spare it."""
+    seat = (record.get("labels") or {}).get("seat")
+    if seat not in SEATS:
+        return "seat unknown"
+    if views[seat] is None:
+        return f"{seat} does not answer"
+    shown = views[None] + views[seat]
+    if None in shown:
+        return "a viewer names no terminal"
+    return "on screen" if {record["address"], record.get("name")} & set(shown) else "REAP"
 
 
 def parse_args(argv):
@@ -141,6 +257,7 @@ def parse_args(argv):
     parser.add_argument("--label", action="append", default=[], metavar="K=V",
                         help="only stations carrying this label too (repeatable)")
     parser.add_argument("--kill", action="store_true", help="end the candidates (kill, then rm)")
+    parser.add_argument("--views", action="store_true", help=argparse.SUPPRESS)  # what a seat is asked to run
     args = parser.parse_args(argv)
     if not args.hours > 0:
         parser.error("--hours must be greater than 0")
@@ -156,6 +273,9 @@ def parse_args(argv):
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    if args.views:
+        print(json.dumps(local_views()))
+        return 0
     path = socket_path()
     if not core_answers(path):
         print(f"hc-reap: no hc core answers on {path}; nothing to do", file=sys.stderr)
@@ -169,10 +289,22 @@ def main(argv=None):
     stations = [record for record in records
                 if (record.get("labels") or {}).get("ui") == "kitty" and record.get("state", "live") == "live"
                 and all((record.get("labels") or {}).get(key) == value for key, value in args.pairs)]
+    headless, table = headless_size(), processes()
+    judged = [(record, *verdict(record, parents, args.hours, headless, table)) for record in stations]
+    # Ask who is looking last, and only the seats that matter.
+    views, broken = {None: local_views()}, False
+    for seat in sorted({(record.get("labels") or {}).get("seat") for record, *_, why in judged if why == "REAP"}
+                       & set(SEATS)):
+        try:
+            views[seat] = seat_views(SEATS[seat])
+        except (OSError, ValueError) as error:
+            print(f"hc-reap: cannot read the windows of {seat}: {error}", file=sys.stderr)
+            views[seat], broken = None, True
     print("%-6s %-20s %-10s %-8s %-8s %s" % ("ADDR", "NAME", "PROGRAM", "STATUS", "IDLE", "VERDICT"))
     reap = []
-    for record in stations:
-        program, state, idle, why = verdict(record, parents, args.hours)
+    for record, program, state, idle, why in judged:
+        if why == "REAP":
+            why = screen_verdict(record, views)
         print("%-6s %-20s %-10s %-8s %-8s %s" % (record["address"], record.get("name") or "", program, state or "-",
                                                  "-" if idle is None else f"{idle:.1f}h", why))
         if why == "REAP":
@@ -180,11 +312,16 @@ def main(argv=None):
     if not args.kill:
         if reap:
             print(f"{len(reap)} to reap; run with --kill to end them")
-        return 0
+        return int(broken)
     for address in reap:
+        # Someone may have opened or used it since the list was made.
+        why = verdict(hc("get", address), parents, args.hours, headless, processes())[3]
+        if why != "REAP":
+            print(f"spared {address}: {why}")
+            continue
         hc("kill", address)
         print(("removed " if "removed" in hc("rm", address) else "kill sent ") + address)
-    return 0
+    return int(broken)
 
 
 if __name__ == "__main__":
