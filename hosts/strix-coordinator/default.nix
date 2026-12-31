@@ -24,7 +24,8 @@
   # No dotfiles checkout on the strix: raw dotfiles come from the Nix store.
   home-manager.users.tom.rawDotfiles.inStore = true;
 
-  myStrixCompute.immichMl.enable = true;
+  # Off while Immich is stopped (#935).
+  myStrixCompute.immichMl.enable = false;
 
   # Both Strix configurations inherit the held PC kernel from modules/strix.nix.
   # Only the coordinator enables the XDNA2 driver and IOMMU passthrough.
