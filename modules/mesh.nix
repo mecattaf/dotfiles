@@ -12,15 +12,7 @@ let
     ];
   nonEmpty = s: s != "";
 
-  # Operator keys that may also log in as tom (used to reach freshly-flashed hosts
-  # from the controller during the flash campaign).
-  operatorKeys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHuyYcI6TtVr2UBvyFXySczeRX+1tnaU3lJ8BdyVvw9s flasher@harness-20260427"
-  ];
-
-  meshKeys = lib.unique (
-    lib.filter nonEmpty (lib.mapAttrsToList (_: h: h.userKey) registry) ++ operatorKeys
-  );
+  meshKeys = lib.unique (lib.filter nonEmpty (lib.mapAttrsToList (_: h: h.userKey) registry));
 in
 {
   assertions = [
