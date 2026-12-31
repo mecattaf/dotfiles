@@ -1,8 +1,8 @@
 """keyring-unlock [--status|--lock] [COLLECTION] -- unlock a gnome-keyring collection without a GUI prompt.
 
-The strix boots headless: no login unlocks the keyring. Run this over
-ssh from the client (`ssh -t strix keyring-unlock`) and type the keyring
-password once. The password is read from the terminal (or stdin when not a
+The seat logs in without a password, so no login unlocks the keyring. The boot
+unit in modules/keyring-autounlock.nix does; run this by hand when it could not,
+and type the keyring password once. The password is read from the terminal (or stdin when not a
 tty), never from argv, and handed to gnome-keyring's own
 UnlockWithMasterPassword over the session bus. Exit 0 only when the collection
 reports Locked=false afterwards; 1 on a wrong password; 2 on any other error.

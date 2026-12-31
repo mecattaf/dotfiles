@@ -4,11 +4,11 @@
   pkgs,
   ...
 }:
-# Automatic gnome-keyring unlock on the headless strix (Tom, 2026-09-14:
-# "prefer NOT having to type pwd at all"), and on the client seat since
-# 2026-10-10, where greetd autologs in and so never hands PAM a password.
+# Automatic gnome-keyring unlock on the seat (Tom, 2026-09-14: "prefer NOT
+# having to type pwd at all"). No other host has a keyring; the Strix lost its
+# own in #889.
 #
-# The strix boots with no login and the client logs in without one, so
+# greetd logs the seat in without a password, so PAM has none to hand on,
 # nothing unlocks Default_Keyring and Chrome waits on a prompt. Instead the
 # keyring password is sealed ONCE to this board's TPM2 with systemd-creds,
 # bound to PCR 7 (firmware / Secure Boot state — stable across kernel and
@@ -18,11 +18,11 @@
 # Threat model: the sealed file is useless off this board (a stolen or imaged
 # disk cannot unseal it) and the secret never enters the Nix store. Anyone
 # with root, or physical access to boot the box, gets the keyring unlocked —
-# the same boundary the unencrypted root already sets (on the client too, whose
-# root is unencrypted and whose seat autologs in). A firmware or Secure
-# Boot change breaks the seal: the keyring then stays LOCKED (fail safe), and
-# `keyring-seal` once more re-arms it. Manual fallback, always:
-#   ssh -t strix keyring-unlock     # or answer Chrome's prompt on the client
+# the same boundary the unencrypted root and the seat's autologin already
+# set. A firmware or Secure Boot change breaks the seal: the keyring then stays
+# LOCKED (fail safe), and `keyring-seal` once more re-arms it. Manual fallback,
+# always:
+#   keyring-unlock                  # or answer Chrome's prompt
 #
 # Setup / re-seal (verifies itself end to end; restores on failure):
 #   sudo keyring-seal            # reads the password silently from the tty
@@ -94,11 +94,12 @@ in
       "multi-user.target"
       userManager
     ];
-    wants = [ userManager ];
-    after = [ userManager ];
     # A restored user session has a new bus and keyring daemon. Do not keep
     # yesterday's successful oneshot state across a user-manager restart.
-    partOf = [ userManager ];
+    # BindsTo also covers a manager that dies by itself (an OOM kill), which
+    # PartOf ignores (#936); wantedBy above then runs this again.
+    bindsTo = [ userManager ];
+    after = [ userManager ];
     unitConfig.ConditionPathExists = cred;
     path = [
       pkgs.coreutils
