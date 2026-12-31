@@ -24,8 +24,8 @@
 #   * DHCP never answers (NAS down at association): NetworkManager alone. Rung
 #     1 gives up after two 20 s DHCP attempts and autoconnect picks rung 2
 #     (priority 100 < 110); a missing thomas-6ghz SSID leaves only rung 3.
-#   * The NAS dies under a live lease (2026-10-25 01:00-02:00): the lease is
-#     `infinite`, so NetworkManager never notices. Its connectivity check
+#   * The NAS dies under a live lease (2026-10-25 01:00-02:00): the lease lasts
+#     12 h, so NetworkManager does not notice for hours. Its connectivity check
 #     (below) raises connectivity-change; the dispatcher starts
 #     wifi-ladder-guard, which steps down only when a NAS-specific probe fails
 #     three times in ~30 s AND the next rung actually works. An internet

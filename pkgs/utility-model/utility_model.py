@@ -149,7 +149,8 @@ def send_request(
     http_request = urllib.request.Request(
         f"{endpoint}{CHAT_COMPLETIONS_PATH}",
         data=encoded,
-        headers={"Content-Type": "application/json"},
+        # llama-swap records this as the caller.
+        headers={"Content-Type": "application/json", "X-Real-IP": "utility-model"},
         method="POST",
     )
     try:

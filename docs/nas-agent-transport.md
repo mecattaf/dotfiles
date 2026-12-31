@@ -6,4 +6,4 @@ Check [fleet transport](../modules/fleet-transport.nix), [NAS routing](../hosts/
 - The Zenbook accepts subnet routes. The coordinator keeps an independent recovery path. Preserve its login and direct Internet route.
 - The dormant worker is outside the tailnet. Never use it as a fallback.
 
-For enrollment, reuse each node's own persistent state. Use interactive enrollment and the official admin console. Verify node identity, key expiry disabled and approved advertised routes there. A missing expiry field in the CLI is insufficient. Check `nas-topology` and `strix-reachability`. For a recovery window, keep an independent SSH path open until the replacement path works.
+For enrollment, reuse each node's own persistent state. Use interactive enrollment and the official admin console. Verify node identity, key expiry disabled and approved advertised routes there. A missing expiry field in the CLI is insufficient. Check `fleet-agent-transport` and `strix-reachability`. For a recovery window, keep an independent SSH path open until the replacement path works.

@@ -161,5 +161,4 @@ in
     (self.nixosConfigurations.strix-worker.extendModules {
       modules = [ { disko.rootMountPoint = "/mnt/strix-worker-install"; } ];
     }).config.system.build.diskoScript;
-  nas-home-migrate = self.nixosConfigurations.nas.config.system.build.nas-home-migrate;
 }

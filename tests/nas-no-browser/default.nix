@@ -2,7 +2,6 @@
 {
   pkgs,
   self,
-  ...
 }:
 let
   nas = self.nixosConfigurations.nas;

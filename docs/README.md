@@ -15,6 +15,7 @@ Read the matching row. Open the linked code for exact options and check names. F
 | Manage Agency plugins or scheduled work | [Heartbeat and floor](scheduled.md) · [Desk notifications](floor-tell.md) |
 | Inspect the gallery, serve a model or change weights | [Gufo and routing](gufo-demand.md) · [Model storage](nas/model-archive.md) |
 | Handle recordings, speech or handwriting | [Speech and calls](speech-operations.md) · [Handwriting](handwriting-intake.md) |
+| Run a browser, a test suite or untrusted code away from the NAS | [Throwaway VMs](microvm.md) |
 | Prepare or recover the external PS4 system | [Attended installation](ps4-dummy-install.md) |
 
 See [manual tests](../tests/README.md) for checks that need runtime isolation, hardware or a VM.

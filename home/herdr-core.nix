@@ -48,8 +48,9 @@
 # SWITCH. X-SwitchMethod=keep-old (as the retired Herdr v1 unit had): once the unit is active, a
 # switch that moves the herdr-core store path never re-runs it. Read in the
 # sd-switch source on 26 Nov (0.6.4, now on every host; src/lib.rs, "units
-# that are not currently active but are wanted by an active target"): a NEW unit, or an inactive one, that is wanted
-# by an active target (default.target) is STARTED at switch unless its
+# that are not currently active but are wanted by an active target"): a NEW
+# unit, or an inactive one, that is wanted by an active target (default.target) is
+# STARTED at switch unless its
 # X-SwitchMethod is stop-only; keep-old does not prevent that first start. So
 # the switch that lands this file starts hc-core.service once. With a core
 # already answering on default.sock (the hand-started 0.1.21 core on the NAS
@@ -123,13 +124,12 @@ in
           # a terminal started through the API is ~.
           WorkingDirectory = "%h";
           # Per-launch values of whatever shell last imported its environment
-          # into the user manager (a Claude Code session, a DSH tool shell), and
-          # the one token the NAS login shell exports. The list modules/dshd.nix
+          # into the user manager (a Claude Code session, a DSH tool shell).
+          # The list modules/dshd.nix
           # carried for dshd instances, plus hc's own selectors: this unit always
           # means the default session on its default socket, and a core is never
           # a terminal's child.
           UnsetEnvironment = [
-            "CLOUDFLARE_API_TOKEN"
             "CLAUDECODE"
             "CLAUDE_CODE_ENTRYPOINT"
             "CLAUDE_CODE_CHILD_SESSION"

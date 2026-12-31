@@ -58,10 +58,9 @@ assert lib.all
     svc.Service
     relay.Service
   ];
-# Terminals inherit the core's environment: no token and no session identity of
-# whoever started it.
+# Terminals inherit the core's environment: no session identity of whoever
+# started it.
 assert lib.all (name: lib.elem name svc.Service.UnsetEnvironment) [
-  "CLOUDFLARE_API_TOKEN"
   "CLAUDECODE"
   "CLAUDE_CODE_SESSION_ID"
   "CLAUDE_CODE_MESSAGING_TOKEN"

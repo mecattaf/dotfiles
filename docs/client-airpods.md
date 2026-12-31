@@ -58,7 +58,7 @@ voxtype record stop --wait --json
 cat "$XDG_RUNTIME_DIR/voxtype/last-transcript.txt"
 ```
 
-A take is cut at 29 s and the language is pinned to English: on OpenVINO 2026.4 the NPU path returns empty text past 30 s and fails on automatic language detection. In the daemon log, `fell back to 'GPU'` or `'CPU'` means the NPU was not used. Change the config through `myAirpods.dictation.settings`; `checks.home-profiles` holds the limits (no unit, no hotkey, no Domicile binding, file output under `/run/user`).
+A take is cut at 29 s and the language is pinned to English: on OpenVINO 2026.4 the NPU path returns empty text past 30 s and fails on automatic language detection. In the daemon log, `fell back to 'GPU'` or `'CPU'` means the NPU was not used. Change the config through `myAirpods.dictation.settings`; `checks.home-profiles` holds the limits (no unit, no hotkey, file output under `/run/user`).
 
 ## Roll back
 

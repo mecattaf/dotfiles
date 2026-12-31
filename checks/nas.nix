@@ -12,6 +12,8 @@
     inherit pkgs self lib;
   };
 
+  nas-no-browser = import ../tests/nas-no-browser { inherit pkgs self; };
+
   nas-topology =
     let
       nas = self.nixosConfigurations.nas.config;

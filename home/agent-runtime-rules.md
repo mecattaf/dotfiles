@@ -84,6 +84,11 @@ Evaluate on NAS when useful; compile and run memory/GPU-intensive jobs on
 compute. No browser of any kind runs on the NAS (Tom, 2026-12-31): browser work,
 builds and tests run on the Strix, in a microVM or as a Nix build.
 
+For browsers and test suites, use `vm -- COMMAND` (runs in a copy of the current
+directory in a throwaway VM on the Strix; files come back through `./out`) or
+`vm browser` (headless Chromium, DevTools on NAS loopback). See
+`docs/microvm.md` in dotfiles.
+
 For other heavy commands, use `fleet-exec strix-coordinator --cwd
 /absolute/remote/checkout -- command args...`. Stage the
 needed checkout and non-secret inputs there first. The helper preserves argv,
@@ -95,5 +100,5 @@ compute host too.
 
 The local inference API is Gufo at `http://strix-coordinator:8731`: ask
 `/v1/models` for what is loaded; no model is promised. `utility-model` forwards a
-request there. NAS runs no model server. Dual-host Gufo/RDMA qualification and the shared control token belong
-to the compute cutover; do not claim them from a successful client build.
+request there. NAS runs no model server. Dual-host Gufo/RDMA qualification and
+the shared control token belong to the compute cutover; do not claim them from a successful client build.

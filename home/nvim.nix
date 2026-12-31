@@ -205,8 +205,8 @@ let
       lazygit
       xdg-utils
     ]
-    # Both carry a browser (Chromium, Playwright's), and the NAS holds none:
-    # mermaid and d2 blocks render on the seat only (plugins.lua.in).
+    # mermaid-cli brings Chromium, and the NAS holds no browser: mermaid and d2
+    # blocks render on the seat only (plugins.lua.in).
     ++ lib.optionals (osConfig.myFleet.has "seat") [
       mermaid-cli # diagram.nvim mermaid (mmdc)
       d2

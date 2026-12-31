@@ -6,11 +6,9 @@
 
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
-    # Update checks/source.nix and checks/connectivity.nix with the PC kernel pin.
+    # The PC kernel of every host. A new series also changes linuxPackages_7_4
+    # wherever it is named, and the prefix in checks/connectivity.nix.
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/7beafaa6ea47239de3344326053a8e4208d1c327";
-
-    # The NAS shares the PC kernel but tracks stable userspace.
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Keep the nightly overlay on its own tree-sitter dependencies.
     neovim-nightly = {
@@ -21,11 +19,6 @@
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    home-manager-nas = {
-      url = "github:nix-community/home-manager/release-26.11";
-      inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
     # Use the upstream pnpm lock and package set for fixed-output dependencies.
@@ -49,17 +42,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    git-ai = {
-      url = "github:git-ai-project/git-ai";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-    };
-
     llm-agents.url = "github:numtide/llm-agents.nix";
     # Zen needs OpenCode 1.19.6 until its isolation and discovery flags are ported.
     llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
-
-    flake-utils.url = "github:numtide/flake-utils";
 
     # Update engine and SDK together. Verify in a fresh physical session.
     domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
@@ -150,7 +135,7 @@
         torchRocm = inputs.nix-strix-halo.packages.${system}.torch-rocm;
       };
 
-      nixosConfigurations = builtins.mapAttrs mkHost (import ./hosts { inherit inputs; });
+      nixosConfigurations = builtins.mapAttrs mkHost (import ./hosts);
 
       packages.${system} = import ./pkgs {
         inherit

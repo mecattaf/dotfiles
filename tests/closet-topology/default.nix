@@ -34,7 +34,7 @@ assert lib.all
   (
     name:
     (wired configs.${name}).ipv4.address1 == "${registry.${name}.address}/24"
-    && lib.any (lib.hasInfix ",${name},${registry.${name}.address},") n.services.dnsmasq.settings.dhcp-host
+    && lib.any (lib.hasSuffix ",${name},${registry.${name}.address}") n.services.dnsmasq.settings.dhcp-host
   )
   [
     "strix-coordinator"
@@ -74,8 +74,9 @@ assert lib.all (
 ) (lib.attrValues (removeAttrs recipients [ "secrets/gufo-tp2-control-token.age" ]));
 assert lib.all (rule: !(lib.elem "" rule.publicKeys)) (lib.attrValues recipients);
 
-# disko formats what it names: no two hosts may name the same disk or partition.
-assert unique (map (disk: disk.device) disks);
+# disko formats what it names: no two hosts may name the same disk or partition,
+# and none may name the NAS's live 1 TB SSD, which no disko layout holds.
+assert unique (map (disk: disk.device) disks ++ [ n.myNas.homeDisk.device ]);
 assert unique (
   lib.concatMap (
     disk: map (partition: partition.uuid or null) (lib.attrValues (disk.content.partitions or { }))

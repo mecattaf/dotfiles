@@ -5,9 +5,13 @@ LADDER names hosts/client/wifi-ladder.sh. Nothing here touches a real network.
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
+
+# The Nix sandbox has no /usr/bin/env.
+BASH = shutil.which("bash")
 
 STUBS = {
     # The clock moves only when the script sleeps.
@@ -39,7 +43,7 @@ class ReturnLoop(unittest.TestCase):
             (root / "bin").mkdir()
             for name, body in STUBS.items():
                 path = root / "bin" / name
-                path.write_text("#!/usr/bin/env bash\n" + body)
+                path.write_text(f"#!{BASH}\n" + body)
                 path.chmod(0o700)
             for name, value in {
                 "clock": 1000,

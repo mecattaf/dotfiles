@@ -96,6 +96,7 @@ def request_transcription(url: str, audio: Path, fields: dict[str, str], timeout
         connection.putrequest("POST", parts.path)
         connection.putheader("Content-Type", f"multipart/form-data; boundary={boundary}")
         connection.putheader("Content-Length", str(len(prefix) + audio.stat().st_size + len(suffix)))
+        connection.putheader("X-Real-IP", "call-diarize")
         connection.endheaders()
         connection.send(prefix)
         with audio.open("rb") as source:

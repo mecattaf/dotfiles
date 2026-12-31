@@ -10,7 +10,7 @@ The hourly heartbeat on NAS is the only cron job. It reads every `<agency>/.agen
 ## Everyday commands
 
 1. Look: `scheduled ls`, `scheduled show ID` (last result and its age), `journalctl --user -u scheduled-run-master-ITEM`.
-2. Arm a proposed item. Move it: `mv ~/.agency/scheduled/proposed/ITEM.jsonc ~/.agency/scheduled/`. Check it: `scheduled validate --all`, where a warning names a missing program. Run it once while watching: `scheduled run master:ITEM`. This does the real work, even while disabled. Then `scheduled set master:ITEM enabled true --expect REV`, with REV from `scheduled ls`.
+2. Arm a proposed item. Move it: `mv ~/.agency/scheduled/proposed/ITEM.jsonc ~/.agency/scheduled/`. Check it: `scheduled validate --all`, where a warning names a missing program (before the move it looks in the wrong folder). Run it once while watching: `scheduled run master:ITEM`. This does the real work, even while disabled. Then `scheduled set master:ITEM enabled true --expect REV`, with REV from `scheduled ls`.
 3. Disarm: `scheduled set master:ITEM enabled false`. To stop a run: `systemctl --user stop scheduled-run-master-ITEM`.
 
 ## Starting a workflow from an item

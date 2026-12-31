@@ -51,7 +51,7 @@ lib.mkIf (config.myFleet.has "brain") {
   # deviceUri strands jobs exactly when the printer has been idle a while —
   # which is always, for a home printer. The address is safe to hardcode
   # because the NAS pins it by MAC (hosts/nas/router.nix dhcp-host:
-  # 10.42.0.4,infinite); an IPP connect to the IP wakes the printer from
+  # 10.42.0.4); an IPP connect to the IP wakes the printer from
   # Deep Sleep reliably. On any network where 10.42.0.4 isn't this printer
   # (laptops roaming), the queue simply errors instead of printing somewhere
   # unexpected — acceptable.

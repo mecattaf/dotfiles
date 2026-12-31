@@ -35,13 +35,26 @@
         touch "$out"
       '';
 
+  wifi-ladder =
+    pkgs.runCommand "wifi-ladder"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.bash
+        ];
+        LADDER = ../hosts/client/wifi-ladder.sh;
+      }
+      ''
+        python3 ${../tests/wifi-ladder/test_return.py}
+        touch "$out"
+      '';
+
   fleet-status = pkgs.runCommand "fleet-status" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     set -euo pipefail
     export HOME="$TMPDIR/home"
     export PYTHONDONTWRITEBYTECODE=1
     export LOCAL_MODEL_ENDPOINT=${(import ../lib/local-model.nix).endpoint}
     export FLEET_STATUS_PY=${pkgs.fleet-status}/share/fleet-status/fleet_status.py
-    export FLEET_STATUS_OBSERVER_PY=${pkgs.fleet-status}/share/fleet-status/observer.py
     mkdir -p "$HOME"
     python3 -m unittest discover -s ${../tests/fleet-status} -p 'test_*.py' -v
     touch "$out"
@@ -80,6 +93,29 @@
         bash ${../tests/failure-marker-report.sh}
         touch "$out"
       '';
+
+  failure-marker-clear =
+    pkgs.runCommand "failure-marker-clear"
+      {
+        nativeBuildInputs = [
+          pkgs.bash
+          pkgs.coreutils
+          pkgs.gnugrep
+          pkgs.jq
+          pkgs.util-linux
+        ];
+        JOURNAL_SENSOR = ../modules/tripwire-journal-sensor.sh;
+        TRIPWIRE_POLL = ../modules/tripwire-poll.sh;
+      }
+      ''
+        bash ${../tests/failure-marker-clear.sh}
+        touch "$out"
+      '';
+
+  gc-retention = pkgs.runCommand "gc-retention" { } ''
+    bash ${self}/tests/gc-retention/test.sh
+    touch "$out"
+  '';
 }
 //
   lib.mapAttrs' (name: host: lib.nameValuePair "system-${name}" host.config.system.build.toplevel)

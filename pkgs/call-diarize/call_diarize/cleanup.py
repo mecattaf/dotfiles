@@ -62,7 +62,7 @@ def _http_json(
     timeout: int,
 ) -> dict[str, Any]:
     body = None if payload is None else json.dumps(payload).encode("utf-8")
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", "X-Real-IP": "call-diarize"}
     if body is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(

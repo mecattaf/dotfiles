@@ -21,7 +21,6 @@ let
 in
 {
   imports = [
-    ../../modules/local-models.nix
     ./hardware.nix
     ./disko.nix
     ./audio.nix # prefer the USB camera microphone over the laptop microphone
@@ -47,8 +46,7 @@ in
   # and ~/mecattaf here: "i dnt need here"). Every raw dotfile (Domicile, kitty,
   # fish, ~/.local/bin, nvim) comes from the Nix store,
   # so a deploy from the strix carries both halves at one rev and nothing has
-  # to be pulled here afterwards. This also turns off raw-dotfiles-guard and
-  # modules/dotfiles-bootstrap.nix on this host (home/raw-dotfiles-guard.nix).
+  # to be pulled here afterwards. (home/raw-dotfiles-guard.nix).
   home-manager.users.tom.rawDotfiles.inStore = true;
 
   # agenix delivery ON. The host key on the box IS the 2026-09-07 fleet key
