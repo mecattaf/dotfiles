@@ -341,7 +341,9 @@ assert
     );
 assert !(production.services.llama-swap.settings ? hooks);
 assert !(production.services.llama-swap.settings ? groups);
-# Disabling both opt-ins removes the route and loan and retains legacy calls.
+# Disabling both opt-ins removes the route and loan, and does not bring back
+# the Python reference with its ROCm and PyTorch closure.
+assert !baseline.pkgs.call-diarize.includePythonReference;
 assert !c.services.gufo-nemotron-speech.enable;
 assert !c.services.gufo-nemotron-speech.useForCalls;
 assert !(models ? ${speechModel});
