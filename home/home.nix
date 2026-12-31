@@ -147,6 +147,11 @@ in
   # icons for the PWA launchers (referenced by absolute path above).
   home.file.".local/share/icons/_repo" = lib.mkIf isSeat { source = link "dot_local/share/icons"; };
 
+  # resume-pdf's fonts: in the store the script has no share/ beside it.
+  home.file.".local/share/resume-builder" = lib.mkIf isSeat {
+    source = link "dot_local/share/resume-builder";
+  };
+
   # wallpapers — whole-dir at ~/.local/share/wallpapers (wallpaper.jpg + placeholder).
   home.file.".local/share/wallpapers" = lib.mkIf isSeat {
     source = link "dot_local/share/wallpapers";
