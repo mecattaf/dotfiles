@@ -301,7 +301,6 @@ in
       nautilus
       nautilus-open-any-terminal
       xdg-terminal-exec
-      xarchiver
       kitty
       artifact-view
       bibata-cursors
