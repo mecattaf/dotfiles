@@ -13,6 +13,28 @@ let
   storageRoot = "/mnt/nas";
   workerActive = config.myFleet.active "strix-worker";
   worker = opts: lib.optionalString workerActive " ${lan.strix-worker}(${opts})";
+
+  # smartd's default notifier only writes to `wall`, which nobody reads here
+  # (#924). This writes a failure marker instead, under the reconciler's lock.
+  # Its first line starts with a date, never "<unit> failed", so the reconciler
+  # leaves it alone. smartd limits the repeats itself.
+  smartMarker = pkgs.writeShellScript "smart-marker" ''
+    set -eu
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.util-linux
+      ]
+    }
+    dir=${lib.escapeShellArg config.myFailureSurfacing.markerDir}
+    install -d -m 0755 "$dir"
+    exec 9>"$dir/.failure-marker-reconcile.lock"
+    flock 9
+    marker="$dir/smart-$(basename "$SMARTD_DEVICE")"
+    printf '%s  %s\n  check: sudo smartctl -a %s; journalctl -u smartd\n' \
+      "$(date '+%Y-%m-%d %H:%M')" "$SMARTD_MESSAGE" "$SMARTD_DEVICE" > "$marker"
+    chmod 0644 "$marker"
+  '';
 in
 {
   options.myNas.storage = {
@@ -65,17 +87,17 @@ in
       devices = [
         {
           device = cfg.smartDevice;
-          options = "-a -n standby,q -W 4,45,50";
+          options = "-a -n standby,q -W 4,45,50 -M exec ${smartMarker}";
         }
         {
           device = "/dev/disk/by-id/nvme-Fanxiang_S500Pro_256GB_26040259615000015";
-          options = "-a";
+          options = "-a -M exec ${smartMarker}";
         }
       ]
       ++ lib.optionals config.myNas.homeDisk.enable [
         {
           device = config.myNas.homeDisk.device;
-          options = "-a";
+          options = "-a -M exec ${smartMarker}";
         }
       ];
     };
