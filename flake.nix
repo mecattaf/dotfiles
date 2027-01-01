@@ -67,6 +67,23 @@
       url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
       flake = false;
     };
+    # 0.7.0, the first release that reads HaloTQ.
+    hy4-gufo-extension = {
+      url = "github:franzmoca/hy4-gufo-extension/cdbdd68cc29870fee1f1fa11189d70297becd4f1";
+      flake = false;
+    };
+    granite-gufo-extension = {
+      url = "github:mecattaf/granite-gufo-extension/c8c1a71f2aa2b6326a3d5bf1da41dd743ec55f09";
+      flake = false;
+    };
+    privacy-filter-gufo-extension = {
+      url = "github:mecattaf/privacy-filter-gufo-extension/ecfb0a6cd09d33c9d885266af68b34f46d40bcc2";
+      flake = false;
+    };
+    qwen3-guard-gufo-extension = {
+      url = "github:mecattaf/qwen3-guard-gufo-extension/658bc6d8780c7d90ff298bd82f92786ae6238607";
+      flake = false;
+    };
 
     # Upstream default.nix builds the CLI with the fleet's nixpkgs.
     multi-gufo = {

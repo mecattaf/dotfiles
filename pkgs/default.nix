@@ -20,6 +20,28 @@ let
       }
       // args
     );
+  # Two extensions build a tokenizer with cargo: Gufo's own Rust toolchain, and
+  # the crates their lock file names, offline.
+  gufoRust = (gufoPkgs.extend inputs.gufo.inputs.rust-overlay.overlays.default).rust-bin.fromRustupToolchainFile "${inputs.gufo}/rust-toolchain.toml";
+  withVendoredCrates =
+    lockFile: old:
+    let
+      config = gufoPkgs.writeText "cargo-config.toml" ''
+        [source.crates-io]
+        replace-with = "vendored-sources"
+        [source.vendored-sources]
+        directory = "${gufoPkgs.rustPlatform.importCargoLock { inherit lockFile; }}"
+        [net]
+        offline = true
+      '';
+    in
+    {
+      buildCommand = ''
+        export CARGO_HOME=$TMPDIR/cargo-home
+        install -Dm644 ${config} $CARGO_HOME/config.toml
+      ''
+      + old.buildCommand;
+    };
   ps4Platform = pkgs.callPackage ./ps4-platform { };
   ps4AeoliaPhy = pkgs.callPackage ./ps4-platform/aeolia-phy.nix { };
   ps4Image = self.nixosConfigurations.ps4-dummy.extendModules {
@@ -119,6 +141,54 @@ in
   gufo-qwen3-embedding-8b = gufoWithExtension {
     extension = inputs.qwen3-embedding-8b-gufo-extension;
   };
+  gufo-hy4flash = gufoWithExtension { extension = inputs.hy4-gufo-extension; };
+  gufo-qwen3-guard = gufoWithExtension { extension = inputs.qwen3-guard-gufo-extension; };
+  gufo-privacy-filter =
+    let
+      extension = inputs.privacy-filter-gufo-extension;
+    in
+    gufoWithExtension {
+      inherit extension;
+      moduleAttrs =
+        old:
+        withVendoredCrates "${extension}/src/privacy_filter/tokenizer-rs/Cargo.lock" old
+        // {
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ gufoRust ];
+        };
+    };
+  gufo-granite =
+    let
+      extension = inputs.granite-gufo-extension;
+      aotriton = gufoPkgs.callPackage "${extension}/nix/aotriton-source.nix" {
+        hipRuntime = gufo.rocmPackages.clr;
+        deviceLibs = gufo.rocmPackages.rocm-device-libs;
+      };
+      miopen = gufoPkgs.callPackage "${extension}/nix/miopen-source.nix" {
+        inherit (gufo.rocmPackages) miopen;
+      };
+      # The extension finds its Rust toolchain through pkg-config.
+      rust = gufoPkgs.writeTextDir "lib/pkgconfig/granite-rust-toolchain.pc" ''
+        prefix=${gufoRust}
+        Name: granite-rust-toolchain
+        Description: Gufo's Rust toolchain
+        Version: ${gufoRust.version}
+      '';
+    in
+    gufoWithExtension {
+      inherit extension;
+      moduleAttrs =
+        old:
+        withVendoredCrates "${extension}/src/granite/tokenizer-rs/Cargo.lock" old
+        // {
+          PKG_CONFIG_LIBDIR = gufoPkgs.lib.makeSearchPath "lib/pkgconfig" [
+            aotriton
+            miopen
+            rust
+          ];
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ gufoPkgs.pkg-config ];
+        };
+      passthru = { inherit aotriton miopen; };
+    };
   multi-gufo = import inputs.multi-gufo { inherit pkgs; };
   live-iso = strixAi.live-iso;
   nas-installer-iso =

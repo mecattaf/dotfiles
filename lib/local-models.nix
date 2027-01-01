@@ -49,13 +49,14 @@ let
       kind = mkOption {
         type = types.enum [
           "model"
+          "lora"
           "mtp-head"
           "draft"
           "mmproj"
           "tokenizer"
           "template"
         ];
-        description = "What the artifact is: weights, a speculative head, a projector, or a sidecar.";
+        description = "What the artifact is: weights, an adapter, a speculative head, a projector, or a sidecar.";
       };
       maker = mkOption {
         type = types.str;
