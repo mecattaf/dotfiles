@@ -35,7 +35,7 @@ let
       pkgs.coreutils
     ];
     text = ''
-      # Explicit staging on compute is allowed without changing the NAS default.
+      # Another target is for the resume test; downloads belong on the NAS.
       weights="''${LIBRARY_FETCH_WEIGHTS:-${modelsRoot}/weights}"
       # Optional scoped manifest for an explicit acquisition from a worktree.
       # The nightly job retains the complete catalog as its default.

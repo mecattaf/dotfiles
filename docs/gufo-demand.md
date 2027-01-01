@@ -10,7 +10,7 @@ For live state, read [the endpoint](../lib/local-model.nix) and query `/health`,
 
 ## Choose the models
 
-[`hosts/strix-coordinator/models.nix`](../hosts/strix-coordinator/models.nix) lists every model with its size, one commented line each. Uncomment a line and deploy: that is its route and its place in the wanted set. Then copy the weights from the NAS:
+[`hosts/strix-coordinator/models.nix`](../hosts/strix-coordinator/models.nix) lists every model with its size, one commented line each. Uncomment a line and deploy: that is its route and its place in the wanted set. The Strix cannot reach Hugging Face, so weights are downloaded on the NAS with `library-fetch`. Then copy them over:
 
 ```sh
 ssh strix-coordinator sudo local-models-borrow --dry-run   # plan and free space

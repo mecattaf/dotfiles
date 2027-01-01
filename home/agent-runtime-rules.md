@@ -73,6 +73,20 @@ thread id.
   2026-11-25). Ordinary searches include `chats/` (Tom, 2026-11-25: "why would
   ordinary searches skip chats/ ?"); a search for Tom's own writing excludes it.
 
+# Models: download on the NAS, then copy to the Strix
+
+Tom, 2027-01-01: "always downloads on the NAS, and then copies tothe strix."
+This covers every model, adapter, drafter and test file, in every session.
+
+- Look in `/mnt/nas/models/weights` first. Never download a file that is there.
+- Catalogue models: `sudo systemctl start library-fetch` on the NAS, then
+  `local-models-borrow` on the Strix. Anything else: on the NAS,
+  `hf download REPO FILE --local-dir /mnt/nas/models/weights/ID`.
+- On the Strix, read the library at `/mnt/library/weights`, or copy from it to
+  `/tmp` when speed matters. Hugging Face is unreachable there on purpose: do
+  not work around it with a mirror, a proxy or another address.
+- When a job ends, delete its copy on the Strix, never the one on the NAS.
+
 # NAS agent host: send compute to strix-coordinator
 
 On `nas`, keep Herdr, Claude Code, Codex and dsh sessions and their credentials

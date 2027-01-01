@@ -18,6 +18,13 @@
   ];
 
   networking.hostName = "strix-coordinator";
+  # Models are downloaded on the NAS and copied here, never downloaded here
+  # (Tom, 2027-01-01). Every tool, Gufo included, fails at once if it tries.
+  # The NAS library is readable at /mnt/library/weights.
+  networking.hosts."0.0.0.0" = [
+    "huggingface.co"
+    "hf.co"
+  ];
   myFleet.roles = [
     "compute"
   ];
