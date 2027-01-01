@@ -1,6 +1,5 @@
 { torchRocm }:
 final: _prev: {
-  qwentts = final.callPackage ../pkgs/qwentts.nix { };
   utility-storage = final.callPackage ../pkgs/utility-storage { };
   downloads-mirror = final.callPackage ../pkgs/downloads-mirror { };
   clipvault = final.callPackage ../pkgs/clipvault.nix { };

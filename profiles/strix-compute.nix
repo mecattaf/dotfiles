@@ -6,6 +6,5 @@
   ../modules/fleet-transport.nix
   ../modules/journal-upload.nix
   ../modules/library-client.nix
-  ../modules/qwen-tts.nix
   ../modules/immich-ml.nix
 ]

@@ -7,7 +7,7 @@
     # "qwen3.8-flash-next" # 115 GB: the text model every client asks for
     # "qwen3-embedding-8b" # 8 GB: embeddings
     # "qwen3-asr-1.7b" # 4.7 GB: transcription, no speaker labels
-    # "qwen3-tts-12hz-1.7b-base" # 4.5 GB: speech in the K-2SO voice
+    "qwen3-tts-12hz-1.7b-base" # 4.5 GB: speech in the K-2SO voice, which `speak` needs
     # "Qwen-Image-2.1" # 33 GB: images
   ];
 
@@ -20,9 +20,6 @@
   #   useForCalls = true;
   #   microsoft.offline.enable = true;
   # };
-
-  # The live voice of the seat, outside Gufo and :8731 (2.7 GB).
-  # services.qwen-tts.enable = true;
 
   # Loans without a route: weights on the disk, for work done by hand.
   services.local-models.artifacts = [
