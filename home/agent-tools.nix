@@ -15,8 +15,6 @@ let
   # claude-code comes FROM this set, so it has no standalone home.packages entry.
   keepFromLlmAgents = [
     "claude-code"
-    "ccusage"
-    "ck"
     "claude-agent-acp"
     "codex"
     "spec-kit" # bin: `specify` — GitHub Spec-Kit, spec-driven development bootstrapper
