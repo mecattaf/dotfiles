@@ -6,7 +6,7 @@
 
   # A line is a route on :8731 and the loan of its weights, by API model ID.
   services.gufo.roster = [
-    # Tom's eleven (2027-01-01), 245 GB together with the two Granite below.
+    # Tom's eleven (2027-01-01), 245 GB together.
     "hy4.1-flash" # 147 GB: text and images
     "nemochonk-nano-95b" # 60 GB: text and images, the faster of the two
     "embeddinggemma-2" # 1.5 GB: embeddings of text, images, audio and video
@@ -16,10 +16,10 @@
     "qwen3-tts-12hz-1.7b-base" # 4.5 GB: speech in the K-2SO voice, which `speak` needs
     "privacy-filter" # 2.8 GB: personal details and secrets in text, on the NPU
     "qwen3guard-stream-0.6b" # 1.2 GB: unsafe text, on the NPU
-    # Off until `nix build .#gufo-granite` has run once: it compiles ROCm's
-    # Composable Kernel, which no cache has, and a deploy would wait for it.
-    # "granite-docling-v2-2b" # page images to DocLang
-    # "granite-vision-5.0-4b" # tables and charts in images
+    # These two share a package that compiles ROCm's Composable Kernel, which no
+    # cache has: a new Gufo or ROCm makes the next build much longer.
+    "granite-docling-v2-2b" # 5.4 GB: page images to DocLang
+    "granite-vision-5.0-4b" # 8 GB: tables and charts in images
 
     # "qwen3.8-flash-next" # 115 GB: the text model every client asks for
     # "Qwen-Image-2.1" # 33 GB: images
@@ -39,8 +39,6 @@
 
   # Loans without a route: weights on the disk, for work done by hand.
   services.local-models.artifacts = [
-    "granite-docling-v2-2b" # 5.4 GB: its route is off above
-    "granite-vision-5.0-4b" # 8 GB: the same
     # "nemochonk-nano-95b-a7b-preview-spellbreak-lora" # 74 MB: NemoChonk's adapter, once Gufo takes it
     # "hy-memory-30b-a3b-bf16" # 60 GB: for its native Gufo extension
     # "d3-ultra-bf16" # 52 GB: the D3 member of the REAX 1.4 ensemble
