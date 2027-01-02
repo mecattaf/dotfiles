@@ -24,7 +24,7 @@ UTILITY_OWNER = Path(
 # The model id the local model server answers to (lib/local-model.nix, via
 # `services.utilityModel.modelId`); the wrapper rewrites the stable `utility`
 # id to it on the way out and back.
-CONCRETE_MODEL = "qwen3.8-flash-next"
+CONCRETE_MODEL = "hy4.1-flash"
 
 
 class QuietServer(ThreadingHTTPServer):

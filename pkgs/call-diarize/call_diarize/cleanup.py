@@ -17,7 +17,7 @@ from .pipeline import lexical_duplicate_target, load_json, write_json_exclusive
 # asr-raw/cleanup/; the id is the one the local server answers to
 # (lib/local-model.nix). Existing completed cleanups retain their evidence paths.
 MODELS = {
-    "local": "qwen3.8-flash-next",
+    "local": "hy4.1-flash",
 }
 CHAT_COMPLETIONS_PATH = "/v1/chat/completions"
 ALLOWED_ACTIONS = {"keep", "duplicate", "unavailable"}

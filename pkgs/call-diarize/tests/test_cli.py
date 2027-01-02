@@ -133,7 +133,7 @@ class CleanupFallbackTests(unittest.TestCase):
                 mock.patch("call_diarize.cli.verify_checkpoint"),
                 mock.patch(
                     "call_diarize.cli.preflight_models",
-                    return_value=["qwen3.8-flash-next"],
+                    return_value=["hy4.1-flash"],
                 ),
                 mock.patch("call_diarize.cli.gpu_probe", return_value=gpu),
                 mock.patch(
@@ -183,7 +183,7 @@ class CleanupFallbackTests(unittest.TestCase):
                 all(failure["nonfatal"] for failure in manifest["cleanup_failures"])
             )
             report = load_json(call_dir / "asr-raw/cleanup/local/shard-000.failed.json")
-            self.assertEqual(report["model"], "qwen3.8-flash-next")
+            self.assertEqual(report["model"], "hy4.1-flash")
             self.assertEqual(report["fallback"], "raw-asr")
             self.assertEqual(report["attempt_count"], 3)
 

@@ -150,7 +150,7 @@ class TransportHealthTests(unittest.TestCase):
     def test_text_only_server_reports_no_vision(self):
         self.assertFalse(self.transport(modalities=('text',)).health()['vision']['enabled'])
     def test_settings_keep_thinking_explicitly_off(self):
-        self.assertEqual(SETTINGS['model'],'qwen3.8-flash-next')
+        self.assertEqual(SETTINGS['model'],'hy4.1-flash')
         self.assertEqual(SETTINGS['chat_template_kwargs'],{'enable_thinking':False})
         self.assertNotIn('enable_thinking',SETTINGS);self.assertNotIn('reasoning_effort',SETTINGS);self.assertNotIn('drafter',SETTINGS)
 

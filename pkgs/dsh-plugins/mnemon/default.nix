@@ -1,77 +1,17 @@
-{
-  lib,
-  stdenvNoCC,
-  fetchurl,
-  nodejs,
-  dshModules,
-}:
-# The published JS is already transpiled. Every registry tarball is fixed by
-# package-lock's integrity hash, including the independent Source/Strategy
-# packages. No npm/pnpm, install scripts or network access during activation.
+{ lib, npmBundle }:
 # Upstream names each dsh prerelease it accepts. dsh skips the plugin with a
 # warning when its own is not named, and the build does not fail for it: that
 # would hold back Claude Code and Codex with dsh. checks.dsh-mnemon tells.
-let
-  lock = builtins.fromJSON (builtins.readFile ./package-lock.json);
-  packages = builtins.removeAttrs lock.packages [ "" ];
-  unpack = path: package: ''
-    mkdir -p "$out/${path}"
-    tar -xzf ${
-      fetchurl {
-        url = package.resolved;
-        hash = package.integrity;
-      }
-    } \
-      -C "$out/${path}" --strip-components=1
-  '';
-in
-stdenvNoCC.mkDerivation {
+npmBundle {
   pname = "dsh-mnemon";
   version = "1.0.13";
-  dontUnpack = true;
-  nativeBuildInputs = [ nodejs ];
-  installPhase = ''
-    runHook preInstall
-    ${lib.concatStringsSep "\n" (lib.mapAttrsToList unpack packages)}
-    # Root output is a DSH bundle directory, as with the other fleet plugins.
-    cp -r "$out/node_modules/dsh-mnemon/". "$out/"
-    rm -rf "$out/node_modules/dsh-mnemon"
-    ln -s .. "$out/node_modules/dsh-mnemon"
-    # Share DSH's exact peer instances (especially Cordis); no second runtime
-    # or peer package version may be installed alongside the harness.
-    for peer in ${dshModules}/*; do
-      name="$(basename "$peer")"
-      case "$name" in
-        @*)
-          mkdir -p "$out/node_modules/$name"
-          for scoped in "$peer"/*; do
-            target="$out/node_modules/$name/$(basename "$scoped")"
-            if [ ! -e "$target" ]; then ln -s "$scoped" "$target"; fi
-          done
-          ;;
-        *)
-          if [ ! -e "$out/node_modules/$name" ]; then
-            ln -s "$peer" "$out/node_modules/$name"
-          fi
-          ;;
-      esac
-    done
-    runHook postInstall
-  '';
-  doInstallCheck = true;
-  installCheckPhase = ''
-    runHook preInstallCheck
-    node --input-type=module -e '
-      const { createRequire } = await import("node:module");
-      const require = createRequire(process.argv[1] + "/package.json");
-      const m = require("./package.json");
-      if (m.version !== "1.0.13") throw new Error("unexpected Mnemon version");
-      await import(process.argv[1] + "/lib/index.js");
-      await import(process.argv[1] + "/node_modules/dsh-mnemon-source-documents/lib/index.js");
-      await import(process.argv[1] + "/node_modules/dsh-mnemon-provider-mnemon-native/lib/index.js");
-    ' "$out"
-    runHook postInstallCheck
-  '';
+  lockFile = ./package-lock.json;
+  # The independent Source/Strategy packages too.
+  imports = [
+    "lib/index.js"
+    "node_modules/dsh-mnemon-source-documents/lib/index.js"
+    "node_modules/dsh-mnemon-provider-mnemon-native/lib/index.js"
+  ];
   meta = {
     description = "Composable local memory for the dedicated DSH Mnemon profile";
     homepage = "https://github.com/omdsh-dev/dsh-mnemon";

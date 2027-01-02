@@ -10,6 +10,6 @@
 # this local Gufo contract.
 {
   endpoint = "http://strix-coordinator:8731";
-  modelId = "qwen3.8-flash-next";
+  modelId = "hy4.1-flash"; # Tom, 2027-01-02: Hy4.1 in HaloTQ
   alternates = [ ];
 }

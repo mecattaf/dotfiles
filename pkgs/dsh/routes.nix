@@ -21,7 +21,6 @@ in
     gufo = {
       provider = "gufo";
       model = localModel.modelId;
-      reasoningEffort = null;
     };
     groq = {
       provider = "groq";

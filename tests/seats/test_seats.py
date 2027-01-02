@@ -504,7 +504,7 @@ class GufoDemandTest(unittest.TestCase):
         def http(url, **kwargs):
             calls.append(url)
             return ({"running": []} if url.endswith('/running') else
-                    {"data": [{"id": "qwen3.8-flash-next"}]}), None
+                    {"data": [{"id": "hy4.1-flash"}]}), None
         mod.http_json = http
         seat = mod.read_gufo({"id": "gpu-strix", "provider": "gufo", "endpoint": "http://local"}, None)
         self.assertTrue(seat['usable'])
