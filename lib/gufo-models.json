@@ -129,7 +129,7 @@
   "qwen3-tts-12hz-1.7b-base": {
     "kind": "model",
     "maker": "Qwen",
-    "notes": "Gufo speech synthesis (gufo-tts), BF16 Base with reference-voice cloning. Revision pinned to the Hugging Face head on 2026-10-13 (Gufo's docs pin none). The live voice path stays qwentts.cpp with qwen3-tts-1.7b-base-q8-0 until Tom has listened to this one with the K-2SO bank.",
+    "notes": "Gufo speech synthesis (gufo-tts), BF16 Base with reference-voice cloning. Revision pinned to the Hugging Face head on 2026-10-13 (Gufo's docs pin none).",
     "source": {
       "hfUrl": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
       "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",

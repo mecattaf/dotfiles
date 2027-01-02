@@ -51,7 +51,7 @@ class QueueTests(unittest.TestCase):
             with patch.object(q, 'quiet', return_value=False), patch.object(q, 'plain', return_value='Hello'), \
                  patch.object(q.socket, 'gethostname', return_value='nas'), patch.object(q.subprocess, 'run', side_effect=run):
                 q.sweep(root, '/packaged/qwen-speech', 'speech-play')
-            self.assertEqual(commands[0][:4], ['/packaged/qwen-speech', 'speak', '--remote-command', 'qwen-speech'])
+            self.assertEqual(commands[0][:3], ['/packaged/qwen-speech', 'speak', '--file'])
             self.assertEqual(commands[1], ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', 'client', 'speech-play'])
             self.assertFalse((root/'intake/client--turn.md').exists())
             receipt=json.loads((root/'spoken/client--turn/receipt.json').read_text())

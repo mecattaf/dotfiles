@@ -18,7 +18,6 @@ let
           useForCalls = on;
           microsoft.offline.enable = on;
         };
-        services.qwen-tts.enable = on;
       }
     ];
   };
@@ -34,7 +33,6 @@ let
             useForCalls = pkgs.lib.mkForce false;
             microsoft.offline.enable = pkgs.lib.mkForce false;
           };
-          services.qwen-tts.enable = pkgs.lib.mkForce false;
           services.local-models.artifacts = pkgs.lib.mkForce [ ];
         }
       ];
@@ -204,7 +202,7 @@ assert builtins.all (id: !(builtins.elem id c.services.local-models.artifacts)) 
   "hy-memory-30b-a3b-q8-gguf"
 ];
 assert c.services.gufo.alternates == { };
-# Gufo and the production qwentts.cpp voice share one loan, not duplicate IDs.
+# The voice sample is loaned once, by Gufo's speech route.
 assert
   builtins.length (builtins.filter (id: id == "qwen-k2so-midway-b") c.services.local-models.artifacts)
   == 1;

@@ -44,7 +44,6 @@ in
   };
 
   inherit (pkgs)
-    qwentts
     qwen-speech
     speech-session
     paper-render

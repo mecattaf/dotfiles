@@ -48,7 +48,7 @@ def sweep(root, qwen, player, default_seat="client"):
                 if not txt.read_text().strip():raise ValueError('No spoken text')
                 started=time.monotonic()
                 if not audio.exists():
-                    subprocess.run([qwen,'speak','--remote-command','qwen-speech','--file',str(txt),'--output',str(audio)],check=True,timeout=1800)
+                    subprocess.run([qwen,'speak','--file',str(txt),'--output',str(audio)],check=True,timeout=1800)
                 if quiet():job.rename(queued);break
                 seat = job.name.split('--', 1)[0] if job.name.startswith(('client--', 'strix--', 'coordinator--', 'strix-coordinator--')) else default_seat
                 if seat in ("coordinator", "strix"): seat = "strix-coordinator"
@@ -58,7 +58,7 @@ def sweep(root, qwen, player, default_seat="client"):
                 if result.returncode==75:
                     job.rename(queued);break
                 if result.returncode:raise RuntimeError(f'Playback incomplete or uncertain: exit {result.returncode}; not replayed automatically')
-                atomic(job/'receipt.json',dict(status='played',completed=datetime.datetime.now().astimezone().isoformat(),elapsed_seconds=time.monotonic()-started,voice='accepted Qwen Base K2SO',client=seat,playback_evidence='pw-play exited successfully; not a microphone audibility check'))
+                atomic(job/'receipt.json',dict(status='played',completed=datetime.datetime.now().astimezone().isoformat(),elapsed_seconds=time.monotonic()-started,voice='Gufo Qwen3-TTS Base K2SO',client=seat,playback_evidence='pw-play exited successfully; not a microphone audibility check'))
                 job.rename(root/'spoken'/job.name)
             except Exception as exc:
                 atomic(job/'failure.json',dict(error=str(exc)));job.rename(root/'failed'/job.name)
