@@ -6,6 +6,7 @@ The policy turns dsh's plugin installer and web search off, and the chat
 cannot start a session whose toolset still waits for the installer.
 """
 
+import re
 import sys
 
 import yaml
@@ -17,6 +18,14 @@ class Js(str):
 
 yaml.SafeLoader.add_constructor("tag:yaml.org,2002:js", lambda loader, node: Js(loader.construct_scalar(node)))
 yaml.SafeDumper.add_representer(Js, lambda dumper, js: dumper.represent_scalar("tag:yaml.org,2002:js", str(js)))
+
+# dsh writes YAML 1.2, where only true and false are booleans; PyYAML would read
+# a bare `off` as False.
+yaml.SafeLoader.yaml_implicit_resolvers = {
+    key: [(tag, regexp) for tag, regexp in found if tag != "tag:yaml.org,2002:bool"]
+    for key, found in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+yaml.SafeLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile("^(true|false)$"), list("tf"))
 
 with open(sys.argv[1], encoding="utf-8") as stream:
     patch = yaml.safe_load(stream)

@@ -11,6 +11,7 @@ for the plugin profiles; a `DSH_ROUTE` dump passes the route as `defaultRoute`.
 """
 
 import json
+import re
 import sys
 
 import yaml
@@ -24,6 +25,13 @@ Loader.add_constructor("!!js", lambda loader, node: {"__js": loader.construct_sc
 Loader.add_constructor(
     "tag:yaml.org,2002:js", lambda loader, node: {"__js": loader.construct_scalar(node)}
 )
+# dsh writes YAML 1.2, where only true and false are booleans; PyYAML would read
+# a bare `off` as False.
+Loader.yaml_implicit_resolvers = {
+    key: [(tag, regexp) for tag, regexp in found if tag != "tag:yaml.org,2002:bool"]
+    for key, found in Loader.yaml_implicit_resolvers.items()
+}
+Loader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile("^(true|false)$"), list("tf"))
 
 
 def rows(tree):
