@@ -2,13 +2,14 @@
   callPackage,
   llm-agents,
 }:
-# The dsh plugins selected for the hand-run profiles mnemon and native
+# The dsh plugins selected for the hand-run profiles hy, mnemon and native
 # (pkgs/dsh, T-31/#676). Each is a plain package directory with a `dsh.bundle`
 # manifest; the dsh wrapper links them into $DSH_HOME/profiles/<name>/node_modules
 # and lists them in that profile's bundles. None is ever mounted in the stock headless profile.
 # checks.dsh-plugins and checks.dsh-mnemon boot the profiles.
 let
   dshModules = "${llm-agents.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules";
+  npmBundle = callPackage ./npm-bundle.nix { inherit dshModules; };
 in
 {
   # Owned native terminal catalogue, no input or process-allocation authority.
@@ -21,5 +22,7 @@ in
   # warnings) to stderr, which dsh itself never does.
   stderr-log = callPackage ./stderr-log { };
   # Mnemon's published JS plus its pinned runtime dependency closure.
-  mnemon = callPackage ./mnemon { inherit dshModules; };
+  mnemon = callPackage ./mnemon { inherit npmBundle; };
+  # The terminal chat that `dsh hy` opens.
+  tui = callPackage ./tui { inherit npmBundle; };
 }

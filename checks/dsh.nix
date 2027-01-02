@@ -163,6 +163,22 @@ in
           }
         )
       );
+      expectHy = pkgs.writeText "dsh-plugins-hy.json" (
+        builtins.toJSON (
+          base
+          // {
+            defaultRoute = dsh.routes.gufo;
+            present = [
+              "dsh-tui"
+              "preset-standard"
+            ];
+            absent = retiredRows ++ [
+              "mnemon"
+              "headless-runner"
+            ];
+          }
+        )
+      );
       semver = "${dsh.unwrapped}/lib/node_modules/@deepseek-ai/dsh/node_modules/semver";
     in
     pkgs.runCommand "dsh-plugins"
@@ -222,6 +238,8 @@ in
           python3 -I ${../tests/dsh-config/check_dump.py} "$TMPDIR/$name.yml" "$expect"
         }
         dump headless ${expectHeadless} headless --dump-config
+        dump hy ${expectHy} hy --dump-config
+        test "$(readlink "$DSH_HOME/profiles/hy/node_modules/@deepseek-harness-tui/dsh-tui")" = ${plugins.tui}
         dump native ${expectNative} native --dump-config
         dump native-flag ${expectNative} --profile native --dump-config
 

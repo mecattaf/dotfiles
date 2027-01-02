@@ -19,13 +19,18 @@ let
 
   gufoModels = {
     ${localModel.modelId} = {
-      name = "Qwen3.8 Flash-Next (Gufo)";
+      name = "Hy4.1 Flash (Gufo)";
       contextWindow = 102400;
       input = [
         "text"
         "image"
       ];
-      reasoningEfforts = false;
+      # Hy4.1 knows three: no thinking, high and max.
+      reasoningEfforts = {
+        off = "none";
+        high = "high";
+        max = "max";
+      };
     };
   };
   gufo = {
@@ -104,6 +109,31 @@ let
 
   acp = [ (set "acp" defaultRoute) ];
 
+  # `dsh hy`: a terminal chat with the local default model.
+  hy = [
+    (set "agent-default-model" (routes.gufo // { reasoningEffort = "high"; }))
+    (set "dsh-tui" {
+      inherit (routes.gufo) provider model;
+      effort = "high";
+      fullscreen = true;
+      # Shift+Tab. Upstream's third mode turns the sandbox and approvals off.
+      modes = [
+        {
+          id = "default";
+          plan = false;
+          sandbox = "workspace-write";
+          approval = "ask";
+        }
+        {
+          id = "plan";
+          plan = true;
+          sandbox = "read-only";
+          approval = "ask";
+        }
+      ];
+    })
+  ];
+
   # Only the explicit memory profile receives the write tools.
   mnemonProfile = [
     (set "agent-default-model" {
@@ -162,6 +192,7 @@ let
 in
 {
   policy = yaml.generate "dsh-policy.patch.yml" policy;
+  hy = yaml.generate "dsh-hy.patch.yml" hy;
   acp = yaml.generate "dsh-acp.patch.yml" acp;
   mnemon = yaml.generate "dsh-mnemon.patch.yml" mnemonProfile;
   smoke = yaml.generate "dsh-smoke.patch.yml" smoke;

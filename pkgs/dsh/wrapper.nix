@@ -28,15 +28,18 @@ let
     lib.concatStringsSep "\n  " (
       [
         "${name})"
-        "  overlays+=(--patch ${p.patch})"
+        "  overlays+=(${
+            lib.concatMapStringsSep " " (f: "--patch ${f}") ([ p.patch ] ++ p.extraPatches or [ ])
+          })"
       ]
       ++ lib.mapAttrsToList (k: v: "  export ${k}=${lib.escapeShellArg v}") p.env
       ++ [
         "  sync_profile ${name} ${manifest name p} ${
             lib.escapeShellArgs (lib.mapAttrsToList (pkg: drv: "${pkg}=${drv}") p.packages)
           }"
-        "  ;;"
       ]
+      ++ lib.optional (p ? setup) p.setup
+      ++ [ "  ;;" ]
     )
   ) (lib.attrNames nixProfiles);
 

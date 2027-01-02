@@ -52,7 +52,8 @@
     assert localModel.endpoint == "http://strix-coordinator:${toString strix.services.gufo.port}";
     assert nas.services.utilityModel.endpoint == localModel.endpoint;
     assert strix.services.utilityModel.endpoint == localModel.endpoint;
-    assert strix.services.gufo.llm.servedModelName == localModel.modelId;
+    # The default must be a model the Strix really serves.
+    assert builtins.elem localModel.modelId strix.services.gufo.roster;
     # Model bytes move only when a person asks: no unit or timer borrows them.
     assert
       !builtins.any (lib.hasPrefix "local-models") (
