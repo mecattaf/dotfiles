@@ -34,7 +34,7 @@ in
       serve = large // {
         gufoPackage = packages.gufo-hy4flash;
         provider = "hy4flash";
-        speculative = "dfly";
+        # The drafter alone: the server refuses `--speculative dfly`.
         dflyModel = "${
           materialized."hy4.1-flash-halotq-v4".directory
         }/drafter/Hy4.1-flash-DFly2.1.safetensors";
