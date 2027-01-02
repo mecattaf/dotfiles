@@ -230,6 +230,8 @@ in
           name="$1" expect="$2"
           shift 2
           "$dsh" "$@" > "$TMPDIR/$name.yml" 2> "$TMPDIR/$name.err"
+          # The chat's patch also names rows that only older dsh versions have.
+          sed -i '/^dsh: \[@deepseek-harness-tui\/dsh-tui\] patch: entry "[a-z-]*" not found$/d' "$TMPDIR/$name.err"
           if [ -s "$TMPDIR/$name.err" ]; then
             echo "dsh $*: stderr not empty:" >&2
             cat "$TMPDIR/$name.err" >&2
