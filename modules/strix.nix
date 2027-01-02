@@ -37,8 +37,7 @@
       # keep set (2026-11-25). Flash-Next is the one text model.
       alternates = { };
       # The one voice (Tom, 2026-09-14): the K-2SO midway-B matched prefix and
-      # its transcript. qwentts.cpp stays the live voice until Tom has listened
-      # to Gufo's BF16 Base with it.
+      # its transcript.
       tts.voices.k2so = {
         artifact = "qwen-k2so-midway-b";
         wav = "b-prefix.wav";

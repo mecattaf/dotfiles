@@ -5,48 +5,6 @@ let
 
   nullableString = types.nullOr types.str;
 
-  mkSingleFileArtifact =
-    {
-      kind ? "model",
-      maker,
-      task ? null,
-      baseCheckpoint ? null,
-      fineTune ? null,
-      hfUrl,
-      revision,
-      path,
-      bytes,
-      oid,
-      hash,
-      quantization ? null,
-      notes ? "",
-    }:
-    {
-      inherit
-        kind
-        maker
-        task
-        baseCheckpoint
-        fineTune
-        quantization
-        notes
-        ;
-      source = {
-        inherit hfUrl revision;
-        primary = path;
-        files = [
-          {
-            inherit
-              path
-              bytes
-              oid
-              hash
-              ;
-          }
-        ];
-      };
-    };
-
   checkpointType = types.submodule {
     options = {
       url = mkOption {
@@ -91,13 +49,14 @@ let
       kind = mkOption {
         type = types.enum [
           "model"
+          "lora"
           "mtp-head"
           "draft"
           "mmproj"
           "tokenizer"
           "template"
         ];
-        description = "What the artifact is: weights, a speculative head, a projector, or a sidecar.";
+        description = "What the artifact is: weights, an adapter, a speculative head, a projector, or a sidecar.";
       };
       maker = mkOption {
         type = types.str;
@@ -112,11 +71,12 @@ let
             "image"
             "video"
             "embedding"
+            "rerank"
             "decision"
           ]
         );
         default = null;
-        description = "What a model is for. Null for drafts, codecs and voices, which only support a model.";
+        description = "What a model is for. Null for adapters, drafts and voices, which only support a model.";
       };
       baseCheckpoint = mkOption {
         type = types.nullOr checkpointType;
@@ -223,30 +183,6 @@ let
             // (builtins.fromJSON (builtins.readFile ./nemotron-speech-models.json))
             // (builtins.fromJSON (builtins.readFile ./vibevoice-models.json))
             // {
-              "qwen3-tts-1.7b-base-q8-0" = mkSingleFileArtifact {
-                maker = "Qwen";
-                task = "speech";
-                hfUrl = "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF";
-                revision = "b7ee2e8c7459c3bea99da23e3d178125a7d1713c";
-                path = "qwen-talker-1.7b-base-Q8_0.gguf";
-                bytes = 2079448256;
-                oid = "4b9a33a236908dd9435a42f7a396e38038329d053b704342a6413c08544c4fda";
-                hash = "sha256-S5ozojaQjdlDWkL3o5bjgDgynQU7cENCpkE8CFRMT9o=";
-                quantization = "Q8_0";
-                notes = "Qwen speech cloning; ServeurpersoCom runtime and matching codec only.";
-              };
-              qwen3-tts-tokenizer-f32 = mkSingleFileArtifact {
-                kind = "tokenizer";
-                maker = "Qwen";
-                hfUrl = "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF";
-                revision = "b7ee2e8c7459c3bea99da23e3d178125a7d1713c";
-                path = "qwen-tokenizer-12hz-F32.gguf";
-                bytes = 647263104;
-                oid = "b16b95557c7c7340a121757bd6855b9609e1cf4ad3fad0778b89393293ae5f3d";
-                hash = "sha256-sWuVVXx8c0ChIXV71oVblgnhz0rT+tB3i4k5MpOuXz0=";
-                notes = "Matching full-precision codec for ServeurpersoCom Qwen TTS GGUFs.";
-              };
-
               # ── original VibeVoice-ASR-Streaming-7B checkpoint ────────────
               # Tom's 2026-09-16 selection is retained alongside the two native
               # call-transcription models authorized 2026-12-10.

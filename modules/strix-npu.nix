@@ -33,7 +33,7 @@
 # Not here: a user-space NPU runtime. The nix-amd-ai NPU plane (its XRT,
 # FastFlowLM) stays off (modules/strix.nix), nixpkgs packages no XRT, and
 # Gufo's own package brings XRT with the amdxdna plugin for a model started
-# with `--npu`; no route passes it yet.
+# with `--npu`, as two routes in hosts/strix-coordinator/gufo-models.nix are.
 let
   cfg = config.myStrixCompute.npu;
 in

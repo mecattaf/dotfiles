@@ -3,10 +3,6 @@
   pkgs,
   ...
 }:
-let
-  # The fleet's Gufo with one extension each.
-  extended = inputs.self.packages.${pkgs.stdenv.hostPlatform.system};
-in
 # Strix: permanent headless compute host, wired through BE550 to Freebox.
 # Private DNS and storage use NAS; public routing is independent of NAS.
 {
@@ -22,6 +18,13 @@ in
   ];
 
   networking.hostName = "strix-coordinator";
+  # Models are downloaded on the NAS and copied here, never downloaded here
+  # (Tom, 2027-01-01). Every tool, Gufo included, fails at once if it tries.
+  # The NAS library is readable at /mnt/library/weights.
+  networking.hosts."0.0.0.0" = [
+    "huggingface.co"
+    "hf.co"
+  ];
   myFleet.roles = [
     "compute"
   ];
@@ -50,46 +53,8 @@ in
     modality = "embedding";
     artifact = "qwen3-embedding-8b-q8-gguf";
     serve = {
-      gufoPackage = extended.gufo-qwen3-embedding-8b;
+      gufoPackage = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.gufo-qwen3-embedding-8b;
       provider = "qwen3-embedding-8b";
-    };
-  };
-  # Meta's INT4 weights with their draft, as the extension measured them on
-  # this Gufo (v0.44.0). 262144 is the extension's default context.
-  services.gufo.models."muse-glimmer-1.5-30b-int4" = {
-    artifact = "muse-glimmer-1.5-30b-int4";
-    dflashArtifact = "muse-glimmer-1.5-30b-int4-assistant";
-    imageInput = true;
-    serve = {
-      gufoPackage = extended.gufo-muse-glimmer;
-      provider = "muse-glimmer";
-      context = 262144;
-      sessions = 1;
-    };
-  };
-  # Transcription with speakers, at most 20 minutes a request. Contexts and
-  # request limit are the extension's measured ones, on Gufo v0.45.0; v0.44.0
-  # has the same speech interface. A long request to the 30B outlasts its audio.
-  services.gufo.models."dots-scribe-mini" = {
-    modality = "asr";
-    artifact = "dots.scribe-mini-bf16";
-    responseHeaderSeconds = 3600;
-    serve = {
-      gufoPackage = extended.gufo-vibevoice-asr;
-      provider = "dots-scribe-mini";
-      context = 40960;
-      maxRequestBytes = 268435456;
-    };
-  };
-  services.gufo.models."dots-scribe" = {
-    modality = "asr";
-    artifact = "dots.scribe-30b-bf16";
-    responseHeaderSeconds = 3600;
-    serve = {
-      gufoPackage = extended.gufo-vibevoice-asr;
-      provider = "dots-scribe";
-      context = 49152;
-      maxRequestBytes = 268435456;
     };
   };
   # Compute holds no operator credentials. Existing state is retired separately

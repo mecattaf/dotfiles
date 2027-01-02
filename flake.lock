@@ -518,6 +518,23 @@
         "type": "github"
       }
     },
+    "granite-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798752165,
+        "narHash": "sha256-UMHekNoZ70H5ZCLywngq93/045Yf3db/2uefbZ1phc4=",
+        "owner": "mecattaf",
+        "repo": "granite-gufo-extension",
+        "rev": "c8c1a71f2aa2b6326a3d5bf1da41dd743ec55f09",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mecattaf",
+        "repo": "granite-gufo-extension",
+        "rev": "c8c1a71f2aa2b6326a3d5bf1da41dd743ec55f09",
+        "type": "github"
+      }
+    },
     "gufo": {
       "inputs": {
         "audio-cpp": "audio-cpp",
@@ -558,6 +575,23 @@
       "original": {
         "owner": "nix-community",
         "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "hy4-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798661749,
+        "narHash": "sha256-Vke3LgVzUI2EvYunziWvBI2qv/D2QNS8jzz+jdgb+dI=",
+        "owner": "franzmoca",
+        "repo": "hy4-gufo-extension",
+        "rev": "cdbdd68cc29870fee1f1fa11189d70297becd4f1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "franzmoca",
+        "repo": "hy4-gufo-extension",
+        "rev": "cdbdd68cc29870fee1f1fa11189d70297becd4f1",
         "type": "github"
       }
     },
@@ -1153,6 +1187,23 @@
         "type": "github"
       }
     },
+    "privacy-filter-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798748441,
+        "narHash": "sha256-4CNxv3xlKuguUqunH10RTZUP2u2FvI4X3dEzsZERIKM=",
+        "owner": "mecattaf",
+        "repo": "privacy-filter-gufo-extension",
+        "rev": "ecfb0a6cd09d33c9d885266af68b34f46d40bcc2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mecattaf",
+        "repo": "privacy-filter-gufo-extension",
+        "rev": "ecfb0a6cd09d33c9d885266af68b34f46d40bcc2",
+        "type": "github"
+      }
+    },
     "qwen3-embedding-8b-gufo-extension": {
       "flake": false,
       "locked": {
@@ -1170,6 +1221,23 @@
         "type": "github"
       }
     },
+    "qwen3-guard-gufo-extension": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798748441,
+        "narHash": "sha256-kd9XwsxNIu+i79K7XD3/VZlztFQTt4HbQO+xCxhJ6ZI=",
+        "owner": "mecattaf",
+        "repo": "qwen3-guard-gufo-extension",
+        "rev": "658bc6d8780c7d90ff298bd82f92786ae6238607",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mecattaf",
+        "repo": "qwen3-guard-gufo-extension",
+        "rev": "658bc6d8780c7d90ff298bd82f92786ae6238607",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agency": "agency",
@@ -1178,8 +1246,10 @@
         "communications": "communications",
         "disko": "disko",
         "domicile": "domicile",
+        "granite-gufo-extension": "granite-gufo-extension",
         "gufo": "gufo",
         "home-manager": "home-manager",
+        "hy4-gufo-extension": "hy4-gufo-extension",
         "llm-agents": "llm-agents",
         "llm-agents-opencode": "llm-agents-opencode",
         "microvm": "microvm",
@@ -1192,7 +1262,9 @@
         "nixpkgs": "nixpkgs_11",
         "nixpkgs-fresh": "nixpkgs-fresh",
         "nixpkgs-kernel": "nixpkgs-kernel",
+        "privacy-filter-gufo-extension": "privacy-filter-gufo-extension",
         "qwen3-embedding-8b-gufo-extension": "qwen3-embedding-8b-gufo-extension",
+        "qwen3-guard-gufo-extension": "qwen3-guard-gufo-extension",
         "vibevoice-asr-gufo-extension": "vibevoice-asr-gufo-extension"
       }
     },

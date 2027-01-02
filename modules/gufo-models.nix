@@ -14,13 +14,13 @@ let
   modelStore = import ../lib/model-store.nix { inherit catalog lib; };
   artifactType = lib.types.enum (builtins.attrNames modelStore.materialized);
   dirOf = id: modelStore.materialized.${id}.directory;
-  # What Gufo opens: a GGUF by its file, a safetensors snapshot by its folder.
+  # Gufo takes a GGUF by its file, every other checkpoint by its directory.
   pathOf =
     id:
     let
-      inherit (modelStore.materialized.${id}) directory primary;
+      inherit (modelStore.materialized.${id}) primary;
     in
-    if lib.hasSuffix ".gguf" primary then primary else directory;
+    if lib.hasSuffix ".gguf" primary then primary else builtins.dirOf primary;
   bundleCheck = import ../lib/model-bundle-check.nix { inherit lib pkgs modelStore; };
   required =
     m:
@@ -65,6 +65,8 @@ let
             "image"
             "video"
             "embedding"
+            "rerank"
+            "decision"
           ];
           default = "llm";
         };
@@ -105,7 +107,7 @@ let
           type = lib.types.bool;
           default = m.mmproj != null;
           defaultText = lib.literalExpression "mmproj != null";
-          description = "Whether a text route advertises image input. Set it for a model whose folder holds its own vision encoder.";
+          description = "Whether the route advertises image input. Set it for a checkpoint with its own vision tower.";
         };
         mtp = lib.mkOption {
           type = lib.types.nullOr lib.types.str;

@@ -18,7 +18,6 @@ let
           useForCalls = on;
           microsoft.offline.enable = on;
         };
-        services.qwen-tts.enable = on;
       }
     ];
   };
@@ -34,7 +33,6 @@ let
             useForCalls = pkgs.lib.mkForce false;
             microsoft.offline.enable = pkgs.lib.mkForce false;
           };
-          services.qwen-tts.enable = pkgs.lib.mkForce false;
           services.local-models.artifacts = pkgs.lib.mkForce [ ];
         }
       ];
@@ -154,12 +152,10 @@ let
         port = "$GUFO_DEMAND_PORT";
       }
     );
-  commandOf = id: productionModels.${id}.command;
   gallery = builtins.attrValues self.lib.modelGallery.artifacts;
   ids = [
     "Qwen-Image-2.1"
     "dots-scribe"
-    "dots-scribe-mini"
     "muse-glimmer-1.5-30b-int4"
     "qwen3-asr-1.7b"
     "qwen3-embedding-8b"
@@ -209,7 +205,7 @@ assert builtins.all (id: !(builtins.elem id c.services.local-models.artifacts)) 
   "hy-memory-30b-a3b-q8-gguf"
 ];
 assert c.services.gufo.alternates == { };
-# Gufo and the production qwentts.cpp voice share one loan, not duplicate IDs.
+# The voice sample is loaned once, by Gufo's speech route.
 assert
   builtins.length (builtins.filter (id: id == "qwen-k2so-midway-b") c.services.local-models.artifacts)
   == 1;
@@ -227,28 +223,72 @@ assert embPackage.gufo.drvPath == c.services.gufo.package.drvPath;
 assert embPackage.extension == inputs.qwen3-embedding-8b-gufo-extension;
 assert (providerOf embPackage "qwen3-embedding-8b").capability == "embeddings";
 assert !(builtins.elem embPackage c.environment.systemPackages);
-# A GGUF is passed by its file, a safetensors snapshot by its folder.
+# Each extension row runs the pinned extension that offers its provider.
+assert builtins.all
+  (
+    { id, input }:
+    let
+      inherit (productionModels.${id}) serve;
+    in
+    serve.gufoPackage.extension == inputs.${input}
+    && (providerOf serve.gufoPackage serve.provider) != { }
+  )
+  [
+    {
+      id = "hy4.1-flash";
+      input = "hy4-gufo-extension";
+    }
+    {
+      id = "privacy-filter";
+      input = "privacy-filter-gufo-extension";
+    }
+    {
+      id = "qwen3guard-stream-0.6b";
+      input = "qwen3-guard-gufo-extension";
+    }
+    {
+      id = "muse-glimmer-1.5-30b-int4";
+      input = "muse-glimmer-gufo-extension";
+    }
+    {
+      id = "dots-scribe";
+      input = "vibevoice-asr-gufo-extension";
+    }
+    {
+      id = "granite-docling-v2-2b";
+      input = "granite-gufo-extension";
+    }
+    {
+      id = "granite-vision-5.0-4b";
+      input = "granite-gufo-extension";
+    }
+  ];
+# Image input comes from a projector or from the checkpoint itself.
+assert builtins.all (id: builtins.elem "image" models.${id}.capabilities."in") [
+  "hy4.1-flash"
+  "nemochonk-nano-95b"
+  "granite-vision-5.0-4b"
+  "muse-glimmer-1.5-30b-int4"
+];
+assert builtins.all (id: !(models.${id} ? capabilities)) [
+  "embeddinggemma-2"
+  "privacy-filter"
+  "qwen3-reranker-0.6b"
+  "qwen3guard-stream-0.6b"
+];
+# A GGUF is passed by its file, every other checkpoint and draft by its folder.
 assert pkgs.lib.hasInfix
   " --model /var/lib/local-models/qwen3-embedding-8b-q8-gguf/Qwen3-Embedding-8B-Q8_0.gguf "
-  (commandOf "qwen3-embedding-8b");
-assert pkgs.lib.hasInfix " --model /var/lib/local-models/muse-glimmer-1.5-30b-int4 " (
-  commandOf "muse-glimmer-1.5-30b-int4"
-);
+  productionModels."qwen3-embedding-8b".command;
+assert pkgs.lib.hasInfix " --model /var/lib/local-models/muse-glimmer-1.5-30b-int4 "
+  productionModels."muse-glimmer-1.5-30b-int4".command;
 assert pkgs.lib.hasInfix
   " --speculative dflash2 --dflash-model /var/lib/local-models/muse-glimmer-1.5-30b-int4-assistant"
-  (commandOf "muse-glimmer-1.5-30b-int4");
+  productionModels."muse-glimmer-1.5-30b-int4".command;
 assert builtins.elem "muse-glimmer-1.5-30b-int4-assistant" c.services.local-models.artifacts;
-assert
-  models."muse-glimmer-1.5-30b-int4".capabilities."in" == [
-    "text"
-    "image"
-  ];
-assert pkgs.lib.hasInfix
-  " asr --model /var/lib/local-models/dots.scribe-mini-bf16 --served-model-name dots-scribe-mini --context 40960"
-  (commandOf "dots-scribe-mini");
 assert pkgs.lib.hasInfix
   " asr --model /var/lib/local-models/dots.scribe-30b-bf16 --served-model-name dots-scribe --context 49152"
-  (commandOf "dots-scribe");
+  productionModels."dots-scribe".command;
 # The gallery names every route there is, selected or not, and a task for
 # every model.
 assert

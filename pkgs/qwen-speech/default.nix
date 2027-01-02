@@ -5,7 +5,6 @@
   makeWrapper,
   openssh,
   pipewire,
-  systemd,
 }:
 stdenvNoCC.mkDerivation {
   pname = "qwen-speech";
@@ -17,17 +16,17 @@ stdenvNoCC.mkDerivation {
     install -Dm644 speech.py "$out/lib/qwen-speech.py"
     makeWrapper ${python3}/bin/python3 "$out/bin/qwen-speech" \
       --add-flags "$out/lib/qwen-speech.py" \
+      --set-default LOCAL_MODEL_ENDPOINT ${(import ../../lib/local-model.nix).endpoint} \
       --prefix PATH : ${
         lib.makeBinPath [
           openssh
           pipewire
-          systemd
         ]
       }
     makeWrapper "$out/bin/qwen-speech" "$out/bin/speak" --add-flags speak
   '';
   meta = {
-    description = "Coordinator Qwen speech lifecycle and Zenbook playback";
+    description = "Read text aloud through Gufo's speech route";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
   };
