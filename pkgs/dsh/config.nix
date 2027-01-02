@@ -56,6 +56,7 @@ let
     (off "deepseek-llm-api-extensions") # the carrier for both
     (off "llm-deepseek") # attaches both to ANY base URL, plus a user-id header
     (off "llm-deepseek-account")
+    (off "deepseek-auth") # hands the key or the sign-in to DeepSeek's own routes
     (off "deepseek-account") # PKCE sign-in to the DeepSeek platform
     (off "web-search-deepseek")
     (off "web-deepseek-api")
@@ -98,10 +99,6 @@ let
         };
       };
       defaultPreset = "workspace-write";
-    })
-    (set "workflow-ptc" {
-      provider = "spawn";
-      maxConcurrentAgents = 3;
     })
   ];
 

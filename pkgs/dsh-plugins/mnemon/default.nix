@@ -8,7 +8,9 @@
 # The published JS is already transpiled. Every registry tarball is fixed by
 # package-lock's integrity hash, including the independent Source/Strategy
 # packages. No npm/pnpm, install scripts or network access during activation.
-# This lock names the release; dsh refuses a plugin that does not know it.
+# Upstream names each dsh prerelease it accepts. dsh skips the plugin with a
+# warning when its own is not named, and the build does not fail for it: that
+# would hold back Claude Code and Codex with dsh. checks.dsh-mnemon tells.
 let
   lock = builtins.fromJSON (builtins.readFile ./package-lock.json);
   packages = builtins.removeAttrs lock.packages [ "" ];
@@ -63,11 +65,7 @@ stdenvNoCC.mkDerivation {
       const { createRequire } = await import("node:module");
       const require = createRequire(process.argv[1] + "/package.json");
       const m = require("./package.json");
-      const semver = require("semver");
       if (m.version !== "1.0.13") throw new Error("unexpected Mnemon version");
-      const dsh = require("@deepseek-ai/dsh-app-boot/package.json");
-      if (!semver.satisfies(dsh.version, m.engines.dsh, { includePrerelease: true }))
-        throw new Error("Mnemon does not support this DSH");
       await import(process.argv[1] + "/lib/index.js");
       await import(process.argv[1] + "/node_modules/dsh-mnemon-source-documents/lib/index.js");
       await import(process.argv[1] + "/node_modules/dsh-mnemon-provider-mnemon-native/lib/index.js");

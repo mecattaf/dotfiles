@@ -116,8 +116,6 @@ def main(dump_path, expect_path):
     approval = (by_id.get("approval") or {}).get("config") or {}
     check(approval.get("policy") == "ask", f"approval policy is {approval.get('policy')!r}")
 
-    workflow = (by_id.get("workflow-ptc") or {}).get("config") or {}
-    check(workflow.get("maxConcurrentAgents") == 3, "workflow-ptc maxConcurrentAgents is not 3")
     web = (by_id.get("tool-web") or {}).get("config") or {}
     check(web.get("search") is False and web.get("fetch") is True, f"tool-web is {web!r}")
 

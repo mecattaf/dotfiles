@@ -180,7 +180,7 @@ in
         node -e '
           const [pkg, semver, dsh] = process.argv.slice(1)
           const m = require(pkg)
-          if (m.version !== "0.4.2" || m.dependencies.jevcore !== "0.4.2") throw new Error("not 0.4.2")
+          if (m.version !== "0.4.5") throw new Error("not 0.4.5")
           if (!require(semver).satisfies(dsh, m.engines.dsh, { includePrerelease: true }))
             throw new Error("engines.dsh " + m.engines.dsh + " refuses " + dsh)
         ' "$j/package.json" ${semver} ${dsh.unwrapped.version}
