@@ -30,9 +30,7 @@
 #     render, mode 0666; llama-swap's dynamic user, which starts Gufo, is in
 #     render and video with LimitMEMLOCK=infinity (modules/gufo.nix).
 #
-# Not here: a user-space NPU runtime. The nix-amd-ai NPU plane (its XRT,
-# FastFlowLM) stays off (modules/strix.nix), nixpkgs packages no XRT, and
-# Gufo's own package brings XRT with the amdxdna plugin for a model started
+# Not here: a user-space NPU runtime. nixpkgs packages no XRT, and Gufo's own package brings XRT with the amdxdna plugin for a model started
 # with `--npu`, as two routes in hosts/strix-coordinator/gufo-models.nix are.
 let
   cfg = config.myStrixCompute.npu;

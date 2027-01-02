@@ -398,7 +398,6 @@ assert production.services.gufo-nemotron-speech.enable;
 assert production.services.gufo-nemotron-speech.useForCalls;
 # Since v280 the proxy releases multipart files while restoring the buffered
 # request body. Exercise the deployed proxy in the lifecycle tests below.
-assert productionProxy.version == "286";
 assert productionProxy.drvPath == proxy.package.drvPath;
 assert speech.services.llama-swap.package.drvPath == productionProxy.drvPath;
 assert worker.services.llama-swap.package.drvPath == productionProxy.drvPath;

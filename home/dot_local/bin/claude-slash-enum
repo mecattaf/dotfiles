@@ -4,25 +4,13 @@ blink.cmp source (claude_slash.lua) used by nvim.
 
 Enumeration ladder (cheapest/most-complete first, per dotfiles issue research):
 
-  1. ACP (zero cost, zero billed turn, full descriptions). Spawns
-     claude-agent-acp and speaks newline-delimited JSON-RPC 2.0 over stdio:
-     initialize -> session/new, then waits for the unsolicited
-     session/update notification carrying availableCommands. session/prompt
-     is NEVER sent, so no transcript is persisted and nothing is billed.
-     REQUIRES CLAUDE_CODE_EXECUTABLE pointed at a real, working `claude`
-     binary — on NixOS the vendored native binary bundled with
-     claude-agent-acp cannot exec (stub-ld rejects it) and the whole process
-     dies with EPIPE on session/new without this override.
-
-  2. stream-json fallback (ONE real billed turn — OPT-IN, default OFF): only
-     runs when CLAUDE_SLASH_BILLED_FALLBACK=1 is set, since the user's standing
+  1. stream-json (ONE real billed turn, OPT-IN, default OFF): only runs when
+     CLAUDE_SLASH_BILLED_FALLBACK=1 is set, since the user's standing
      preference is to never spend a billed turn on enumeration. When enabled:
      `claude -p x --output-format stream-json --max-turns 1`, parsed for
-     `.slash_commands[]` / `.skills[]`. Names only, no descriptions. With it
-     off (the default), an ACP failure falls straight through to rung 3.
+     `.slash_commands[]` / `.skills[]`. Names only, no descriptions.
 
-  3. Filesystem scan (free, offline, always run in addition to 1/2 to enrich
-     + catch project-local commands): SKILL.md frontmatter under
+  2. Filesystem scan (free, offline, always run): SKILL.md frontmatter under
      $CLAUDE_CONFIG_DIR/skills, plus *.md under $CLAUDE_CONFIG_DIR/commands
      and ./.claude/commands (cwd). Dotfiles ships no skills (2026-12-08).
 
@@ -45,7 +33,6 @@ import argparse
 import json
 import os
 import re
-import select
 import shutil
 import subprocess
 import sys
@@ -56,7 +43,6 @@ CACHE_DIR = Path.home() / ".cache" / "claude-slash"
 CACHE_PATH = CACHE_DIR / "palette.json"
 DEFAULT_TTL = 24 * 60 * 60  # 24h
 
-ACP_TIMEOUT = 8       # seconds to wait for available_commands_update
 STREAMJSON_TIMEOUT = 25  # a real model turn — slower, budget generously
 
 
@@ -66,110 +52,14 @@ def log(quiet, *a):
 
 
 # --------------------------------------------------------------------------
-# Rung 1: ACP (no billed turn)
-# --------------------------------------------------------------------------
-
-def acp_enumerate(quiet):
-    acp_bin = shutil.which("claude-agent-acp")
-    claude_bin = os.environ.get("CLAUDE_CODE_EXECUTABLE") or shutil.which("claude")
-    if not acp_bin or not claude_bin:
-        log(quiet, "claude-slash-enum: acp skipped (claude-agent-acp/claude not on PATH)")
-        return None
-
-    env = dict(os.environ)
-    # Mandatory on NixOS: the vendored native binary claude-agent-acp spawns
-    # internally cannot exec via stub-ld; this makes it shell out to the real,
-    # working `claude` instead. Harmless elsewhere.
-    env["CLAUDE_CODE_EXECUTABLE"] = claude_bin
-
-    try:
-        proc = subprocess.Popen(
-            [acp_bin],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            env=env, text=True, bufsize=1,
-        )
-    except OSError as e:
-        log(quiet, f"claude-slash-enum: acp spawn failed: {e}")
-        return None
-
-    def send(obj):
-        proc.stdin.write(json.dumps(obj) + "\n")
-        proc.stdin.flush()
-
-    commands = None
-    try:
-        send({
-            "jsonrpc": "2.0", "id": 1, "method": "initialize",
-            "params": {
-                "protocolVersion": 1,
-                "clientInfo": {"name": "claude-slash-enum", "version": "1.0"},
-                "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False},
-            },
-        })
-        send({
-            "jsonrpc": "2.0", "id": 2, "method": "session/new",
-            "params": {"cwd": os.getcwd(), "mcpServers": {}},
-        })
-        # session/prompt is intentionally never sent — available_commands_update
-        # arrives unsolicited from session bootstrap alone.
-
-        deadline = time.time() + ACP_TIMEOUT
-        while time.time() < deadline:
-            remaining = max(0.0, deadline - time.time())
-            r, _, _ = select.select([proc.stdout], [], [], min(0.5, remaining))
-            if proc.stdout in r:
-                line = proc.stdout.readline()
-                if not line:
-                    break
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    msg = json.loads(line)
-                except ValueError:
-                    continue
-                if msg.get("method") == "session/update":
-                    upd = msg.get("params", {}).get("update", {})
-                    if upd.get("sessionUpdate") == "available_commands_update":
-                        commands = upd.get("availableCommands") or []
-                        break
-            if proc.poll() is not None:
-                break
-    except Exception as e:
-        log(quiet, f"claude-slash-enum: acp handshake error: {e}")
-    finally:
-        try:
-            proc.terminate()
-            proc.wait(timeout=2)
-        except Exception:
-            try:
-                proc.kill()
-            except Exception:
-                pass
-
-    if not commands:
-        log(quiet, "claude-slash-enum: acp yielded no available_commands_update")
-        return None
-
-    out = []
-    for c in commands:
-        name = c.get("name")
-        if not name:
-            continue
-        out.append({"name": name, "kind": "builtin", "description": c.get("description") or ""})
-    log(quiet, f"claude-slash-enum: acp -> {len(out)} commands")
-    return out
-
-
-# --------------------------------------------------------------------------
-# Rung 2: stream-json fallback (bills one real turn — used sparingly)
+# Rung 1: stream-json (bills one real turn — used sparingly)
 # --------------------------------------------------------------------------
 
 def streamjson_enumerate(quiet):
     # Opt-IN only: this rung bills one real model turn (it persists a transcript
     # with token usage), which the user explicitly wants to avoid. Default OFF —
-    # on ACP failure we fall straight through to the free filesystem scan
-    # (rung 3, no built-ins). Set CLAUDE_SLASH_BILLED_FALLBACK=1 to allow it.
+    # we go straight to the free filesystem scan
+    # (rung 2, no built-ins). Set CLAUDE_SLASH_BILLED_FALLBACK=1 to allow it.
     if not os.environ.get("CLAUDE_SLASH_BILLED_FALLBACK"):
         log(quiet, "claude-slash-enum: stream-json fallback skipped (would bill a turn; set CLAUDE_SLASH_BILLED_FALLBACK=1 to enable)")
         return None
@@ -213,7 +103,7 @@ def streamjson_enumerate(quiet):
 
 
 # --------------------------------------------------------------------------
-# Rung 3: filesystem scan (free, offline)
+# Rung 2: filesystem scan (free, offline)
 # --------------------------------------------------------------------------
 
 _FRONTMATTER_KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$")
@@ -369,9 +259,7 @@ def main():
         log(args.quiet, f"claude-slash-enum: cache fresh ({CACHE_PATH}), nothing to do")
         return 0
 
-    commands = acp_enumerate(args.quiet)
-    if commands is None:
-        commands = streamjson_enumerate(args.quiet)
+    commands = streamjson_enumerate(args.quiet)
     if commands is None:
         commands = []
 

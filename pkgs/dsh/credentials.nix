@@ -4,7 +4,6 @@ let
 in
 {
   GEMINI_API_KEY = slots "gemini-api-key" 3;
-  OPENCODE_ZEN_FREE_API_KEY = slots "opencode-zen-key" 4;
   GROQ_API_KEY = slots "groq-api-key" 3;
   MISTRAL_API_KEY = slots "mistral-api-key" 3;
   COHERE_API_KEY = slots "cohere-api-key" 5;

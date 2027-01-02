@@ -9,14 +9,10 @@
   imports = [
     # Framework Desktop / Ryzen AI Max 300 series (gfx1151). Pulls amd cpu+gpu+ssd tuning.
     inputs.nixos-hardware.nixosModules.framework-desktop-amd-ai-max-300-series
-    # Hardware definitions only; its NPU plane (a second XRT, FastFlowLM)
-    # remains disabled below.
-    inputs.nix-amd-ai.nixosModules.default
     # The XDNA2 NPU through the in-tree driver, opted into by
     # strix-coordinator only (Tom, 2026-12-12).
     ./strix-npu.nix
-    # Accelerated inference/tooling packages from nix-strix-halo plus the one
-    # noamsto-only GPU backend.
+    # amdtop and the GPU firmware from nix-strix-halo.
     ./strix-ai.nix
     # Typed model catalog, guarded store materialization, and host projections.
     ./local-models.nix
@@ -49,53 +45,8 @@
     # blacklisted, as decommissioned on 2026-08-29: with the IOMMU off its
     # probe fails anyway (no IOMMU group).
     boot.blacklistedKernelModules = lib.optionals (!config.myStrixCompute.npu.enable) [ "amdxdna" ];
-    hardware.amd-npu = {
-      enable = false;
-      enableNPU = false;
-      enableFastFlowLM = false;
-      enableLemonade = false;
-      enableROCm = false;
-      lemonade.user = "tom";
-    };
-
-    # Retired 2026-08-29 with the NPU decommission. The roster below is kept as
-    # commented Nix rather than deleted — it is the exact shape a revival would
-    # restore. Its catalog rows are now status = "retired" with archive receipts
-    # in lib/local-models.nix; the runtime-owned weights under ~/.config/flm/models
-    # were freed by explicit `flm remove` (they are not store paths, so nothing
-    # about them is GC-reachable), after being rsynced to the NAS.
-    #
-    # The NAS archive of those weights (/mnt/nas/models/weights/flm/) was
-    # deleted 2026-09-16 with every Gemma and Qwen3.6 row (Tom's ruling), so a
-    # revival would re-pull rather than restore. Recovery = restore
-    # modules/npu-llm.nix from git history and
-    # re-import it above (deleted 2026-08-31 with the appliance tier, #270 —
-    # its `services.npu-llm.enable = false` line went with it, since setting an
-    # undeclared option fails eval) + uncomment the roster below + flip the
-    # enables in hardware.amd-npu above + restore the catalog rows to canonical
-    # (their backend value "npu" is retired-only in lib/local-model-backends.nix
-    # and must be re-promoted) + `flm pull`. AGENTS.md rules FastFlowLM must never come back as part of the
-    # CURRENT design (the coordinator's NPU, ./strix-npu.nix, is the in-tree
-    # driver only); this block is the record of what a reversal would restore,
-    # not an invitation.
-    # services.npu-llm = {
-    #   enable = true;
-    #   models =
-    #     lib.optionals (config.networking.hostName == "strix") [
-    #       "gemma4-it:e4b"
-    #       # gpt-oss:20b ruled out 2026-08-20 (old and outdated; dotfiles#229).
-    #       # The catalog row is status = "retired"; the ~14G runtime-owned snapshot
-    #       # under ~/.config/flm/models is freed by an explicit `flm remove`, not GC.
-    #     ]
-    #     ++ [
-    #       # The drain's next OCR engine (24.3G, runtime-owned), carried on BOTH
-    #       # boxes since its catalog row names both. Download stays the explicit
-    #       # operator action `flm pull qwen3.6-moe:35b-a3b` — this module never
-    #       # pulls — and it must be validated on OCR before any qwen3-vl / GPU-35B
-    #       # removal that depends on it.
-    #       "qwen3.6-moe:35b-a3b"
-    #     ];
-    # };
+    # uv and npm fetch prebuilt binaries.
+    programs.nix-ld.enable = true;
 
     # The gfx1151 ROCm graph contains several split Composable Kernel derivations,
     # each of which honors NIX_BUILD_CORES internally. Leaving both knobs at the

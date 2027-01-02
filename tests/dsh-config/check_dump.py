@@ -6,7 +6,7 @@ The dump is dsh's composed profile tree: a YAML list of rows, some carrying
 `!!js` expressions (kept as opaque strings here; nothing is evaluated). The
 expectations come from pkgs/dsh's passthru (`defaultRoute`, `cloudProviders`,
 `localProviders`, ...), so the check follows the policy instead of restating
-it. checks.dsh-plugins and checks.dsh-zen add `rows`, `present` and `absent`
+it. checks.dsh-plugins adds `rows`, `present` and `absent`
 for the plugin profiles; a `DSH_ROUTE` dump passes the route as `defaultRoute`.
 """
 
@@ -116,8 +116,6 @@ def main(dump_path, expect_path):
     approval = (by_id.get("approval") or {}).get("config") or {}
     check(approval.get("policy") == "ask", f"approval policy is {approval.get('policy')!r}")
 
-    workflow = (by_id.get("workflow-ptc") or {}).get("config") or {}
-    check(workflow.get("maxConcurrentAgents") == 3, "workflow-ptc maxConcurrentAgents is not 3")
     web = (by_id.get("tool-web") or {}).get("config") or {}
     check(web.get("search") is False and web.get("fetch") is True, f"tool-web is {web!r}")
 

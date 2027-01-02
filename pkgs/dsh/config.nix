@@ -15,7 +15,7 @@ let
   };
   set = id: config: { inherit id config; };
   keyedProviders = import ./cloud-providers.nix;
-  inherit (import ./routes.nix { inherit localModel; }) defaultRoute routes zenProvider;
+  inherit (import ./routes.nix { inherit localModel; }) defaultRoute routes;
 
   gufoModels = {
     ${localModel.modelId} = {
@@ -56,6 +56,7 @@ let
     (off "deepseek-llm-api-extensions") # the carrier for both
     (off "llm-deepseek") # attaches both to ANY base URL, plus a user-id header
     (off "llm-deepseek-account")
+    (off "deepseek-auth") # hands the key or the sign-in to DeepSeek's own routes
     (off "deepseek-account") # PKCE sign-in to the DeepSeek platform
     (off "web-search-deepseek")
     (off "web-deepseek-api")
@@ -98,10 +99,6 @@ let
         };
       };
       defaultPreset = "workspace-write";
-    })
-    (set "workflow-ptc" {
-      provider = "spawn";
-      maxConcurrentAgents = 3;
     })
   ];
 
@@ -153,24 +150,6 @@ let
     (off "mnemon-source-skills")
   ];
 
-  zenProfile = [
-    {
-      id = "credentials";
-      disabled = false;
-    }
-  ]
-  ++ lib.optionals (builtins.elem "opencode-zen-free" (profilePlugins.zen or [ ])) [
-    (set zenProvider {
-      retryPolicy = {
-        mode = "normal";
-        maxRetries = 3;
-      };
-      maxRequestImageBytes = 2097152;
-      requestImageMaxBytes = 1048576;
-    })
-    (set "agent-default-model" (routes.zen-deepseek // { reasoningEffort = "high"; }))
-  ];
-
   smoke = [
     (set "llm-pi-ai" {
       providers = providers {
@@ -185,7 +164,6 @@ in
   policy = yaml.generate "dsh-policy.patch.yml" policy;
   acp = yaml.generate "dsh-acp.patch.yml" acp;
   mnemon = yaml.generate "dsh-mnemon.patch.yml" mnemonProfile;
-  zen = yaml.generate "dsh-zen.patch.yml" zenProfile;
   smoke = yaml.generate "dsh-smoke.patch.yml" smoke;
   routeOverlays = lib.mapAttrs (
     name: route:
@@ -205,12 +183,9 @@ in
     mode = "normal";
     maxRetries = 3;
   };
-  inherit defaultRoute routes zenProvider;
+  inherit defaultRoute routes;
   mnemonRows = builtins.listToAttrs (
     map (row: lib.nameValuePair row.id row.config) (lib.filter (row: row ? config) mnemonProfile)
-  );
-  zenRows = builtins.listToAttrs (
-    map (row: lib.nameValuePair row.id row.config) (lib.filter (row: row ? config) zenProfile)
   );
   policyIds = map (row: row.id) policy;
   disabledIds = map (row: row.id) (lib.filter (row: row.disabled or false) policy);

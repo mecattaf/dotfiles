@@ -240,8 +240,8 @@ in
   route="''${DSH_ROUTE-}"
   if [ -n "$route" ]; then
     case "$profile" in
-      headless | sdk | acp | zen | native) ;;
-      *) refuse "DSH_ROUTE applies only to the headless, sdk, acp, zen and native profiles" ;;
+      headless | sdk | acp | native) ;;
+      *) refuse "DSH_ROUTE applies only to the headless, sdk, acp and native profiles" ;;
     esac
     case "$route" in
       ${routeCase}
@@ -264,8 +264,8 @@ in
   # Not for config dumps, which make no request. Never traced.
   { set +o xtrace; } 2>/dev/null
   # pick_key VAR SLOT FILE...: sets `picked` to the SLOT-th file's contents,
-  # or leaves it empty (then VAR stays unset: a keyed route fails
-  # MISSING_CREDENTIAL, Zen goes anonymous). Prints no value.
+  # or leaves it empty (then VAR stays unset and a keyed route fails
+  # MISSING_CREDENTIAL). Prints no value.
   pick_key() {
     local var="$1" n="$2" file
     shift 2

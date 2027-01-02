@@ -38,8 +38,7 @@ let
       ijson
     ]
     ++ lib.optionals isBrain [
-      # CLI-Anything's generated harnesses and validation workflow assume these
-      # are importable from the ordinary `python3`, not only inside cli-hub.
+      # For agents that run tests with the ordinary `python3`.
       click
       pytest
     ]
@@ -48,7 +47,6 @@ let
 in
 {
   imports = [
-    ./browser-trust.nix
     ./agent-tools.nix
     ./antigravity-accounts.nix
     ./agency-kitty.nix
@@ -170,7 +168,9 @@ in
   # ---------------------------------------------------------------------------
   programs.git = {
     enable = true;
+    package = pkgs.rolling.git;
     lfs.enable = true; # restores the [filter "lfs"] block + puts git-lfs on PATH
+    lfs.package = pkgs.rolling.git-lfs;
 
     settings = {
       user.name = "mecattaf";
@@ -242,29 +242,18 @@ in
   # user packages.
   # ---------------------------------------------------------------------------
   home.packages =
-    with pkgs;
+    with pkgs.rolling;
     [
       eza
       zoxide
       fzf
-      bat
       ripgrep
-      fd
       jq
       yq-go
-      glow
       pythonForScripts
       yt-dlp
       aria2
-      # Strix's AI overlay supplies llama-cpp 10063, whose CMake metadata
-      # cannot satisfy whisper-cpp 1.9.5. Keep the full FFmpeg feature set
-      # and its matching Whisper dependency together from the same base.
-      (
-        if osConfig.myFleet.has "compute" then
-          inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ffmpeg-full
-        else
-          ffmpeg-full
-      )
+      ffmpeg-full
       bubblewrap
       uv
     ]

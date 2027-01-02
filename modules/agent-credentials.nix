@@ -19,6 +19,11 @@ let
       "navidrome-credentials"
       "openrouter-token" # seats balance probe
       "grok-api-key-1" # retained without a dsh route
+      # OpenCode Zen: no dsh route, still read by seats.
+      "opencode-zen-key-1"
+      "opencode-zen-key-2"
+      "opencode-zen-key-3"
+      "opencode-zen-key-4"
     ];
 in
 {

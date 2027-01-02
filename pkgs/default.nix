@@ -7,7 +7,6 @@
 }:
 let
   clientPkgs = self.nixosConfigurations.client.pkgs;
-  amdAi = inputs.nix-amd-ai.packages.${system};
   strixAi = inputs.nix-strix-halo.packages.${system};
   gufo = inputs.gufo.packages.${system}.release;
   gufoPkgs = inputs.gufo.inputs.nixpkgs.legacyPackages.${system};
@@ -97,11 +96,8 @@ in
     inherit (self.packages.${system}) pods;
   };
 
-  stable-diffusion-cpp-rocm = amdAi.stable-diffusion-cpp-rocm;
   inherit (strixAi)
     ec-su-axb35-monitor
-    llama-cpp-rocm
-    llama-cpp-vulkan
     strix-halo-mes-firmware
     ;
 

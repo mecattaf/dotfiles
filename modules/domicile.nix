@@ -321,7 +321,7 @@ in
       trial
     ];
 
-    services.dbus.packages = [ pkgs.nautilus ];
+    services.dbus.packages = [ pkgs.rolling.nautilus ];
 
     programs.domicile = {
       enable = true;

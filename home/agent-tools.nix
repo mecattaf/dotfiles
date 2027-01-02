@@ -15,11 +15,8 @@ let
   # claude-code comes FROM this set, so it has no standalone home.packages entry.
   keepFromLlmAgents = [
     "claude-code"
-    "claude-agent-acp"
     "codex"
-    "spec-kit" # bin: `specify` — GitHub Spec-Kit, spec-driven development bootstrapper
-    "cc-switch-cli" # bin: `cc-switch` — switches Claude Code/Codex provider configs (the Gemini CLI it also covers upstream is retired here)
-    "opencode" # bin: `opencode` — headless client for OpenCode Zen's free models behind the `zen` wrapper (dot_local/bin); NOT a harness
+    "opencode" # the free models of OpenCode Zen (docs/free-lanes.md)
   ];
   llmAgentsSelected = pkgs.buildEnv {
     name = "llm-agents-selected";
@@ -56,9 +53,8 @@ lib.mkIf (osConfig.myFleet.has "brain" || osConfig.myFleet.has "seat") {
       --home "$HOME" --template ${./dot_claude/settings.json}
   '';
 
-  # OpenCode CLI config for the Zen free lane (docs/free-lanes.md, last
-  # section): default and small model, sharing off, only the `opencode`
-  # provider, and a permission block that denies edit/bash/web so an unattended
+  # OpenCode config for Zen's free models (docs/free-lanes.md): default and
+  # small model, sharing off, only the `opencode` provider, and a permission block that denies edit/bash/web so an unattended
   # `opencode run` can only read inside its cwd. ONE file, not a whole-dir
   # link: ~/.config/opencode is a real directory Tom made in July 2026
   # (package.json, package-lock.json, .gitignore, opencode.jsonc) and it stays

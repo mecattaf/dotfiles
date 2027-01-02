@@ -17,8 +17,5 @@ in
     # Speech queue playback (speech-wake and Parakeet were
     # removed on 2026-09-30).
     pkgs.speech-session
-    # Claude Desktop Electron, restored on the Zenbook (Tom, 2026-11-25).
-    # Use the same upstream catalog as the fleet's agent tools.
-    pkgs.llm-agents.claude-desktop
   ];
 }

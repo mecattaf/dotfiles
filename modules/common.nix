@@ -9,7 +9,6 @@
     ./fleet-hosts.nix
     ./fleet-role.nix
     ./fleet-transport.nix
-    ./browser-trust.nix
     ./headless.nix
     ./display.nix
     ./mesh.nix
@@ -155,7 +154,7 @@
   };
 
   environment.systemPackages = with pkgs; [
-    git
+    rolling.git
     neovim
     age
     sox

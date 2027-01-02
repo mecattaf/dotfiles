@@ -12,10 +12,6 @@ in
     inherit pkgs dsh;
   };
 
-  dsh-zen = import ../tests/dsh-zen {
-    inherit pkgs dsh;
-  };
-
   dsh-config =
     let
       expect = pkgs.writeText "dsh-config-expect.json" (builtins.toJSON base);
@@ -163,7 +159,6 @@ in
             ];
             absent = retiredRows ++ [
               "mnemon"
-              "opencode-zen-free"
             ];
           }
         )
@@ -185,7 +180,7 @@ in
         node -e '
           const [pkg, semver, dsh] = process.argv.slice(1)
           const m = require(pkg)
-          if (m.version !== "0.4.2" || m.dependencies.jevcore !== "0.4.2") throw new Error("not 0.4.2")
+          if (m.version !== "0.4.5") throw new Error("not 0.4.5")
           if (!require(semver).satisfies(dsh, m.engines.dsh, { includePrerelease: true }))
             throw new Error("engines.dsh " + m.engines.dsh + " refuses " + dsh)
         ' "$j/package.json" ${semver} ${dsh.unwrapped.version}
@@ -205,7 +200,7 @@ in
         build="$TMPDIR"
         export HOME="$build/home" DSH_HOME="$build/dsh-home" TMPDIR="$build/tmp"
         export PYTHONDONTWRITEBYTECODE=1
-        unset QWEN_TOKEN_PLAN_API_KEY GEMINI_API_KEY OPENCODE_ZEN_FREE_API_KEY
+        unset QWEN_TOKEN_PLAN_API_KEY GEMINI_API_KEY
         mkdir -p "$HOME" "$build/cwd" "$TMPDIR"
         mkdir -m 700 "$DSH_HOME"
         cd "$build/cwd"

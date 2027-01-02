@@ -4,17 +4,13 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # Names only: lib/rolling.nix lists what the nightly update moves, and the
+    # versions live in its lock on the NAS.
     nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
     # The PC kernel of every host. A new series also changes linuxPackages_7_4
     # wherever it is named, and the prefix in checks/connectivity.nix.
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/7beafaa6ea47239de3344326053a8e4208d1c327";
-
-    # Keep the nightly overlay on its own tree-sitter dependencies.
-    neovim-nightly = {
-      url = "github:nix-community/neovim-nightly-overlay/13cb0050984b90b6bb61d9f88688dd9c86fb164d";
-      inputs.neovim-src.url = "github:neovim/neovim/8cf55994e9803afcf0739339cfbd365f2db8810d";
-    };
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -27,7 +23,7 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    agency.url = "git+https://github.com/agency-agency/agency?rev=4adbd99e5f23ac478fabcabf0a5c42a47616ee11";
+    agency.url = "git+https://github.com/agency-agency/agency";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
@@ -43,57 +39,52 @@
     };
 
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Zen needs OpenCode 1.19.6 until its isolation and discovery flags are ported.
-    llm-agents-opencode.url = "github:numtide/llm-agents.nix/d70dfebdbd4616aa852fdb47c16588ec1ba8fc6f";
 
-    # Update engine and SDK together. Verify in a fresh physical session.
-    domicile.url = "github:cprussin/domicile/575c862c22b741aa7a30c5dbdd708fdf44b1f0c3";
-    nix-amd-ai.url = "github:noamsto/nix-amd-ai";
+    # The branch upstream moves at each published release.
+    domicile.url = "github:cprussin/domicile/release";
 
     nix-strix-halo.url = "github:hellas-ai/nix-strix-halo";
 
-    gufo.url = "github:gufo-org/gufo/6162ae2b8e6a1368fa421eddf60ecca300c2869d";
+    gufo.url = "github:gufo-org/gufo";
 
     call-diarization-gufo-extension = {
-      url = "github:mecattaf/call-diarization-gufo-extension/3ca93a95f9ca8dae00dcbba3d69f03701fbfd15e";
+      url = "github:mecattaf/call-diarization-gufo-extension";
       flake = false;
     };
     vibevoice-asr-gufo-extension = {
-      url = "github:mecattaf/vibevoice-asr-gufo-extension/9c5b3e296efa90d17ae62c91b8ae27511163d766";
+      url = "github:mecattaf/vibevoice-asr-gufo-extension";
       flake = false;
     };
 
     qwen3-embedding-8b-gufo-extension = {
-      url = "github:mecattaf/qwen3-embedding-8b-gufo-extension/0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0";
+      url = "github:mecattaf/qwen3-embedding-8b-gufo-extension";
       flake = false;
     };
-    # 0.7.0, the first release that reads HaloTQ.
     hy4-gufo-extension = {
-      url = "github:franzmoca/hy4-gufo-extension/cdbdd68cc29870fee1f1fa11189d70297becd4f1";
+      url = "github:franzmoca/hy4-gufo-extension";
       flake = false;
     };
     granite-gufo-extension = {
-      url = "github:mecattaf/granite-gufo-extension/c8c1a71f2aa2b6326a3d5bf1da41dd743ec55f09";
+      url = "github:mecattaf/granite-gufo-extension";
       flake = false;
     };
     privacy-filter-gufo-extension = {
-      url = "github:mecattaf/privacy-filter-gufo-extension/ecfb0a6cd09d33c9d885266af68b34f46d40bcc2";
+      url = "github:mecattaf/privacy-filter-gufo-extension";
       flake = false;
     };
     qwen3-guard-gufo-extension = {
-      url = "github:mecattaf/qwen3-guard-gufo-extension/658bc6d8780c7d90ff298bd82f92786ae6238607";
+      url = "github:mecattaf/qwen3-guard-gufo-extension";
       flake = false;
     };
 
-    # Release 0.6.1, the revision reviewed in the Gufo extension registry.
     muse-glimmer-gufo-extension = {
-      url = "github:franzmoca/muse-glimmer-gufo-extension/d13081140a96c32a291b989871da3e7aee9a6361";
+      url = "github:franzmoca/muse-glimmer-gufo-extension";
       flake = false;
     };
 
     # Upstream default.nix builds the CLI with the fleet's nixpkgs.
     multi-gufo = {
-      url = "github:rullopat/multi-gufo/4d2b1b7c7aa94cef21111be9e306418c7ca6d1a3";
+      url = "github:rullopat/multi-gufo";
       flake = false;
     };
 
@@ -107,25 +98,6 @@
     inputs@{ self, nixpkgs, ... }:
     let
       system = "x86_64-linux";
-
-      rollingInputOverrides = [
-        {
-          name = "nixpkgs-fresh";
-          url = "github:NixOS/nixpkgs/nixos-unstable-small";
-        }
-        {
-          name = "llm-agents";
-          url = "github:numtide/llm-agents.nix";
-        }
-        {
-          name = "nix-amd-ai";
-          url = "github:noamsto/nix-amd-ai";
-        }
-        {
-          name = "nix-strix-halo";
-          url = "github:hellas-ai/nix-strix-halo";
-        }
-      ];
 
       overlays = import ./overlays/fleet.nix { inherit inputs system; };
       mkHost = import ./lib/mk-host.nix { inherit inputs system overlays; };
@@ -164,8 +136,6 @@
           }) localModelCatalog.artifacts;
           routes = builtins.attrNames services.llama-swap.settings.models;
         };
-
-      lib.rollingInputOverrides = rollingInputOverrides;
 
       overlays.default = import ./overlays {
         torchRocm = inputs.nix-strix-halo.packages.${system}.torch-rocm;

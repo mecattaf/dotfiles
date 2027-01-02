@@ -186,7 +186,7 @@ LANE_FAMILIES = {
     },
     "zen": {
         "label": "OpenCode Zen org",
-        "models": ["deepseek-v4.1-flash-free", "glm-5.3-flash-free"],
+        "models": ["deepseek-v4.1-flash-free", "hy4-flash-free", "mimo-v2.6-flash-free"],
         "allowance": "free; per-IP limited; daily allowance unpublished",
         "reset": "unpublished",
         "exhaustion": "HTTP 429 FreeUsageLimitError",
@@ -197,9 +197,9 @@ LANE_FAMILIES = {
         # So a 4xx on this probe proves reachability and nothing about the
         # allowance; the row never turns unauth or spent on it.
         "probe_gate": True,
-        "run": "DSH_KEY_SLOT={slot} dsh zen",
+        "run": "opencode run --standalone",
         "note": "pulse-alpha-free is 403 RegionError (France); a plain client's 429 is "
-                "the fingerprint gate, only a 429 through the dsh zen profile counts",
+                "the fingerprint gate, only a 429 inside OpenCode counts",
     },
     "groq": {
         "label": "Groq key",

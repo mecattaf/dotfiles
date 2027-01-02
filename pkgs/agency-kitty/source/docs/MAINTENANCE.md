@@ -34,8 +34,7 @@ Patch ownership is incremental, not the size of the upstream projects:
   +182 production lines. NAS catalogue relay: +17/-8. Actual client entry:
   +3/-2. Their tests/docs are excluded from these production deltas.
 - Domicile drag lifecycle: +244/-1 production Rust lines, excluding its tests,
-  docs, build changes and e2e harness. Kitty's procfs memory fallback is a
-  further +22/-23 Python delta in `pkgs/kitty-memory-procfs-fallback.patch`.
+  docs, build changes and e2e harness.
 
 The lower-maintenance interfaces are ordinary OpenSSH argv/Unix forwarding,
 Kitty's documented remote-control CLI, custom kitten entry points, watcher
@@ -100,16 +99,5 @@ and focus guards, and the actual compiled client-entry chords. Build/import
 success alone does not cover these Python/private-protocol seams. Keep old
 holder packages available for the sessions that still name them.
 
-The original nightly checker hid future custom Kitty releases: it watched
-`client.pkgs.kitty.version` under `nixpkgs-fresh`, while the literal custom
-recipe overrides that leaf with 0.50.0. Dotfiles change `89a8e130` fixes discovery
-through the checker's existing official GitHub issue-watch seam. It compares
-full stable Kitty versions for client/NAS, excludes drafts/prereleases and
-opens or reuses a review issue. It does not mutate the source pin, build or
-deploy a release. The misleading fresh-input Kitty watch was removed. Its
-29 targeted runtime-isolated source/mock checks passed without contacting
-GitHub. `docs/kitty-updates.md` in dotfiles explains the required source-tree
-hash, separate Go vendor hash, borrowed toolchain, procfs patch and native
-qualification review. Fresh Go/shader tool changes may still affect the build.
-The older update-check skill's claim that Kitty simply follows the fresh leaf
-is superseded by this explicit pin-and-release-watch contract.
+Dotfiles takes Kitty from nixpkgs and the nightly update moves it
+(`lib/rolling.nix`), with no patch and no recipe of its own.

@@ -50,20 +50,18 @@ final: _prev: {
   dsh = final.callPackage ../pkgs/dsh { };
   agency-kitty = final.callPackage ../pkgs/agency-kitty { };
   mnemon = final.callPackage ../pkgs/mnemon { };
-  # Pinned plugins selected by the hand-run `mnemon`, `zen` and `native` profiles.
+  # Pinned plugins selected by the hand-run `mnemon` and `native` profiles.
   # An attrset, not a package; pkgs/dsh picks them up.
   dsh-plugins = import ../pkgs/dsh-plugins {
     inherit (final) callPackage llm-agents;
   };
 
-  # CLI-Anything — pinned cli-hub Python app plus immutable Codex/Claude
-  # integrations. Upstream has no flake; see modules/cli-anything.nix.
-  cli-anything-hub = final.callPackage ../pkgs/cli-anything-hub.nix { };
-
   # fgp-browser: intentionally NOT packaged here — picked up as part of the
   # agency agency browser project (custom Chromium surface). Tracked in issue #45.
 
-  huggingface-cli = final.callPackage ../pkgs/huggingface-cli.nix { };
+  huggingface-cli = final.callPackage ../pkgs/huggingface-cli.nix {
+    inherit (final.rolling) python3Packages;
+  };
   anthropic-cli = final.callPackage ../pkgs/anthropic-cli.nix { };
 
   # Direct Brother JetDirect path for trivial text. CUPS remains the rendered

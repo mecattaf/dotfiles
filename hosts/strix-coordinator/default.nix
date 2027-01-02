@@ -39,8 +39,7 @@
   # Only the coordinator enables the XDNA2 driver and IOMMU passthrough.
   myStrixCompute.npu.enable = true;
 
-  # The NAS hosts Immich, Navidrome and every .internal front door (Caddy,
-  # hosts/nas/front-door.nix). This host keeps its own enrolled Tailscale
+  # The NAS hosts Immich and Navidrome. This host keeps its own enrolled Tailscale
   # identity as the independent recovery box (modules/fleet-transport.nix) and
   # the NFS client mount at the immutable /mnt/nas path.
   myNasClient.useRemoteStorage = true;
