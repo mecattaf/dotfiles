@@ -220,6 +220,50 @@ assert embPackage.gufo.drvPath == c.services.gufo.package.drvPath;
 assert embPackage.extension == inputs.qwen3-embedding-8b-gufo-extension;
 assert (providerOf embPackage "qwen3-embedding-8b").capability == "embeddings";
 assert !(builtins.elem embPackage c.environment.systemPackages);
+# Each extension row runs the pinned extension that offers its provider.
+assert builtins.all
+  (
+    { id, input }:
+    let
+      inherit (productionModels.${id}) serve;
+    in
+    serve.gufoPackage.extension == inputs.${input}
+    && (providerOf serve.gufoPackage serve.provider) != { }
+  )
+  [
+    {
+      id = "hy4.1-flash";
+      input = "hy4-gufo-extension";
+    }
+    {
+      id = "privacy-filter";
+      input = "privacy-filter-gufo-extension";
+    }
+    {
+      id = "qwen3guard-stream-0.6b";
+      input = "qwen3-guard-gufo-extension";
+    }
+    {
+      id = "granite-docling-v2-2b";
+      input = "granite-gufo-extension";
+    }
+    {
+      id = "granite-vision-5.0-4b";
+      input = "granite-gufo-extension";
+    }
+  ];
+# Image input comes from a projector or from the checkpoint itself.
+assert builtins.all (id: builtins.elem "image" models.${id}.capabilities."in") [
+  "hy4.1-flash"
+  "nemochonk-nano-95b"
+  "granite-vision-5.0-4b"
+];
+assert builtins.all (id: !(models.${id} ? capabilities)) [
+  "embeddinggemma-2"
+  "privacy-filter"
+  "qwen3-reranker-0.6b"
+  "qwen3guard-stream-0.6b"
+];
 # The fleet runs upstream's own unmodified build.
 assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 # The worker has no embedding route and no loan.

@@ -59,6 +59,8 @@ let
             "image"
             "video"
             "embedding"
+            "rerank"
+            "decision"
           ];
           default = "llm";
         };
@@ -95,6 +97,12 @@ let
           default = null;
           description = "Vision sidecar relative to this deployment's artifact directory.";
         };
+        imageInput = lib.mkOption {
+          type = lib.types.bool;
+          default = m.mmproj != null;
+          defaultText = lib.literalExpression "mmproj != null";
+          description = "Whether the route advertises image input. Set it for a checkpoint with its own vision tower.";
+        };
         mtp = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           default = null;
@@ -127,16 +135,12 @@ let
       // {
         gufo = cfg.package;
         inherit (m) modality servedModelName;
+        # Gufo takes a GGUF by its file, every other checkpoint by its directory.
         model =
-          if
-            builtins.elem m.modality [
-              "llm"
-              "embedding"
-            ]
-          then
-            primaryOf m.artifact
-          else
-            dirOf m.artifact;
+          let
+            primary = primaryOf m.artifact;
+          in
+          if lib.hasSuffix ".gguf" primary then primary else builtins.dirOf primary;
         host = "127.0.0.1";
         port = "$GUFO_DEMAND_PORT";
         extraArgs =
@@ -203,7 +207,7 @@ in
       }
       // lib.optionalAttrs (m.modality == "llm") {
         capabilities = {
-          "in" = [ "text" ] ++ lib.optional (m.mmproj != null) "image";
+          "in" = [ "text" ] ++ lib.optional m.imageInput "image";
           out = [ "text" ];
           tools = true;
         }
