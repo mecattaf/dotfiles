@@ -2,6 +2,7 @@
   "nemotron-3.5-transcribe-iq4-nl-reference": {
     "kind": "model",
     "maker": "NVIDIA",
+    "task": "transcription",
     "quantization": "IQ4_NL",
     "notes": "NVIDIA Nemotron 3.5 Transcribe IQ4_NL decoder and matching F16 encoder; OpenMDW-1.1. Same artifact ID/files as the bounded reference comparison; Gufo route is opt-in and awaits qualification.",
     "source": {

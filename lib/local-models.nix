@@ -62,6 +62,22 @@ let
         type = types.str;
         description = "Organization or person that trained the artifact.";
       };
+      task = mkOption {
+        type = types.nullOr (
+          types.enum [
+            "text"
+            "transcription"
+            "speech"
+            "image"
+            "video"
+            "embedding"
+            "rerank"
+            "decision"
+          ]
+        );
+        default = null;
+        description = "What a model is for. Null for adapters, drafts and voices, which only support a model.";
+      };
       baseCheckpoint = mkOption {
         type = types.nullOr checkpointType;
         default = null;
@@ -177,6 +193,7 @@ let
               vibevoice-asr-streaming-7b-bf16 = {
                 kind = "model";
                 maker = "Microsoft";
+                task = "transcription";
                 notes = "Official BF16 streaming ASR with speaker labels (Qwen2.5-7B backbone, 8.67B parameters): 2.933 s chunks plus 0.533 s lookahead at 24 kHz, no timestamps. Audited 2026-09-14 on gfx1151 (~17.6 GB peak, compute RTF ~0.40); coordinator-only.";
                 source = {
                   hfUrl = "https://huggingface.co/microsoft/VibeVoice-ASR-Streaming-7B";

@@ -14,7 +14,13 @@ let
   modelStore = import ../lib/model-store.nix { inherit catalog lib; };
   artifactType = lib.types.enum (builtins.attrNames modelStore.materialized);
   dirOf = id: modelStore.materialized.${id}.directory;
-  primaryOf = id: modelStore.materialized.${id}.primary;
+  # Gufo takes a GGUF by its file, every other checkpoint by its directory.
+  pathOf =
+    id:
+    let
+      inherit (modelStore.materialized.${id}) primary;
+    in
+    if lib.hasSuffix ".gguf" primary then primary else builtins.dirOf primary;
   bundleCheck = import ../lib/model-bundle-check.nix { inherit lib pkgs modelStore; };
   required =
     m:
@@ -125,6 +131,13 @@ let
           type = lib.types.attrsOf voiceType;
           default = { };
         };
+        command = lib.mkOption {
+          type = lib.types.str;
+          readOnly = true;
+          internal = true;
+          default = commandFor m;
+          description = "The Gufo command this row runs.";
+        };
       };
     }
   );
@@ -135,12 +148,7 @@ let
       // {
         gufo = cfg.package;
         inherit (m) modality servedModelName;
-        # Gufo takes a GGUF by its file, every other checkpoint by its directory.
-        model =
-          let
-            primary = primaryOf m.artifact;
-          in
-          if lib.hasSuffix ".gguf" primary then primary else builtins.dirOf primary;
+        model = pathOf m.artifact;
         host = "127.0.0.1";
         port = "$GUFO_DEMAND_PORT";
         extraArgs =
@@ -160,11 +168,11 @@ let
       }
       // lib.optionalAttrs (m.dflashArtifact != null) {
         speculative = "dflash2";
-        dflashModel = primaryOf m.dflashArtifact;
+        dflashModel = pathOf m.dflashArtifact;
       }
       // lib.optionalAttrs (m.dsparkArtifact != null) {
         speculative = "dspark";
-        dsparkModel = primaryOf m.dsparkArtifact;
+        dsparkModel = pathOf m.dsparkArtifact;
       }
     );
   launcher =
@@ -173,7 +181,7 @@ let
       set -eu
       GUFO_DEMAND_PORT="$1"
       ${bundleCheck (required m)}
-      exec ${commandFor m}
+      exec ${m.command}
     '';
 in
 {

@@ -23,6 +23,8 @@
 
     # "qwen3.8-flash-next" # 115 GB: the text model every client asks for
     # "Qwen-Image-2.1" # 33 GB: images
+    # "muse-glimmer-1.5-30b-int4" # 18 GB with its draft: text and images; off, on the NAS
+    # "dots-scribe" # 63 GB: transcription with speakers, slow; off, on the NAS
   ];
 
   # Finished calls. NVIDIA Nemotron (22 GB) is the default, with speakers and

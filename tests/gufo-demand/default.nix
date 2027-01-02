@@ -152,8 +152,11 @@ let
         port = "$GUFO_DEMAND_PORT";
       }
     );
+  gallery = builtins.attrValues self.lib.modelGallery.artifacts;
   ids = [
     "Qwen-Image-2.1"
+    "dots-scribe"
+    "muse-glimmer-1.5-30b-int4"
     "qwen3-asr-1.7b"
     "qwen3-embedding-8b"
     "qwen3-tts-12hz-1.7b-base"
@@ -244,6 +247,14 @@ assert builtins.all
       input = "qwen3-guard-gufo-extension";
     }
     {
+      id = "muse-glimmer-1.5-30b-int4";
+      input = "muse-glimmer-gufo-extension";
+    }
+    {
+      id = "dots-scribe";
+      input = "vibevoice-asr-gufo-extension";
+    }
+    {
       id = "granite-docling-v2-2b";
       input = "granite-gufo-extension";
     }
@@ -257,6 +268,7 @@ assert builtins.all (id: builtins.elem "image" models.${id}.capabilities."in") [
   "hy4.1-flash"
   "nemochonk-nano-95b"
   "granite-vision-5.0-4b"
+  "muse-glimmer-1.5-30b-int4"
 ];
 assert builtins.all (id: !(models.${id} ? capabilities)) [
   "embeddinggemma-2"
@@ -264,6 +276,25 @@ assert builtins.all (id: !(models.${id} ? capabilities)) [
   "qwen3-reranker-0.6b"
   "qwen3guard-stream-0.6b"
 ];
+# A GGUF is passed by its file, every other checkpoint and draft by its folder.
+assert pkgs.lib.hasInfix
+  " --model /var/lib/local-models/qwen3-embedding-8b-q8-gguf/Qwen3-Embedding-8B-Q8_0.gguf "
+  productionModels."qwen3-embedding-8b".command;
+assert pkgs.lib.hasInfix " --model /var/lib/local-models/muse-glimmer-1.5-30b-int4 "
+  productionModels."muse-glimmer-1.5-30b-int4".command;
+assert pkgs.lib.hasInfix
+  " --speculative dflash2 --dflash-model /var/lib/local-models/muse-glimmer-1.5-30b-int4-assistant"
+  productionModels."muse-glimmer-1.5-30b-int4".command;
+assert builtins.elem "muse-glimmer-1.5-30b-int4-assistant" c.services.local-models.artifacts;
+assert pkgs.lib.hasInfix
+  " asr --model /var/lib/local-models/dots.scribe-30b-bf16 --served-model-name dots-scribe --context 49152"
+  productionModels."dots-scribe".command;
+# The gallery names every route there is, selected or not, and a task for
+# every model.
+assert
+  builtins.sort builtins.lessThan (builtins.filter (route: route != null) (map (a: a.route) gallery))
+  == builtins.attrNames production.services.llama-swap.settings.models;
+assert builtins.all (a: a.kind != "model" || a.task != null) gallery;
 # The fleet runs upstream's own unmodified build.
 assert c.services.gufo.package == inputs.gufo.packages.x86_64-linux.release;
 # The worker has no embedding route and no loan.

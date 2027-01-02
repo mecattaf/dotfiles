@@ -142,6 +142,7 @@ in
     extension = inputs.qwen3-embedding-8b-gufo-extension;
   };
   gufo-hy4flash = gufoWithExtension { extension = inputs.hy4-gufo-extension; };
+  gufo-muse-glimmer = gufoWithExtension { extension = inputs.muse-glimmer-gufo-extension; };
   gufo-qwen3-guard = gufoWithExtension { extension = inputs.qwen3-guard-gufo-extension; };
   gufo-privacy-filter =
     let

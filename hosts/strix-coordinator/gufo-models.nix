@@ -99,6 +99,33 @@ in
         context = 32768;
       };
     };
+    # Meta's INT4 weights with their draft, as the extension measured them on
+    # Gufo 0.44.0. 262144 is the extension's default context.
+    "muse-glimmer-1.5-30b-int4" = {
+      artifact = "muse-glimmer-1.5-30b-int4";
+      dflashArtifact = "muse-glimmer-1.5-30b-int4-assistant";
+      imageInput = true;
+      serve = {
+        gufoPackage = packages.gufo-muse-glimmer;
+        provider = "muse-glimmer";
+        context = 262144;
+        sessions = 1;
+      };
+    };
+    # At most 20 minutes a request, which can take longer than the recording.
+    # Context and request limit are the extension's, measured on Gufo 0.45.0;
+    # 0.44.0 has the same speech interface.
+    "dots-scribe" = {
+      modality = "asr";
+      artifact = "dots.scribe-30b-bf16";
+      responseHeaderSeconds = 3600;
+      serve = {
+        gufoPackage = packages.gufo-vibevoice-asr;
+        provider = "dots-scribe";
+        context = 49152;
+        maxRequestBytes = 268435456;
+      };
+    };
   };
 
   # MIOpen and comgr keep what they compiled, about 0.6 GB, under $HOME. The
