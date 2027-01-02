@@ -8,9 +8,8 @@
     home.packages = [
       pkgs.google-chrome
       pkgs.libnotify
-      pkgs.nautilus
+      pkgs.rolling.nautilus
       pkgs.kitty
-      pkgs.satty
     ];
     home.sessionVariables.BROWSER = "/home/tom/.local/bin/desktop-web";
     home.activation.desktopRouting = lib.hm.dag.entryAfter [ "linkGeneration" ] ''

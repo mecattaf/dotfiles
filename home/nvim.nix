@@ -187,13 +187,12 @@ let
 
   # every binary the nvim config shells out to (replaces mason; covers all plugin CLIs)
   nvimTools =
-    with pkgs;
+    with pkgs.rolling;
     [
       marksman # markdown LSP — replaces the ENTIRE mason stack
       git
       gh
       ripgrep
-      fd
       yq-go # mikefarah yq (pipeline.nvim); NOT pkgs.yq
       imagemagick # image.nvim magick_cli + diagram PNG
       plantuml

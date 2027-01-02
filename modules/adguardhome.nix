@@ -10,14 +10,6 @@
 # AdGuard from starting. Filter history and the retired workaround live in Git.
 let
   isLanResolver = config.networking.hostName == "nas";
-  frontDoorAddr = if isLanResolver then lan.nas else "127.0.0.1";
-  internalNames = [
-    "photos.internal"
-    "music.internal"
-    "videos.internal"
-    "handwriting.internal"
-  ];
-
 in
 {
   services.adguardhome = {
@@ -78,14 +70,6 @@ in
       filtering = {
         protection_enabled = true;
         filtering_enabled = true;
-
-        # Private artifact hosting is retired. Public artifact names use their
-        # actual public DNS instead of being shadowed by the NAS.
-        rewrites = map (domain: {
-          enabled = true;
-          inherit domain;
-          answer = frontDoorAddr;
-        }) internalNames;
       };
 
       filters = [
@@ -132,10 +116,6 @@ in
     Domains = "~.";
     # resolved uses freebind: tailnet enrollment is not a LAN DNS dependency.
     DNSStubListenerExtra = lib.optionals isLanResolver [ "100.65.85.114" ];
-  };
-
-  networking.hosts = lib.optionalAttrs isLanResolver {
-    ${frontDoorAddr} = internalNames;
   };
 
   systemd.services.adguardhome = lib.mkIf isLanResolver {

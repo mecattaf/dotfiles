@@ -741,7 +741,7 @@ class BurndownLedgerTest(unittest.TestCase):
                          "huggingface-inference-token-1", "never the Hub download token")
         self.assertTrue(seats["cloudflare-1"]["ledger"]["key_file"].endswith("cloudflare-workers-ai-token-1"))
         self.assertEqual(seats["gemini-1"]["models"][0], "gemini-3.8-flash")
-        self.assertEqual(seats["zen-1"]["models"], ["deepseek-v4.1-flash-free", "glm-5.3-flash-free"])
+        self.assertEqual(seats["zen-1"]["models"], ["deepseek-v4.1-flash-free", "hy4-flash-free", "mimo-v2.6-flash-free"])
 
     def test_only_accepts_a_lane_family(self):
         _, seats = self.box.report("--only", "groq")

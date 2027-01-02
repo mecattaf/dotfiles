@@ -16,10 +16,6 @@
       "stderr-log"
       "mnemon"
     ];
-    zen = [
-      "stderr-log"
-      "opencode-zen-free"
-    ];
     native = [
       "stderr-log"
       "kitty-native"
@@ -64,7 +60,6 @@ let
     stderr-log = "@mecattaf/stderr-log";
     jevcore = "jevcore-dsh";
     mnemon = "dsh-mnemon";
-    opencode-zen-free = "@jiesou/dsh-opencode-zen-free-provider";
     kitty-native = "@agency/kitty-native";
   };
   selectedPackages =
@@ -96,10 +91,6 @@ let
           # independent of inherited cloud/embedding configuration.
           env.MNEMON_EMBED_ENDPOINT = "http://127.0.0.1:11434";
         };
-        zen = {
-          patch = config.zen;
-          env = { };
-        };
         native = {
           # The bundle supplies its fully rendered immutable command path.
           patch = writeText "dsh-native.patch.yml" "[]\n";
@@ -113,20 +104,11 @@ assert lib.assertMsg (lib.all
     name:
     builtins.elem name [
       "mnemon"
-      "zen"
       "native"
     ]
   )
   (builtins.attrNames profilePlugins)
-) "DSH plugins can be selected only for the declared mnemon, zen and native profiles";
-assert lib.assertMsg
-  (
-    !(builtins.any (name: builtins.elem "opencode-zen-free" (profilePlugins.${name} or [ ])) [
-      "mnemon"
-      "native"
-    ])
-  )
-  "The OpenCode Zen provider belongs in its dedicated zen profile, where credentials are re-enabled for it";
+) "DSH plugins can be selected only for the declared mnemon and native profiles";
 assert lib.assertMsg (
   !(builtins.any (name: builtins.elem "mnemon" (profilePlugins.${name} or [ ])) [
     "native"
@@ -162,16 +144,13 @@ writeShellApplication {
       routes
       routeOverlays
       mnemonRows
-      zen
-      zenRows
-      zenProvider
       smoke
       policyIds
       disabledIds
       ;
   };
   meta = {
-    description = "DeepSeek Harness behind the fleet policy (Gemini, Groq, Mistral, Cohere, NVIDIA, Cloudflare Workers AI, Hugging Face, Cerebras, Vercel AI Gateway, OpenCode Zen and Gufo routes, hardened sandbox)";
+    description = "DeepSeek Harness behind the fleet policy (Gemini, Groq, Mistral, Cohere, NVIDIA, Cloudflare Workers AI, Hugging Face, Cerebras, Vercel AI Gateway and Gufo routes, hardened sandbox)";
     mainProgram = "dsh";
     inherit (unwrapped.meta) license platforms;
   };

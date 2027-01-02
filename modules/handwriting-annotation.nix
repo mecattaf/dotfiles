@@ -17,8 +17,6 @@ in
       intakePackage
     ];
     systemd.tmpfiles.rules = [ "d /var/lib/handwriting-intake 0700 tom users -" ];
-    # The NAS front door (hosts/nas/front-door.nix) owns ingress and DNS.
-    services.caddy.enable = true;
     systemd.services.handwriting-annotation = {
       description = "Writer-confirmed handwriting annotation";
       wantedBy = [ "multi-user.target" ];
@@ -32,7 +30,7 @@ in
         StateDirectory = "handwriting-annotation";
         StateDirectoryMode = "0700";
         WorkingDirectory = "/var/lib/handwriting-annotation";
-        ExecStart = "${package}/bin/handwriting-annotation --state /var/lib/handwriting-annotation serve --port 8766 --trusted-origin https://handwriting.internal";
+        ExecStart = "${package}/bin/handwriting-annotation --state /var/lib/handwriting-annotation serve --port 8766";
         Restart = "on-failure";
         RestartSec = 2;
         UMask = "0077";
@@ -51,7 +49,7 @@ in
     # schedule would be an agency scheduled item, never a dotfiles timer):
     #   sudo systemctl start handwriting-annotation-backup handwriting-intake-backup
     # The two functions Tom wants preserved through that move:
-    #   (A) his own corrections made via handwriting.internal are saved and
+    #   (A) his own corrections made on the review page are saved and
     #       feed back, so the recogniser keeps improving from them;
     #   (B) the written contents of each capture become a Markdown file in
     #       ~/today that he references during the day.
@@ -134,12 +132,5 @@ in
         '';
       };
     };
-    services.caddy.virtualHosts."http://handwriting.internal".extraConfig = ''
-      redir https://handwriting.internal{uri} 308
-    '';
-    services.caddy.virtualHosts."https://handwriting.internal".extraConfig = ''
-      tls internal
-      reverse_proxy 127.0.0.1:8766
-    '';
   };
 }

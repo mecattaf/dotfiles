@@ -56,7 +56,6 @@ assert !(dsh.localProviders ? ds4);
 assert dsh.localProviders ? gufo;
 assert dsh.routes.nvidia-deepseek.provider == "nvidia";
 assert dsh.routes.cloudflare-deepseek.provider == "cloudflare-workers-ai";
-assert dsh.routes.zen-deepseek.provider == dsh.zenProvider;
 assert builtins.any (
   model: model.id == "deepseek-ai/DeepSeek-V4.1-Flash"
 ) dsh.cloudProviders.huggingface.models;

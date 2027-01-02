@@ -4,11 +4,9 @@ let
     provider = "google";
     model = "gemini-3.8-flash";
   };
-
-  zenProvider = "opencode-zen-free-provider";
 in
 {
-  inherit defaultRoute zenProvider;
+  inherit defaultRoute;
   # A null effort removes the field for models that reject it.
   routes = {
     gemini = defaultRoute;
@@ -88,14 +86,6 @@ in
     subq = {
       provider = "subq";
       model = "subq-savant-1.4";
-    };
-    zen-deepseek = {
-      provider = zenProvider;
-      model = "deepseek-v4.1-flash-free";
-    };
-    zen-glm = {
-      provider = zenProvider;
-      model = "glm-5.3-flash-free";
     };
   };
 }

@@ -1,16 +1,11 @@
 # Evaluate/build on strix-coordinator after staging this repo + dotfiles there.
 # This expression never activates a profile, edits a key table or restarts a unit.
-{ dotfiles, latestKitty ? false, target ? "client" }:
+{ dotfiles, target ? "client" }:
 let
   flake = builtins.getFlake "path:${toString dotfiles}";
   base = flake.nixosConfigurations.${target};
   pkgs = base.pkgs;
-  # The flake overlay already selects the dotfiles recipe; latestKitty only
-  # matters for a target whose pkgs.kitty is not that recipe's version.
-  recipe = import (dotfiles + "/pkgs/kitty.nix") { inherit pkgs; };
-  kittyPackage = if latestKitty && pkgs.kitty.version != recipe.version
-    then recipe
-    else pkgs.kitty;
+  kittyPackage = pkgs.kitty;
   holderPackage = pkgs.callPackage ../../backend/zmx/source-build.nix { };
   package = pkgs.callPackage ../../default.nix { inherit holderPackage; kitty = kittyPackage; };
   checked = base.extendModules {

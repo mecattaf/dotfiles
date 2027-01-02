@@ -1,7 +1,6 @@
 [
   ../modules/strix.nix
   ../modules/microvm-host.nix
-  ../modules/cli-anything.nix
   ../modules/fleet-hosts.nix
   ../modules/fleet-transport.nix
   ../modules/journal-upload.nix

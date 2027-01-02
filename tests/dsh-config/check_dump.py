@@ -6,7 +6,7 @@ The dump is dsh's composed profile tree: a YAML list of rows, some carrying
 `!!js` expressions (kept as opaque strings here; nothing is evaluated). The
 expectations come from pkgs/dsh's passthru (`defaultRoute`, `cloudProviders`,
 `localProviders`, ...), so the check follows the policy instead of restating
-it. checks.dsh-plugins and checks.dsh-zen add `rows`, `present` and `absent`
+it. checks.dsh-plugins adds `rows`, `present` and `absent`
 for the plugin profiles; a `DSH_ROUTE` dump passes the route as `defaultRoute`.
 """
 

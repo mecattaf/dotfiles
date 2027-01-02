@@ -3,81 +3,19 @@
   pkgs,
   ...
 }:
-# Accelerated AI package plane for the strix.
-#
-# Source split (deliberate, after inspecting both upstreams at their 2026-07-21
-# heads):
-#   * nix-amd-ai supplies the hardware.amd-npu/FastFlowLM plane (off since
-#     2026-08-29) and stable-diffusion-cpp-rocm, which hellas does not package.
-#   * nix-strix-halo supplies every other GPU/runtime package below: the
-#     llama.cpp ROCm and Vulkan builds an operator serves the small GGUF
-#     artifacts with by hand, amdtop, and the MES firmware. The big model is
-#     served separately by the native Gufo engine (modules/gufo.nix).
-#
-# XRT is intentionally absent here, and no system XRT is installed. The
-# nix-amd-ai plane that would export its XRT + amdxdna plugin stays off
-# (modules/strix.nix); strix-coordinator's NPU (modules/strix-npu.nix) is the
-# kernel driver, and Gufo's own package links XRT with the amdxdna plugin
-# (lib/gufo/libgufo_npu_xrt.so). Hellas pins the same upstream commits as
-# nix-amd-ai; putting two implementations in the system profile would collide.
+# What the Strix takes from nix-strix-halo. Gufo serves every model
+# (modules/gufo.nix), and its package links its own XRT for the NPU.
 let
-  system = pkgs.stdenv.hostPlatform.system;
-  amdAi = inputs.nix-amd-ai.packages.${system};
-  strixAi = inputs.nix-strix-halo.packages.${system};
-
-  # llama.cpp and stable-diffusion.cpp place backend shared objects in $out/bin.
-  # nix-amd-ai documents that exposing those .so files through the global system
-  # profile makes GLib's GIO loader try to dlopen them as plugins. Project only
-  # commands into PATH while retaining the complete upstream package as a closure.
-  commandsOnly =
-    name: package:
-    pkgs.runCommand name { } ''
-      mkdir -p "$out/bin"
-      for entry in ${package}/bin/*; do
-        [ -e "$entry" ] || continue
-        case "$(basename "$entry")" in
-          *.so | *.so.*) continue ;;
-        esac
-        ln -s "$entry" "$out/bin/$(basename "$entry")"
-      done
-    '';
-
-  llamaRocmCommands = commandsOnly "strix-llama-cpp-rocm-commands" strixAi.llama-cpp-rocm;
-  llamaVulkanCommands = commandsOnly "strix-llama-cpp-vulkan-commands" strixAi.llama-cpp-vulkan;
-  stableDiffusionRocmCommands = commandsOnly "strix-stable-diffusion-cpp-rocm-commands" amdAi.stable-diffusion-cpp-rocm;
+  strixAi = inputs.nix-strix-halo.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
-  # User-facing engines and launchers. FLM is not installed: the
-  # hardware.amd-npu plane that carried it stays off (modules/strix.nix).
   environment.systemPackages = [
-    llamaRocmCommands
-    llamaVulkanCommands
-    stableDiffusionRocmCommands
-
-    # ds4-rocm, vllm-rocm, mlx-rocm and mlx-lm are deliberately ABSENT: each
-    # pulls therock-rocm-sdk-gfx1151 — an 8.3 GiB NAR that no upstream cache
-    # serves — into the closure, where it was the dominant term of every cold
-    # nightly update-center push (#234's arithmetic), and nothing on the fleet
-    # runs them. Gufo serves the resident text model; llama.cpp covers the
-    # small artifacts.
-
-    # One TUI for CPU, Radeon iGPU, and XDNA NPU telemetry. Upstream packaged it
-    # (hellas-ai/nix-strix-halo#161) after we carried a local pkgs/amdtop.nix;
-    # sourcing it here retires that copy and puts it on the same gfx1151 plane.
-    strixAi.amdtop
+    strixAi.amdtop # CPU, GPU and NPU telemetry
+    # `measure` and `gen` propose pool values (docs/gufo-demand.md).
+    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.multi-gufo
   ];
 
-  # The focused 0x80 MES blobs are the only part of upstream's `tuning` module we
-  # adopt. Importing that whole module would regress our 128 GiB GTT ceiling to
-  # upstream's 80 GiB default and enable unrelated tmpfs/TuneD policy.
+  # Only the focused 0x80 MES blobs of upstream's `tuning` module. The whole
+  # module would lower our 128 GiB GTT ceiling to its 80 GiB default.
   hardware.firmware = [ strixAi.strix-halo-mes-firmware ];
-
-  # Not installed: ec-su-axb35-monitor is for Sixunited AXB35 boards. This host
-  # identifies as Framework Desktop / FRANMFCP06, so its matching kernel driver would
-  # no-op and the monitor would have no sysfs endpoint. It remains buildable as
-  # `.#ec-su-axb35-monitor` for a future compatible machine.
-  #
-  # Also not a system dependency: `.#live-iso`. Rooting an installer ISO in every
-  # generation would force a multi-GiB image build on each nightly switch; keeping it
-  # as a flake package gives the strix a reproducible on-demand build instead.
 }

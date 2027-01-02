@@ -395,7 +395,7 @@ require("lazy").setup({
   },
 
   -- filemention.nvim — @-mention files (Claude Code style). Completion-source
-  -- only, so blink.cmp below is its engine; fd/rg finders are Nix-provided.
+  -- only, so blink.cmp below is its engine; its rg finder is Nix-provided.
   {
     "not-manu/filemention.nvim",
     dir = dir('filemention.nvim'),
